@@ -17,6 +17,8 @@ export default {
     :ready="set !== null"
     :is-loading="isLoading"
     :can-edit="canEdit"
+    :is-new="!setId"
+    @language-change="load"
     @save="onSave"
     @cancel="onCancel"
 >

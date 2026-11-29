@@ -66,6 +66,8 @@ class CalculationOptionValueDefinition extends EntityDefinition
             new JsonField('price_components', 'priceComponents'),
             new JsonField('tiers', 'tiers'),
             new JsonField('conditions', 'conditions'),
+            // abweichender nicht bedruckbarer Rand (mm) für diese Kalkulation bzw. dieses Material; leer = Wert des Optionswerts
+            new IntField('print_margin', 'printMargin', 0),
 
             new ManyToOneAssociationField('calculation', 'calculation_id', CalculationDefinition::class, 'id', false),
             new ManyToOneAssociationField('optionValue', 'option_value_id', OptionValueDefinition::class, 'id', false),

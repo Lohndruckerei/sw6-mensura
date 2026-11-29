@@ -1,0 +1,103 @@
+{
+    "apiVersion": 1,
+    "valid": true,
+    "errors": [],
+    "hints": [
+        {
+            "code": "panelization.applied",
+            "message": "Größer als das Material: wird in 3 Teilen gedruckt (senkrechte Nähte, je höchstens 1.270 mm breit, 15 mm Überlappung)",
+            "field": "panelization"
+        }
+    ],
+    "configuration": {
+        "schema": 1,
+        "productId": "0194e1a0000070008000000000000a10",
+        "materialId": "c71cb2f179993d51f4e7ae86a31268dc",
+        "format": {
+            "width": 3000,
+            "height": 2000
+        },
+        "motifs": 1,
+        "perMotif": 1,
+        "options": {
+            "veredelung": "keine",
+            "schnitt": "durchschneiden",
+            "teilung": "kundenwunsch",
+            "datencheck": "kein"
+        },
+        "deliveryValue": "at-5",
+        "panelization": {
+            "direction": "vertical",
+            "panels": 3,
+            "overlap": 15
+        }
+    },
+    "activeGroups": [
+        "veredelung",
+        "schnitt",
+        "teilung",
+        "datencheck"
+    ],
+    "price": {
+        "total": 106.68,
+        "perPiece": 106.68,
+        "perSqm": 17.78,
+        "quantity": 1,
+        "area": 6.0,
+        "areas": {
+            "piece": 6.0,
+            "total": 6.0,
+            "billed": 6.0,
+            "minArea": 1.0,
+            "rounding": null
+        },
+        "minimumApplied": false,
+        "currency": "EUR"
+    },
+    "panelization": {
+        "required": true,
+        "allowed": true,
+        "mode": "custom",
+        "review": false,
+        "maxSize": {
+            "width": 1420,
+            "length": null
+        },
+        "plan": {
+            "direction": "vertical",
+            "rawFormat": {
+                "width": 1370,
+                "length": null
+            },
+            "printableWidth": 1270,
+            "printableLength": null,
+            "edge": 100,
+            "overlap": 15,
+            "columns": 3,
+            "rows": 1,
+            "panels": 3,
+            "pieces": [
+                {
+                    "x": 0,
+                    "y": 0,
+                    "width": 1010,
+                    "height": 2000
+                },
+                {
+                    "x": 995,
+                    "y": 0,
+                    "width": 1010,
+                    "height": 2000
+                },
+                {
+                    "x": 1990,
+                    "y": 0,
+                    "width": 1010,
+                    "height": 2000
+                }
+            ],
+            "usage": 8.22,
+            "waste": 2.22
+        }
+    }
+}

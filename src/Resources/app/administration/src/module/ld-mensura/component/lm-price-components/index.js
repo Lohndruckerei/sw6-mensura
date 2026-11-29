@@ -2,7 +2,7 @@
  * Preisanteile (KONZEPT 3.3): beliebig kombinierbar, je mit EK und VK, z. B. Konturschnitt = 3 €/m² + 0,50 €/Stk.
  * Wert: [{ type, purchase, sale }]; v-model:value
  */
-export const COMPONENT_TYPES = ['per_area', 'per_piece', 'per_motif', 'per_order', 'per_perimeter', 'percent', 'factor', 'base_area'];
+export const COMPONENT_TYPES = ['per_area', 'per_area_net', 'per_piece', 'per_motif', 'per_order', 'per_perimeter', 'percent', 'factor', 'base_area'];
 
 export default {
     template: `

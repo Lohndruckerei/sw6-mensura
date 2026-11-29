@@ -10,6 +10,8 @@
     :ready="material !== null"
     :is-loading="isLoading"
     :can-edit="canEdit"
+    :is-new="!materialId"
+    @language-change="load"
     @save="onSave"
     @cancel="onCancel"
 >
@@ -199,6 +201,32 @@
                     <mt-number-field v-model="material.sheetWidth" number-type="int" :label="$tc('ld-mensura.material.detail.labelSheetWidth')" :help-text="$tc('ld-mensura.material.detail.helpSheet')" :disabled="!canEdit || undefined" />
                     <mt-number-field v-model="material.sheetHeight" number-type="int" :label="$tc('ld-mensura.material.detail.labelSheetHeight')" :help-text="$tc('ld-mensura.material.detail.helpSheet')" :disabled="!canEdit || undefined" />
                     <mt-number-field v-model="material.weightPerSqm" :digits="3" :label="$tc('ld-mensura.material.detail.labelWeight')" :help-text="$tc('ld-mensura.material.detail.helpWeight')" :disabled="!canEdit || undefined" />
+                </sw-container>
+            </mt-card>
+
+            {# Modul Teilung: Rohformate (Rolle/Platte), Teilung erlaubt, Überlappung #}
+            <mt-card position-identifier="lm-material-raw-formats" :title="$tc('ld-mensura.material.detail.rawFormats.card')">
+                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.material.detail.rawFormats.intro') }}</p>
+                <lm-raw-formats
+                    v-model:value="material.rawFormats"
+                    :disabled="!canEdit"
+                />
+                <sw-container columns="repeat(auto-fit, minmax(250px, 1fr))" gap="0 30px">
+                    <mt-switch
+                        v-model="material.panelization"
+                        :label="$tc('ld-mensura.material.detail.rawFormats.labelPanelization')"
+                        :help-text="$tc('ld-mensura.material.detail.rawFormats.helpPanelization')"
+                        :disabled="!canEdit || !material.rawFormats || undefined"
+                        bordered
+                    />
+                    <mt-number-field
+                        v-model="material.panelOverlap"
+                        number-type="int"
+                        :min="0"
+                        :label="$tc('ld-mensura.material.detail.rawFormats.labelOverlap')"
+                        :help-text="$tc('ld-mensura.material.detail.rawFormats.helpOverlap')"
+                        :disabled="!canEdit || !material.panelization || undefined"
+                    />
                 </sw-container>
             </mt-card>
         </template>

@@ -306,6 +306,54 @@ $lm-sunken: var(--color-background-tertiary-default, #f0f2f5);
     margin-top: 16px;
 }
 
+// Rohformate (Modul Teilung): Breite, Länge, Art (Rolle/Platte), Entfernen
+.lm-codes__row.lm-raw-formats__row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 70px auto;
+}
+
+// Testrechner: Skizze der Teilung (Endformat, Teile halbtransparent → Überlappung dunkler)
+.lm-panelplan {
+    margin: 16px 0;
+
+    &__sketch {
+        display: block;
+        width: 100%;
+        max-width: 420px;
+        height: auto;
+        max-height: 360px;
+    }
+
+    &__format {
+        fill: var(--color-background-tertiary-default);
+        stroke: var(--color-border-primary-default);
+        stroke-width: 1;
+    }
+
+    &__piece {
+        fill: color-mix(in srgb, var(--lm-c1) 22%, transparent);
+        stroke: var(--lm-c1);
+        stroke-width: 1.5;
+        stroke-dasharray: 5 3;
+    }
+
+    &__label {
+        fill: var(--color-text-primary-default);
+        font-size: 14px;
+        font-weight: 600;
+        text-anchor: middle;
+        dominant-baseline: middle;
+    }
+}
+
+.lm-raw-formats {
+    margin: 0 0 16px;
+
+    &__kind {
+        margin-bottom: 30px;
+        font-size: 13px;
+    }
+}
+
 // Optionssets: Gruppen in Reihenfolge
 .lm-set-row {
     display: grid;

@@ -144,6 +144,10 @@ final class CalculationResult
                 'currency' => $this->context->currency,
             ];
         }
+        if ($config->panelization !== null) {
+            // Modul Teilung: ob geteilt wird und wie (Plan in mm für die Vorschau), ohne Preise
+            $response['panelization'] = $config->panelization;
+        }
         if ($this->delivery !== []) {
             $response['delivery'] = $this->delivery;
         }
@@ -179,6 +183,8 @@ final class CalculationResult
             'supplierProductNumbers' => $numbers,
             'customerGroupId' => $this->context->customerGroupId,
             'configuration' => json_decode((string) json_encode($this->configuration->toArray($this->catalog)), true),
+            // Teilung für Produktion, Lieferant, Proba und Ordo (Plan, Prüfung bei individueller Teilung)
+            'panelization' => $this->configuration->panelization,
             'breakdown' => ['sale' => $this->sale, 'purchase' => $this->purchase],
             'saleTotal' => $sale,
             'purchaseTotal' => $purchase,

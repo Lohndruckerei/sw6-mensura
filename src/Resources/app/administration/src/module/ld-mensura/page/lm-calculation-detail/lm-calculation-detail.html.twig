@@ -10,6 +10,8 @@
     :ready="calculation !== null && groups !== null"
     :is-loading="isLoading"
     :can-edit="canEdit"
+    :is-new="!calculationId"
+    @language-change="load"
     @save="onSave"
     @cancel="onCancel"
 >
@@ -207,6 +209,7 @@
                             <mt-switch
                                 :model-value="isOffered(value)"
                                 :label="value.translated?.name || value.technicalName"
+                                :help-text="$tc('ld-mensura.calculation.options.helpOffered')"
                                 :disabled="!canEdit || undefined"
                                 @update:model-value="toggleOffered(value, $event)"
                             />

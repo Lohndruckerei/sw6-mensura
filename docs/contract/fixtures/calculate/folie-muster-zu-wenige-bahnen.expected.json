@@ -1,0 +1,55 @@
+{
+    "apiVersion": 1,
+    "valid": false,
+    "errors": [
+        {
+            "code": "panelization.too_few_panels",
+            "message": "Mit 2 Bahnen wird jede Bahn breiter als 1.420 mm – mindestens 3 Bahnen",
+            "field": "panelization.panels",
+            "fix": {
+                "panelization.panels": 3
+            }
+        }
+    ],
+    "hints": [],
+    "configuration": {
+        "schema": 1,
+        "productId": "0194e1a0000070008000000000000a10",
+        "materialId": "c71cb2f179993d51f4e7ae86a31268dc",
+        "format": {
+            "width": 3000,
+            "height": 2000
+        },
+        "motifs": 1,
+        "perMotif": 1,
+        "options": {
+            "veredelung": "keine",
+            "schnitt": "durchschneiden",
+            "teilung": "kundenwunsch",
+            "datencheck": "kein"
+        },
+        "deliveryValue": "at-5",
+        "panelization": {
+            "direction": "vertical",
+            "panels": 2,
+            "overlap": 15
+        }
+    },
+    "activeGroups": [
+        "veredelung",
+        "schnitt",
+        "teilung",
+        "datencheck"
+    ],
+    "panelization": {
+        "required": true,
+        "allowed": true,
+        "mode": "custom",
+        "review": false,
+        "maxSize": {
+            "width": 1420,
+            "length": null
+        },
+        "plan": null
+    }
+}

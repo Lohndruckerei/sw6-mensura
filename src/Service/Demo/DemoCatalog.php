@@ -384,6 +384,10 @@ final class DemoCatalog
      */
     public static function catalog(string $language = 'de', string $productId = self::PRODUCT_ID): array
     {
+        // Musterprodukt „Weiße Folie mit Druck“ (Modul Teilung) hat einen eigenen Katalog
+        if ($productId === FolieMusterCatalog::PRODUCT_ID) {
+            return FolieMusterCatalog::catalog($language);
+        }
         $groups = [];
         $values = [];
         foreach (self::groupDefinitions() as $name => [$position, $type, $displayType, $de, $en, $helpDe, $helpEn]) {

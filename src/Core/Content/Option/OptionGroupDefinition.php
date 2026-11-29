@@ -64,6 +64,8 @@ class OptionGroupDefinition extends EntityDefinition
             // Aufpreise der Werte im Shop anzeigen (false = Fokus auf den Gesamtpreis)
             new BoolField('show_price_hint', 'showPriceHint'),
             new IntField('position', 'position'),
+            // Sichtbarkeit: null = immer, `oversize` = nur wenn das Format in kein Rohformat des Materials passt (Teilung)
+            new StringField('visible_when', 'visibleWhen', 16),
 
             new TranslatedField('name'),
             new TranslatedField('description'),

@@ -86,6 +86,11 @@ class MaterialDefinition extends EntityDefinition
             new IntField('width_max', 'widthMax', 0),
             new IntField('height_max', 'heightMax', 0),
             new FloatField('weight_per_sqm', 'weightPerSqm'),
+            // Modul Teilung: Rohformate [{width, length|null}] (Rolle = Länge leer, Platte = Breite × Länge),
+            // Teilung erlaubt, Standard-Überlappung in mm (docs/FOLIEN.md E-F0a/E-F3/E-F4)
+            new JsonField('raw_formats', 'rawFormats'),
+            new BoolField('panelization', 'panelization'),
+            new IntField('panel_overlap', 'panelOverlap', 0),
             new JsonField('properties', 'properties'),
 
             new IdField('supplier_id', 'supplierId'),
@@ -117,6 +122,6 @@ class MaterialDefinition extends EntityDefinition
 
     public function getDefaults(): array
     {
-        return ['active' => true, 'position' => 0];
+        return ['active' => true, 'position' => 0, 'panelization' => false];
     }
 }

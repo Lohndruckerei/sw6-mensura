@@ -1,6 +1,7 @@
 /**
  * Optionswert bearbeiten (KONZEPT 3.3): Bibliotheksdaten des Werts. Preise je Kalkulation pflegt man in der Kalkulation.
- * Felder je Gruppentyp: Lieferzeit → Werktage + Verfügbarkeit, Festformat → Breite/Höhe.
+ * Felder je Gruppentyp: Lieferzeit → Werktage + Verfügbarkeit, Festformat → Breite/Höhe, Standard → Produktion & Teilung
+ * (nicht bedruckbarer Rand, Art der Teilung, empfohlene Mindest-Produktionszeit; docs/FOLIEN.md).
  */
 export default {
     template: `
@@ -59,6 +60,22 @@ export default {
         <mt-number-field v-model="value.heightFactor" :digits="3" :label="$tc('ld-mensura.option.value.labelHeightFactor')" :help-text="$tc('ld-mensura.option.value.helpFactor')" :disabled="disabled || undefined" />
     </sw-container>
 
+    <template v-if="groupType === 'standard'">
+        <h4 class="lm-tiers__title">{{ $tc('ld-mensura.option.value.headingProduction') }}</h4>
+        <sw-container columns="repeat(auto-fit, minmax(220px, 1fr))" gap="0 30px">
+            <mt-number-field v-model="value.printMargin" number-type="int" :min="0" :label="$tc('ld-mensura.option.value.labelPrintMargin')" :help-text="$tc('ld-mensura.option.value.helpPrintMargin')" :disabled="disabled || undefined" />
+            <sw-single-select
+                :value="value.panelMode || null"
+                :options="panelModeOptions"
+                :label="$tc('ld-mensura.option.value.labelPanelMode')"
+                :help-text="$tc('ld-mensura.option.value.helpPanelMode')"
+                :disabled="disabled || undefined"
+                @update:value="value.panelMode = $event || null"
+            />
+            <mt-number-field v-model="value.minDeliveryDays" number-type="int" :min="0" :label="$tc('ld-mensura.option.value.labelMinDeliveryDays')" :help-text="$tc('ld-mensura.option.value.helpMinDeliveryDays')" :disabled="disabled || undefined" />
+        </sw-container>
+    </template>
+
     <h4 class="lm-tiers__title">{{ $tc('ld-mensura.option.value.headingFlow') }}</h4>
     <sw-entity-single-select
         v-model:value="value.optionSetId"
@@ -78,7 +95,10 @@ export default {
         :disabled="disabled || undefined"
         @update:ids="value.exclusions = $event.length ? $event : null"
     />
-    <sw-media-field v-model:value="value.mediaId" :label="$tc('ld-mensura.general.labelImage')" :disabled="disabled || undefined" />
+    <!-- sw-media-field kennt kein help-text: Hilfe-Symbol in der Beschriftung (DESIGN 7.9) -->
+    <sw-media-field v-model:value="value.mediaId" :disabled="disabled || undefined">
+        <template #label>{{ $tc('ld-mensura.general.labelImage') }} <sw-help-text :text="$tc('ld-mensura.general.helpImage')" /></template>
+    </sw-media-field>
 
     <template #modal-footer>
         <mt-button size="small" variant="secondary" @click="$emit('close')">{{ $tc('ld-mensura.option.value.buttonDone') }}</mt-button>
@@ -114,6 +134,13 @@ export default {
 
         availability() {
             return this.value.availability ?? {};
+        },
+
+        panelModeOptions() {
+            return [
+                { value: '', label: this.$tc('ld-mensura.option.value.panelModes.none') },
+                ...['auto', 'custom', 'individual'].map((mode) => ({ value: mode, label: this.$tc(`ld-mensura.option.value.panelModes.${mode}`) })),
+            ];
         },
     },
 

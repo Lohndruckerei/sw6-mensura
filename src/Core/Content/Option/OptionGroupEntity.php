@@ -168,4 +168,17 @@ class OptionGroupEntity extends Entity
     {
         $this->profileOptions = $profileOptions;
     }
+
+    // Modul Teilung (Migration1794190000Panelization)
+    protected ?string $visibleWhen = null;
+
+    public function getVisibleWhen(): ?string
+    {
+        return $this->visibleWhen;
+    }
+
+    public function setVisibleWhen(?string $visibleWhen): void
+    {
+        $this->visibleWhen = $visibleWhen;
+    }
 }

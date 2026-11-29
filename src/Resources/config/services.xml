@@ -96,6 +96,7 @@
         <service id="Lohndruckerei\Mensura\Service\Calculation\CatalogLoader"/>
         <service id="Lohndruckerei\Mensura\Service\Calculation\ContextFactory"/>
         <service id="Lohndruckerei\Mensura\Service\Demo\DemoSeedCommand"/>
+        <service id="Lohndruckerei\Mensura\Service\Demo\FolieMusterCommand"/>
         <service id="Lohndruckerei\Mensura\Service\Demo\ComdatekDemoCommand">
             <argument key="$productIndexer" type="service" id="Shopware\Core\Content\Product\DataAbstractionLayer\ProductIndexer"/>
         </service>

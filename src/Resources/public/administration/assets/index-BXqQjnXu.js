@@ -1,7 +1,11 @@
-const t={template:`
+const a={template:`
 <sw-page class="lm-detail" :class="lmDesignClass">
     <template #smart-bar-header>
         <h2>{{ title }}</h2>
+    </template>
+
+    <template #language-switch>
+        <sw-language-switch :disabled="isNew || undefined" @on-change="$emit('language-change', $event)" />
     </template>
 
     <template #smart-bar-actions>
@@ -29,6 +33,7 @@ const t={template:`
                 <sw-skeleton />
             </template>
             <template v-else>
+                <sw-language-info :entity-description="title" :is-new-entity="isNew" />
                 <div v-if="lmDesign !== 'a'" class="lm-header" :class="'lm-header--' + lmDesign">
                     <span class="lm-header__icon"><mt-icon :name="icon" size="24px" /></span>
                     <div class="lm-header__main">
@@ -60,4 +65,4 @@ const t={template:`
             </template>
         </sw-card-view>
     </template>
-</sw-page>`,mixins:[Shopware.Mixin.getByName("lm-design")],emits:["save","cancel","update:active","update:saveSuccess"],props:{title:{type:String,required:!0},icon:{type:String,required:!0},status:{type:Object,required:!1,default:null},tabs:{type:Array,required:!1,default:()=>[]},groups:{type:Object,required:!1,default:()=>({})},active:{type:String,required:!1,default:"base"},ready:{type:Boolean,required:!0},isLoading:{type:Boolean,required:!1,default:!1},canEdit:{type:Boolean,required:!1,default:!1},saveSuccess:{type:Boolean,required:!1,default:!1}},computed:{tooltipSave(){return this.canEdit?{message:`${this.$device.getSystemKey()} + S`,appearance:"light"}:{showDelay:300,message:this.$tc("sw-privileges.tooltip.warning"),disabled:this.canEdit,showOnDisabledElements:!0}}},methods:{select(e){this.$emit("update:active",typeof e=="string"?e:(e==null?void 0:e.name)??"base")}}};export{t as default};
+</sw-page>`,mixins:[Shopware.Mixin.getByName("lm-design")],emits:["save","cancel","update:active","update:saveSuccess","language-change"],props:{title:{type:String,required:!0},icon:{type:String,required:!0},status:{type:Object,required:!1,default:null},tabs:{type:Array,required:!1,default:()=>[]},groups:{type:Object,required:!1,default:()=>({})},active:{type:String,required:!1,default:"base"},ready:{type:Boolean,required:!0},isLoading:{type:Boolean,required:!1,default:!1},canEdit:{type:Boolean,required:!1,default:!1},saveSuccess:{type:Boolean,required:!1,default:!1},isNew:{type:Boolean,required:!1,default:!1}},watch:{isNew:{immediate:!0,handler(e){const t=Shopware.Store.get("context");e&&!t.isSystemDefaultLanguage&&t.resetLanguageToDefault()}}},computed:{tooltipSave(){return this.canEdit?{message:`${this.$device.getSystemKey()} + S`,appearance:"light"}:{showDelay:300,message:this.$tc("sw-privileges.tooltip.warning"),disabled:this.canEdit,showOnDisabledElements:!0}}},methods:{select(e){this.$emit("update:active",typeof e=="string"?e:(e==null?void 0:e.name)??"base")}}};export{a as default};

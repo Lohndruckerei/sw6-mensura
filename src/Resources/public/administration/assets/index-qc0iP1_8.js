@@ -1,4 +1,4 @@
-const l=["per_area","per_piece","per_motif","per_order","per_perimeter","percent","factor","base_area"],n={template:`
+const l=["per_area","per_area_net","per_piece","per_motif","per_order","per_perimeter","percent","factor","base_area"],n={template:`
 <div class="lm-components">
     <div v-if="rows.length === 0" class="lm-muted lm-components__empty">
         {{ emptyText || $tc('ld-mensura.components.empty') }}
@@ -46,4 +46,4 @@ const l=["per_area","per_piece","per_motif","per_order","per_perimeter","percent
         {{ $tc('ld-mensura.components.add') }}
     </mt-button>
     <p class="lm-muted lm-components__hint">{{ $tc('ld-mensura.components.hint') }}</p>
-</div>`,emits:["update:value"],props:{value:{type:Array,required:!1,default:null},showPurchase:{type:Boolean,required:!1,default:!0},disabled:{type:Boolean,required:!1,default:!1},emptyText:{type:String,required:!1,default:""}},computed:{rows(){return Array.isArray(this.value)?this.value:[]},typeOptions(){return l.map(e=>({value:e,label:this.$tc(`ld-mensura.components.types.${e}`)}))}},methods:{emit(e){this.$emit("update:value",e.length?e:null)},update(e,d,t){const s=this.rows.map(a=>({...a}));s[e][d]=t,this.emit(s)},add(){this.emit([...this.rows.map(e=>({...e})),{type:"per_piece",purchase:null,sale:null}])},remove(e){this.emit(this.rows.filter((d,t)=>t!==e))}}};export{l as COMPONENT_TYPES,n as default};
+</div>`,emits:["update:value"],props:{value:{type:Array,required:!1,default:null},showPurchase:{type:Boolean,required:!1,default:!0},disabled:{type:Boolean,required:!1,default:!1},emptyText:{type:String,required:!1,default:""}},computed:{rows(){return Array.isArray(this.value)?this.value:[]},typeOptions(){return l.map(e=>({value:e,label:this.$tc(`ld-mensura.components.types.${e}`)}))}},methods:{emit(e){this.$emit("update:value",e.length?e:null)},update(e,a,t){const d=this.rows.map(s=>({...s}));d[e][a]=t,this.emit(d)},add(){this.emit([...this.rows.map(e=>({...e})),{type:"per_piece",purchase:null,sale:null}])},remove(e){this.emit(this.rows.filter((a,t)=>t!==e))}}};export{l as COMPONENT_TYPES,n as default};

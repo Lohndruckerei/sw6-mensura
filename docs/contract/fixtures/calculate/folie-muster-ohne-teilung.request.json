@@ -1,0 +1,17 @@
+{
+    "schema": 1,
+    "productId": "0194e1a0000070008000000000000a10",
+    "materialId": "c71cb2f179993d51f4e7ae86a31268dc",
+    "motifs": 1,
+    "perMotif": 1,
+    "options": {
+        "veredelung": "keine",
+        "schnitt": "auf-rolle",
+        "datencheck": "kein"
+    },
+    "deliveryValue": "at-5",
+    "format": {
+        "width": 1000,
+        "height": 1000
+    }
+}

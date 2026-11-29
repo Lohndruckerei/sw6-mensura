@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Mensura\Service\Calculation;
 
+use Lohndruckerei\Mensura\Service\Panelization\Panelizer;
+
 /**
  * Baut die Antwort „Konfigurator-Daten eines Produkts“ (docs/contract/schema/configurator.schema.json)
  * aus dem Katalog – ohne Einkaufspreise. `priceHint` ist nur Anzeige; rechnen tut ausschließlich die Engine.
@@ -62,6 +64,15 @@ final class ConfiguratorBuilder
             ];
             if ($materialDefaults !== []) {
                 $materials[array_key_last($materials)]['defaults'] = $materialDefaults;
+            }
+            // Modul Teilung: Rohformate (Rolle: length null), Teilung erlaubt, Standard-Überlappung – nur wenn gepflegt
+            $rawFormats = Panelizer::rawFormats($material['rawFormats'] ?? null);
+            if ($rawFormats !== []) {
+                $materials[array_key_last($materials)]['panelization'] = [
+                    'allowed' => (bool) ($material['panelization'] ?? false),
+                    'rawFormats' => $rawFormats,
+                    'overlap' => max(0, (int) ($material['panelOverlap'] ?? 0)),
+                ];
             }
         }
 
@@ -122,6 +133,9 @@ final class ConfiguratorBuilder
                 if (!empty($value['optionSetId'])) {
                     $out['optionSet'] = $catalog->optionSet($value['optionSetId'])['technicalName'] ?? null;
                 }
+                if (\in_array($value['panelMode'] ?? null, ['auto', 'custom', 'individual'], true)) {
+                    $out['panelMode'] = $value['panelMode'];
+                }
                 if (\count($availableFor) < \count($withGroup)) {
                     $out['availableForMaterials'] = $availableFor;
                 }
@@ -143,6 +157,10 @@ final class ConfiguratorBuilder
             // Aufpreise dieser Gruppe ausblenden (Fokus auf den Gesamtpreis); fehlt = anzeigen
             if (($group['showPriceHint'] ?? true) === false) {
                 $groupOut['showPriceHint'] = false;
+            }
+            // nur bei Übergröße sichtbar (Teilung); calculate meldet in activeGroups, ob sie gerade gilt
+            if (($group['visibleWhen'] ?? null) === 'oversize') {
+                $groupOut['visibleWhen'] = 'oversize';
             }
             // keine Vorauswahl (für das erste Material, bei dem die Gruppe vorkommt); fehlt = vorauswählen
             $first = reset($withGroup)['entry'];
@@ -318,7 +336,7 @@ final class ConfiguratorBuilder
                 continue;
             }
             $cost += match ($component['type'] ?? '') {
-                'per_area', 'per_piece', 'per_motif', 'per_order' => $amount,
+                'per_area', 'per_area_net', 'per_piece', 'per_motif', 'per_order' => $amount,
                 'per_perimeter' => 4 * $amount,
                 'percent' => $materialPrice * $amount / 100,
                 'factor' => $materialPrice * ($amount - 1),
@@ -379,7 +397,7 @@ final class ConfiguratorBuilder
             $sign = $amount < 0 ? '− ' : '+ ';
             $money = $messages->money(abs($amount) * $surcharge);
             $parts[] = match ($type) {
-                'per_area' => $sign . $money . '/m²',
+                'per_area', 'per_area_net' => $sign . $money . '/m²',
                 'per_piece' => $sign . $money . '/' . $messages->text('unit.piece'),
                 'per_motif' => $sign . $money . '/' . $messages->text('unit.motif'),
                 'per_perimeter' => $sign . $money . '/' . $messages->text('unit.perimeter'),

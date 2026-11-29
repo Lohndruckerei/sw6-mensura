@@ -430,4 +430,39 @@ class MaterialEntity extends Entity
     {
         $this->accessoryRules = $accessoryRules;
     }
+
+    // Modul Teilung (Migration1794190000Panelization)
+    protected ?array $rawFormats = null;
+    protected ?bool $panelization = false;
+    protected ?int $panelOverlap = null;
+
+    public function getRawFormats(): ?array
+    {
+        return $this->rawFormats;
+    }
+
+    public function setRawFormats(?array $rawFormats): void
+    {
+        $this->rawFormats = $rawFormats;
+    }
+
+    public function getPanelization(): ?bool
+    {
+        return $this->panelization;
+    }
+
+    public function setPanelization(?bool $panelization): void
+    {
+        $this->panelization = $panelization;
+    }
+
+    public function getPanelOverlap(): ?int
+    {
+        return $this->panelOverlap;
+    }
+
+    public function setPanelOverlap(?int $panelOverlap): void
+    {
+        $this->panelOverlap = $panelOverlap;
+    }
 }

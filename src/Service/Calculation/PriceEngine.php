@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Mensura\Service\Calculation;
 
+use Lohndruckerei\Mensura\Service\Panelization\Panelizer;
+
 /**
  * Preis-Engine (docs/KONZEPT.md Abschnitt 4), reines PHP ohne DAL.
  *
@@ -253,6 +255,11 @@ final class PriceEngine
             }
         }
 
+        // Modul Teilung: passt das Format in kein Rohformat des Materials, wird geteilt (wenn erlaubt);
+        // Gruppen mit visibleWhen = oversize gibt es nur dann (docs/FOLIEN.md E-F4)
+        $panelInput = \is_array($input['panelization'] ?? null) ? $input['panelization'] : [];
+        $this->applyPanelization($config, $catalog, $material, $panelInput, $messages, $optionHints, $removedHints, $otherHints);
+
         // Format prüfen (Grenzen aus Kalkulation, Material, Profil; Drehen erlaubt?)
         $this->checkFormat($config, $calculation, $material, $limits, $messages);
 
@@ -277,6 +284,11 @@ final class PriceEngine
         $deliveryHint = $this->normalizeDelivery($config, $catalog, $input['deliveryValue'] ?? ($defaults['deliveryValue'] ?? null), isset($input['deliveryValue']), $messages);
         if ($deliveryHint !== null) {
             $otherHints[] = $deliveryHint;
+        }
+        // Empfohlene Mindest-Produktionszeit (z. B. Laminat: Auslüften) – nur Hinweis, keine Sperre (E-F6)
+        $recommendation = $this->deliveryRecommendation($config, $catalog, $messages);
+        if ($recommendation !== null) {
+            $otherHints[] = $recommendation;
         }
 
         $config->hints = array_merge($otherHints, $removedHints, $optionHints);
@@ -527,6 +539,194 @@ final class PriceEngine
         }
     }
 
+    // ------------------------------------------------------------------------------------------------
+    // Modul Teilung (docs/FOLIEN.md E-F0a, E-F3, E-F4)
+    // ------------------------------------------------------------------------------------------------
+
+    /**
+     * Prüft, ob das Format in ein Rohformat des Materials passt (Netto = Rohmaß − Rand der gewählten Werte), blendet
+     * Gruppen mit `visibleWhen = oversize` aus, wenn nicht geteilt werden muss, und rechnet sonst den Teilungsplan.
+     * Materialien ohne Rohformate bleiben unverändert (Grenzen nur über widthMax/heightMax).
+     *
+     * @param array<string, mixed>|null              $material
+     * @param array<string, mixed>                   $input   Kundenangaben direction/panels/overlap/comment
+     * @param list<array<string, mixed>>             $optionHints
+     * @param list<array<string, mixed>>             $removedHints
+     * @param list<array<string, mixed>>             $otherHints
+     */
+    private function applyPanelization(NormalizedConfiguration $config, Catalog $catalog, ?array $material, array $input, Messages $messages, array &$optionHints, array &$removedHints, array &$otherHints): void
+    {
+        $panelizer = new Panelizer();
+        $formats = Panelizer::rawFormats($material['rawFormats'] ?? null);
+        $margin = $this->printMargin($config, $catalog);
+        [$width, $height] = array_map(static fn (float $v) => (int) round($v), $this->dimensions($config, $catalog));
+        $oversize = $formats !== [] && !$panelizer->fits($width, $height, $formats, $margin);
+
+        if (!$oversize) {
+            $this->dropOversizeGroups($config, $catalog, $optionHints, $removedHints);
+            $config->panelization = $formats === [] ? null : [
+                'required' => false,
+                'allowed' => (bool) ($material['panelization'] ?? false),
+                'maxSize' => $panelizer->maxSize($formats, $margin),
+            ];
+
+            return;
+        }
+
+        $maxSize = $panelizer->maxSize($formats, $margin);
+        $allowed = (bool) ($material['panelization'] ?? false);
+        $name = (string) ($material['name'] ?? '');
+        if (!$allowed) {
+            $this->dropOversizeGroups($config, $catalog, $optionHints, $removedHints);
+            $config->panelization = ['required' => true, 'allowed' => false, 'maxSize' => $maxSize];
+            // kürzere Seite auf die größte Netto-Breite setzen (dann passt es, Länge auf der Rolle ist frei)
+            $field = $width <= $height ? 'format.width' : 'format.height';
+            $config->errors[] = $messages->message(
+                'panelization.not_allowed',
+                ['material' => $name, 'limit' => $messages->number((float) ($maxSize['width'] ?? 0))],
+                $field,
+                $maxSize !== null ? [$field => $maxSize['width']] : null,
+            );
+
+            return;
+        }
+
+        // Art der Teilung aus dem gewählten Wert einer Oversize-Gruppe (fehlt die Gruppe: automatisch, ohne Aufpreis)
+        $mode = 'auto';
+        $groupPending = false;
+        foreach ($catalog->groups() as $groupId => $group) {
+            if (($group['visibleWhen'] ?? null) !== 'oversize') {
+                continue;
+            }
+            if (isset($config->options[$groupId])) {
+                $mode = (string) ($catalog->value($config->options[$groupId])['panelMode'] ?? 'auto') ?: 'auto';
+                break;
+            }
+            if (\in_array($groupId, $config->pendingGroupIds, true)) {
+                $groupPending = true;
+            }
+        }
+
+        $direction = \in_array($input['direction'] ?? null, ['auto', 'vertical', 'horizontal'], true) ? (string) $input['direction'] : 'auto';
+        $overlap = is_numeric($input['overlap'] ?? null)
+            ? max(0, min(500, (int) $input['overlap']))
+            : max(0, (int) ($material['panelOverlap'] ?? 0));
+        $panels = is_numeric($input['panels'] ?? null) ? max(1, min(Panelizer::MAX_PANELS, (int) $input['panels'])) : null;
+        $comment = \is_string($input['comment'] ?? null) ? trim(mb_substr($input['comment'], 0, 1000)) : '';
+
+        $plan = null;
+        if ($mode === 'custom') {
+            $panels ??= $panelizer->minimumPanels($width, $height, $formats, $margin, $overlap, $direction);
+            $plan = $panels !== null ? $panelizer->plan($width, $height, $formats, $margin, $overlap, $direction, $panels) : null;
+            if ($plan === null) {
+                $minimum = $panelizer->minimumPanels($width, $height, $formats, $margin, $overlap, $direction);
+                $config->errors[] = $messages->message(
+                    'panelization.too_few_panels',
+                    ['panels' => $messages->number((float) ($panels ?? 0)), 'minimum' => $messages->number((float) ($minimum ?? 0)), 'limit' => $messages->number((float) ($maxSize['width'] ?? 0))],
+                    'panelization.panels',
+                    $minimum !== null ? ['panelization.panels' => $minimum] : null,
+                );
+            }
+        } else {
+            $plan = $panelizer->plan($width, $height, $formats, $margin, $overlap, $mode === 'individual' ? 'auto' : $direction);
+            if ($plan === null) {
+                $config->errors[] = $messages->message('panelization.impossible', ['material' => $name], 'format.width');
+            }
+        }
+        if ($mode === 'individual' && $comment === '') {
+            $config->errors[] = $messages->message('panelization.comment_required', [], 'panelization.comment');
+        }
+
+        $config->panelizationInput = array_filter([
+            'direction' => $mode === 'individual' ? null : $direction,
+            'panels' => $mode === 'custom' ? $panels : null,
+            'overlap' => $overlap,
+            'comment' => $comment !== '' ? $comment : null,
+        ], static fn ($v) => $v !== null);
+        $config->panelization = [
+            'required' => true,
+            'allowed' => true,
+            'mode' => $groupPending ? null : $mode,
+            'review' => $mode === 'individual',
+            'maxSize' => $maxSize,
+            'plan' => $plan,
+        ];
+        // Hinweis mit dem Plan nur bei automatischer/gewünschter Teilung; individuelle Teilung prüft ein Mitarbeiter
+        if ($plan !== null && !$groupPending && $mode !== 'individual') {
+            $otherHints[] = $messages->message('panelization.applied', [
+                'panels' => $messages->number((float) $plan['panels']),
+                'direction' => $messages->text('panelization.direction_' . $plan['direction']),
+                'width' => $messages->number((float) $plan['printableWidth']),
+                'overlap' => $messages->number((float) $plan['overlap']),
+            ], 'panelization');
+        }
+    }
+
+    /** Summe der nicht bedruckbaren Ränder der gewählten Werte (Zuordnung je Kalkulation/Material vor Optionswert). */
+    private function printMargin(NormalizedConfiguration $config, Catalog $catalog): int
+    {
+        $margin = 0;
+        foreach (array_values($config->options) as $valueId) {
+            $assignment = $catalog->assignment((string) $config->calculationId, $valueId, (string) $config->materialId);
+            $value = $assignment['printMargin'] ?? $catalog->value($valueId)['printMargin'] ?? null;
+            $margin += is_numeric($value) ? max(0, (int) $value) : 0;
+        }
+
+        return $margin;
+    }
+
+    /**
+     * Gruppen, die nur bei Übergröße erscheinen, samt Wert, Fehlern und Hinweisen entfernen.
+     *
+     * @param list<array<string, mixed>> $optionHints
+     * @param list<array<string, mixed>> $removedHints
+     */
+    private function dropOversizeGroups(NormalizedConfiguration $config, Catalog $catalog, array &$optionHints, array &$removedHints): void
+    {
+        $fields = [];
+        foreach ($catalog->groups() as $groupId => $group) {
+            if (($group['visibleWhen'] ?? null) !== 'oversize') {
+                continue;
+            }
+            unset($config->options[$groupId]);
+            $config->activeGroupIds = array_values(array_diff($config->activeGroupIds, [$groupId]));
+            $config->hiddenGroupIds = array_values(array_diff($config->hiddenGroupIds, [$groupId]));
+            $config->pendingGroupIds = array_values(array_diff($config->pendingGroupIds, [$groupId]));
+            $fields[] = 'options.' . $group['technicalName'];
+        }
+        if ($fields === []) {
+            return;
+        }
+        $keep = static fn (array $message) => !\in_array($message['field'] ?? null, $fields, true);
+        $config->errors = array_values(array_filter($config->errors, $keep));
+        $optionHints = array_values(array_filter($optionHints, $keep));
+        $removedHints = array_values(array_filter($removedHints, $keep));
+    }
+
+    /** Hinweis, wenn die gewählte Produktionszeit unter der empfohlenen Mindestzeit eines gewählten Werts liegt. */
+    private function deliveryRecommendation(NormalizedConfiguration $config, Catalog $catalog, Messages $messages): ?array
+    {
+        if ($config->deliveryValueId === null) {
+            return null;
+        }
+        $days = $catalog->value($config->deliveryValueId)['deliveryDays'] ?? null;
+        if (!is_numeric($days)) {
+            return null;
+        }
+        foreach ($config->options as $groupId => $valueId) {
+            $value = $catalog->value($valueId);
+            $minimum = $value['minDeliveryDays'] ?? null;
+            if (is_numeric($minimum) && (int) $days < (int) $minimum) {
+                return $messages->message('delivery.below_recommended', [
+                    'value' => (string) ($value['name'] ?? ''),
+                    'days' => $messages->number((float) $minimum),
+                ], 'deliveryValue');
+            }
+        }
+
+        return null;
+    }
+
     private function perMotifFor(NormalizedConfiguration $config, string $motifMode, int $quantity, bool $up): int
     {
         if ($motifMode === 'split') {
@@ -764,6 +964,8 @@ final class PriceEngine
         } else {
             $piece = ($rate + $perArea) * $factor * $unitAmount;
         }
+        // per_area_net: € je m² der tatsächlichen Fläche je Stück (ohne Mindestfläche/Rundung), z. B. Durchschneiden (E-F5)
+        $piece += $sum('per_area_net') * $rawPieceArea;
         $piece += $sum('per_piece') + $perimeter * $sum('per_perimeter');
         $setup = (float) ($side === 'sale' ? ($calculation['setupPriceSale'] ?? 0) : ($calculation['setupPricePurchase'] ?? 0));
         $subtotal = $piece * $quantity + $config->motifs * $sum('per_motif') + $setup + $sum('per_order');

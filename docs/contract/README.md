@@ -38,6 +38,26 @@ Je Optionsgruppe lässt sich im Backend einstellen, ob ein Wert vorausgewählt w
   günstigster erlaubter Wert **ohne Abschläge** (z. B. „0/0 unbedruckt“ wird nie vorausgewählt), bei gleichem Aufpreis
   der Standardwert der Kalkulation, sonst die Reihenfolge.
 
+## Teilung und Rohformate (Modul Teilung, 29.11.2026, docs/FOLIEN.md)
+
+Materialien können **Rohformate** haben (Rolle: Breite, Länge frei; Platte: Breite × Länge). Passt das Endformat
+(Netto = Rohmaß − nicht bedruckbarer Rand der gewählten Schnittart, beide Lagen) in keines, wird **geteilt** – sofern
+das Material es erlaubt. Alles optional; Materialien ohne Rohformate verhalten sich wie bisher.
+
+- `configurator`: `materials[].panelization {allowed, rawFormats[], overlap}`, `groups[].visibleWhen: "oversize"`,
+  `values[].panelMode` (`auto` / `custom` / `individual`).
+- `calculate` – Anfrage: `configuration.panelization {direction, panels, overlap, comment}` (nur bei Übergröße wirksam).
+  Antwort: `panelization {required, allowed, mode, review, maxSize, plan}`; `plan.pieces` sind die Teile in mm (Ursprung
+  oben links) für die Vorschau. Gruppen mit `visibleWhen: oversize` stehen nur bei Übergröße in `activeGroups`.
+- Preis = Endformat (wie bisher) + Preisanteile des gewählten Teilungswerts (z. B. Pauschale je Position); Überlappung
+  und Verschnitt werden nicht berechnet. Neuer Preisanteil `per_area_net` = € je m² tatsächliche Fläche (ohne
+  Mindestfläche), z. B. Durchschneiden.
+- Codes: `panelization.applied` (Hinweis mit Plan), `panelization.not_allowed` (Fehler, `fix` kürzere Seite),
+  `panelization.too_few_panels` (Fehler, `fix` `panelization.panels`), `panelization.comment_required`,
+  `panelization.impossible`; `delivery.below_recommended` (Hinweis: Produktionszeit unter der Empfehlung eines Werts,
+  z. B. Laminat – keine Sperre).
+- Beispielfälle: `folie-muster-*` (Musterprodukt „Weiße Folie mit Druck“, `FolieMusterCatalog`).
+
 Die Store-API selbst bleibt für Headless/Apps (mit `sw-context-token` des Clients) und für die Testseite.
 
 ## Regeln

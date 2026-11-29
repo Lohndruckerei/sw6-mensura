@@ -1,0 +1,819 @@
+{
+    "apiVersion": 1,
+    "productId": "0194e1a0000070008000000000000a10",
+    "layout": "compact",
+    "allowLayoutSwitch": true,
+    "steps": [
+        {
+            "key": "material",
+            "label": "Material"
+        },
+        {
+            "key": "format",
+            "label": "Format"
+        },
+        {
+            "key": "options",
+            "label": "Ausführung"
+        },
+        {
+            "key": "quantity",
+            "label": "Menge & Lieferzeit"
+        }
+    ],
+    "materials": [
+        {
+            "id": "c71cb2f179993d51f4e7ae86a31268dc",
+            "technicalName": "muster-emblem-glanz-transparent",
+            "name": "3–4 J glanz, permanenter transparenter Kleber",
+            "description": "Musterprodukt (lohndruckerei.eu). Preise außer der Standardfolie sind Testwerte.",
+            "image": null,
+            "badges": [
+                "monomer"
+            ],
+            "calculation": {
+                "technicalName": "folie-druck-muster",
+                "name": "Folie mit Digitaldruck (Muster)",
+                "motifMode": "multiply"
+            },
+            "optionSet": "folie-druck-muster",
+            "fromPricePerSqm": 15.7,
+            "limits": {
+                "widthMin": 20,
+                "widthMax": 10000,
+                "heightMin": 20,
+                "heightMax": 50000,
+                "allowRotation": true,
+                "maxMotifs": 100,
+                "maxQuantity": null
+            },
+            "defaults": {
+                "veredelung": "keine",
+                "schnitt": "auf-rolle",
+                "teilung": "automatisch",
+                "datencheck": "kein"
+            },
+            "panelization": {
+                "allowed": true,
+                "rawFormats": [
+                    {
+                        "width": 1370,
+                        "length": null
+                    },
+                    {
+                        "width": 1520,
+                        "length": null
+                    }
+                ],
+                "overlap": 15
+            }
+        },
+        {
+            "id": "67f29cfbb7103c99b3d6662f5d91e19c",
+            "technicalName": "muster-emblem-glanz-blasenfrei",
+            "name": "3–4 J glanz, blasenfreier permanenter grauer Kleber",
+            "description": "Musterprodukt (lohndruckerei.eu). Preise außer der Standardfolie sind Testwerte.",
+            "image": null,
+            "badges": [
+                "monomer"
+            ],
+            "calculation": {
+                "technicalName": "folie-druck-muster",
+                "name": "Folie mit Digitaldruck (Muster)",
+                "motifMode": "multiply"
+            },
+            "optionSet": "folie-druck-muster",
+            "fromPricePerSqm": 16.9,
+            "limits": {
+                "widthMin": 20,
+                "widthMax": 10000,
+                "heightMin": 20,
+                "heightMax": 50000,
+                "allowRotation": true,
+                "maxMotifs": 100,
+                "maxQuantity": null
+            },
+            "defaults": {
+                "veredelung": "keine",
+                "schnitt": "auf-rolle",
+                "teilung": "automatisch",
+                "datencheck": "kein"
+            },
+            "panelization": {
+                "allowed": true,
+                "rawFormats": [
+                    {
+                        "width": 1060,
+                        "length": null
+                    },
+                    {
+                        "width": 1370,
+                        "length": null
+                    }
+                ],
+                "overlap": 15
+            }
+        },
+        {
+            "id": "57706fce685011e637cdc9bb5372e277",
+            "technicalName": "muster-emblem-glanz-abloesbar",
+            "name": "3–4 J glanz, ablösbarer grauer Kleber",
+            "description": "Musterprodukt (lohndruckerei.eu). Preise außer der Standardfolie sind Testwerte.",
+            "image": null,
+            "badges": [
+                "monomer"
+            ],
+            "calculation": {
+                "technicalName": "folie-druck-muster",
+                "name": "Folie mit Digitaldruck (Muster)",
+                "motifMode": "multiply"
+            },
+            "optionSet": "folie-druck-muster",
+            "fromPricePerSqm": 16.9,
+            "limits": {
+                "widthMin": 20,
+                "widthMax": 10000,
+                "heightMin": 20,
+                "heightMax": 50000,
+                "allowRotation": true,
+                "maxMotifs": 100,
+                "maxQuantity": null
+            },
+            "defaults": {
+                "veredelung": "keine",
+                "schnitt": "auf-rolle",
+                "teilung": "automatisch",
+                "datencheck": "kein"
+            },
+            "panelization": {
+                "allowed": true,
+                "rawFormats": [
+                    {
+                        "width": 1370,
+                        "length": null
+                    },
+                    {
+                        "width": 1520,
+                        "length": null
+                    }
+                ],
+                "overlap": 15
+            }
+        },
+        {
+            "id": "bf5b50e2c99c2d90b91623f7524d2e6f",
+            "technicalName": "muster-orajet-3621-matt",
+            "name": "4 J Orafol matt, ablösbarer grauer Kleber (Orajet 3621)",
+            "description": "Musterprodukt (lohndruckerei.eu). Preise außer der Standardfolie sind Testwerte.",
+            "image": null,
+            "badges": [
+                "monomer"
+            ],
+            "calculation": {
+                "technicalName": "folie-druck-muster",
+                "name": "Folie mit Digitaldruck (Muster)",
+                "motifMode": "multiply"
+            },
+            "optionSet": "folie-druck-muster",
+            "fromPricePerSqm": 17.9,
+            "limits": {
+                "widthMin": 20,
+                "widthMax": 10000,
+                "heightMin": 20,
+                "heightMax": 50000,
+                "allowRotation": true,
+                "maxMotifs": 100,
+                "maxQuantity": null
+            },
+            "defaults": {
+                "veredelung": "keine",
+                "schnitt": "auf-rolle",
+                "teilung": "automatisch",
+                "datencheck": "kein"
+            },
+            "panelization": {
+                "allowed": true,
+                "rawFormats": [
+                    {
+                        "width": 1060,
+                        "length": null
+                    },
+                    {
+                        "width": 1520,
+                        "length": null
+                    },
+                    {
+                        "width": 1600,
+                        "length": null
+                    }
+                ],
+                "overlap": 15
+            }
+        },
+        {
+            "id": "2a8b8fac1fee7896a9e58424d232e6b5",
+            "technicalName": "muster-orajet-3551-ra",
+            "name": "7 J Orafol 3551 RA glanz, permanenter blasenfreier grauer Kleber",
+            "description": "Musterprodukt (lohndruckerei.eu). Preise außer der Standardfolie sind Testwerte.",
+            "image": null,
+            "badges": [
+                "polymer"
+            ],
+            "calculation": {
+                "technicalName": "folie-druck-muster",
+                "name": "Folie mit Digitaldruck (Muster)",
+                "motifMode": "multiply"
+            },
+            "optionSet": "folie-druck-muster",
+            "fromPricePerSqm": 21.9,
+            "limits": {
+                "widthMin": 20,
+                "widthMax": 10000,
+                "heightMin": 20,
+                "heightMax": 50000,
+                "allowRotation": true,
+                "maxMotifs": 100,
+                "maxQuantity": null
+            },
+            "defaults": {
+                "veredelung": "keine",
+                "schnitt": "auf-rolle",
+                "teilung": "automatisch",
+                "datencheck": "kein"
+            },
+            "panelization": {
+                "allowed": true,
+                "rawFormats": [
+                    {
+                        "width": 1370,
+                        "length": null
+                    },
+                    {
+                        "width": 1520,
+                        "length": null
+                    }
+                ],
+                "overlap": 15
+            }
+        },
+        {
+            "id": "0ddadf0a3a33135bb405775572df2e82",
+            "technicalName": "muster-emblem-hm-7j",
+            "name": "7 J HM-Folie glanz, permanenter grauer Kleber",
+            "description": "Musterprodukt (lohndruckerei.eu). Preise außer der Standardfolie sind Testwerte.",
+            "image": null,
+            "badges": [
+                "polymer"
+            ],
+            "calculation": {
+                "technicalName": "folie-druck-muster",
+                "name": "Folie mit Digitaldruck (Muster)",
+                "motifMode": "multiply"
+            },
+            "optionSet": "folie-druck-muster",
+            "fromPricePerSqm": 19.9,
+            "limits": {
+                "widthMin": 20,
+                "widthMax": 10000,
+                "heightMin": 20,
+                "heightMax": 50000,
+                "allowRotation": true,
+                "maxMotifs": 100,
+                "maxQuantity": null
+            },
+            "defaults": {
+                "veredelung": "keine",
+                "schnitt": "auf-rolle",
+                "teilung": "automatisch",
+                "datencheck": "kein"
+            },
+            "panelization": {
+                "allowed": true,
+                "rawFormats": [
+                    {
+                        "width": 1520,
+                        "length": null
+                    },
+                    {
+                        "width": 1600,
+                        "length": null
+                    }
+                ],
+                "overlap": 15
+            }
+        },
+        {
+            "id": "488685d68fc8dcef667114f639de7585",
+            "technicalName": "muster-orajet-3951-ra",
+            "name": "10 J Orafol 3951 RA glanz, permanenter blasenfreier grauer Kleber (gegossen)",
+            "description": "Musterprodukt (lohndruckerei.eu). Preise außer der Standardfolie sind Testwerte.",
+            "image": null,
+            "badges": [
+                "gegossen"
+            ],
+            "calculation": {
+                "technicalName": "folie-druck-muster",
+                "name": "Folie mit Digitaldruck (Muster)",
+                "motifMode": "multiply"
+            },
+            "optionSet": "folie-druck-muster",
+            "fromPricePerSqm": 29.9,
+            "limits": {
+                "widthMin": 20,
+                "widthMax": 10000,
+                "heightMin": 20,
+                "heightMax": 50000,
+                "allowRotation": true,
+                "maxMotifs": 100,
+                "maxQuantity": null
+            },
+            "defaults": {
+                "veredelung": "keine",
+                "schnitt": "auf-rolle",
+                "teilung": "automatisch",
+                "datencheck": "kein"
+            },
+            "panelization": {
+                "allowed": true,
+                "rawFormats": [
+                    {
+                        "width": 1370,
+                        "length": null
+                    }
+                ],
+                "overlap": 15
+            }
+        },
+        {
+            "id": "ff3067f073e89d2c9f9f306c976508bb",
+            "technicalName": "muster-arlon-dpf-8000",
+            "name": "7 J Arlon DPF 8000 High-Tack semimatt, transparenter Kleber",
+            "description": "Musterprodukt (lohndruckerei.eu). Preise außer der Standardfolie sind Testwerte.",
+            "image": null,
+            "badges": [
+                "spezial"
+            ],
+            "calculation": {
+                "technicalName": "folie-druck-muster",
+                "name": "Folie mit Digitaldruck (Muster)",
+                "motifMode": "multiply"
+            },
+            "optionSet": "folie-druck-muster",
+            "fromPricePerSqm": 24.9,
+            "limits": {
+                "widthMin": 20,
+                "widthMax": 10000,
+                "heightMin": 20,
+                "heightMax": 50000,
+                "allowRotation": true,
+                "maxMotifs": 100,
+                "maxQuantity": null
+            },
+            "defaults": {
+                "veredelung": "keine",
+                "schnitt": "auf-rolle",
+                "teilung": "automatisch",
+                "datencheck": "kein"
+            },
+            "panelization": {
+                "allowed": true,
+                "rawFormats": [
+                    {
+                        "width": 1370,
+                        "length": null
+                    }
+                ],
+                "overlap": 15
+            }
+        },
+        {
+            "id": "2501d821ccfc939f14584281dda3ff06",
+            "technicalName": "muster-fassadenfolie",
+            "name": "1 J Fassadenfolie glanz, permanent (LG Vizuon LD3880)",
+            "description": "Musterprodukt (lohndruckerei.eu). Preise außer der Standardfolie sind Testwerte.",
+            "image": null,
+            "badges": [
+                "spezial"
+            ],
+            "calculation": {
+                "technicalName": "folie-druck-muster",
+                "name": "Folie mit Digitaldruck (Muster)",
+                "motifMode": "multiply"
+            },
+            "optionSet": "folie-druck-muster",
+            "fromPricePerSqm": 22.9,
+            "limits": {
+                "widthMin": 20,
+                "widthMax": 10000,
+                "heightMin": 20,
+                "heightMax": 50000,
+                "allowRotation": true,
+                "maxMotifs": 100,
+                "maxQuantity": null
+            },
+            "defaults": {
+                "veredelung": "keine",
+                "schnitt": "auf-rolle",
+                "teilung": "automatisch",
+                "datencheck": "kein"
+            },
+            "panelization": {
+                "allowed": true,
+                "rawFormats": [
+                    {
+                        "width": 1370,
+                        "length": null
+                    }
+                ],
+                "overlap": 15
+            }
+        },
+        {
+            "id": "3a8f46b3a7d01d59df1bc29ba79ba06b",
+            "technicalName": "muster-onevision-lochfolie",
+            "name": "1–3 J OneVision Lochfolie glanz, schwarze Klebeseite",
+            "description": "Musterprodukt (lohndruckerei.eu). Preise außer der Standardfolie sind Testwerte.",
+            "image": null,
+            "badges": [
+                "spezial"
+            ],
+            "calculation": {
+                "technicalName": "folie-druck-muster",
+                "name": "Folie mit Digitaldruck (Muster)",
+                "motifMode": "multiply"
+            },
+            "optionSet": "folie-druck-muster",
+            "fromPricePerSqm": 24.9,
+            "limits": {
+                "widthMin": 20,
+                "widthMax": 10000,
+                "heightMin": 20,
+                "heightMax": 50000,
+                "allowRotation": true,
+                "maxMotifs": 100,
+                "maxQuantity": null
+            },
+            "defaults": {
+                "veredelung": "keine",
+                "schnitt": "auf-rolle",
+                "teilung": "automatisch",
+                "datencheck": "kein"
+            },
+            "panelization": {
+                "allowed": false,
+                "rawFormats": [
+                    {
+                        "width": 1370,
+                        "length": null
+                    },
+                    {
+                        "width": 1520,
+                        "length": null
+                    }
+                ],
+                "overlap": 15
+            }
+        }
+    ],
+    "groups": [
+        {
+            "technicalName": "veredelung",
+            "name": "Veredelung",
+            "helpText": "Schützt den Druck. Laminat wird erst nach dem Auslüften (24–72 Std.) aufgebracht.",
+            "type": "standard",
+            "scope": "position",
+            "displayType": "select",
+            "required": true,
+            "mode": "inherit",
+            "values": [
+                {
+                    "technicalName": "keine",
+                    "name": "keine",
+                    "priceHint": "ohne Aufpreis"
+                },
+                {
+                    "technicalName": "lam-kratzschutz-2j",
+                    "name": "2J Kratzschutzlaminat matt, Sandstruktur, Antirutsch",
+                    "priceHint": "+ 9,00 €/m²",
+                    "availableForMaterials": [
+                        "muster-emblem-glanz-transparent",
+                        "muster-emblem-glanz-blasenfrei",
+                        "muster-emblem-glanz-abloesbar",
+                        "muster-orajet-3621-matt",
+                        "muster-orajet-3551-ra",
+                        "muster-emblem-hm-7j",
+                        "muster-orajet-3951-ra",
+                        "muster-arlon-dpf-8000",
+                        "muster-fassadenfolie"
+                    ]
+                },
+                {
+                    "technicalName": "lam-3j-matt",
+                    "name": "3J Laminat matt",
+                    "priceHint": "+ 6,00 €/m²",
+                    "availableForMaterials": [
+                        "muster-emblem-glanz-transparent",
+                        "muster-emblem-glanz-blasenfrei",
+                        "muster-emblem-glanz-abloesbar",
+                        "muster-orajet-3621-matt",
+                        "muster-orajet-3551-ra",
+                        "muster-emblem-hm-7j",
+                        "muster-orajet-3951-ra",
+                        "muster-arlon-dpf-8000",
+                        "muster-fassadenfolie"
+                    ]
+                },
+                {
+                    "technicalName": "lam-3j-seidenmatt",
+                    "name": "3J Laminat seidenmatt",
+                    "priceHint": "+ 6,00 €/m²",
+                    "availableForMaterials": [
+                        "muster-emblem-glanz-transparent",
+                        "muster-emblem-glanz-blasenfrei",
+                        "muster-emblem-glanz-abloesbar",
+                        "muster-orajet-3621-matt",
+                        "muster-orajet-3551-ra",
+                        "muster-emblem-hm-7j",
+                        "muster-orajet-3951-ra",
+                        "muster-arlon-dpf-8000",
+                        "muster-fassadenfolie"
+                    ]
+                },
+                {
+                    "technicalName": "lam-3j-glanz",
+                    "name": "3J Laminat glanz",
+                    "priceHint": "+ 6,00 €/m²",
+                    "availableForMaterials": [
+                        "muster-emblem-glanz-transparent",
+                        "muster-emblem-glanz-blasenfrei",
+                        "muster-emblem-glanz-abloesbar",
+                        "muster-orajet-3621-matt",
+                        "muster-orajet-3551-ra",
+                        "muster-emblem-hm-7j",
+                        "muster-orajet-3951-ra",
+                        "muster-arlon-dpf-8000",
+                        "muster-fassadenfolie"
+                    ]
+                },
+                {
+                    "technicalName": "lam-uv-matt",
+                    "name": "5–7J Laminat matt, mit UV-Schutz",
+                    "priceHint": "+ 8,00 €/m²",
+                    "availableForMaterials": [
+                        "muster-emblem-glanz-transparent",
+                        "muster-emblem-glanz-blasenfrei",
+                        "muster-emblem-glanz-abloesbar",
+                        "muster-orajet-3621-matt",
+                        "muster-orajet-3551-ra",
+                        "muster-emblem-hm-7j",
+                        "muster-orajet-3951-ra",
+                        "muster-arlon-dpf-8000",
+                        "muster-fassadenfolie"
+                    ]
+                },
+                {
+                    "technicalName": "lam-uv-seidenmatt",
+                    "name": "5–7J Laminat seidenmatt, mit UV-Schutz",
+                    "priceHint": "+ 8,00 €/m²",
+                    "availableForMaterials": [
+                        "muster-emblem-glanz-transparent",
+                        "muster-emblem-glanz-blasenfrei",
+                        "muster-emblem-glanz-abloesbar",
+                        "muster-orajet-3621-matt",
+                        "muster-orajet-3551-ra",
+                        "muster-emblem-hm-7j",
+                        "muster-orajet-3951-ra",
+                        "muster-arlon-dpf-8000",
+                        "muster-fassadenfolie"
+                    ]
+                },
+                {
+                    "technicalName": "lam-uv-glanz",
+                    "name": "5–7J Laminat glanz, mit UV-Schutz",
+                    "priceHint": "+ 8,00 €/m²",
+                    "availableForMaterials": [
+                        "muster-emblem-glanz-transparent",
+                        "muster-emblem-glanz-blasenfrei",
+                        "muster-emblem-glanz-abloesbar",
+                        "muster-orajet-3621-matt",
+                        "muster-orajet-3551-ra",
+                        "muster-emblem-hm-7j",
+                        "muster-orajet-3951-ra",
+                        "muster-arlon-dpf-8000",
+                        "muster-fassadenfolie"
+                    ]
+                },
+                {
+                    "technicalName": "lam-antigraffiti",
+                    "name": "5J Anti-Graffiti-Laminat Hochglanz, mit UV-Schutz",
+                    "priceHint": "+ 12,00 €/m²",
+                    "availableForMaterials": [
+                        "muster-emblem-glanz-transparent",
+                        "muster-emblem-glanz-blasenfrei",
+                        "muster-emblem-glanz-abloesbar",
+                        "muster-orajet-3621-matt",
+                        "muster-orajet-3551-ra",
+                        "muster-emblem-hm-7j",
+                        "muster-orajet-3951-ra",
+                        "muster-arlon-dpf-8000",
+                        "muster-fassadenfolie"
+                    ]
+                },
+                {
+                    "technicalName": "lam-oraguard-290",
+                    "name": "10J OraGuard 290 3D gegossen, glanz, mit UV-Schutz",
+                    "priceHint": "+ 17,92 €/m²",
+                    "availableForMaterials": [
+                        "muster-orajet-3951-ra"
+                    ]
+                },
+                {
+                    "technicalName": "lam-onevision",
+                    "name": "7J OneVision-Laminat für Lochfolie, hochglanz",
+                    "priceHint": "+ 22,59 €/m²",
+                    "availableForMaterials": [
+                        "muster-onevision-lochfolie"
+                    ]
+                }
+            ]
+        },
+        {
+            "technicalName": "schnitt",
+            "name": "Schneiden",
+            "helpText": "Auf Rolle = ungeschnitten; Durchschneiden = rechteckig auf Endformat; Konturschnitt = entlang der Schnittlinie in der Datei.",
+            "type": "standard",
+            "scope": "position",
+            "displayType": "select",
+            "required": true,
+            "mode": "inherit",
+            "values": [
+                {
+                    "technicalName": "kontur",
+                    "name": "Konturschnitt / Freiform",
+                    "priceHint": "+ 4,00 €/m² + 8,00 €"
+                },
+                {
+                    "technicalName": "auf-rolle",
+                    "name": "Nicht schneiden (auf Rolle)",
+                    "priceHint": "ohne Aufpreis"
+                },
+                {
+                    "technicalName": "durchschneiden",
+                    "name": "Durchschneiden (rechteckig, Endformat)",
+                    "priceHint": "+ 2,00 €/m² + 5,00 €"
+                }
+            ]
+        },
+        {
+            "technicalName": "teilung",
+            "name": "Teilung",
+            "helpText": "Erscheint nur, wenn das Format breiter als die Folie ist. Automatisch = geringster Verschnitt, z. B. 3 Bahnen mit 15 mm Überlappung.",
+            "type": "standard",
+            "scope": "position",
+            "displayType": "radio",
+            "required": true,
+            "mode": "inherit",
+            "values": [
+                {
+                    "technicalName": "automatisch",
+                    "name": "Automatische Teilung",
+                    "priceHint": "+ 5,00 €",
+                    "panelMode": "auto"
+                },
+                {
+                    "technicalName": "kundenwunsch",
+                    "name": "Teilung nach Kundenwunsch (Anzahl Bahnen, Richtung)",
+                    "priceHint": "+ 10,00 €",
+                    "panelMode": "custom"
+                },
+                {
+                    "technicalName": "individuell",
+                    "name": "Individuelle Teilung (mit Beschreibung, wird geprüft)",
+                    "priceHint": "+ 15,00 €",
+                    "panelMode": "individual"
+                }
+            ],
+            "visibleWhen": "oversize"
+        },
+        {
+            "technicalName": "datencheck",
+            "name": "Daten",
+            "helpText": "Daten-Check: wir prüfen die Druckdaten vor dem Druck, z. B. Auflösung und Beschnitt.",
+            "type": "standard",
+            "scope": "position",
+            "displayType": "select",
+            "required": true,
+            "mode": "inherit",
+            "values": [
+                {
+                    "technicalName": "kein",
+                    "name": "Kein Daten-Check",
+                    "priceHint": "ohne Aufpreis"
+                },
+                {
+                    "technicalName": "check",
+                    "name": "Daten-Check",
+                    "priceHint": "+ 4,90 €"
+                },
+                {
+                    "technicalName": "offen",
+                    "name": "Übernahme offene Daten",
+                    "priceHint": "+ 29,00 €"
+                }
+            ]
+        },
+        {
+            "technicalName": "lieferzeit",
+            "name": "Produktion & Lieferung",
+            "helpText": "Bei Bestellung und Druckdaten bis 11:30 Uhr.",
+            "type": "delivery",
+            "scope": "position",
+            "displayType": "radio",
+            "required": true,
+            "mode": "inherit",
+            "values": [
+                {
+                    "technicalName": "at-5",
+                    "name": "5 Arbeitstage",
+                    "priceHint": "ohne Aufpreis",
+                    "deliveryDays": 5
+                },
+                {
+                    "technicalName": "at-4",
+                    "name": "4 Arbeitstage",
+                    "priceHint": "+ 10 %",
+                    "deliveryDays": 4
+                },
+                {
+                    "technicalName": "at-3",
+                    "name": "3 Arbeitstage",
+                    "priceHint": "+ 20 %",
+                    "deliveryDays": 3
+                },
+                {
+                    "technicalName": "at-2",
+                    "name": "2 Arbeitstage",
+                    "priceHint": "+ 35 %",
+                    "deliveryDays": 2
+                },
+                {
+                    "technicalName": "at-1",
+                    "name": "1 Arbeitstag",
+                    "priceHint": "+ 50 %",
+                    "deliveryDays": 1
+                },
+                {
+                    "technicalName": "at-05",
+                    "name": "0,5 Arbeitstage (Expressfertigung)",
+                    "priceHint": "+ 80 %",
+                    "deliveryDays": 0
+                }
+            ]
+        }
+    ],
+    "sets": {
+        "folie-druck-muster": [
+            "veredelung",
+            "schnitt",
+            "teilung",
+            "datencheck"
+        ]
+    },
+    "startSet": "folie-druck-muster",
+    "defaults": {
+        "schema": 1,
+        "productId": "0194e1a0000070008000000000000a10",
+        "materialId": "c71cb2f179993d51f4e7ae86a31268dc",
+        "format": {
+            "width": 1000,
+            "height": 1000
+        },
+        "motifs": 1,
+        "perMotif": 1,
+        "options": {
+            "veredelung": "keine",
+            "schnitt": "auf-rolle",
+            "datencheck": "kein"
+        },
+        "deliveryValue": "at-5"
+    },
+    "quantitySteps": [
+        1,
+        2,
+        5,
+        10,
+        25,
+        50
+    ],
+    "orderCutoff": "11:30",
+    "display": {
+        "showPriceHints": true,
+        "showArea": true,
+        "showPerSqm": true,
+        "showPerPiece": true,
+        "showFromPrice": true
+    },
+    "layoutTest": {
+        "share": 0
+    }
+}

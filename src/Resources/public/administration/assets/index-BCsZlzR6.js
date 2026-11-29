@@ -54,6 +54,22 @@ const i={template:`
         <mt-number-field v-model="value.heightFactor" :digits="3" :label="$tc('ld-mensura.option.value.labelHeightFactor')" :help-text="$tc('ld-mensura.option.value.helpFactor')" :disabled="disabled || undefined" />
     </sw-container>
 
+    <template v-if="groupType === 'standard'">
+        <h4 class="lm-tiers__title">{{ $tc('ld-mensura.option.value.headingProduction') }}</h4>
+        <sw-container columns="repeat(auto-fit, minmax(220px, 1fr))" gap="0 30px">
+            <mt-number-field v-model="value.printMargin" number-type="int" :min="0" :label="$tc('ld-mensura.option.value.labelPrintMargin')" :help-text="$tc('ld-mensura.option.value.helpPrintMargin')" :disabled="disabled || undefined" />
+            <sw-single-select
+                :value="value.panelMode || null"
+                :options="panelModeOptions"
+                :label="$tc('ld-mensura.option.value.labelPanelMode')"
+                :help-text="$tc('ld-mensura.option.value.helpPanelMode')"
+                :disabled="disabled || undefined"
+                @update:value="value.panelMode = $event || null"
+            />
+            <mt-number-field v-model="value.minDeliveryDays" number-type="int" :min="0" :label="$tc('ld-mensura.option.value.labelMinDeliveryDays')" :help-text="$tc('ld-mensura.option.value.helpMinDeliveryDays')" :disabled="disabled || undefined" />
+        </sw-container>
+    </template>
+
     <h4 class="lm-tiers__title">{{ $tc('ld-mensura.option.value.headingFlow') }}</h4>
     <sw-entity-single-select
         v-model:value="value.optionSetId"
@@ -73,9 +89,12 @@ const i={template:`
         :disabled="disabled || undefined"
         @update:ids="value.exclusions = $event.length ? $event : null"
     />
-    <sw-media-field v-model:value="value.mediaId" :label="$tc('ld-mensura.general.labelImage')" :disabled="disabled || undefined" />
+    <!-- sw-media-field kennt kein help-text: Hilfe-Symbol in der Beschriftung (DESIGN 7.9) -->
+    <sw-media-field v-model:value="value.mediaId" :disabled="disabled || undefined">
+        <template #label>{{ $tc('ld-mensura.general.labelImage') }} <sw-help-text :text="$tc('ld-mensura.general.helpImage')" /></template>
+    </sw-media-field>
 
     <template #modal-footer>
         <mt-button size="small" variant="secondary" @click="$emit('close')">{{ $tc('ld-mensura.option.value.buttonDone') }}</mt-button>
     </template>
-</sw-modal>`,inject:["repositoryFactory"],emits:["close"],props:{value:{type:Object,required:!0},groupType:{type:String,required:!0},disabled:{type:Boolean,required:!1,default:!1}},computed:{materialRepository(){return this.repositoryFactory.create("ld_mensura_material")},valueRepository(){return this.repositoryFactory.create("ld_mensura_option_value")},exclusionCriteria(){const l=new Shopware.Data.Criteria(1,25);return l.addFilter(Shopware.Data.Criteria.not("AND",[Shopware.Data.Criteria.equals("id",this.value.id)])),l.addAssociation("optionGroup"),l},availability(){return this.value.availability??{}}},methods:{setAvailability(l,t){const e={...this.availability,[l]:t};Object.keys(e).forEach(a=>{(e[a]===null||e[a]===void 0||Array.isArray(e[a])&&e[a].length===0)&&delete e[a]}),this.value.availability=Object.keys(e).length?e:null}}};export{i as default};
+</sw-modal>`,inject:["repositoryFactory"],emits:["close"],props:{value:{type:Object,required:!0},groupType:{type:String,required:!0},disabled:{type:Boolean,required:!1,default:!1}},computed:{materialRepository(){return this.repositoryFactory.create("ld_mensura_material")},valueRepository(){return this.repositoryFactory.create("ld_mensura_option_value")},exclusionCriteria(){const e=new Shopware.Data.Criteria(1,25);return e.addFilter(Shopware.Data.Criteria.not("AND",[Shopware.Data.Criteria.equals("id",this.value.id)])),e.addAssociation("optionGroup"),e},availability(){return this.value.availability??{}},panelModeOptions(){return[{value:"",label:this.$tc("ld-mensura.option.value.panelModes.none")},...["auto","custom","individual"].map(e=>({value:e,label:this.$tc(`ld-mensura.option.value.panelModes.${e}`)}))]}},methods:{setAvailability(e,t){const l={...this.availability,[e]:t};Object.keys(l).forEach(a=>{(l[a]===null||l[a]===void 0||Array.isArray(l[a])&&l[a].length===0)&&delete l[a]}),this.value.availability=Object.keys(l).length?l:null}}};export{i as default};

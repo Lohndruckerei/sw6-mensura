@@ -33,6 +33,15 @@ export default {
                 @update:value="setOption(group, $event)"
             />
         </sw-container>
+        <template v-if="showPanelInputs">
+            <h4 class="lm-tiers__title">{{ $tc('ld-mensura.calculation.test.panel.heading') }}</h4>
+            <sw-container columns="repeat(auto-fit, minmax(180px, 1fr))" gap="0 24px">
+                <sw-single-select v-model:value="input.panelization.direction" :options="directionOptions" :label="$tc('ld-mensura.calculation.test.panel.direction')" :help-text="$tc('ld-mensura.calculation.test.panel.helpDirection')" />
+                <mt-number-field v-model="input.panelization.panels" number-type="int" :min="1" :label="$tc('ld-mensura.calculation.test.panel.panels')" :help-text="$tc('ld-mensura.calculation.test.panel.helpPanels')" />
+                <mt-number-field v-model="input.panelization.overlap" number-type="int" :min="0" :label="$tc('ld-mensura.calculation.test.panel.overlap')" :help-text="$tc('ld-mensura.calculation.test.panel.helpOverlap')" />
+            </sw-container>
+            <mt-textarea v-model="input.panelization.comment" :label="$tc('ld-mensura.calculation.test.panel.comment')" :help-text="$tc('ld-mensura.calculation.test.panel.helpComment')" />
+        </template>
         <mt-button variant="primary" :is-loading="isLoading" :disabled="!configurator || undefined" @click="calculate">
             {{ $tc('ld-mensura.calculation.test.buttonCalculate') }}
         </mt-button>
@@ -51,6 +60,32 @@ export default {
                 <div v-if="response.purchase" class="lm-kpi" :class="'lm-kpi--' + (margin ? margin.state : 'all')"><mt-icon name="regular-chart-line" size="20px" /><span><b>{{ money(response.contributionMargin) }}</b><small>{{ $tc('ld-mensura.calculation.test.contribution', { margin: margin ? num(margin.margin, 1) : '–' }) }}</small></span></div>
             </div>
             <mt-banner v-for="hint in result.hints" :key="hint.code" variant="info">{{ hint.message }}</mt-banner>
+
+            <div v-if="panelPlan" class="lm-panelplan">
+                <svg :viewBox="panelSketch.viewBox" class="lm-panelplan__sketch" role="img" :aria-label="$tc('ld-mensura.calculation.test.panel.sketch')">
+                    <rect x="0" y="0" :width="panelSketch.width" :height="panelSketch.height" class="lm-panelplan__format" />
+                    <rect
+                        v-for="(piece, index) in panelSketch.pieces"
+                        :key="index"
+                        :x="piece.x"
+                        :y="piece.y"
+                        :width="piece.width"
+                        :height="piece.height"
+                        class="lm-panelplan__piece"
+                    />
+                    <text v-for="(piece, index) in panelSketch.pieces" :key="'t' + index" :x="piece.x + piece.width / 2" :y="piece.y + piece.height / 2" class="lm-panelplan__label">{{ index + 1 }}</text>
+                </svg>
+                <p class="lm-muted">
+                    {{ $tc('ld-mensura.calculation.test.panel.summary', {
+                        panels: panelPlan.panels,
+                        direction: $tc('ld-mensura.calculation.test.panel.directions.' + panelPlan.direction),
+                        raw: panelPlan.rawFormat.length ? num(panelPlan.rawFormat.width, 0) + ' × ' + num(panelPlan.rawFormat.length, 0) : num(panelPlan.rawFormat.width, 0),
+                        printable: num(panelPlan.printableWidth, 0),
+                        overlap: num(panelPlan.overlap, 0),
+                        waste: num(panelPlan.waste, 2),
+                    }) }}
+                </p>
+            </div>
 
             <table class="lm-breakdown">
                 <thead>
@@ -100,6 +135,8 @@ export default {
                 customerGroupId: null,
                 options: {},
                 deliveryValue: null,
+                // Modul Teilung: nur wirksam, wenn das Format in kein Rohformat passt
+                panelization: { direction: 'auto', panels: null, overlap: null, comment: '' },
             },
         };
     },
@@ -142,8 +179,12 @@ export default {
             const technicalName = this.selectedMaterial?.technicalName;
             const active = this.response?.result?.configuration?.options ?? null;
 
+            const activeGroups = this.response?.result?.activeGroups ?? [];
+
             return (this.configurator?.groups ?? [])
                 .filter((group) => group.type !== 'format' && group.mode !== 'hidden')
+                // „nur bei Übergröße“ (Teilung): erst zeigen, wenn die Berechnung sie aktiv meldet
+                .filter((group) => group.visibleWhen !== 'oversize' || activeGroups.includes(group.technicalName))
                 .filter((group) => !active || group.type === 'delivery' || group.technicalName in active
                     || (this.response?.result?.errors ?? []).some((error) => error.field === `options.${group.technicalName}`))
                 .map((group) => ({
@@ -159,6 +200,33 @@ export default {
 
         result() {
             return this.response?.result ?? {};
+        },
+
+        /** Teilungs-Eingaben nur bei Materialien mit Rohformaten und erlaubter Teilung. */
+        showPanelInputs() {
+            return this.selectedMaterial?.panelization?.allowed === true && this.result.panelization?.required === true;
+        },
+
+        directionOptions() {
+            return ['auto', 'vertical', 'horizontal'].map((value) => ({ value, label: this.$tc(`ld-mensura.calculation.test.panel.directions.${value}`) }));
+        },
+
+        panelPlan() {
+            return this.result.panelization?.plan ?? null;
+        },
+
+        /** Skizze: Endformat auf 360 Einheiten Breite skaliert, Teile als Rechtecke (Überlappung scheint durch). */
+        panelSketch() {
+            const format = this.result.configuration?.format ?? { width: 1, height: 1 };
+            const scale = 360 / Math.max(format.width, format.height);
+            const box = (value) => Math.round(value * scale * 10) / 10;
+
+            return {
+                viewBox: `-2 -2 ${box(format.width) + 4} ${box(format.height) + 4}`,
+                width: box(format.width),
+                height: box(format.height),
+                pieces: (this.panelPlan?.pieces ?? []).map((piece) => ({ x: box(piece.x), y: box(piece.y), width: box(piece.width), height: box(piece.height) })),
+            };
         },
 
         margin() {
@@ -273,6 +341,7 @@ export default {
                         perMotif: this.input.perMotif,
                         options: this.input.options,
                         deliveryValue: this.input.deliveryValue,
+                        panelization: this.panelizationInput(),
                     },
                 }, { headers: this.requestHeaders });
                 this.response = data;
@@ -284,6 +353,22 @@ export default {
             } finally {
                 this.isLoading = false;
             }
+        },
+
+        panelizationInput() {
+            const { direction, panels, overlap, comment } = this.input.panelization;
+            const input = { direction };
+            if (panels) {
+                input.panels = panels;
+            }
+            if (overlap !== null && overlap !== undefined && overlap !== '') {
+                input.overlap = overlap;
+            }
+            if (comment) {
+                input.comment = comment;
+            }
+
+            return input;
         },
 
         sourceLabel(source) {

@@ -75,6 +75,11 @@ class OptionValueDefinition extends EntityDefinition
             // Lieferzeit-Verfügbarkeit (Gruppe vom Typ `delivery`):
             // {"maxQuantity": 50, "maxArea": 20.0, "materialIds": ["…"]} – leer = immer verfügbar
             new JsonField('availability', 'availability'),
+            // Modul Teilung: nicht bedruckbarer Rand in mm (z. B. Durchschneiden 100, auf Rolle 30), Art des
+            // Teilungswerts (auto/custom/individual), empfohlene Mindest-Produktionszeit in Arbeitstagen (Hinweis)
+            new IntField('print_margin', 'printMargin', 0),
+            new StringField('panel_mode', 'panelMode', 16),
+            new IntField('min_delivery_days', 'minDeliveryDays', 0),
 
             new JsonField('supplier_codes', 'supplierCodes'),
             new FkField('media_id', 'mediaId', MediaDefinition::class),

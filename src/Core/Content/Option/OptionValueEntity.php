@@ -305,4 +305,39 @@ class OptionValueEntity extends Entity
     {
         $this->accessoryRules = $accessoryRules;
     }
+
+    // Modul Teilung (Migration1794190000Panelization)
+    protected ?int $printMargin = null;
+    protected ?string $panelMode = null;
+    protected ?int $minDeliveryDays = null;
+
+    public function getPrintMargin(): ?int
+    {
+        return $this->printMargin;
+    }
+
+    public function setPrintMargin(?int $printMargin): void
+    {
+        $this->printMargin = $printMargin;
+    }
+
+    public function getPanelMode(): ?string
+    {
+        return $this->panelMode;
+    }
+
+    public function setPanelMode(?string $panelMode): void
+    {
+        $this->panelMode = $panelMode;
+    }
+
+    public function getMinDeliveryDays(): ?int
+    {
+        return $this->minDeliveryDays;
+    }
+
+    public function setMinDeliveryDays(?int $minDeliveryDays): void
+    {
+        $this->minDeliveryDays = $minDeliveryDays;
+    }
 }

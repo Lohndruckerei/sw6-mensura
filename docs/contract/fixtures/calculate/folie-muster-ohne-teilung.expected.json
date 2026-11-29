@@ -1,0 +1,52 @@
+{
+    "apiVersion": 1,
+    "valid": true,
+    "errors": [],
+    "hints": [],
+    "configuration": {
+        "schema": 1,
+        "productId": "0194e1a0000070008000000000000a10",
+        "materialId": "c71cb2f179993d51f4e7ae86a31268dc",
+        "format": {
+            "width": 1000,
+            "height": 1000
+        },
+        "motifs": 1,
+        "perMotif": 1,
+        "options": {
+            "veredelung": "keine",
+            "schnitt": "auf-rolle",
+            "datencheck": "kein"
+        },
+        "deliveryValue": "at-5"
+    },
+    "activeGroups": [
+        "veredelung",
+        "schnitt",
+        "datencheck"
+    ],
+    "price": {
+        "total": 15.7,
+        "perPiece": 15.7,
+        "perSqm": 15.7,
+        "quantity": 1,
+        "area": 1.0,
+        "areas": {
+            "piece": 1.0,
+            "total": 1.0,
+            "billed": 1.0,
+            "minArea": 1.0,
+            "rounding": null
+        },
+        "minimumApplied": false,
+        "currency": "EUR"
+    },
+    "panelization": {
+        "required": false,
+        "allowed": true,
+        "maxSize": {
+            "width": 1490,
+            "length": null
+        }
+    }
+}

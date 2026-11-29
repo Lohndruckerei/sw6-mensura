@@ -28,6 +28,17 @@
       "additionalProperties": { "type": "string", "minLength": 1 }
     },
     "deliveryValue": { "type": "string", "description": "technischer Name des Werts der Gruppe vom Typ delivery" },
+    "panelization": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "optional (Modul Teilung): Angaben des Kunden, wenn das Format in kein Rohformat des Materials passt. Welche Art der Teilung gilt, bestimmt der gewählte Wert der Gruppe mit visibleWhen = oversize (panelMode auto/custom/individual). Das Backend übernimmt nur Angaben, die zur Art passen, und gibt sie normalisiert zurück",
+      "properties": {
+        "direction": { "enum": ["auto", "vertical", "horizontal"], "description": "vertical = senkrechte Nähte (Bahnen nebeneinander), horizontal = waagerechte Nähte (übereinander), auto = geringster Verschnitt" },
+        "panels": { "type": "integer", "minimum": 1, "maximum": 50, "description": "Anzahl Bahnen (nur Teilung nach Kundenwunsch, panelMode custom)" },
+        "overlap": { "type": "integer", "minimum": 0, "maximum": 500, "description": "Überlappung benachbarter Bahnen in mm; fehlt = Vorgabe des Materials" },
+        "comment": { "type": "string", "maxLength": 1000, "description": "Beschreibung der Teilung (Pflicht bei individueller Teilung, panelMode individual; Prüfung durch Mitarbeiter)" }
+      }
+    },
     "reference": { "type": "string", "maxLength": 255, "description": "Referenz/Kostenstelle des Kunden je Position" },
     "artwork": {
       "type": "array",

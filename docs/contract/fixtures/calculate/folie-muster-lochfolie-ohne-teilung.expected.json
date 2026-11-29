@@ -1,0 +1,45 @@
+{
+    "apiVersion": 1,
+    "valid": false,
+    "errors": [
+        {
+            "code": "panelization.not_allowed",
+            "message": "1–3 J OneVision Lochfolie glanz, schwarze Klebeseite kann nicht geteilt werden: kürzere Seite höchstens 1.490 mm",
+            "field": "format.height",
+            "fix": {
+                "format.height": 1490
+            }
+        }
+    ],
+    "hints": [],
+    "configuration": {
+        "schema": 1,
+        "productId": "0194e1a0000070008000000000000a10",
+        "materialId": "3a8f46b3a7d01d59df1bc29ba79ba06b",
+        "format": {
+            "width": 3000,
+            "height": 2000
+        },
+        "motifs": 1,
+        "perMotif": 1,
+        "options": {
+            "veredelung": "keine",
+            "schnitt": "auf-rolle",
+            "datencheck": "kein"
+        },
+        "deliveryValue": "at-5"
+    },
+    "activeGroups": [
+        "veredelung",
+        "schnitt",
+        "datencheck"
+    ],
+    "panelization": {
+        "required": true,
+        "allowed": false,
+        "maxSize": {
+            "width": 1490,
+            "length": null
+        }
+    }
+}

@@ -40,7 +40,7 @@ export default {
             :disabled="disabled || undefined"
             @update:ids="table.optionValueIds = $event"
         />
-        <mt-switch v-model="table.active" :label="$tc('ld-mensura.general.labelActive')" :disabled="disabled || undefined" bordered />
+        <mt-switch v-model="table.active" :label="$tc('ld-mensura.general.labelActive')" :help-text="$tc('ld-mensura.calculation.tables.helpActive')" :disabled="disabled || undefined" bordered />
 
         <div class="lm-table-rows">
             <div class="lm-table-rows__head" :class="{ 'is--single': !showPurchase }">
@@ -84,7 +84,7 @@ export default {
 
     <sw-modal v-if="importTable" :title="$tc('ld-mensura.calculation.tables.importTitle')" @modal-close="importTable = null">
         <p class="lm-muted lm-card-intro">{{ showPurchase ? $tc('ld-mensura.calculation.tables.importHelp') : $tc('ld-mensura.calculation.tables.importHelpSale') }}</p>
-        <mt-textarea v-model="importText" :label="$tc('ld-mensura.calculation.tables.importLabel')" placeholder="100;8,00;11,00" />
+        <mt-textarea v-model="importText" :label="$tc('ld-mensura.calculation.tables.importLabel')" :help-text="$tc('ld-mensura.calculation.tables.helpImport')" placeholder="100;8,00;11,00" />
         <p v-if="importError" class="lm-tiers__warn">{{ importError }}</p>
         <template #modal-footer>
             <mt-button size="small" variant="secondary" @click="importTable = null">{{ $tc('global.default.cancel') }}</mt-button>

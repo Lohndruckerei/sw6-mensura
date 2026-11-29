@@ -467,4 +467,6 @@ Shop-Frontend geprüft werden können.
    Live-Preis, Liefertermin + Annahmeschluss, Konfiguration in der URL, Angebot als PDF, Upload; umschaltbar je Profil,
    optional durch den Kunden, mit Testbetrieb; dazu Warenkorb/Bestellung + Schnappschuss
 6a. LieferLotse: Feld `attributes` in der Lieferantenposition + Mensura-Subscriber auf `SupplierOrderBuiltEvent`
-7. Weitere Artikel (Folien, Banner …) – eigene Kalkulationen/Formeln
+7. Weitere Artikel (Folien, Banner …) – eigene Kalkulationen/Formeln. Folien: Analyse, Entscheidungen und fehlende
+   Funktionen in [FOLIEN.md](FOLIEN.md); Grundsatz: keine Sonderbereiche, nur die bestehenden Masken und den Konfigurator
+   allgemein erweitern; **Modul Teilung** (Rollen- und Plattenware) als eigener Baustein der Engine

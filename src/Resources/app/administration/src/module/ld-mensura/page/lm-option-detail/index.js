@@ -23,6 +23,8 @@ export default {
     :ready="group !== null"
     :is-loading="isLoading"
     :can-edit="canEdit"
+    :is-new="!groupId"
+    @language-change="load"
     @save="onSave"
     @cancel="onCancel"
 >
@@ -48,6 +50,14 @@ export default {
                     <sw-single-select v-model:value="group.displayType" :options="displayOptions" :label="$tc('ld-mensura.option.detail.labelDisplayType')" :help-text="$tc('ld-mensura.option.detail.helpDisplayType')" :disabled="!canEdit || undefined" />
                     <sw-single-select v-model:value="group.scope" :options="scopeOptions" :label="$tc('ld-mensura.option.detail.labelScope')" :help-text="$tc('ld-mensura.option.detail.helpScope')" :disabled="!canEdit || undefined" />
                     <mt-number-field v-model="group.position" number-type="int" :label="$tc('ld-mensura.general.labelPosition')" :help-text="$tc('ld-mensura.option.detail.helpPosition')" :disabled="!canEdit || undefined" />
+                    <sw-single-select
+                        :value="group.visibleWhen || ''"
+                        :options="visibleWhenOptions"
+                        :label="$tc('ld-mensura.option.detail.labelVisibleWhen')"
+                        :help-text="$tc('ld-mensura.option.detail.helpVisibleWhen')"
+                        :disabled="!canEdit || group.type !== 'standard' || undefined"
+                        @update:value="group.visibleWhen = $event || null"
+                    />
                 </sw-container>
                 <mt-textarea v-model="group.helpText" :label="$tc('ld-mensura.option.detail.labelHelpText')" :help-text="$tc('ld-mensura.option.detail.helpHelpText')" :disabled="!canEdit || undefined" />
                 <mt-textarea v-model="group.description" :label="$tc('ld-mensura.option.detail.labelDescription')" :help-text="$tc('ld-mensura.option.detail.helpDescription')" :disabled="!canEdit || undefined" />
@@ -170,6 +180,10 @@ export default {
 
         displayOptions() {
             return DISPLAY_TYPES.map((value) => ({ value, label: this.$tc(`ld-mensura.option.displayTypes.${value}`) }));
+        },
+
+        visibleWhenOptions() {
+            return ['', 'oversize'].map((value) => ({ value, label: this.$tc(`ld-mensura.option.detail.visibleWhen_${value || 'always'}`) }));
         },
 
         sortedValues() {

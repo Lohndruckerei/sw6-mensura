@@ -3,12 +3,18 @@
  * Abbrechen/Speichern, Kopfkarte (B/C), Reiter je Design (A mt-tabs, B lm-tabs, C Seitennavigation).
  *
  * Slots: default (Inhalt des aktiven Reiters, Prop `active`), header-chips (B), header-stats (C), header-meta.
+ * Sprache: Sprachwechsler in der Smart-Bar (Ereignis `language-change` → Seite lädt neu), Hinweis bei anderer als
+ * der Standardsprache; neue Datensätze (`is-new`) werden immer in der Systemsprache angelegt.
  */
 export default {
     template: `
 <sw-page class="lm-detail" :class="lmDesignClass">
     <template #smart-bar-header>
         <h2>{{ title }}</h2>
+    </template>
+
+    <template #language-switch>
+        <sw-language-switch :disabled="isNew || undefined" @on-change="$emit('language-change', $event)" />
     </template>
 
     <template #smart-bar-actions>
@@ -36,6 +42,7 @@ export default {
                 <sw-skeleton />
             </template>
             <template v-else>
+                <sw-language-info :entity-description="title" :is-new-entity="isNew" />
                 <div v-if="lmDesign !== 'a'" class="lm-header" :class="'lm-header--' + lmDesign">
                     <span class="lm-header__icon"><mt-icon :name="icon" size="24px" /></span>
                     <div class="lm-header__main">
@@ -71,7 +78,7 @@ export default {
 
     mixins: [Shopware.Mixin.getByName('lm-design')],
 
-    emits: ['save', 'cancel', 'update:active', 'update:saveSuccess'],
+    emits: ['save', 'cancel', 'update:active', 'update:saveSuccess', 'language-change'],
 
     props: {
         title: { type: String, required: true },
@@ -84,6 +91,22 @@ export default {
         isLoading: { type: Boolean, required: false, default: false },
         canEdit: { type: Boolean, required: false, default: false },
         saveSuccess: { type: Boolean, required: false, default: false },
+        // neuer Datensatz: wird in der Systemsprache angelegt (Shopware verlangt dort eine Übersetzung)
+        isNew: { type: Boolean, required: false, default: false },
+    },
+
+    watch: {
+        isNew: {
+            immediate: true,
+            handler(isNew) {
+                // wie sw-product-detail: Neues immer in der Standardsprache anlegen, sonst
+                // „Translation required for system language“ beim Speichern
+                const context = Shopware.Store.get('context');
+                if (isNew && !context.isSystemDefaultLanguage) {
+                    context.resetLanguageToDefault();
+                }
+            },
+        },
     },
 
     computed: {

@@ -38,6 +38,47 @@
         "currency": { "type": "string" }
       }
     },
+    "panelization": {
+      "type": "object",
+      "description": "optional (Modul Teilung), nur bei Materialien mit Rohformaten: ob das Format geteilt werden muss und wie. Der Plan dient der Vorschau (Maße in mm, Ursprung oben links im Endformat); gerechnet wird nur im Backend",
+      "required": ["required", "allowed"],
+      "properties": {
+        "required": { "type": "boolean", "description": "true = Format passt in kein Rohformat (Netto nach Rand der Schnittart, beide Lagen)" },
+        "allowed": { "type": "boolean", "description": "Teilung beim Material erlaubt; false + required → Fehler panelization.not_allowed" },
+        "mode": { "enum": ["auto", "custom", "individual", null], "description": "Art aus dem gewählten Teilungswert; null = Kunde muss noch wählen" },
+        "review": { "type": "boolean", "description": "individuelle Teilung: Prüfung durch Mitarbeiter (Proba/Ordo)" },
+        "maxSize": {
+          "type": ["object", "null"],
+          "description": "größtes ungeteilt druckbares Format (Netto), Länge null = Rolle",
+          "properties": { "width": { "type": "integer" }, "length": { "type": ["integer", "null"] } }
+        },
+        "plan": {
+          "type": ["object", "null"],
+          "required": ["direction", "rawFormat", "printableWidth", "overlap", "columns", "rows", "panels", "pieces"],
+          "properties": {
+            "direction": { "enum": ["vertical", "horizontal"] },
+            "rawFormat": { "type": "object", "properties": { "width": { "type": "integer" }, "length": { "type": ["integer", "null"] } } },
+            "printableWidth": { "type": "integer" },
+            "printableLength": { "type": ["integer", "null"] },
+            "edge": { "type": "integer", "description": "nicht bedruckbarer Rand in mm (aus der Schnittart), bereits von der Rollenbreite abgezogen" },
+            "overlap": { "type": "integer" },
+            "columns": { "type": "integer" },
+            "rows": { "type": "integer" },
+            "panels": { "type": "integer" },
+            "pieces": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["x", "y", "width", "height"],
+                "properties": { "x": { "type": "integer" }, "y": { "type": "integer" }, "width": { "type": "integer" }, "height": { "type": "integer" } }
+              }
+            },
+            "usage": { "type": "number", "description": "Materialverbrauch in m²" },
+            "waste": { "type": "number", "description": "Verschnitt in m² (Verbrauch − Endformat)" }
+          }
+        }
+      }
+    },
     "delivery": {
       "type": "array",
       "items": {

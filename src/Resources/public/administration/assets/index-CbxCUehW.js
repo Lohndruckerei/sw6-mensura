@@ -10,6 +10,7 @@ const a={template:`
             @update:value="assignment.materialId = $event === '__all' ? null : $event"
         />
         <mt-number-field v-model="assignment.position" number-type="int" :label="$tc('ld-mensura.general.labelPosition')" :help-text="$tc('ld-mensura.calculation.assignment.helpPosition')" :disabled="disabled || undefined" />
+        <mt-number-field v-model="assignment.printMargin" number-type="int" :min="0" :label="$tc('ld-mensura.calculation.assignment.labelPrintMargin')" :help-text="$tc('ld-mensura.calculation.assignment.helpPrintMargin')" :disabled="disabled || undefined" />
     </sw-container>
     <mt-switch v-model="assignment.active" :label="$tc('ld-mensura.calculation.assignment.labelActive')" :help-text="$tc('ld-mensura.calculation.assignment.helpActive')" :disabled="disabled || undefined" bordered />
     <mt-switch v-model="assignment.isDefault" :label="$tc('ld-mensura.calculation.assignment.labelDefault')" :help-text="$tc('ld-mensura.calculation.assignment.helpDefault')" :disabled="disabled || undefined" bordered />

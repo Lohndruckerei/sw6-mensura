@@ -36,6 +36,19 @@ final class NormalizedConfiguration
     /** @var list<string> erlaubte Lieferzeit-Werte in Reihenfolge */
     public array $deliveryValueIds = [];
 
+    /**
+     * Modul Teilung: Eingaben des Kunden (direction, panels, overlap, comment), nur gesetzt, wenn geteilt wird
+     *
+     * @var array<string, mixed>|null
+     */
+    public ?array $panelizationInput = null;
+    /**
+     * Ergebnis der Teilung (required, allowed, mode, Plan …), null = Material ohne Rohformate
+     *
+     * @var array<string, mixed>|null
+     */
+    public ?array $panelization = null;
+
     public ?string $reference = null;
     /** @var list<array<string, mixed>>|null */
     public ?array $artwork = null;
@@ -86,6 +99,9 @@ final class NormalizedConfiguration
         ];
         if ($this->deliveryValueId !== null) {
             $result['deliveryValue'] = $catalog->value($this->deliveryValueId)['technicalName'] ?? null;
+        }
+        if ($this->panelizationInput !== null && $this->panelizationInput !== []) {
+            $result['panelization'] = $this->panelizationInput;
         }
         if ($this->reference !== null) {
             $result['reference'] = $this->reference;

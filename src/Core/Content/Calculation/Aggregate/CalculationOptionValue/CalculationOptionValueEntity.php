@@ -152,4 +152,17 @@ class CalculationOptionValueEntity extends Entity
     {
         $this->material = $material;
     }
+
+    // Modul Teilung (Migration1794190000Panelization)
+    protected ?int $printMargin = null;
+
+    public function getPrintMargin(): ?int
+    {
+        return $this->printMargin;
+    }
+
+    public function setPrintMargin(?int $printMargin): void
+    {
+        $this->printMargin = $printMargin;
+    }
 }
