@@ -120,5 +120,19 @@ Shopware.Service('privileges').addPrivilegeMappingEntry({
             privileges: ['system_config:read', 'system_config:create', 'system_config:update'],
             dependencies: ['ld_mensura.viewer'],
         },
+        // Logistikanteil (KONZEPT 3d): Die Entity-Rechte gehören bewusst nicht zu ld_mensura.viewer,
+        // damit Rollen ohne dieses Recht den unsichtbaren Anteil auch über die Admin-API nicht sehen.
+        logistics: {
+            privileges: [...logisticsPrivileges('read'), 'ld_mensura_order_line_item_logistics:read'],
+            dependencies: ['ld_mensura.viewer'],
+        },
+        logistics_edit: {
+            privileges: [...logisticsPrivileges('read', 'create', 'update', 'delete')],
+            dependencies: ['ld_mensura.viewer', 'ld_mensura.logistics'],
+        },
     },
 });
+
+function logisticsPrivileges(...actions) {
+    return ['ld_mensura_logistics_rule'].flatMap((entity) => actions.map((action) => `${entity}:${action}`));
+}

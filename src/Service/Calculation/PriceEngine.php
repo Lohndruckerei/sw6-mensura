@@ -22,7 +22,8 @@ use Lohndruckerei\Mensura\Service\Panelization\Panelizer;
  *   Stückpreis    = Satz/m² × Fläche (bzw. Preistabelle) + Σ per_piece + Umfang × Σ per_perimeter
  *   Zwischensumme = Stückpreis × Menge + Motive × Σ per_motif + Einrichtepauschale + Σ per_order
  *                   × (1 − Staffelrabatt) × (1 + Σ percent) × (1 + Aufschlag Produktprofil)    [Aufschlag nur VK]
- *   Gesamt        = max(Mindestpreis, Zwischensumme) × (1 + Kundengruppen-Aufschlag) → gerundet  [Kundengruppe nur VK]
+ *   Logistik      = Σ Logistikanteile der wirksamen Regeln (KONZEPT 3d, nur VK, unsichtbar)
+ *   Gesamt        = max(Mindestpreis, Zwischensumme + Logistik) × (1 + Kundengruppen-Aufschlag) → gerundet  [Kundengruppe nur VK]
  */
 final class PriceEngine
 {
@@ -33,7 +34,23 @@ final class PriceEngine
     public const HARD_MAX_QUANTITY = 1000000;
     private const HARD_MAX_SIDE = 1000000;
 
-    public function calculate(array $input, Catalog $catalog, CalculationContext $context, bool $matrix = false): CalculationResult
+    /** @var array<string, float> Logistikregel-ID → verteilter Betrag (Mindestbetrag je Bestellung, nur im Warenkorb) */
+    private array $logisticsOverrides = [];
+
+    /**
+     * @param array<string, float> $logisticsOverrides nur Warenkorb/Bestellung: verteilte Anteile aus `OrderMinimum`
+     */
+    public function calculate(array $input, Catalog $catalog, CalculationContext $context, bool $matrix = false, array $logisticsOverrides = []): CalculationResult
+    {
+        $this->logisticsOverrides = $logisticsOverrides;
+        try {
+            return $this->doCalculate($input, $catalog, $context, $matrix);
+        } finally {
+            $this->logisticsOverrides = [];
+        }
+    }
+
+    private function doCalculate(array $input, Catalog $catalog, CalculationContext $context, bool $matrix): CalculationResult
     {
         $messages = new Messages($context->language);
         $config = $this->normalize($input, $catalog, $messages, $context);
@@ -46,6 +63,8 @@ final class PriceEngine
                 $config->errors[] = $messages->message('price.not_available');
             } else {
                 $calculation = $catalog->calculation($config->calculationId);
+                // nur intern (Logistik-Schnappschuss für Vectura, KONZEPT 3d.5)
+                $sale['productionTime'] = $this->productionTime($config, $catalog, $context, $sale);
                 if ($sale['minimumApplied']) {
                     $config->hints[] = $messages->message('price.minimum_applied', ['price' => $messages->money($sale['minimumDisplayed'])]);
                 }
@@ -985,6 +1004,41 @@ final class PriceEngine
             $subtotal *= 1 + $surcharge / 100;
         }
 
+        // Logistikanteil (KONZEPT 3d): nur VK, nach Profil-Aufschlag, vor Mindestpreis; unsichtbar für den Kunden
+        $logisticsLines = [];
+        $logisticsAmount = 0.0;
+        if ($side === 'sale') {
+            $rules = Logistics::effectiveRules($catalog, (string) $config->calculationId, (string) $config->materialId, $valueIds, $context->now);
+            if ($rules !== []) {
+                $goodsPurchase = 0.0;
+                foreach ($rules as $rule) {
+                    if (($rule['form'] ?? null) === 'percent') {
+                        // Basis = Waren-EK der Position (Entscheidung 3d.8 Nr. 1); ohne EK wirkt die Regel nicht
+                        $goodsPurchase = (float) ($this->price($config, $catalog, $context, 'purchase', $perMotif, $deliveryValueId)['subtotal'] ?? 0);
+                        break;
+                    }
+                }
+                $measures = [
+                    'longestSide' => (float) max($width, $height),
+                    'billedArea' => $billedArea,
+                    'quantity' => (float) $quantity,
+                    'goodsPurchase' => $goodsPurchase,
+                ];
+                foreach ($rules as $rule) {
+                    $override = ($rule['minimumScope'] ?? null) === 'order' ? ($this->logisticsOverrides[(string) ($rule['id'] ?? '')] ?? null) : null;
+                    $line = Logistics::line($rule, $measures, $override);
+                    if (($rule['optionValueId'] ?? null) !== null) {
+                        $group = $catalog->group($catalog->value($rule['optionValueId'])['optionGroupId'] ?? null);
+                        $line['groupScope'] = (string) ($group['scope'] ?? 'position');
+                    }
+                    $logisticsLines[] = $line;
+                    $logisticsAmount += $line['amount'];
+                }
+            }
+        }
+        $goodsSubtotal = $subtotal;
+        $subtotal += $logisticsAmount;
+
         if ($side === 'sale') {
             $minimum = max((float) ($material['minimumPriceSale'] ?? $calculation['minimumPriceSale'] ?? 0), (float) ($profile['minimumPriceSale'] ?? 0));
         } else {
@@ -992,6 +1046,8 @@ final class PriceEngine
         }
         $minimumApplied = $minimum > $subtotal + 1e-9;
         $total = max($minimum, $subtotal);
+        // greift der Mindestpreis, steckt der Logistikanteil anteilig darin
+        $logisticsInTotal = $subtotal > 0 ? $total * $logisticsAmount / $subtotal : 0.0;
 
         $customerGroupPercent = 0.0;
         $rounding = null;
@@ -1001,6 +1057,7 @@ final class PriceEngine
             $rounding = $rule['priceRounding'] ?? (isset($calculation['priceRounding']) ? (float) $calculation['priceRounding'] : null);
             $total *= 1 + $customerGroupPercent / 100;
             $minimum *= 1 + $customerGroupPercent / 100;
+            $logisticsInTotal *= 1 + $customerGroupPercent / 100;
         }
         // Basiswährung → Währung des Verkaufskanals (beide Seiten, damit Deckungsbeitrag in einer Währung bleibt)
         $total *= $context->currencyFactor;
@@ -1013,6 +1070,13 @@ final class PriceEngine
         }
         // Gesamtpreis bleibt exakt (Entscheidung 09.11.2026): kein „Stückpreis auf Cent × Menge“, weil das große Auflagen
         // mit kleinen Stückpreisen spürbar verteuert (300 Flyer 35,00 € → 36,00 €); der Stückpreis ist nur Anzeige
+        $logistics = $logisticsLines === [] ? null : [
+            'amount' => round($logisticsAmount, 6),
+            'goodsSubtotal' => round($goodsSubtotal, 6),
+            'sale' => round($logisticsInTotal, 2),
+            'sharePercent' => $total > 0 ? round($logisticsInTotal / $total * 100, 2) : 0.0,
+            'lines' => $logisticsLines,
+        ];
 
         return [
             'side' => $side,
@@ -1038,6 +1102,10 @@ final class PriceEngine
             'height' => $height,
             'minimumApplied' => $minimumApplied,
             'minimumDisplayed' => round($minimum, 2),
+            // Zwischensumme vor Mindestpreis (VK inkl. Logistik); EK-Seite = Waren-EK für Logistik `percent`
+            'subtotal' => round($subtotal, 6),
+            // nur intern (Admin-Rechenweg, Logistik-Schnappschuss) – CalculationResult gibt es nie nach außen
+            'logistics' => $logistics,
             'lines' => array_merge($lines, [
                 ['key' => 'components', 'items' => $components],
                 ['key' => 'piece', 'amount' => round($piece, 6)],
@@ -1050,6 +1118,31 @@ final class PriceEngine
                 ['key' => 'customerGroupPercent', 'amount' => $customerGroupPercent],
             ]),
         ];
+    }
+
+    /**
+     * Produktionszeit-Aufschlag im Endpreis (KONZEPT 3d.5): Preis mit gewählter Lieferzeit − Preis mit der
+     * Standard-Lieferzeit, beide ohne Logistikanteil. 0 bei Standard oder ohne Lieferzeit-Gruppe.
+     *
+     * @param array<string, mixed> $sale
+     */
+    private function productionTime(NormalizedConfiguration $config, Catalog $catalog, CalculationContext $context, array $sale): ?float
+    {
+        if ($config->deliveryValueId === null || $config->deliveryValueIds === []) {
+            return 0.0;
+        }
+        $groupId = (string) ($catalog->value($config->deliveryValueId)['optionGroupId'] ?? '');
+        $standard = $this->defaultValue($catalog, (string) $config->calculationId, (string) $config->materialId, $config->deliveryValueIds, $catalog->profileRule($groupId, $config->materialId));
+        if ($standard === $config->deliveryValueId) {
+            return 0.0;
+        }
+        $standardPrice = $this->price($config, $catalog, $context, 'sale', null, $standard);
+        if ($standardPrice === null) {
+            return null;
+        }
+        $withoutLogistics = static fn (array $price) => (float) $price['total'] - (float) ($price['logistics']['sale'] ?? 0);
+
+        return round($withoutLogistics($sale) - $withoutLogistics($standardPrice), 2);
     }
 
     public static function roundPrice(float $amount, ?float $step): float

@@ -70,6 +70,85 @@ final class CalculationResult
         return $this->purchase['total'] ?? null;
     }
 
+    /** Lieferantenvorschlag (Material vor Kalkulation), ID aus dem LieferLotse ohne Fremdschlüssel. */
+    public function getSupplierId(): ?string
+    {
+        $material = $this->catalog->material($this->configuration->materialId) ?? [];
+        $calculation = $this->catalog->calculation($this->configuration->calculationId) ?? [];
+
+        return $material['supplierId'] ?? $calculation['supplierId'] ?? null;
+    }
+
+    /**
+     * Logistikanteil der Position (KONZEPT 3d) – nur intern: Admin-Rechenweg mit Recht `ld_mensura.logistics`
+     * und Logistik-Schnappschuss. Null, wenn keine Regel wirkt.
+     *
+     * @return array{amount: float, goodsSubtotal: float, sale: float, sharePercent: float, lines: list<array<string, mixed>>}|null
+     */
+    public function getLogistics(): ?array
+    {
+        return $this->sale['logistics'] ?? null;
+    }
+
+    /**
+     * Logistik-Schnappschuss für `ld_mensura_order_line_item_logistics` (KONZEPT 3d.5, INTEGRATION.md 7.1):
+     * Logistikanteil und Produktionszeit-Aufschlag im Endpreis getrennt, Zeilen mit den gemeinsamen Schlüsseln
+     * (calculationKey, materialKey, deliveryKey bzw. optionKey) statt Fremdschlüsseln. Nur Admin-API.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function toLogisticsSnapshot(): ?array
+    {
+        if ($this->sale === null) {
+            return null;
+        }
+        $logistics = $this->sale['logistics'] ?? null;
+        $logisticsSale = round((float) ($logistics['sale'] ?? 0), 2);
+        $sale = (float) $this->sale['total'];
+        $purchase = $this->purchase['total'] ?? null;
+
+        $lines = [];
+        foreach ($logistics['lines'] ?? [] as $line) {
+            $keys = [];
+            if ($line['optionValueId'] !== null) {
+                $value = $this->catalog->value($line['optionValueId']) ?? [];
+                $type = $this->catalog->group($value['optionGroupId'] ?? null)['type'] ?? 'standard';
+                $keys[$type === 'delivery' ? 'deliveryKey' : 'optionKey'] = $value['technicalName'] ?? null;
+            } elseif ($line['materialId'] !== null) {
+                $keys['materialKey'] = $this->catalog->material($line['materialId'])['technicalName'] ?? null;
+            }
+            if ($line['calculationId'] !== null) {
+                $keys['calculationKey'] = $this->catalog->calculation($line['calculationId'])['technicalName'] ?? null;
+            }
+            unset($line['calculationId'], $line['materialId'], $line['optionValueId']);
+            $lines[] = $keys + $line;
+        }
+
+        return [
+            'schemaVersion' => 1,
+            'logisticsSale' => $logisticsSale,
+            'productionTimeSale' => $this->sale['productionTime'] ?? null,
+            'sharePercent' => (float) ($logistics['sharePercent'] ?? 0.0),
+            'goodsContributionMargin' => $purchase !== null ? round($sale - $logisticsSale - (float) $purchase, 2) : null,
+            'lines' => $lines,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed>|null $side
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function withoutLogistics(?array $side): ?array
+    {
+        if ($side !== null) {
+            // productionTime verrät zusammen mit den Summen den Express-Logistikanteil
+            unset($side['logistics'], $side['productionTime']);
+        }
+
+        return $side;
+    }
+
     /**
      * Gewicht der Position in kg (Material: Gewicht je m² × Fläche), null wenn am Material nicht gepflegt.
      *
@@ -185,7 +264,8 @@ final class CalculationResult
             'configuration' => json_decode((string) json_encode($this->configuration->toArray($this->catalog)), true),
             // Teilung für Produktion, Lieferant, Proba und Ordo (Plan, Prüfung bei individueller Teilung)
             'panelization' => $this->configuration->panelization,
-            'breakdown' => ['sale' => $this->sale, 'purchase' => $this->purchase],
+            // Logistikanteil nicht im allgemeinen Rechenweg (KONZEPT 3d.4 Nr. 4): Zwischensumme enthält ihn bereits
+            'breakdown' => ['sale' => self::withoutLogistics($this->sale), 'purchase' => self::withoutLogistics($this->purchase)],
             'saleTotal' => $sale,
             'purchaseTotal' => $purchase,
             'contributionMargin' => $sale !== null && $purchase !== null ? round($sale - $purchase, 2) : null,

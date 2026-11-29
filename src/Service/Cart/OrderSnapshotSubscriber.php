@@ -7,6 +7,7 @@ namespace Lohndruckerei\Mensura\Service\Cart;
 use Doctrine\DBAL\Connection;
 use Lohndruckerei\Mensura\Service\Calculation\CatalogLoader;
 use Lohndruckerei\Mensura\Service\Calculation\ContextFactory;
+use Lohndruckerei\Mensura\Service\Calculation\OrderMinimum;
 use Lohndruckerei\Mensura\Service\Calculation\PriceEngine;
 use Shopware\Core\Checkout\Cart\LineItem\LineItem;
 use Shopware\Core\Checkout\Cart\Order\CartConvertedEvent;
@@ -48,6 +49,7 @@ class OrderSnapshotSubscriber implements EventSubscriberInterface
         $calculationContext = null;
         $catalogs = [];
         $changed = false;
+        $positions = [];
 
         foreach ($converted['lineItems'] ?? [] as $index => $orderLineItem) {
             $payload = $orderLineItem['payload'][LineItemFactory::PAYLOAD_KEY] ?? null;
@@ -73,6 +75,20 @@ class OrderSnapshotSubscriber implements EventSubscriberInterface
             if (!$result->isValid()) {
                 continue;
             }
+            $positions[$index] = ['catalog' => $catalog, 'configuration' => $configuration, 'result' => $result];
+        }
+
+        // gleiche Verteilung des Mindestbetrags je Bestellung wie im Warenkorb (MensuraCartProcessor)
+        foreach (OrderMinimum::overrides(array_map(static fn (array $p) => $p['result'], $positions)) as $index => $ruleAmounts) {
+            $position = $positions[$index];
+            $positions[$index]['result'] = $this->engine->calculate($position['configuration'], $position['catalog'], $calculationContext, false, $ruleAmounts);
+        }
+
+        foreach ($positions as $index => ['configuration' => $configuration, 'result' => $result]) {
+            $orderLineItem = $converted['lineItems'][$index];
+            // je Position neu bestimmen (nicht den Wert aus der ersten Schleife übernehmen, sonst teilen sich alle
+            // Positionen eine Schnappschuss-ID und überschreiben einander)
+            $orderLineItemId = (string) ($orderLineItem['id'] ?? '');
             $snapshot = $result->toSnapshot();
 
             // Abgleich mit dem Preis, den der Kunde bestätigt hat (Bestellposition), netto
@@ -103,6 +119,11 @@ class OrderSnapshotSubscriber implements EventSubscriberInterface
                 'saleTotal' => $snapshot['saleTotal'],
                 'artwork' => $configuration['artwork'] ?? null,
             ];
+            // Logistik-Schnappschuss (KONZEPT 3d.5): eigene Tabelle mit eigenem Recht, für Vectura
+            $logistics = $result->toLogisticsSnapshot();
+            if ($logistics !== null) {
+                $converted['lineItems'][$index]['ldMensuraLogistics'] = ['id' => Uuid::randomHex()] + $logistics;
+            }
             $changed = true;
         }
 

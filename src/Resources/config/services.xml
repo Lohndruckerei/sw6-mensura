@@ -87,8 +87,19 @@
             <tag name="shopware.entity.definition" entity="ld_mensura_accessory_rule_translation"/>
         </service>
 
+        <!-- Logistikanteil (KONZEPT 3d): eigene Tabelle, nur mit Zusatzrecht ld_mensura.logistics -->
+        <service id="Lohndruckerei\Mensura\Core\Content\Logistics\LogisticsRuleDefinition">
+            <tag name="shopware.entity.definition" entity="ld_mensura_logistics_rule"/>
+        </service>
+        <service id="Lohndruckerei\Mensura\Core\Content\Logistics\LogisticsRuleValidator">
+            <tag name="kernel.event_subscriber"/>
+        </service>
+
         <service id="Lohndruckerei\Mensura\Core\Checkout\OrderLineItem\MensuraOrderLineItemDefinition">
             <tag name="shopware.entity.definition" entity="ld_mensura_order_line_item"/>
+        </service>
+        <service id="Lohndruckerei\Mensura\Core\Checkout\OrderLineItem\MensuraOrderLineItemLogisticsDefinition">
+            <tag name="shopware.entity.definition" entity="ld_mensura_order_line_item_logistics"/>
         </service>
         <!-- Preis-Engine, Store-API, Demo-Daten -->
         <service id="Lohndruckerei\Mensura\Service\Calculation\PriceEngine"/>
@@ -119,6 +130,11 @@
         <!-- Einkaufspreise serverseitig schützen (Recht ld_mensura.purchase, KONZEPT 3b) -->
         <service id="Lohndruckerei\Mensura\Service\Security\PurchaseProtectionSubscriber"/>
         <service id="Lohndruckerei\Mensura\Controller\Admin\MensuraAdminApiController" public="true">
+            <tag name="controller.service_arguments"/>
+        </service>
+        <!-- Logistikanteil (KONZEPT 3d): Vorschau für die Admin-Karte, nur mit ld_mensura.logistics -->
+        <service id="Lohndruckerei\Mensura\Service\Calculation\LogisticsPreview"/>
+        <service id="Lohndruckerei\Mensura\Controller\Admin\MensuraLogisticsAdminController" public="true">
             <tag name="controller.service_arguments"/>
         </service>
 
