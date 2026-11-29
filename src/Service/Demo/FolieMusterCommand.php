@@ -141,6 +141,11 @@ class FolieMusterCommand extends Command
         $taxId = $this->connection->fetchOne('SELECT LOWER(HEX(id)) FROM tax ORDER BY tax_rate = 19 DESC, position LIMIT 1');
         $salesChannels = $this->connection->fetchFirstColumn('SELECT LOWER(HEX(id)) FROM sales_channel WHERE type_id = UNHEX(?)', [Defaults::SALES_CHANNEL_TYPE_STOREFRONT]);
         $categories = $this->connection->fetchFirstColumn('SELECT DISTINCT LOWER(HEX(navigation_category_id)) FROM sales_channel WHERE type_id = UNHEX(?)', [Defaults::SALES_CHANNEL_TYPE_STOREFRONT]);
+        // zusätzlich in die Kategorie „Mensura-Demo“ (falls vorhanden), damit das Muster im Shop-Menü erscheint
+        $categories = array_values(array_unique(array_merge($categories, $this->connection->fetchFirstColumn(
+            'SELECT DISTINCT LOWER(HEX(category_id)) FROM category_translation WHERE name = ?',
+            ['Mensura-Demo'],
+        ))));
         $descriptionDe = '<p>Selbstklebende weiße Folie mit Digitaldruck für innen und außen, als Rolle, rechteckig durchgeschnitten oder als Konturschnitt.</p>'
             . '<p>Formate breiter als die Folie werden in Bahnen mit Überlappung gedruckt – automatisch mit möglichst wenig Verschnitt, nach Ihrer Vorgabe (Anzahl Bahnen, Richtung) oder individuell nach Absprache.</p>'
             . '<p><strong>Auslüftzeit:</strong> Lösemitteldrucke werden erst 24–72 Stunden nach dem Druck laminiert, damit das Lösemittel entweichen kann. Bei verkürzter Produktionszeit ist das nicht immer möglich; es kann später zu Blasen kommen. Für Fahrzeugverklebungen mit Laminat empfehlen wir, die Produktionszeit nicht zu verkürzen.</p>'
