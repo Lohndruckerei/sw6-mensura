@@ -41,6 +41,17 @@
                 {% if lmCfg.deliveryValue ?? false %}
                     {% set lmHash = lmHash ~ '&d=' ~ lmCfg.deliveryValue|url_encode %}
                 {% endif %}
+                {# Teilung (wie state.js encodeHash: Richtung, Bahnen, Überlappung; Kommentar nie im Link) #}
+                {% set lmPan = lmCfg.panelization ?? {} %}
+                {% if (lmPan.direction ?? 'auto') in ['vertical', 'horizontal'] %}
+                    {% set lmHash = lmHash ~ '&pd=' ~ lmPan.direction %}
+                {% endif %}
+                {% if lmPan.panels ?? false %}
+                    {% set lmHash = lmHash ~ '&pn=' ~ lmPan.panels %}
+                {% endif %}
+                {% if lmPan.overlap is defined %}
+                    {% set lmHash = lmHash ~ '&po=' ~ lmPan.overlap %}
+                {% endif %}
                 <a class="lm-line-edit" href="{{ seoUrl('frontend.detail.page', { productId: lineItem.referencedId }) }}{{ lmHash }}">{{ 'ldMensura.lineItem.edit'|trans|sw_sanitize }}</a>
             {% endif %}
         {% endblock %}

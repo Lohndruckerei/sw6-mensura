@@ -94,6 +94,13 @@ Im laufenden Shop: `bin/console mensura:demo:seed` legt das Demo-Produkt aus den
 - **Vorauswahl:** immer der günstigste Wert (`materials[].defaults`, sonst `defaults.options`). Gruppen mit `preselect: false`
   werden nie vorbelegt: Pflichtgruppe zeigt „Bitte wählen“, Fehler `option.choose` am Feld (lokal sofort, sonst vom Backend),
   kein Preis, kein Warenkorb, geführt kein „Weiter“; wird ein Wert beim Materialwechsel ungültig: „bitte neu wählen“.
+- **Teilung** (`render-panelization.js`, Vertrag „Teilung und Rohformate“, docs/FOLIEN.md): Gruppen mit `visibleWhen`
+  zählen nur, wenn `calculate` sie in `activeGroups` meldet (Zustand `config.conditionalGroups`; anfangs nur aus
+  ausdrücklich übergebenen Werten) – sonst entfallen sie samt Wert. Eingaben (`configuration.panelization`) erscheinen nur
+  bei `panelization.required`, je nach `panelMode` des gewählten Werts: auto = Richtung + Überlappung, custom = + Bahnen,
+  individual = Kommentar (Pflicht). Lokal normalisiert wie das Backend (Richtung `auto`, Überlappung = Vorgabe des
+  Materials). Vorschau: maßstäbliche Skizze aus `panelization.plan.pieces` (Bahnen, Überlappung, Lineal; Schalter
+  „Bahnen anzeigen / Lineal anzeigen“). Unter dem Format: verfügbare Breiten und `maxSize`. Link: `pd`, `pn`, `po`.
 - **Festformat:** Hat ein Wert der Format-Gruppe eine `id`, sendet das Frontend `format.formatValueId` (Vertrag `contract/format-value-id`).
 - **Gestaltung = Shopware-Theme:** Bootstrap-Klassen (btn, form-select, alert, nav-tabs, table, badge, card) und `--bs-*`-Variablen,
   `scss/base.scss` nur für Layout. Das Admin-Designsystem gilt im Storefront nicht. Breite per Container-Query: in der Kaufbox

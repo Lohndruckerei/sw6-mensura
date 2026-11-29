@@ -21,7 +21,12 @@
         "reference": "Ihre Bestell- oder Kostenstellen-Referenz für diese Position. Sie steht auf Lieferschein und Rechnung, z. B. „Filiale Nord / KST 4711“.",
         "delivery": "Wann die Ware bei Ihnen ist. Der Termin gilt bei Bestellung und Druckdaten bis zum Annahmeschluss, z. B. heute bis 11:30 Uhr bestellt und Standard gewählt = Lieferung in 5 Werktagen.",
         "option": "Wählen Sie eine Ausführung. Der Preis wird sofort neu berechnet, z. B. bei Laminat matt statt ohne Veredelung.",
-        "area": "Die Gesamtfläche (Breite × Höhe × Stückzahl) ist die Grundlage für Material und flächenbezogene Optionen wie Laminat, z. B. 1.000 × 500 mm × 10 Stück = 5 m². Mindestflächen oder Abrechnungsschritte berücksichtigt der Preis automatisch."
+        "area": "Die Gesamtfläche (Breite × Höhe × Stückzahl) ist die Grundlage für Material und flächenbezogene Optionen wie Laminat, z. B. 1.000 × 500 mm × 10 Stück = 5 m². Mindestflächen oder Abrechnungsschritte berücksichtigt der Preis automatisch.",
+        "panelWidths": "Breiter als das Material? Dann drucken wir in Bahnen und kleben sie mit Überlappung zusammen, z. B. 3.000 mm Breite auf 1.370-mm-Rolle in 3 Bahnen. Bei Konturschnitt gilt die bedruckbare Breite als Höchstmaß je Form.",
+        "panelDirection": "Senkrecht = Bahnen nebeneinander (senkrechte Nähte), waagerecht = übereinander. Automatisch wählt den geringsten Verschnitt, z. B. waagerecht bei einem breiten, niedrigen Banner.",
+        "panelPanels": "Anzahl Bahnen, in die das Motiv geteilt wird, z. B. 3 Bahnen für eine 3 m breite Wand. Zu wenige Bahnen werden zu breit – dann schlagen wir die Mindestzahl vor.",
+        "panelOverlap": "Wie weit benachbarte Bahnen übereinanderliegen, damit kein Spalt entsteht, z. B. %mm% mm (Vorgabe). 0 = auf Stoß.",
+        "panelComment": "Beschreiben Sie, wie geteilt werden soll, z. B. „Naht bei 1.200 mm von links, nicht durch das Logo“. Ein Mitarbeiter prüft das vor dem Druck."
       },
       "layout": {
         "label": "Darstellung",
@@ -76,7 +81,8 @@
       "fix": {
         "format": "Auf %value% mm setzen",
         "quantity": "Auf %value% setzen",
-        "generic": "Vorschlag übernehmen"
+        "generic": "Vorschlag übernehmen",
+        "panels": "Auf %value% Bahnen setzen"
       },
       "notice": {
         "title": "Ihre Auswahl wurde angepasst",
@@ -157,7 +163,11 @@
         "title": "Vorschau",
         "label": "Vorschau Endformat %width% × %height% mm",
         "outside": "außerhalb der Grenzen",
-        "caption": "Endformat mit Schnittmarken, nicht maßstäblich zur Druckdatei."
+        "caption": "Endformat mit Schnittmarken, nicht maßstäblich zur Druckdatei.",
+        "showPanels": "Bahnen anzeigen",
+        "showRuler": "Lineal anzeigen",
+        "panelsLabel": "Vorschau %width% × %height% mm in %panels% Bahnen mit %overlap% mm Überlappung",
+        "panelsCaption": "Maßstäbliche Skizze: gestrichelt die Bahnen, schraffiert die Überlappung, Maße in mm."
       },
       "buybox": {
         "hint": "Der Preis hängt von Material, Format und Ausführung ab.",
@@ -166,6 +176,25 @@
       "area": {
         "summary": "Fläche: %piece% m² je Stück × %count% Stück = %total% m² gesamt",
         "billed": "(abgerechnet %area% m²)"
+      },
+      "panel": {
+        "title": "Teilung in Bahnen",
+        "direction": "Richtung der Nähte",
+        "directionAuto": "automatisch (geringster Verschnitt)",
+        "directionVertical": "senkrecht (Bahnen nebeneinander)",
+        "directionHorizontal": "waagerecht (Bahnen übereinander)",
+        "panels": "Anzahl Bahnen",
+        "overlap": "Überlappung (mm)",
+        "comment": "Wie soll geteilt werden?",
+        "rawFormats": "Verfügbare Breiten: %list%",
+        "maxSize": "ungeteilt bedruckbar bis %width% mm Breite",
+        "maxSizePlate": "ungeteilt bedruckbar bis %width% × %length% mm",
+        "splitAllowed": "größere Formate werden in Bahnen geteilt",
+        "splitNotAllowed": "dieses Material kann nicht geteilt werden",
+        "planSummary": "%panels% Bahnen, %direction%, je höchstens %width% mm breit, %overlap% mm Überlappung",
+        "seamsVertical": "senkrechte Nähte",
+        "seamsHorizontal": "waagerechte Nähte",
+        "review": "Ein Mitarbeiter prüft Ihre Teilung vor dem Druck und meldet sich bei Rückfragen."
       }
     },
     "lineItem": {

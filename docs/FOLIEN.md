@@ -124,11 +124,12 @@ F9 (Quellen, mit Ordo abstimmen) → F12–F15 (Darstellung) → F16 (mit Proba)
 | F2 Rand | ✅ Optionswert `printMargin`, Zuordnung Kalkulation × Wert `printMargin` (abweichend) |
 | F3 Modul Teilung | ✅ `src/Service/Panelization/Panelizer.php` (Rolle und Platte, Richtung, Kundenwunsch, geringster Verschnitt), Tests `PanelizerTest` |
 | F4 Gruppe nur bei Übergröße | ✅ Optionsgruppe `visibleWhen = oversize` (Engine blendet sie sonst samt Pauschale aus) |
-| F5 Eingaben | ✅ Backend/Vertrag: `configuration.panelization {direction, panels, overlap, comment}`; Admin-Testrechner mit Eingaben und Skizze. ⏳ Shop-Konfigurator (Frontend) |
+| F5 Eingaben | ✅ Backend/Vertrag: `configuration.panelization {direction, panels, overlap, comment}`; Admin-Testrechner mit Eingaben und Skizze. ✅ Shop-Konfigurator (Branch `frontend/teilung`): Eingaben je Teilungsart (auto: Richtung + Überlappung; Kundenwunsch: + Bahnen; individuell: Kommentar), Vorschlag „Auf N Bahnen setzen“, Hinweis mit verfügbaren Breiten |
 | F6 Konturschnitt bis Netto-Breite | ✅ über Rand + Teilung; Hinweis mit Plan (`panelization.applied`) |
 | F7 `per_area_net` | ✅ Preisanteil „€ je m² Endformat (ohne Mindestfläche)“ |
 | F8 Hinweis Produktionszeit | ✅ Optionswert `minDeliveryDays` → Hinweis `delivery.below_recommended` |
-| F9–F17 | offen (Quellen je Material, Mindest-Elementgröße, Laminat-Breite, Materialgruppen, Datenblätter, Filter-Chips, Farbfelder, Proba, Vorschau im Shop) |
+| F17 Vorschau im Shop | ✅ (Branch `frontend/teilung`) maßstäbliche Skizze aus `panelization.plan.pieces`: Bahnen gestrichelt, Überlappung schraffiert, Lineal mit Gesamt- und Teilmaßen, Schalter „Bahnen anzeigen / Lineal anzeigen“ – kompakt und geführt. Noch offen: Motiv im Hintergrund nach dem Upload (mit Proba) |
+| F9–F16 | offen (Quellen je Material, Mindest-Elementgröße, Laminat-Breite, Materialgruppen, Datenblätter, Filter-Chips, Farbfelder, Proba) |
 
 Musterprodukt: `bin/console mensura:demo:folie` legt „Weiße Folie mit Druck (Muster)“ an (MENSURA-MUSTER-FOLIE, 10 Folien,
 Laminate, Schnitt, Teilung, Daten, Produktionszeiten 5–0,5 AT). Bekannte Preise aus dem Shop: 15,70 €/m², ab 5 m² 13,28 €/m²,

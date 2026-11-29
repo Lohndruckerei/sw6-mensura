@@ -130,7 +130,9 @@ export function addWorkdays(from, days) {
 export class FixtureClient {
     constructor({ configurators = [], cases = [], now = () => new Date(), delayMs = 0 } = {}) {
         this.configurators = configurators;
-        this.cases = cases.map((c) => ({ ...c, key: configKey(c.request) }));
+        // ein Beispielfall passt auf seine Anfrage und auf die normalisierte Konfiguration seines Sollergebnisses
+        // (Normalisierung ist idempotent: schickt das Frontend schon normalisiert, z. B. mit Vorgabe-Überlappung)
+        this.cases = cases.map((c) => ({ ...c, key: configKey(c.request), normalizedKey: c.expected?.configuration ? configKey(c.expected.configuration) : null }));
         this.now = now;
         this.delayMs = delayMs;
         this.calls = [];
@@ -150,7 +152,7 @@ export class FixtureClient {
 
     findCase(configuration) {
         const key = configKey(configuration);
-        return this.cases.find((c) => c.key === key) || null;
+        return this.cases.find((c) => c.key === key) || this.cases.find((c) => c.normalizedKey === key) || null;
     }
 
     async calculate(configuration, { matrix = false } = {}) {

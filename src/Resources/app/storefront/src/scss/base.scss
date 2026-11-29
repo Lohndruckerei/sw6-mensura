@@ -110,6 +110,21 @@
 .lm-pv__hole { fill: var(--bs-tertiary-bg, #eee); stroke: var(--bs-secondary-color); }
 .lm-pv__text { font-size: 12px; fill: var(--bs-secondary-color); font-variant-numeric: tabular-nums; }
 
+/* Modul Teilung: Eingaben und Vorschau mit Bahnen (Farben aus dem Theme) */
+.lm-panel { border: 1px solid var(--bs-border-color); border-radius: var(--bs-border-radius); padding: .75rem 1rem 1rem; margin-top: .75rem; display: grid; gap: .625rem; }
+.lm-panel__title { float: none; width: auto; font-size: .95rem; font-weight: 700; margin: 0; padding: 0 .25rem; }
+.lm-field--full { max-width: 100%; }
+.lm-field--full textarea { min-height: 4.5rem; }
+.lm-panel-hint { margin-top: .25rem; }
+.lm-pv--panels .lm-pv__sheet { stroke-dasharray: none; }
+.lm-pv__piece { fill: none; stroke: var(--bs-primary); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.lm-pv__overlap { opacity: .9; }
+.lm-pv__hatch { stroke: var(--bs-primary); stroke-width: 1.4; opacity: .55; }
+.lm-pv__num { font-size: 12px; font-weight: 700; fill: var(--bs-primary); }
+.lm-pv__rule, .lm-pv__tick { stroke: var(--bs-secondary-color); stroke-width: 1; fill: none; }
+.lm-pv__dim { font-size: 10px; fill: var(--bs-secondary-color); font-variant-numeric: tabular-nums; }
+.lm-pv__toggles { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+
 .lm-toast { position: fixed; left: 50%; bottom: 1.125rem; transform: translateX(-50%); background: var(--bs-emphasis-color); color: var(--bs-body-bg); padding: .625rem 1rem; border-radius: var(--bs-border-radius); max-width: calc(100% - 2rem); z-index: 1100; }
 /* Warenkorb: Konfiguration an der Position, Menge fest */
 .lm-line-config { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 .5rem; margin: .25rem 0; font-size: .8125rem; }

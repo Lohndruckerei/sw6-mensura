@@ -12,6 +12,7 @@ import {
     guidedSteps, isFresh, materialById, optionGroups,
 } from './state.js';
 import { cutoffStatus, esc } from './util.js';
+import { isPanelGroup, maxSizeHint, panelizationFields, panelPreviewSvg, previewToggles } from './render-panelization.js';
 
 /* ---------- kleine Bausteine ---------- */
 
@@ -51,6 +52,7 @@ function fixButton(ctx, err) {
     let label;
     if (entries.length === 1 && path.startsWith('format.')) label = ctx.t('fix.format', { value: ctx.fmt.int(value) });
     else if (entries.length === 1 && (path === 'motifs' || path === 'perMotif')) label = ctx.t('fix.quantity', { value: ctx.fmt.int(value) });
+    else if (entries.length === 1 && path === 'panelization.panels') label = ctx.t('fix.panels', { value: ctx.fmt.int(value) });
     else label = ctx.t('fix.generic');
     return `<button type="button" class="lm-fix btn btn-sm btn-outline-primary" data-lm-action="fix" data-lm-fix="${esc(JSON.stringify(err.fix))}">${esc(label)}</button>`;
 }
@@ -140,8 +142,12 @@ function formatFields(ctx, state) {
           <input id="${fieldId(ctx, 'height')}" type="number" inputmode="numeric" min="1" step="1" value="${config.format.height}" data-lm-field="height" class="form-control${bad('height') ? ' is-invalid' : ''}" ${bad('height') ? 'aria-invalid="true"' : ''}></div>
         ${rotate}
       </div>
-      ${errs.length ? messageList(ctx, state, errs, 'lm-msgs--error') : `<div class="lm-limit">${possible}</div>`}`;
+      ${errs.length ? messageList(ctx, state, errs, 'lm-msgs--error') : `<div class="lm-limit">${possible}</div>`}
+      ${maxSizeHint(ctx, state)}`;
 }
+
+/** Eingaben zur Teilung (nur bei Übergröße), mit den Fehler-/Vorschlagsbausteinen dieses Moduls */
+const panelFields = (ctx, state) => panelizationFields(ctx, state, { errorText, fixButton });
 
 function quantityFields(ctx, state) {
     const { data, config } = state;
@@ -256,7 +262,7 @@ export function renderCompact(ctx, state) {
           <select class="form-select" id="${fieldId(ctx, 'material')}" data-lm-field="material">${matOptions}</select></div>
         ${material?.description ? `<p class="lm-muted">${esc(material.description)} ${badges(material.badges)}</p>` : badges(material?.badges)}`, 'material')}
       ${sec(2, ctx.t('section.format'), formatQuantityFields(ctx, state), 'format')}
-      ${sec(3, ctx.t('section.options'), `<div class="lm-opts">${options}${deliverySelect(ctx, state)}</div>${referenceField(ctx, state)}`, 'options')}
+      ${sec(3, ctx.t('section.options'), `<div class="lm-opts">${options}${deliverySelect(ctx, state)}</div>${panelFields(ctx, state)}${referenceField(ctx, state)}`, 'options')}
     </div>`;
 }
 
@@ -334,7 +340,8 @@ export function renderGuided(ctx, state) {
             action: 'option', attrs: `data-lm-group="${esc(g.technicalName)}" data-lm-value="${esc(v.technicalName)}"`, pressed: config.options[g.technicalName] === v.technicalName,
             title: v.name, text: v.description, image: v.image, disabled: g.mode === 'fixed' && config.options[g.technicalName] !== v.technicalName,
             extra: `${badges(v.badges)}${priceHintOf(state, g, v) ? `<span class="lm-tile__price">${esc(priceHintOf(state, g, v))}</span>` : ''}`,
-        })).join('')}</div>${messageList(ctx, state, errorsFor(state, `options.${g.technicalName}`), 'lm-msgs--error')}`;
+        })).join('')}</div>${messageList(ctx, state, errorsFor(state, `options.${g.technicalName}`), 'lm-msgs--error')}
+          ${isPanelGroup(data, g.technicalName) ? panelFields(ctx, state) : ''}`;
     } else {
         // Lieferzeit: Kacheln mit Termin; Staffelpreise (Menge × Lieferzeit) nur noch zum Vergleichen, Klick übernimmt beides
         const dgroup = deliveryGroup(data);
@@ -349,7 +356,8 @@ export function renderGuided(ctx, state) {
     }
     const last = idx === steps.length - 1;
     const formatBlocked = (step.kind === 'format' && errorsFor(state, 'format').length > 0)
-        || (step.kind === 'group' && errorsFor(state, `options.${step.group}`).length > 0);
+        || (step.kind === 'group' && errorsFor(state, `options.${step.group}`).length > 0)
+        || (step.kind === 'group' && isPanelGroup(data, step.group) && currentErrors(state).some((e) => String(e.field || '').startsWith('panelization')));
     const navBtns = `<div class="lm-g-nav">
         <button type="button" class="btn btn-outline-secondary" data-lm-action="back" ${idx === 0 ? 'disabled' : ''}>${esc(ctx.t('guided.back'))}</button>
         ${last
@@ -451,6 +459,12 @@ export function renderPreview(ctx, state) {
     const inset = Math.min(8, w / 6, h / 6);
     const holeMarks = holes ? [[x + inset, y + inset], [x + w - inset, y + inset], [x + inset, y + h - inset], [x + w - inset, y + h - inset]].map(([hx, hy]) => `<circle cx="${hx}" cy="${hy}" r="2.6" class="lm-pv__hole"/>`).join('') : '';
     const label = `${ctx.fmt.int(width)} × ${ctx.fmt.int(height)} mm${bad ? ` – ${ctx.t('preview.outside')}` : ''}`;
+    // Teilung: maßstäbliche Skizze mit Bahnen, Überlappung und Lineal (F17)
+    const panelSvg = panelPreviewSvg(ctx, state, { bad });
+    if (panelSvg) {
+        return `<div class="lm-card card card-body lm-preview"><h3>${esc(ctx.t('preview.title'))}</h3>${panelSvg}${previewToggles(ctx, state)}
+          <p class="lm-muted lm-small">${esc(ctx.t('preview.panelsCaption'))}</p></div>`;
+    }
     return `<div class="lm-card card card-body lm-preview"><h3>${esc(ctx.t('preview.title'))}</h3>
       <svg viewBox="0 0 320 ${maxH + 64}" role="img" aria-label="${esc(ctx.t('preview.label', { width: ctx.fmt.int(width), height: ctx.fmt.int(height) }))}" class="lm-pv ${bad ? 'is-bad' : ''}">
         ${crop(x, y, -1, -1)}${crop(x + w, y, 1, -1)}${crop(x, y + h, -1, 1)}${crop(x + w, y + h, 1, 1)}

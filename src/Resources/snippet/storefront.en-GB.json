@@ -21,7 +21,12 @@
         "reference": "Your order or cost centre reference for this item. It appears on the delivery note and invoice, e.g. “Branch North / CC 4711”.",
         "delivery": "When the goods reach you. The date applies to orders and print files received before the cut-off time, e.g. ordered today by 11:30 with standard = delivery in 5 working days.",
         "option": "Choose a finish. The price is recalculated immediately, e.g. matt laminate instead of no finish.",
-        "area": "The total area (width × height × quantity) is the basis for the material and area-based options such as laminate, e.g. 1,000 × 500 mm × 10 pieces = 5 m². Minimum areas or billing steps are included in the price automatically."
+        "area": "The total area (width × height × quantity) is the basis for the material and area-based options such as laminate, e.g. 1,000 × 500 mm × 10 pieces = 5 m². Minimum areas or billing steps are included in the price automatically.",
+        "panelWidths": "Wider than the material? Then we print in panels and join them with an overlap, e.g. 3,000 mm wide on a 1,370 mm roll in 3 panels. For contour cutting, the printable width is the maximum per shape.",
+        "panelDirection": "Vertical = panels side by side (vertical seams), horizontal = stacked. Automatic picks the least waste, e.g. horizontal for a wide, low banner.",
+        "panelPanels": "Number of panels the design is split into, e.g. 3 panels for a 3 m wide wall. Too few panels become too wide – we then suggest the minimum.",
+        "panelOverlap": "How far neighbouring panels overlap so no gap appears, e.g. %mm% mm (default). 0 = butt joint.",
+        "panelComment": "Describe how to split, e.g. “seam at 1,200 mm from the left, not through the logo”. A colleague checks this before printing."
       },
       "layout": {
         "label": "View",
@@ -76,7 +81,8 @@
       "fix": {
         "format": "Set to %value% mm",
         "quantity": "Set to %value%",
-        "generic": "Apply suggestion"
+        "generic": "Apply suggestion",
+        "panels": "Set to %value% panels"
       },
       "notice": {
         "title": "Your selection has been adjusted",
@@ -157,7 +163,11 @@
         "title": "Preview",
         "label": "Preview final size %width% × %height% mm",
         "outside": "outside the limits",
-        "caption": "Final size with crop marks, not to scale with the print file."
+        "caption": "Final size with crop marks, not to scale with the print file.",
+        "showPanels": "Show panels",
+        "showRuler": "Show ruler",
+        "panelsLabel": "Preview %width% × %height% mm in %panels% panels with %overlap% mm overlap",
+        "panelsCaption": "Sketch to scale: dashed panels, hatched overlap, dimensions in mm."
       },
       "buybox": {
         "hint": "The price depends on material, size and finish.",
@@ -166,6 +176,25 @@
       "area": {
         "summary": "Area: %piece% m² per piece × %count% pieces = %total% m² in total",
         "billed": "(billed %area% m²)"
+      },
+      "panel": {
+        "title": "Splitting into panels",
+        "direction": "Seam direction",
+        "directionAuto": "automatic (least waste)",
+        "directionVertical": "vertical (panels side by side)",
+        "directionHorizontal": "horizontal (panels stacked)",
+        "panels": "Number of panels",
+        "overlap": "Overlap (mm)",
+        "comment": "How should it be split?",
+        "rawFormats": "Available widths: %list%",
+        "maxSize": "printable without splitting up to %width% mm wide",
+        "maxSizePlate": "printable without splitting up to %width% × %length% mm",
+        "splitAllowed": "larger formats are split into panels",
+        "splitNotAllowed": "this material cannot be split",
+        "planSummary": "%panels% panels, %direction%, each at most %width% mm wide, %overlap% mm overlap",
+        "seamsVertical": "vertical seams",
+        "seamsHorizontal": "horizontal seams",
+        "review": "A colleague checks your splitting before printing and gets in touch if anything is unclear."
       }
     },
     "lineItem": {

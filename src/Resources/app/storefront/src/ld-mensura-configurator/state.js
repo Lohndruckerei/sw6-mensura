@@ -52,6 +52,20 @@ export function defaultValue(data, groupName, material) {
     return allowed[0]?.technicalName ?? null;
 }
 
+/* ---------- bedingt sichtbare Gruppen (visibleWhen, z. B. „oversize“ = Teilung) ---------- */
+
+/** Gruppen mit visibleWhen – sie erscheinen nur, wenn calculate sie in activeGroups meldet (Modul Teilung). */
+export const conditionalGroupNames = (data) => data.groups.filter((g) => g.visibleWhen).map((g) => g.technicalName);
+
+/**
+ * Ist eine bedingte Gruppe gerade aktiv? Der Zustand führt die Liste `conditionalGroups` (aus dem letzten Ergebnis,
+ * anfangs aus ausdrücklich übergebenen Werten); eine Konfiguration ohne diese Liste (Anfrage, Beispielfall) zählt
+ * eine bedingte Gruppe als aktiv, wenn sie einen Wert hat.
+ */
+function conditionalActive(config, name) {
+    return Array.isArray(config.conditionalGroups) ? config.conditionalGroups.includes(name) : Boolean(config.options?.[name]);
+}
+
 /**
  * Aktive Gruppen in Reihenfolge: Start-Set → Folge-Set des Materials → Folge-Sets der gewählten Werte (rekursiv).
  * Enthält auch Gruppen mit mode=hidden (deren Wert gehört in die Konfiguration), nicht aber die Lieferzeit-Gruppe.
@@ -70,6 +84,7 @@ export function activeGroupNames(data, config) {
         for (const name of data.sets?.[set] || []) {
             const group = getGroup(data, name);
             if (!group || group.type === 'delivery' || names.includes(name)) continue;
+            if (group.visibleWhen && !conditionalActive(config, name)) continue;
             names.push(name);
             const chosen = config.options?.[name] ?? defaultValue(data, name, material);
             const follow = findValue(group, chosen)?.optionSet;
@@ -191,8 +206,46 @@ export function toConfiguration(state) {
     }
     if (config.deliveryValue) out.deliveryValue = config.deliveryValue;
     if (config.reference) out.reference = config.reference;
+    const panelization = panelizationInput(data, config, active);
+    if (panelization) out.panelization = panelization;
     return out;
 }
+
+/* ---------- Modul Teilung: Eingaben des Kunden ---------- */
+
+/** Art der Teilung aus dem gewählten Wert der aktiven bedingten Gruppe (auto/custom/individual), sonst null. */
+export function panelModeOf(data, config, active = activeGroupNames(data, config)) {
+    for (const name of active) {
+        const group = getGroup(data, name);
+        if (group?.visibleWhen !== 'oversize') continue;
+        const value = findValue(group, config.options?.[name]);
+        return value ? value.panelMode || 'auto' : 'auto';
+    }
+    return null;
+}
+
+/**
+ * Teilungs-Angaben für die Anfrage – nur, wenn eine Oversize-Gruppe aktiv ist, und normalisiert wie im Backend:
+ * Richtung (Standard auto; nicht bei individueller Teilung), Bahnen nur bei Kundenwunsch, Überlappung (Eingabe oder
+ * Vorgabe des Materials), Kommentar nur, wenn nicht leer.
+ */
+export function panelizationInput(data, config, active = activeGroupNames(data, config)) {
+    const mode = panelModeOf(data, config, active);
+    if (!mode) return null;
+    const input = config.panelization || {};
+    const material = materialById(data, config.materialId);
+    const out = {};
+    if (mode !== 'individual') out.direction = ['auto', 'vertical', 'horizontal'].includes(input.direction) ? input.direction : 'auto';
+    if (mode === 'custom' && Number.isInteger(input.panels)) out.panels = Math.min(50, Math.max(1, input.panels));
+    const overlap = Number.isInteger(input.overlap) ? input.overlap : material?.panelization?.overlap;
+    if (Number.isInteger(overlap)) out.overlap = Math.min(500, Math.max(0, overlap));
+    const comment = typeof input.comment === 'string' ? input.comment.trim().slice(0, 1000) : '';
+    if (comment) out.comment = comment;
+    return out;
+}
+
+/** Teilungs-Infos des letzten Ergebnisses (auch während neu gerechnet wird), sonst null. */
+export const panelizationInfo = (state) => state.result?.panelization || null;
 
 /** Stabiler Schlüssel einer Konfiguration (Objekt-Schlüssel sortiert) – erkennt, ob ein Ergebnis zur Auswahl passt. */
 export function configKey(configuration) {
@@ -237,6 +290,9 @@ function initialConfig(data, partial) {
         options: { ...presetsOnly(data, d.options), ...presetsOnly(data, materialById(data, materialId)?.defaults), ...(partial?.options || {}) },
         deliveryValue: partial?.deliveryValue ?? d.deliveryValue ?? null,
         reference: partial?.reference ?? '',
+        // bedingte Gruppen nur, wenn ausdrücklich übergeben (Link, Wiederbestellen); danach entscheidet calculate
+        conditionalGroups: conditionalGroupNames(data).filter((n) => partial?.options?.[n]),
+        panelization: partial?.panelization ? { ...partial.panelization } : {},
     };
 }
 
@@ -278,6 +334,24 @@ function setPath(config, path, value) {
     else if (parts[0] === 'motifs' || parts[0] === 'perMotif') next[parts[0]] = clampInt(value);
     else if (parts[0] === 'deliveryValue') next.deliveryValue = String(value);
     else if (parts[0] === 'materialId') next.materialId = String(value);
+    else if (parts[0] === 'panelization' && parts.length === 2) next.panelization = normalizePanelPatch({ ...config.panelization }, { [parts[1]]: value });
+    return next;
+}
+
+/** Eingaben zur Teilung übernehmen: Zahlen als ganze Zahlen, leere Zahl = Vorgabe (entfernt) */
+function normalizePanelPatch(current, patch) {
+    const next = { ...current };
+    for (const [key, raw] of Object.entries(patch || {})) {
+        if (key === 'panels' || key === 'overlap') {
+            const n = Math.round(Number(raw));
+            if (raw === '' || raw == null || !Number.isFinite(n)) delete next[key];
+            else next[key] = key === 'panels' ? Math.min(50, Math.max(1, n)) : Math.min(500, Math.max(0, n));
+        } else if (key === 'direction') {
+            next.direction = ['auto', 'vertical', 'horizontal'].includes(raw) ? raw : 'auto';
+        } else if (key === 'comment') {
+            next.comment = String(raw ?? '').slice(0, 1000);
+        }
+    }
     return next;
 }
 
@@ -291,7 +365,7 @@ function withFormatGroup(data, state, config) {
 }
 
 /** Aktionen, die die Konfiguration ändern (→ neue Preisberechnung). */
-export const CONFIG_ACTIONS = new Set(['material', 'format', 'rotate', 'motifs', 'perMotif', 'option', 'delivery', 'matrix', 'fix', 'restore', 'reference']);
+export const CONFIG_ACTIONS = new Set(['material', 'format', 'rotate', 'motifs', 'perMotif', 'option', 'delivery', 'matrix', 'fix', 'restore', 'reference', 'panelization']);
 
 export function apply(state, action) {
     const { data } = state;
@@ -378,6 +452,12 @@ export function apply(state, action) {
         }
         case 'reference':
             return { ...state, config: { ...state.config, reference: String(action.value || '').slice(0, 255) } };
+        case 'panelization':
+            // Eingaben zur Teilung (Richtung, Bahnen, Überlappung, Kommentar); wirksam nur bei Übergröße
+            return { ...state, config: { ...state.config, panelization: normalizePanelPatch(state.config.panelization, action.patch) } };
+        case 'preview':
+            // Vorschau-Schalter „Bahnen anzeigen“ / „Lineal anzeigen“ (nur Anzeige)
+            return { ...state, preview: { ...(state.preview || {}), [action.key]: Boolean(action.value) } };
         case 'restore': {
             // komplette Auswahl übernehmen (URL-Hash, Wiederbestellen); unbekannte Werte normalisiert das Backend
             const fresh = createState(data, { initial: action.config, layout: action.layout || state.layout, step: action.step || state.step });
@@ -407,6 +487,12 @@ export function apply(state, action) {
                 ...state.config,
                 options: normalized.options ? { ...normalized.options } : state.config.options,
                 deliveryValue: normalized.deliveryValue ?? state.config.deliveryValue,
+                // bedingte Gruppen (Teilung) gelten genau so, wie das Backend sie meldet
+                conditionalGroups: Array.isArray(result.activeGroups)
+                    ? conditionalGroupNames(state.data).filter((n) => result.activeGroups.includes(n))
+                    : state.config.conditionalGroups,
+                // normalisierte Teilungs-Angaben übernehmen; ohne Teilung bleiben die Eingaben für später erhalten
+                panelization: normalized.panelization ? { ...state.config.panelization, ...normalized.panelization } : state.config.panelization,
             };
             // Hinweise des Backends zu entfallenen/ersetzten Optionen in die Hinweis-Box, wenn lokal nicht schon gemeldet
             const changes = [...state.changes];
@@ -477,6 +563,12 @@ export function encodeHash(state) {
     p.set('pm', config.perMotif);
     for (const name of activeGroupNames(data, config)) if (config.options[name]) p.set(`o.${name}`, config.options[name]);
     if (config.deliveryValue) p.set('d', config.deliveryValue);
+    // Teilung (ohne Kommentar – Freitext gehört nicht in den Link)
+    const pan = panelizationInput(data, config);
+    if (pan?.direction && pan.direction !== 'auto') p.set('pd', pan.direction);
+    if (pan?.panels) p.set('pn', pan.panels);
+    // Überlappung nur, wenn sie von der Vorgabe des Materials abweicht
+    if (pan && Number.isInteger(pan.overlap) && pan.overlap !== materialById(data, config.materialId)?.panelization?.overlap) p.set('po', pan.overlap);
     if (state.layout !== data.layout) p.set('v', state.layout);
     if (state.layout === 'guided' && state.step && state.step !== 'material') p.set('s', state.step);
     return HASH_PREFIX + p.toString();
@@ -497,6 +589,11 @@ export function decodeHash(data, hash) {
         perMotif: int('pm'),
         options, // fehlende Gruppen füllt initialConfig (Vorbelegung des Materials, sonst allgemein)
         deliveryValue: p.get('d') || undefined,
+        panelization: Object.fromEntries([
+            ['direction', ['vertical', 'horizontal'].includes(p.get('pd')) ? p.get('pd') : undefined],
+            ['panels', int('pn')],
+            ['overlap', int('po')],
+        ].filter(([, v]) => v !== undefined)),
     };
     return { config, layout: p.get('v') || null, step: p.get('s') || null };
 }

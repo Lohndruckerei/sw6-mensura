@@ -6,7 +6,7 @@
 import { MensuraController } from './controller.js';
 import { FixtureClient, loadFixturesFromUrl, StoreApiClient, StorefrontClient } from './api-client.js';
 import { renderConfigurator } from './render.js';
-import { decodeHash, encodeHash, nextStepKey, guidedSteps, normalizeStep } from './state.js';
+import { decodeHash, encodeHash, getGroup, nextStepKey, guidedSteps, normalizeStep } from './state.js';
 import { createFormatter, createTranslator } from './util.js';
 import { browserStorage, rememberChoice, resolveLayout } from './layout-test.js';
 
@@ -146,7 +146,8 @@ export async function mountConfigurator(el, options = {}) {
                 break;
             case 'option':
                 controller.dispatch({ type: 'option', group: btn.getAttribute('data-lm-group'), value });
-                if (s.layout === 'guided') goNext();
+                // Teilungsgruppe: nicht automatisch weiter – dort folgen ggf. Eingaben (Bahnen, Kommentar)
+                if (s.layout === 'guided' && !getGroup(data, btn.getAttribute('data-lm-group'))?.visibleWhen) goNext();
                 break;
             case 'formatValue':
                 controller.dispatch({ type: 'formatValue', width: Number(btn.getAttribute('data-lm-width')), height: Number(btn.getAttribute('data-lm-height')) });
@@ -196,6 +197,11 @@ export async function mountConfigurator(el, options = {}) {
             case 'delivery': return { type: 'delivery', value };
             case 'option': return { type: 'option', group: target.getAttribute('data-lm-group'), value };
             case 'formatValue': return { type: 'formatValue', group: target.getAttribute('data-lm-group'), value };
+            case 'panelDirection': return { type: 'panelization', patch: { direction: value } };
+            case 'panelPanels': return { type: 'panelization', patch: { panels: value } };
+            case 'panelOverlap': return { type: 'panelization', patch: { overlap: value } };
+            case 'panelComment': return { type: 'panelization', patch: { comment: value } };
+            case 'preview': return { type: 'preview', key: target.getAttribute('data-lm-key'), value: target.checked };
             default: return null;
         }
     };
@@ -209,9 +215,11 @@ export async function mountConfigurator(el, options = {}) {
 
     // Tippen in Zahlen-/Textfeldern: Zustand sofort, Preis entprellt, neu zeichnen erst mit dem Ergebnis (Fokus bleibt)
     app.addEventListener('input', (event) => {
-        const target = event.target.closest('input[data-lm-field]');
-        if (!target) return;
-        if (target.type === 'number' && (target.value === '' || Number(target.value) < 1)) return;
+        const target = event.target.closest('input[data-lm-field], textarea[data-lm-field]');
+        if (!target || target.type === 'checkbox') return;
+        // Zahlen erst übernehmen, wenn sinnvoll (Überlappung darf 0 sein)
+        const min = target.getAttribute('data-lm-field') === 'panelOverlap' ? 0 : 1;
+        if (target.type === 'number' && (target.value === '' || Number(target.value) < min)) return;
         const action = fieldAction(target.getAttribute('data-lm-field'), target.value, target);
         if (action) controller.dispatch(action, { render: false });
     });
