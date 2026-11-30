@@ -71,7 +71,8 @@ Im laufenden Shop: `bin/console mensura:demo:seed` legt das Demo-Produkt aus den
 |---|---|
 | `state.js` | gemeinsames Zustandsmodell beider Varianten (rein funktional, `apply(state, action)`): aktive Gruppen aus Optionssets, Materialwechsel nach KONZEPT 3.7 (Format/Menge bleiben, gemeinsame Gruppen behalten den Wert, wegfallende werden gemerkt und bei Rückkehr wiederhergestellt, Grenzen werden nie still geändert), Schritte der geführten Darstellung, URL-Hash `#lm?…` |
 | `api-client.js` | `StoreApiClient` (Store-API laut `docs/contract/store-api.yaml`, Header `sw-access-key`/`sw-context-token`) und `FixtureClient` (beantwortet Anfragen aus `docs/contract/fixtures`; Preise nur für Beispielfälle, sonst Hinweis `fixture.no_price`) |
-| `controller.js` | hält den Zustand, rechnet entprellt über `calculate` (veraltete Antworten werden verworfen, geführt mit `matrix: true`) |
+| `controller.js` | hält den Zustand, rechnet entprellt über `calculate` (Auswahl 250 ms, Tippen in Zahlen-/Textfeldern 700 ms, Feld verlassen/Enter sofort; veraltete Antworten werden verworfen, geführt mit `matrix: true`) |
+| `redraw.js` | Neuzeichnen ohne das fokussierte Zahlen-/Textfeld zu ersetzen (Wert, Cursor, Auswahl bleiben; `Element.moveBefore`, sonst Fokus neu setzen) |
 | `render.js` | HTML beider Varianten + Preis, „Ihr Produkt“, Vorschau mit Schnittmarken; Fehler/Hinweise nach `code`, `fix` als Schaltfläche |
 | `mount.js` / `configurator.plugin.js` | DOM-Anbindung bzw. Shopware-JS-Plugin `LdMensuraConfigurator` (PluginManager, `main.js`) |
 
@@ -101,6 +102,10 @@ Im laufenden Shop: `bin/console mensura:demo:seed` legt das Demo-Produkt aus den
   individual = Kommentar (Pflicht). Lokal normalisiert wie das Backend (Richtung `auto`, Überlappung = Vorgabe des
   Materials). Vorschau: maßstäbliche Skizze aus `panelization.plan.pieces` (Bahnen, Überlappung, Lineal; Schalter
   „Bahnen anzeigen / Lineal anzeigen“). Unter dem Format: verfügbare Breiten und `maxSize`. Link: `pd`, `pn`, `po`.
+- **Maßeingabe:** Beim Tippen (Breite, Höhe, Motive, Stück je Motiv, Bahnen, Überlappung, Kommentar, Referenz) steht das
+  Feld in `state.editing`; Grenzwert-Meldungen und Fix-Knöpfe zu diesem Feld (`currentErrors`) erscheinen erst nach dem
+  Verlassen, der Preis zeigt so lange „wird berechnet“. Gesperrt wird trotzdem nach allen Fehlern (`allErrors`, z. B.
+  „Weiter“). Test: `tests/Frontend/typing.test.mjs` mit kleinem Test-DOM (`mini-dom.mjs`).
 - **Erweiterungspunkte** für andere Plugins (LdProba, docs/INTEGRATION.md Abschnitt 8): Twig-Block
   `ld_mensura_configurator_artwork` nach dem Host-Element, Ereignis `ldMensura:configurationChange` (`mount.js`,
   `createConfigurationWatcher`: nach frischem Ergebnis, nur bei geänderter Konfiguration).

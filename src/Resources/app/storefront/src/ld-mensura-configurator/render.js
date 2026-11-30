@@ -8,7 +8,7 @@
  */
 
 import {
-    allowedValues, canOrder, currentErrors, currentHints, currentStep, deliveryGroup, findValue, formatGroup, getGroup,
+    allErrors, allowedValues, canOrder, currentErrors, currentHints, currentStep, deliveryGroup, findValue, formatGroup, getGroup,
     guidedSteps, isFresh, materialById, optionGroups,
 } from './state.js';
 import { cutoffStatus, esc } from './util.js';
@@ -355,9 +355,11 @@ export function renderGuided(ctx, state) {
           ${referenceField(ctx, state)}`;
     }
     const last = idx === steps.length - 1;
-    const formatBlocked = (step.kind === 'format' && errorsFor(state, 'format').length > 0)
-        || (step.kind === 'group' && errorsFor(state, `options.${step.group}`).length > 0)
-        || (step.kind === 'group' && isPanelGroup(data, step.group) && currentErrors(state).some((e) => String(e.field || '').startsWith('panelization')));
+    // „Weiter“ sperren nach allen Fehlern – auch denen zum Feld, in dem gerade getippt wird (Meldung kommt erst danach)
+    const all = allErrors(state);
+    const formatBlocked = (step.kind === 'format' && all.some((e) => String(e.field || '').startsWith('format')))
+        || (step.kind === 'group' && all.some((e) => e.field === `options.${step.group}`))
+        || (step.kind === 'group' && isPanelGroup(data, step.group) && all.some((e) => String(e.field || '').startsWith('panelization')));
     const navBtns = `<div class="lm-g-nav">
         <button type="button" class="btn btn-outline-secondary" data-lm-action="back" ${idx === 0 ? 'disabled' : ''}>${esc(ctx.t('guided.back'))}</button>
         ${last
@@ -398,7 +400,8 @@ export function renderPrice(ctx, state) {
           </dl>
           ${minimum ? `<p class="lm-minimum alert alert-info py-2 px-3 mb-0 small" data-lm-code="price.minimum_applied">${esc(minimum.message)}</p>` : ''}
           ${other.length ? `<ul class="lm-msgs lm-msgs--hint">${other.map((h) => `<li data-lm-code="${esc(h.code)}">${esc(h.message)} ${fixButton(ctx, h)}</li>`).join('')}</ul>` : ''}`;
-    } else if (state.pending || !result) {
+    } else if (state.pending || !result || (state.editing && allErrors(state).length > errs.length)) {
+        // auch während des Tippens, solange die Meldung zum Feld noch zurückgehalten wird
         body = `<div class="lm-pending" aria-busy="true">${esc(ctx.t('price.pending'))}</div>`;
     } else {
         const info = hints.filter((h) => !/^option\./.test(h.code));

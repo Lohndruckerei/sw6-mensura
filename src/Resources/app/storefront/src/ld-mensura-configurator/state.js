@@ -255,11 +255,26 @@ export function configKey(configuration) {
 
 export const isFresh = (state) => Boolean(state.result) && state.resultKey === configKey(toConfiguration(state));
 
-/** Fehler zur aktuellen Auswahl: vom Backend, solange das Ergebnis frisch ist, sonst die lokale Grenzprüfung. */
-export function currentErrors(state) {
+/** Alle Fehler zur aktuellen Auswahl: vom Backend, solange das Ergebnis frisch ist, sonst die lokale Grenzprüfung. */
+export function allErrors(state) {
     if (isFresh(state)) return state.result.errors || [];
     return localErrors(state.data, state.config);
 }
+
+/**
+ * Fehler zum Anzeigen: wie allErrors, aber ohne die Meldungen zum Feld, in dem der Kunde gerade tippt (`state.editing`,
+ * z. B. „format.width“) – Grenzwert-Meldung und Fix-Knopf erst nach dem Verlassen des Feldes.
+ */
+export function currentErrors(state) {
+    const errors = allErrors(state);
+    return state.editing ? errors.filter((e) => e.field !== state.editing) : errors;
+}
+
+/** Feldname im DOM (data-lm-field) → Pfad in Konfiguration und Fehlern (`field`) */
+export const FIELD_PATHS = {
+    width: 'format.width', height: 'format.height', motifs: 'motifs', perMotif: 'perMotif', reference: 'reference',
+    panelPanels: 'panelization.panels', panelOverlap: 'panelization.overlap', panelComment: 'panelization.comment',
+};
 
 export const currentHints = (state) => (isFresh(state) ? state.result.hints || [] : []);
 
@@ -322,6 +337,8 @@ export function createState(data, { initial = null, layout = null, step = null, 
         resultKey: null,
         pending: false,
         netError: false,
+        // Feld, in dem gerade getippt wird (Pfad wie „format.width“), sonst null – nur Anzeige
+        editing: null,
     };
 }
 
@@ -472,6 +489,9 @@ export function apply(state, action) {
             return { ...state, step: normalizeStep(action.key) };
         case 'gross':
             return { ...state, gross: Boolean(action.value) };
+        case 'editing':
+            // Tippen beginnt (Pfad) bzw. Feld verlassen/Enter (null); ändert die Konfiguration nicht
+            return (state.editing || null) === (action.field || null) ? state : { ...state, editing: action.field || null };
         case 'dismissNotice':
             return { ...state, changes: [], changeContext: null };
         case 'pending':

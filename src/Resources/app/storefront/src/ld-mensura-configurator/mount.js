@@ -6,7 +6,8 @@
 import { MensuraController } from './controller.js';
 import { FixtureClient, loadFixturesFromUrl, StoreApiClient, StorefrontClient } from './api-client.js';
 import { renderConfigurator } from './render.js';
-import { configKey, decodeHash, encodeHash, getGroup, isFresh, nextStepKey, guidedSteps, normalizeStep, toConfiguration } from './state.js';
+import { configKey, decodeHash, encodeHash, FIELD_PATHS, getGroup, isFresh, nextStepKey, guidedSteps, normalizeStep, toConfiguration } from './state.js';
+import { isKeepable, redrawKeepingFocus } from './redraw.js';
 import { createFormatter, createTranslator } from './util.js';
 import { browserStorage, rememberChoice, resolveLayout } from './layout-test.js';
 
@@ -84,6 +85,7 @@ export async function mountConfigurator(el, options = {}) {
         data,
         client,
         debounceMs: options.debounceMs ?? 250,
+        typingDebounceMs: options.typingDebounceMs ?? 700,
         initial: fromHash?.config || null,
         layout: chosen.layout,
         layoutForced: chosen.forced,
@@ -103,14 +105,20 @@ export async function mountConfigurator(el, options = {}) {
         },
     });
 
+    let redrawing = false;
     function draw() {
         const active = document.activeElement;
         const focusId = active && app.contains(active) ? active.id || null : null;
         const focusAction = !focusId && active && app.contains(active) ? active.getAttribute('data-lm-action') + '|' + (active.getAttribute('data-lm-value') || active.getAttribute('data-lm-quantity') || '') : null;
         let selection = null;
         try { selection = focusId && active.selectionStart != null ? [active.selectionStart, active.selectionEnd] : null; } catch (e) { selection = null; }
-        app.innerHTML = renderConfigurator(ctx, controller.state);
-        if (focusId) {
+        redrawing = true;
+        // fokussiertes Zahlen-/Textfeld behalten (Wert, Cursor, Auswahl); während des Tippens auch den getippten Wert
+        let kept = null;
+        try { kept = redrawKeepingFocus(app, renderConfigurator(ctx, controller.state), { doc: document, keepValue: Boolean(controller.state.editing) }); } finally { redrawing = false; }
+        if (kept) {
+            // nichts weiter: Element, Fokus und Cursor sind erhalten
+        } else if (focusId) {
             const again = document.getElementById(focusId);
             if (again) {
                 again.focus({ preventScroll: true });
@@ -229,22 +237,50 @@ export async function mountConfigurator(el, options = {}) {
         }
     };
 
+    /** Feld verlassen oder Enter: Wert übernehmen, Meldungen zum Feld wieder zeigen, sofort rechnen */
+    function commitField(target) {
+        const action = fieldAction(target.getAttribute('data-lm-field'), target.value, target);
+        if (action) controller.dispatch(action, { render: false });
+        controller.dispatch({ type: 'editing', field: null });
+        if (action) controller.calculateNow();
+    }
+
     app.addEventListener('change', (event) => {
+        if (redrawing) return;
         const target = event.target.closest('[data-lm-field]');
         if (!target) return;
+        if (isKeepable(target)) { commitField(target); return; }
         const action = fieldAction(target.getAttribute('data-lm-field'), target.value, target);
         if (action) controller.dispatch(action);
     });
 
-    // Tippen in Zahlen-/Textfeldern: Zustand sofort, Preis entprellt, neu zeichnen erst mit dem Ergebnis (Fokus bleibt)
+    app.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' || event.isComposing) return;
+        const target = event.target.closest?.('input[data-lm-field]');
+        if (!target || !isKeepable(target)) return;
+        event.preventDefault();
+        commitField(target);
+    });
+
+    // Feld verlassen ohne Änderung (kein change): Meldungen zum Feld wieder zeigen
+    app.addEventListener('focusout', (event) => {
+        if (redrawing || !controller.state.editing) return;
+        const target = event.target.closest?.('[data-lm-field]');
+        if (target && FIELD_PATHS[target.getAttribute('data-lm-field')] === controller.state.editing) controller.dispatch({ type: 'editing', field: null });
+    });
+
+    // Tippen in Zahlen-/Textfeldern: Zustand sofort, Preis länger entprellt, neu zeichnen erst mit dem Ergebnis –
+    // das Feld selbst bleibt dabei erhalten (redraw.js); Meldungen zum Feld erst nach dem Verlassen
     app.addEventListener('input', (event) => {
         const target = event.target.closest('input[data-lm-field], textarea[data-lm-field]');
-        if (!target || target.type === 'checkbox') return;
+        if (!target || !isKeepable(target)) return;
+        const path = FIELD_PATHS[target.getAttribute('data-lm-field')] || null;
+        controller.dispatch({ type: 'editing', field: path }, { render: false });
         // Zahlen erst übernehmen, wenn sinnvoll (Überlappung darf 0 sein)
         const min = target.getAttribute('data-lm-field') === 'panelOverlap' ? 0 : 1;
         if (target.type === 'number' && (target.value === '' || Number(target.value) < min)) return;
         const action = fieldAction(target.getAttribute('data-lm-field'), target.value, target);
-        if (action) controller.dispatch(action, { render: false });
+        if (action) controller.dispatch(action, { render: false, typing: true });
     });
 
     window.addEventListener('hashchange', () => {

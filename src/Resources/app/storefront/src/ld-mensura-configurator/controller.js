@@ -7,7 +7,7 @@ import { apply, CONFIG_ACTIONS, createState, toConfiguration, configKey } from '
 import { debounce } from './util.js';
 
 export class MensuraController {
-    constructor({ data, client, onChange = () => {}, debounceMs = 250, initial = null, layout = null, step = null, layoutForced = false }) {
+    constructor({ data, client, onChange = () => {}, debounceMs = 250, typingDebounceMs = 700, initial = null, layout = null, step = null, layoutForced = false }) {
         this.client = client;
         this.onChange = onChange;
         this.state = createState(data, { initial, layout, step, layoutForced });
@@ -16,20 +16,26 @@ export class MensuraController {
         this.abort = null;
         this.lastRequestKey = null;
         this.scheduled = debounce(() => this.calculate(), debounceMs);
+        // Tippen in Zahlen-/Textfeldern: länger warten, damit nicht nach jeder Ziffer gerechnet wird
+        this.scheduledTyping = debounce(() => this.calculate(), typingDebounceMs);
     }
 
-    dispatch(action, { render = true } = {}) {
+    /** `typing: true` = Eingabe während des Tippens (länger entprellt); Feld verlassen/Enter → calculateNow() */
+    dispatch(action, { render = true, typing = false } = {}) {
         const before = this.state;
         this.state = apply(this.state, action);
         const layoutNeedsMatrix = action.type === 'layout' && before.layout !== this.state.layout && this.state.layout === 'guided';
-        if (CONFIG_ACTIONS.has(action.type) || layoutNeedsMatrix) this.scheduled();
+        if (CONFIG_ACTIONS.has(action.type) || layoutNeedsMatrix) {
+            if (typing) { this.scheduled.cancel(); this.scheduledTyping(); } else { this.scheduledTyping.cancel(); this.scheduled(); }
+        }
         if (render) this.onChange(this.state, action);
         return this.state;
     }
 
-    /** sofort rechnen (z. B. beim Start), ohne Entprellung */
+    /** sofort rechnen (z. B. beim Start, Feld verlassen, Enter), ohne Entprellung */
     calculateNow() {
         this.scheduled.cancel();
+        this.scheduledTyping.cancel();
         return this.calculate();
     }
 
@@ -64,6 +70,7 @@ export class MensuraController {
 
     /** für Tests: wartet, bis keine Berechnung mehr ansteht */
     async idle() {
+        this.scheduledTyping.cancel();
         this.scheduled.flush();
         while (this.inflight) {
             const p = this.inflight;
