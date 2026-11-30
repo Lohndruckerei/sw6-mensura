@@ -125,7 +125,7 @@ Lieferantenbestellung. Damit kann der Lieferant fertigen und direkt an den Kunde
 | Plugin (künftig) | nutzt |
 |---|---|
 | Auftragsverteilung | Lieferantenvorschlag aus `ld_mensura_order_line_item.supplierId`, ruft LieferLotse `build()` und `send()` |
-| Druckdaten-Freigabe | Position-ID als Schlüssel; Mensura reserviert `ldMensura.artwork` im Payload (Upload im Konfigurator) |
+| Druckdaten-Freigabe (LdProba) | Position-ID als Schlüssel; Mensura reserviert `ldMensura.artwork` im Payload (Upload im Konfigurator über die Storefront-Erweiterungspunkte, Abschnitt 8) |
 | Auftragsstatus / Versandmitteilung | Flow-Events des LieferLotse (`lieferlotse.supplier_order.sent/failed/shipping_confirmed`) |
 | Rechnung, Buchhaltung | VK aus der Bestellung; EK und Deckungsbeitrag aus `ld_mensura_order_line_item` |
 | Vectura (Versand, geplant) | Logistikanteil und Produktionszeit-Aufschlag je Position aus `ld_mensura_order_line_item_logistics`; liefert Vorschläge für den Logistikanteil (siehe Abschnitt 7) |
@@ -284,6 +284,30 @@ Material über `cause.materialKeys`, Kalkulation über `cause.calculationKey` (n
 `cause.deliveryKey` bzw. `cause.optionKey`. Zeitraum standardmäßig rollierend 3 Monate (`from`/`to` als Query).
 
 Mensura schreibt nie in Vectura-Tabellen und Vectura nie in Mensura-Tabellen.
+
+## 8. Storefront-Erweiterungspunkte (Konfigurator im Shop)
+
+Andere Plugins (zuerst LdProba: Druckdaten-Upload) docken im Shop an den Konfigurator an, ohne dessen Dateien zu ändern.
+Ohne ein solches Plugin bleibt alles beim Alten: Der Block ist leer, und auf das Ereignis hört niemand.
+
+| Punkt | Wo | Inhalt |
+|---|---|---|
+| Twig-Block `ld_mensura_configurator_artwork` | `views/storefront/component/ld-mensura/configurator.html.twig`, innerhalb von `ld_mensura_configurator`, **nach** `<div id="lm-configurator">` | leer; ein Plugin füllt ihn per `{% sw_extends %}` + `{% block ld_mensura_configurator_artwork %}`. Nicht im Host-Element, weil das JS dessen Inhalt per `innerHTML` ersetzt. Variablen wie `product` und `lmOptions` sind verfügbar. |
+| DOM-Ereignis `ldMensura:configurationChange` | am Host-Element `#lm-configurator`, `bubbles: true` (also auch an `document` hörbar) | `detail = { productId, configuration }`; `configuration` hat denselben Body wie `/ld-mensura/calculate` bzw. `/ld-mensura/cart/add` (`configuration.schema.json`). |
+| DOM-Ereignis `ldMensura:cartAdded` (bestehend) | ebenda | `detail` = Antwort von `cart/add`. Eine `lineItemId` ist bewusst noch nicht enthalten (bräuchte Backend und Vertrag, zurückgestellt). |
+
+Wann `ldMensura:configurationChange` kommt: nach einer **fertigen** Berechnung (die Preisanfrage ist schon entprellt,
+250 ms), nur wenn deren Ergebnis zur aktuellen Auswahl passt, und nur, wenn sich die Konfiguration seit der letzten
+Meldung geändert hat (Vergleich über einen sortierten Schlüssel). Das erste Ergebnis nach dem Laden wird gemeldet;
+erneut rechnen, Darstellung wechseln oder Neuzeichnen lösen nichts aus. Ein Ergebnis mit Fehlern (z. B. Format zu groß)
+wird ebenfalls gemeldet; ob die Konfiguration bestellbar ist, entscheidet weiterhin `calculate`. Getestet in
+`tests/Frontend/extension.test.mjs`.
+
+```js
+document.addEventListener('ldMensura:configurationChange', (e) => {
+    const { productId, configuration } = e.detail; // z. B. Format für die Druckdaten-Prüfung
+});
+```
 
 **Stabilitätsregel:** Payload `ldMensura` und Schnappschuss tragen `schema`. Felder werden nur ergänzt, nie
 umbenannt. Bei einem Bruch wird `schema` erhöht, und der `ConfigurationReader` liest alte Versionen weiter.

@@ -6,7 +6,7 @@
 import { MensuraController } from './controller.js';
 import { FixtureClient, loadFixturesFromUrl, StoreApiClient, StorefrontClient } from './api-client.js';
 import { renderConfigurator } from './render.js';
-import { decodeHash, encodeHash, getGroup, nextStepKey, guidedSteps, normalizeStep } from './state.js';
+import { configKey, decodeHash, encodeHash, getGroup, isFresh, nextStepKey, guidedSteps, normalizeStep, toConfiguration } from './state.js';
 import { createFormatter, createTranslator } from './util.js';
 import { browserStorage, rememberChoice, resolveLayout } from './layout-test.js';
 
@@ -22,6 +22,24 @@ export async function createClient(options) {
     // im Shop: Storefront-Routen im Sitzungskontext (Shopware 6.7 gibt den Kontext-Token nicht heraus)
     if (options.storefrontUrl != null) return new StorefrontClient({ baseUrl: options.storefrontUrl, fallback: storeApi });
     return storeApi;
+}
+
+/**
+ * Meldet eine geänderte Konfiguration, sobald eine Berechnung fertig ist und ihr Ergebnis zur Auswahl passt (frisch).
+ * Die Berechnung selbst ist schon entprellt; dieselbe Konfiguration (z. B. nur Darstellung gewechselt, „Erneut
+ * versuchen“, Neuzeichnen) wird nicht noch einmal gemeldet. `emit(configuration)` bekommt den Body von calculate/cart/add.
+ */
+export function createConfigurationWatcher(emit) {
+    let lastKey = null;
+    return (state) => {
+        if (!isFresh(state)) return false;
+        const configuration = toConfiguration(state);
+        const key = configKey(configuration);
+        if (key === lastKey) return false;
+        lastKey = key;
+        emit(configuration);
+        return true;
+    };
 }
 
 export async function mountConfigurator(el, options = {}) {
@@ -57,6 +75,10 @@ export async function mountConfigurator(el, options = {}) {
         el.setAttribute('data-lm-test-layout', chosen.group === 'test' ? (data.layout === 'guided' ? 'compact' : 'guided') : data.layout);
     }
     let frame = null;
+    // Erweiterungspunkt (docs/INTEGRATION.md): z. B. LdProba hört auf ldMensura:configurationChange
+    const watchConfiguration = createConfigurationWatcher((configuration) => {
+        el.dispatchEvent(new CustomEvent('ldMensura:configurationChange', { bubbles: true, detail: { productId: options.productId ?? configuration.productId, configuration } }));
+    });
 
     const controller = new MensuraController({
         data,
@@ -66,7 +88,8 @@ export async function mountConfigurator(el, options = {}) {
         layout: chosen.layout,
         layoutForced: chosen.forced,
         step: fromHash?.step || null,
-        onChange: () => {
+        onChange: (state, action) => {
+            if (action?.type === 'result') watchConfiguration(state);
             // gebündelt neu zeichnen; requestAnimationFrame pausiert in verdeckten Tabs, daher Zeitgeber als Rückfall
             if (frame) return;
             const run = () => {

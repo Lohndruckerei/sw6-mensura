@@ -56,4 +56,8 @@
          data-ld-mensura-configurator-options="{{ lmOptions|json_encode }}">
         <div class="lm-loading" aria-busy="true">{{ 'ldMensura.configurator.loading'|trans }}</div>
     </div>
+
+    {# Erweiterungspunkt für andere Plugins (z. B. LdProba: Druckdaten-Upload). Leer, wenn keines ihn füllt. #}
+    {# Steht bewusst außerhalb von #lm-configurator: mount.js ersetzt dessen Inhalt per innerHTML. #}
+    {% block ld_mensura_configurator_artwork %}{% endblock %}
 {% endblock %}

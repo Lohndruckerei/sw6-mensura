@@ -101,6 +101,9 @@ Im laufenden Shop: `bin/console mensura:demo:seed` legt das Demo-Produkt aus den
   individual = Kommentar (Pflicht). Lokal normalisiert wie das Backend (Richtung `auto`, Überlappung = Vorgabe des
   Materials). Vorschau: maßstäbliche Skizze aus `panelization.plan.pieces` (Bahnen, Überlappung, Lineal; Schalter
   „Bahnen anzeigen / Lineal anzeigen“). Unter dem Format: verfügbare Breiten und `maxSize`. Link: `pd`, `pn`, `po`.
+- **Erweiterungspunkte** für andere Plugins (LdProba, docs/INTEGRATION.md Abschnitt 8): Twig-Block
+  `ld_mensura_configurator_artwork` nach dem Host-Element, Ereignis `ldMensura:configurationChange` (`mount.js`,
+  `createConfigurationWatcher`: nach frischem Ergebnis, nur bei geänderter Konfiguration).
 - **Festformat:** Hat ein Wert der Format-Gruppe eine `id`, sendet das Frontend `format.formatValueId` (Vertrag `contract/format-value-id`).
 - **Gestaltung = Shopware-Theme:** Bootstrap-Klassen (btn, form-select, alert, nav-tabs, table, badge, card) und `--bs-*`-Variablen,
   `scss/base.scss` nur für Layout. Das Admin-Designsystem gilt im Storefront nicht. Breite per Container-Query: in der Kaufbox
