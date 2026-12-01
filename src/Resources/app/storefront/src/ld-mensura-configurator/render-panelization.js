@@ -9,8 +9,9 @@ import { esc } from './util.js';
 
 const fid = (ctx, name) => `${ctx.uid}-${name}`;
 
+// wie helpIcon in render.js (dort nicht importierbar: render.js importiert dieses Modul); Kennung für den Fokus
 function helpIcon(ctx, text, id) {
-    return `<span class="lm-help" tabindex="0" role="button" aria-label="${esc(ctx.t('help.label'))}: ${esc(text)}" aria-describedby="${id}">?<span class="lm-help__tip" role="tooltip" id="${id}">${esc(text)}</span></span>`;
+    return `<span class="lm-help" tabindex="0" role="button" data-lm-focus-key="help:${esc(id)}" aria-label="${esc(ctx.t('help.label'))}: ${esc(text)}" aria-describedby="${id}">?<span class="lm-help__tip" role="tooltip" id="${id}">${esc(text)}</span></span>`;
 }
 
 function errorsAt(state, field, errorText, ctx, fixButton) {
@@ -132,6 +133,6 @@ export function panelPreviewSvg(ctx, state, { bad = false } = {}) {
 
 /** Schalter unter der Vorschau: Bahnen anzeigen / Lineal anzeigen */
 export function previewToggles(ctx, state) {
-    const box = (key, label) => `<label class="form-check form-check-inline lm-small"><input type="checkbox" class="form-check-input" data-lm-field="preview" data-lm-key="${key}" ${state.preview?.[key] !== false ? 'checked' : ''}> <span class="form-check-label">${esc(ctx.t(label))}</span></label>`;
+    const box = (key, label) => `<label class="form-check form-check-inline lm-small"><input type="checkbox" class="form-check-input" data-lm-field="preview" data-lm-focus-key="preview:${key}" data-lm-key="${key}" ${state.preview?.[key] !== false ? 'checked' : ''}> <span class="form-check-label">${esc(ctx.t(label))}</span></label>`;
     return `<div class="lm-pv__toggles">${box('panels', 'preview.showPanels')}${box('ruler', 'preview.showRuler')}</div>`;
 }

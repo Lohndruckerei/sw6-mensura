@@ -31,8 +31,11 @@ class Node {
     get textContent() { return this.childNodes.map((c) => c.textContent).join(''); }
     *walk() { for (const c of this.childNodes) { if (c instanceof Element) { yield c; yield* c.walk(); } } }
     querySelectorAll(sel) {
-        if (sel !== '[id]') throw new Error(`mini-dom: Selektor ${sel} nicht unterstützt`);
-        return [...this.walk()].filter((e) => e.hasAttribute('id'));
+        if (sel === '*') return [...this.walk()];
+        if (sel === '[id]') return [...this.walk()].filter((e) => e.hasAttribute('id'));
+        const cls = /^\.([\w-]+)$/.exec(sel);
+        if (cls) return [...this.walk()].filter((e) => (e.getAttribute('class') || '').split(/\s+/).includes(cls[1]));
+        throw new Error(`mini-dom: Selektor ${sel} nicht unterstützt`);
     }
     getElementById(id) { return [...this.walk()].find((e) => e.id === id) || null; }
     set innerHTML(html) { for (const c of [...this.childNodes]) c.remove(); this.append(parse(this.ownerDocument, html)); }
@@ -59,7 +62,19 @@ class Element extends Node {
     get selectionStart() { return this.type === 'number' ? null : this.caret; }
     get selectionEnd() { return this.selectionStart; }
     setSelectionRange(a) { if (this.type === 'number') throw new Error('InvalidStateError'); this.caret = a; }
-    focus() { this.ownerDocument.activeElement = this; }
+    focus() {
+        // wie im Browser: deaktivierte und nicht eingehängte Elemente nehmen keinen Fokus
+        if (this.hasAttribute('disabled') || !this.ownerDocument.body.contains(this)) return;
+        this.ownerDocument.activeElement = this;
+    }
+    get classList() {
+        const el = this;
+        const list = () => (el.getAttribute('class') || '').split(/\s+/).filter(Boolean);
+        return {
+            contains: (c) => list().includes(c),
+            toggle: (c, on) => { const l = list().filter((x) => x !== c); if (on ?? !list().includes(c)) l.push(c); el.setAttribute('class', l.join(' ')); },
+        };
+    }
     closest(sel) { return sel ? this : null; }
     get content() { return this._content || (this._content = new Fragment(this.ownerDocument)); }
     set innerHTML(html) {

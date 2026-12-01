@@ -106,29 +106,50 @@ export async function mountConfigurator(el, options = {}) {
     });
 
     let redrawing = false;
-    function draw() {
-        const active = document.activeElement;
-        const focusId = active && app.contains(active) ? active.id || null : null;
-        const focusAction = !focusId && active && app.contains(active) ? active.getAttribute('data-lm-action') + '|' + (active.getAttribute('data-lm-value') || active.getAttribute('data-lm-quantity') || '') : null;
-        let selection = null;
-        try { selection = focusId && active.selectionStart != null ? [active.selectionStart, active.selectionEnd] : null; } catch (e) { selection = null; }
-        redrawing = true;
-        // fokussiertes Zahlen-/Textfeld behalten (Wert, Cursor, Auswahl); während des Tippens auch den getippten Wert
-        let kept = null;
-        try { kept = redrawKeepingFocus(app, renderConfigurator(ctx, controller.state), { doc: document, keepValue: Boolean(controller.state.editing) }); } finally { redrawing = false; }
-        if (kept) {
-            // nichts weiter: Element, Fokus und Cursor sind erhalten
-        } else if (focusId) {
-            const again = document.getElementById(focusId);
-            if (again) {
-                again.focus({ preventScroll: true });
-                try { if (selection) again.setSelectionRange(...selection); } catch (e) { /* number-Felder kennen keine Auswahl */ }
-            }
-        } else if (focusAction) {
-            const [action, value] = focusAction.split('|');
-            const again = [...app.querySelectorAll(`[data-lm-action="${action}"]`)].find((b) => (b.getAttribute('data-lm-value') || b.getAttribute('data-lm-quantity') || '') === value);
-            if (again) again.focus({ preventScroll: true });
+    // Hilfesymbole: Hilfetext erscheint bei Hover/Fokus; Enter/Leertaste/Klick hält ihn offen bzw. schließt ihn,
+    // Escape blendet ihn aus, solange der Fokus bleibt. Zustand je Kennung, damit er das Neuzeichnen übersteht.
+    const helpState = { open: null, dismissed: null };
+    function applyHelpState() {
+        for (const icon of app.querySelectorAll('.lm-help')) {
+            const key = icon.getAttribute('data-lm-focus-key');
+            icon.classList.toggle('is-open', key === helpState.open);
+            icon.classList.toggle('is-dismissed', key === helpState.dismissed);
         }
+    }
+    function toggleHelp(icon) {
+        const key = icon.getAttribute('data-lm-focus-key');
+        helpState.open = helpState.open === key ? null : key;
+        helpState.dismissed = helpState.open ? null : key;
+        applyHelpState();
+    }
+    app.addEventListener('keydown', (event) => {
+        const icon = event.target.closest?.('.lm-help');
+        if (!icon) return;
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleHelp(icon); }
+        if (event.key === 'Escape') { helpState.open = null; helpState.dismissed = icon.getAttribute('data-lm-focus-key'); applyHelpState(); }
+    });
+    app.addEventListener('click', (event) => {
+        const icon = event.target.closest?.('.lm-help');
+        if (!icon || !app.contains(icon)) return;
+        event.preventDefault(); // im <label for> sonst Fokus aufs Feld
+        toggleHelp(icon);
+    });
+    app.addEventListener('focusout', (event) => {
+        if (redrawing) return;
+        const icon = event.target.closest?.('.lm-help');
+        if (!icon) return;
+        const key = icon.getAttribute('data-lm-focus-key');
+        if (helpState.open === key) helpState.open = null;
+        if (helpState.dismissed === key) helpState.dismissed = null;
+        applyHelpState();
+    });
+
+    function draw() {
+        redrawing = true;
+        // fokussiertes Zahlen-/Textfeld behalten (Wert, Cursor, Auswahl; beim Tippen auch den getippten Wert), sonst den
+        // Fokus über data-lm-focus-key/id wiederfinden – fehlt das Element, auf Ablageort/Nachbarn, nie auf BODY
+        try { redrawKeepingFocus(app, renderConfigurator(ctx, controller.state), { doc: document, keepValue: Boolean(controller.state.editing) }); } finally { redrawing = false; }
+        applyHelpState();
         const hash = encodeHash(controller.state);
         if (window.location.hash !== hash && options.updateHash !== false) {
             try { window.history.replaceState(null, '', hash); } catch (e) { /* z. B. file:// */ }

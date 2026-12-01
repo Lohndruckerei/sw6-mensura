@@ -16,10 +16,30 @@ import { isPanelGroup, maxSizeHint, panelizationFields, panelPreviewSvg, preview
 
 /* ---------- kleine Bausteine ---------- */
 
-function help(ctx, text, id) {
+/**
+ * Stabile Kennung für jedes fokussierbare Element ohne id: mount.js/redraw.js finden darüber den Fokus nach dem
+ * Neuzeichnen wieder. `fallback` = id/Kennung, auf die der Fokus fällt, wenn das Element danach fehlt.
+ */
+export const focusKey = (key, fallback = null) => ` data-lm-focus-key="${esc(key)}"${fallback ? ` data-lm-focus-fallback="${esc(fallback)}"` : ''}`;
+
+/**
+ * Hilfesymbol: bleibt ein span mit role="button" (ein echter button wäre im <label for> nicht erlaubt), per Tab
+ * erreichbar; Enter/Leertaste blendet den Hilfetext ein/aus, Escape aus (mount.js).
+ */
+export function helpIcon(ctx, text, id) {
     if (!text) return '';
-    return `<span class="lm-help" tabindex="0" role="button" aria-label="${esc(ctx.t('help.label'))}: ${esc(text)}" aria-describedby="${id}">?<span class="lm-help__tip" role="tooltip" id="${id}">${esc(text)}</span></span>`;
+    return `<span class="lm-help" tabindex="0" role="button"${focusKey(`help:${id}`)} aria-label="${esc(ctx.t('help.label'))}: ${esc(text)}" aria-describedby="${id}">?<span class="lm-help__tip" role="tooltip" id="${id}">${esc(text)}</span></span>`;
 }
+const help = helpIcon;
+
+/** Konfigurationspfad (Fehler-`field`) → id des Eingabefelds, als Ablageort für den Fokus */
+const FIELD_IDS = { 'format.width': 'width', 'format.height': 'height', motifs: 'motifs', perMotif: 'perMotif', 'panelization.panels': 'ppan', 'panelization.overlap': 'pover', 'panelization.comment': 'pcom', reference: 'reference', deliveryValue: 'delivery', materialId: 'material' };
+export const fieldIdForPath = (ctx, path) => {
+    const p = String(path || '');
+    if (FIELD_IDS[p]) return `${ctx.uid}-${FIELD_IDS[p]}`;
+    if (p.startsWith('options.')) return `${ctx.uid}-g-${p.slice(8)}`;
+    return null;
+};
 
 const badges = (list) => (list && list.length ? `<span class="lm-badges">${list.map((b) => `<span class="lm-badge badge rounded-pill text-bg-light border">${esc(b)}</span>`).join('')}</span>` : '');
 
@@ -44,7 +64,7 @@ function errorText(ctx, state, err) {
     return err.message || err.code;
 }
 
-function fixButton(ctx, err) {
+function fixButton(ctx, err, place = 'field') {
     if (!err.fix || typeof err.fix !== 'object') return '';
     const entries = Object.entries(err.fix);
     if (!entries.length) return '';
@@ -54,16 +74,17 @@ function fixButton(ctx, err) {
     else if (entries.length === 1 && (path === 'motifs' || path === 'perMotif')) label = ctx.t('fix.quantity', { value: ctx.fmt.int(value) });
     else if (entries.length === 1 && path === 'panelization.panels') label = ctx.t('fix.panels', { value: ctx.fmt.int(value) });
     else label = ctx.t('fix.generic');
-    return `<button type="button" class="lm-fix btn btn-sm btn-outline-primary" data-lm-action="fix" data-lm-fix="${esc(JSON.stringify(err.fix))}">${esc(label)}</button>`;
+    // verschwindet nach dem Klick (Fehler behoben) → Fokus aufs zugehörige Feld
+    return `<button${focusKey(`fix:${place}:${err.code || ''}:${Object.keys(err.fix).join(',')}`, fieldIdForPath(ctx, err.field || entries[0][0]))} type="button" class="lm-fix btn btn-sm btn-outline-primary" data-lm-action="fix" data-lm-fix="${esc(JSON.stringify(err.fix))}">${esc(label)}</button>`;
 }
 
 function errorsFor(state, field) {
     return currentErrors(state).filter((e) => e.field === field || (field === 'format' && (e.field || '').startsWith('format')));
 }
 
-function messageList(ctx, state, list, cls) {
+function messageList(ctx, state, list, cls, place = 'field') {
     if (!list.length) return '';
-    return `<ul class="lm-msgs ${cls} ${cls === 'lm-msgs--error' ? 'invalid-feedback d-block' : 'form-text'}" role="${cls === 'lm-msgs--error' ? 'alert' : 'status'}">${list.map((e) => `<li data-lm-code="${esc(e.code)}"><span>${esc(errorText(ctx, state, e))}</span> ${fixButton(ctx, e)}</li>`).join('')}</ul>`;
+    return `<ul class="lm-msgs ${cls} ${cls === 'lm-msgs--error' ? 'invalid-feedback d-block' : 'form-text'}" role="${cls === 'lm-msgs--error' ? 'alert' : 'status'}">${list.map((e) => `<li data-lm-code="${esc(e.code)}"><span>${esc(errorText(ctx, state, e))}</span> ${fixButton(ctx, e, place)}</li>`).join('')}</ul>`;
 }
 
 /** Anzeige-Schalter aus den Konfigurator-Daten (display, Vertrag); fehlt einer = anzeigen */
@@ -109,13 +130,13 @@ export function renderNotice(ctx, state) {
                 return ctx.t.html('notice.reset', { group: `<b>${esc(gName(c.group))}</b>`, material: esc(mName), from: esc(vName(c.group, c.from)), to: esc(vName(c.group, c.to)) });
             case 'option.added': return ctx.t.html('notice.added', { group: `<b>${esc(gName(c.group))}</b>`, material: esc(mName) });
             case 'option.restored': return ctx.t.html('notice.restored', { group: `<b>${esc(gName(c.group))}</b>`, value: esc(vName(c.group, c.to)) });
-            case 'format.check': return `<b>${esc(ctx.t('notice.formatTitle'))}</b> ${esc(errorText(ctx, state, c.error))} ${fixButton(ctx, c.error)}`;
+            case 'format.check': return `<b>${esc(ctx.t('notice.formatTitle'))}</b> ${esc(errorText(ctx, state, c.error))} ${fixButton(ctx, c.error, 'notice')}`;
             default: return esc(c.message || c.code);
         }
     });
     const keep = prev ? `<span class="lm-notice__keep">${esc(ctx.t('notice.keep'))}</span>` : '';
     return `<div class="lm-notice alert alert-warning" role="status" data-lm-notice>
-        <div class="lm-notice__head"><b>${esc(ctx.t('notice.title'))}</b><button type="button" class="lm-notice__close btn-close" data-lm-action="dismissNotice" aria-label="${esc(ctx.t('notice.close'))}"></button></div>
+        <div class="lm-notice__head"><b>${esc(ctx.t('notice.title'))}</b><button${focusKey('notice:close')} type="button" class="lm-notice__close btn-close" data-lm-action="dismissNotice" aria-label="${esc(ctx.t('notice.close'))}"></button></div>
         <ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul>${keep}</div>`;
 }
 
@@ -132,7 +153,7 @@ function formatFields(ctx, state) {
         <select class="form-select" id="${fieldId(ctx, 'fmt')}" data-lm-field="formatValue" data-lm-group="${esc(fg.technicalName)}">${allowedValues(fg, material).map((v) => `<option value="${esc(v.technicalName)}" ${config.options[fg.technicalName] === v.technicalName ? 'selected' : ''}>${esc(valueLabel(v, priceHintOf(state, fg, v)))}</option>`).join('')}</select></div>` : '';
     const range = (min, max) => `${ctx.fmt.int(min ?? 1)}–${max != null ? ctx.fmt.int(max) : '∞'}`;
     const possible = ctx.t.html('format.possible', { material: esc(material?.name || ''), width: range(l.widthMin, l.widthMax), height: range(l.heightMin, l.heightMax) });
-    const rotate = l.allowRotation !== false ? `<button type="button" class="lm-rotate btn btn-outline-secondary" data-lm-action="rotate" title="${esc(ctx.t('field.rotateHelp'))}" aria-label="${esc(ctx.t('field.rotate'))}">⇄</button>` : '';
+    const rotate = l.allowRotation !== false ? `<button${focusKey('rotate')} type="button" class="lm-rotate btn btn-outline-secondary" data-lm-action="rotate" title="${esc(ctx.t('field.rotateHelp'))}" aria-label="${esc(ctx.t('field.rotate'))}">⇄</button>` : '';
     return `${fgSelect}
       <div class="lm-row">
         <div class="lm-field ${bad('width') ? 'is-bad' : ''}"><label class="form-label" for="${fieldId(ctx, 'width')}">${esc(ctx.t('field.width'))} ${help(ctx, ctx.t('help.width'), fieldId(ctx, 'width-h'))}</label>
@@ -296,13 +317,15 @@ function renderMatrix(ctx, state) {
         const on = config.perMotif === q && (config.deliveryValue || '') === d.technicalName;
         const label = cell && cell.total != null ? ctx.fmt.money(cell.total * factor) : '–';
         const title = cell && cell.total != null ? '' : ` title="${esc(ctx.t('guided.matrixOnRequest'))}"`;
-        return `<td><button type="button" class="btn btn-sm w-100 ${on ? 'btn-primary' : 'btn-link text-body text-decoration-none'}" data-lm-action="matrix" data-lm-quantity="${q}" data-lm-delivery="${esc(d.technicalName)}" aria-pressed="${on}"${title}>${esc(label)}</button></td>`;
+        return `<td><button${focusKey(`matrix:${q}:${d.technicalName}`)} type="button" class="btn btn-sm w-100 ${on ? 'btn-primary' : 'btn-link text-body text-decoration-none'}" data-lm-action="matrix" data-lm-quantity="${q}" data-lm-delivery="${esc(d.technicalName)}" aria-pressed="${on}"${title}>${esc(label)}</button></td>`;
     }).join('')}</tr>`).join('');
     return `<div class="lm-matrix-wrap"><table class="lm-matrix table table-hover align-middle"><caption class="lm-sr">${esc(ctx.t('guided.matrixTitle'))}</caption><thead><tr><th scope="col">${esc(ctx.t('guided.matrixQty'))}</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function tile({ action, attrs, pressed, title, text, extra = '', image = null, disabled = false }) {
-    return `<button type="button" class="lm-tile btn btn-outline-secondary text-start${pressed ? ' active' : ''}" data-lm-action="${action}" ${attrs} aria-pressed="${pressed}" ${disabled ? 'disabled' : ''}>
+    // Kennung aus Aktion und Werten (Gruppe, Wert, Maße) – eindeutig je Kachel
+    const parts = [...String(attrs).matchAll(/data-lm-[\w-]+="([^"]*)"/g)].map((m) => m[1]);
+    return `<button${focusKey(['tile', action, ...parts].join(':'))} type="button" class="lm-tile btn btn-outline-secondary text-start${pressed ? ' active' : ''}" data-lm-action="${action}" ${attrs} aria-pressed="${pressed}" ${disabled ? 'disabled' : ''}>
       ${image ? `<img class="lm-tile__img" src="${esc(image)}" alt="" loading="lazy">` : ''}<b>${esc(title)}</b>${text ? `<small>${esc(text)}</small>` : ''}${extra}</button>`;
 }
 
@@ -314,7 +337,7 @@ export function renderGuided(ctx, state) {
     const idx = Math.max(0, steps.findIndex((s) => s.key === step.key));
     // ohne Lieferzeit-Gruppe ist der letzte Schritt nur noch „Bestellen“ (Vergleich, Referenz, Warenkorb)
     const stepLabel = (s) => s.label || ctx.t(s.kind === 'delivery' && !deliveryGroup(data) ? 'steps.finish' : `steps.${s.kind}`);
-    const nav = `<nav class="lm-steps" aria-label="${esc(ctx.t('guided.stepsLabel'))}"><ol class="nav nav-tabs">${steps.map((s, i) => `<li class="nav-item"><button type="button" data-lm-action="step" data-lm-value="${esc(s.key)}" class="nav-link${i === idx ? ' active' : ''}${i < idx ? ' is-done' : ''}" ${i === idx ? 'aria-current="step"' : ''}><span class="lm-steps__n" aria-hidden="true">${i < idx ? '✓' : i + 1}</span>${esc(stepLabel(s))}</button></li>`).join('')}</ol></nav>`;
+    const nav = `<nav class="lm-steps" aria-label="${esc(ctx.t('guided.stepsLabel'))}"><ol class="nav nav-tabs">${steps.map((s, i) => `<li class="nav-item"><button${focusKey(`nav:${s.key}`)} type="button" data-lm-action="step" data-lm-value="${esc(s.key)}" class="nav-link${i === idx ? ' active' : ''}${i < idx ? ' is-done' : ''}" ${i === idx ? 'aria-current="step"' : ''}><span class="lm-steps__n" aria-hidden="true">${i < idx ? '✓' : i + 1}</span>${esc(stepLabel(s))}</button></li>`).join('')}</ol></nav>`;
     let body = '';
     if (step.kind === 'material') {
         body = `<h3 class="lm-g-title">${esc(ctx.t('guided.materialTitle'))} ${help(ctx, ctx.t('help.material'), fieldId(ctx, 'gm-h'))}</h3>` + materialsByCalculation(data).map((c) => `<div class="lm-g-group"><h4>${esc(c.name)}</h4><div class="lm-tiles">${c.items.map((m) => tile({
@@ -349,7 +372,7 @@ export function renderGuided(ctx, state) {
             ? `${esc(ctx.t('guided.deliveryTitle'))} ${help(ctx, dgroup.helpText || ctx.t('help.delivery'), fieldId(ctx, 'gd-h'))}`
             : esc(ctx.t('guided.finishTitle'))}</h3>
           ${deliveryTiles(ctx, state)}
-          <details class="lm-more"><summary>${esc(ctx.t('guided.matrixCompare'))}</summary><div class="lm-g-group">
+          <details class="lm-more"><summary${focusKey('matrix:more')}>${esc(ctx.t('guided.matrixCompare'))}</summary><div class="lm-g-group">
             <p class="lm-muted">${esc(ctx.t('guided.matrixHelp', { mode: ctx.t(state.gross ? 'price.grossShort' : 'price.netShort') }))}</p>
             ${renderMatrix(ctx, state)}</div></details>
           ${referenceField(ctx, state)}`;
@@ -361,10 +384,10 @@ export function renderGuided(ctx, state) {
         || (step.kind === 'group' && all.some((e) => e.field === `options.${step.group}`))
         || (step.kind === 'group' && isPanelGroup(data, step.group) && all.some((e) => String(e.field || '').startsWith('panelization')));
     const navBtns = `<div class="lm-g-nav">
-        <button type="button" class="btn btn-outline-secondary" data-lm-action="back" ${idx === 0 ? 'disabled' : ''}>${esc(ctx.t('guided.back'))}</button>
+        <button${focusKey('guided:back')} type="button" class="btn btn-outline-secondary" data-lm-action="back" ${idx === 0 ? 'disabled' : ''}>${esc(ctx.t('guided.back'))}</button>
         ${last
-        ? `<button type="button" class="btn btn-primary btn-buy" data-lm-action="cart" ${canOrder(state) ? '' : 'disabled'}>${esc(ctx.t('cart.add'))}</button>`
-        : `<button type="button" class="btn btn-primary" data-lm-action="next" ${formatBlocked ? 'disabled' : ''}>${esc(ctx.t('guided.next'))}</button>`}
+        ? `<button${focusKey('guided:cart')} type="button" class="btn btn-primary btn-buy" data-lm-action="cart" ${canOrder(state) ? '' : 'disabled'}>${esc(ctx.t('cart.add'))}</button>`
+        : `<button${focusKey('guided:next')} type="button" class="btn btn-primary" data-lm-action="next" ${formatBlocked ? 'disabled' : ''}>${esc(ctx.t('guided.next'))}</button>`}
       </div>`;
     return `<div class="lm-guided">${nav}<div class="lm-g-body" data-lm-step="${esc(step.key)}">${body}</div>${navBtns}</div>`;
 }
@@ -380,13 +403,13 @@ export function renderPrice(ctx, state) {
     const hasGross = Boolean(price && price.totalGross != null);
     const factor = state.gross && hasGross ? price.totalGross / price.total : 1;
     const toggle = hasGross ? `<span class="lm-toggle btn-group btn-group-sm" role="group" aria-label="${esc(ctx.t('price.toggle'))}">
-        <button type="button" class="btn btn-outline-secondary${state.gross ? '' : ' active'}" data-lm-action="gross" data-lm-value="0" aria-pressed="${!state.gross}">${esc(ctx.t('price.net'))}</button>
-        <button type="button" class="btn btn-outline-secondary${state.gross ? ' active' : ''}" data-lm-action="gross" data-lm-value="1" aria-pressed="${state.gross}">${esc(ctx.t('price.gross'))}</button></span>` : '';
+        <button${focusKey('gross:0')} type="button" class="btn btn-outline-secondary${state.gross ? '' : ' active'}" data-lm-action="gross" data-lm-value="0" aria-pressed="${!state.gross}">${esc(ctx.t('price.net'))}</button>
+        <button${focusKey('gross:1')} type="button" class="btn btn-outline-secondary${state.gross ? ' active' : ''}" data-lm-action="gross" data-lm-value="1" aria-pressed="${state.gross}">${esc(ctx.t('price.gross'))}</button></span>` : '';
     let body;
     if (state.netError) {
-        body = `<div class="lm-blocked text-danger" role="alert">${esc(ctx.t('price.netError'))} <button type="button" class="lm-fix btn btn-sm btn-outline-primary" data-lm-action="retry">${esc(ctx.t('price.retry'))}</button></div>`;
+        body = `<div class="lm-blocked text-danger" role="alert">${esc(ctx.t('price.netError'))} <button${focusKey('retry')} type="button" class="lm-fix btn btn-sm btn-outline-primary" data-lm-action="retry">${esc(ctx.t('price.retry'))}</button></div>`;
     } else if (errs.length) {
-        body = `<div class="lm-blocked text-danger" role="alert">${esc(ctx.t('price.blocked'))}</div>${messageList(ctx, state, errs, 'lm-msgs--error')}`;
+        body = `<div class="lm-blocked text-danger" role="alert">${esc(ctx.t('price.blocked'))}</div>${messageList(ctx, state, errs, 'lm-msgs--error', 'price')}`;
     } else if (price && result.valid) {
         const minimum = price.minimumApplied ? hints.find((h) => h.code === 'price.minimum_applied') : null;
         const other = hints.filter((h) => h.code !== 'price.minimum_applied' && !/^option\./.test(h.code));
@@ -399,7 +422,7 @@ export function renderPrice(ctx, state) {
             ${shows(state, 'showArea') && price.areas?.billed != null && price.areas.billed > price.area + 1e-9 ? `<dt>${esc(ctx.t('price.billedArea'))}</dt><dd data-lm-billed="${price.areas.billed}">${ctx.fmt.num(price.areas.billed)} m²${price.areas.minArea ? ` <small>(${esc(ctx.t('price.minimumArea', { area: ctx.fmt.num(price.areas.minArea) }))})</small>` : ''}</dd>` : ''}
           </dl>
           ${minimum ? `<p class="lm-minimum alert alert-info py-2 px-3 mb-0 small" data-lm-code="price.minimum_applied">${esc(minimum.message)}</p>` : ''}
-          ${other.length ? `<ul class="lm-msgs lm-msgs--hint">${other.map((h) => `<li data-lm-code="${esc(h.code)}">${esc(h.message)} ${fixButton(ctx, h)}</li>`).join('')}</ul>` : ''}`;
+          ${other.length ? `<ul class="lm-msgs lm-msgs--hint">${other.map((h) => `<li data-lm-code="${esc(h.code)}">${esc(h.message)} ${fixButton(ctx, h, 'hint')}</li>`).join('')}</ul>` : ''}`;
     } else if (state.pending || !result || (state.editing && allErrors(state).length > errs.length)) {
         // auch während des Tippens, solange die Meldung zum Feld noch zurückgehalten wird
         body = `<div class="lm-pending" aria-busy="true">${esc(ctx.t('price.pending'))}</div>`;
@@ -418,9 +441,9 @@ export function renderPrice(ctx, state) {
     if (cut && weekend) cutText = ctx.t('delivery.cutoff', { time: cut.time });
     else if (cut) cutText = cut.passed ? ctx.t('delivery.cutoffPassed', { time: cut.time }) : `${ctx.t('delivery.cutoff', { time: cut.time })} · ${ctx.t('delivery.cutoffLeft', { hours: Math.floor(cut.minutesLeft / 60), minutes: cut.minutesLeft % 60 })}`;
     const delivery = dv ? `<div class="lm-delivery"><span><b>${esc(ctx.t('delivery.title'))} ${esc(dv.name)}:</b> ${dInfo?.date ? `<time datetime="${esc(dInfo.date)}">${esc(ctx.fmt.date(dInfo.date))}</time>` : esc(dv.deliveryDays != null ? ctx.t('delivery.days', { days: dv.deliveryDays }) : '')}</span>${cutText ? `<span class="lm-muted">${esc(cutText)}</span>` : ''}</div>` : '';
-    const cart = state.layout === 'compact' ? `<button type="button" class="btn btn-primary btn-buy w-100" data-lm-action="cart" ${canOrder(state) ? '' : 'disabled'}>${esc(ctx.t('cart.add'))}</button>` : '';
+    const cart = state.layout === 'compact' ? `<button${focusKey('cart')} type="button" class="btn btn-primary btn-buy w-100" data-lm-action="cart" ${canOrder(state) ? '' : 'disabled'}>${esc(ctx.t('cart.add'))}</button>` : '';
     return `<div class="lm-card card card-body lm-price" aria-live="polite"><div class="lm-price__head"><h3>${esc(ctx.t('price.title'))}</h3>${toggle}</div>${body}${delivery}${cart}
-      <button type="button" class="lm-link btn btn-link p-0" data-lm-action="share">${esc(ctx.t('share.copy'))}</button>${ctx.fixtureMode ? `<p class="lm-fixture small text-body-secondary">${esc(ctx.t('fixtureMode'))}</p>` : ''}</div>`;
+      <button${focusKey('share')} type="button" class="lm-link btn btn-link p-0" data-lm-action="share">${esc(ctx.t('share.copy'))}</button>${ctx.fixtureMode ? `<p class="lm-fixture small text-body-secondary">${esc(ctx.t('fixtureMode'))}</p>` : ''}</div>`;
 }
 
 export function renderSummary(ctx, state) {
@@ -428,8 +451,8 @@ export function renderSummary(ctx, state) {
     const material = materialById(data, config.materialId);
     const guided = state.layout === 'guided';
     const link = (step, focus) => (guided
-        ? ` <button type="button" class="lm-link btn btn-link p-0" data-lm-action="step" data-lm-value="${esc(step)}">${esc(ctx.t('summary.change'))}</button>`
-        : ` <button type="button" class="lm-link btn btn-link p-0" data-lm-action="focus" data-lm-value="${esc(fieldId(ctx, focus))}">${esc(ctx.t('summary.change'))}</button>`);
+        ? ` <button${focusKey(`summary:${step}:${focus}`)} type="button" class="lm-link btn btn-link p-0" data-lm-action="step" data-lm-value="${esc(step)}">${esc(ctx.t('summary.change'))}</button>`
+        : ` <button${focusKey(`summary:${step}:${focus}`)} type="button" class="lm-link btn btn-link p-0" data-lm-action="focus" data-lm-value="${esc(fieldId(ctx, focus))}">${esc(ctx.t('summary.change'))}</button>`);
     const split = material?.calculation?.motifMode === 'split';
     const qty = split ? `${ctx.fmt.int(config.perMotif)} (${ctx.fmt.int(config.motifs)} ${ctx.t('field.motifs')})` : `${ctx.fmt.int(config.motifs)} × ${ctx.fmt.int(config.perMotif)} = ${ctx.fmt.int(config.motifs * config.perMotif)}`;
     const dg = deliveryGroup(data);
@@ -484,8 +507,8 @@ export function renderPreview(ctx, state) {
 export function renderConfigurator(ctx, state) {
     const { data } = state;
     const switcher = data.allowLayoutSwitch ? `<div class="lm-switch btn-group" role="group" aria-label="${esc(ctx.t('layout.label'))}">
-        <button type="button" class="btn btn-outline-primary${state.layout === 'compact' ? ' active' : ''}" data-lm-action="layout" data-lm-value="compact" aria-pressed="${state.layout === 'compact'}">${esc(ctx.t('layout.compact'))}</button>
-        <button type="button" class="btn btn-outline-primary${state.layout === 'guided' ? ' active' : ''}" data-lm-action="layout" data-lm-value="guided" aria-pressed="${state.layout === 'guided'}">${esc(ctx.t('layout.guided'))}</button></div>` : '';
+        <button${focusKey('layout:compact')} type="button" class="btn btn-outline-primary${state.layout === 'compact' ? ' active' : ''}" data-lm-action="layout" data-lm-value="compact" aria-pressed="${state.layout === 'compact'}">${esc(ctx.t('layout.compact'))}</button>
+        <button${focusKey('layout:guided')} type="button" class="btn btn-outline-primary${state.layout === 'guided' ? ' active' : ''}" data-lm-action="layout" data-lm-value="guided" aria-pressed="${state.layout === 'guided'}">${esc(ctx.t('layout.guided'))}</button></div>` : '';
     const view = state.layout === 'guided' ? renderGuided(ctx, state) : renderCompact(ctx, state);
     return `<div class="lm-cfg lm-cfg--${state.layout}" data-lm-layout="${state.layout}">
       <div class="lm-cfg__head"><h2 class="lm-cfg__title">${esc(ctx.t('title'))}</h2>${switcher}</div>
