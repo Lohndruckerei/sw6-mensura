@@ -93,6 +93,18 @@ export function restoreFocus(app, info, doc = app.ownerDocument) {
 }
 
 /**
+ * Geführt: Fokus auf die Überschrift des (neuen) Schritts – nach dem automatischen Weiter (Kachel gewählt), damit
+ * Tastatur- und Screenreader-Nutzer im neuen Schritt beginnen statt auf dem Reiter. Die Überschrift hat tabindex -1
+ * und eine unsichtbare Ansage „Schritt n von m:“ (render.js). Gibt die Überschrift zurück, sonst null.
+ */
+export function focusStepTitle(app, doc = app.ownerDocument) {
+    const title = [...app.querySelectorAll('*')].find((el) => el.hasAttribute('data-lm-step-title'));
+    if (!title) return null;
+    title.focus({ preventScroll: true });
+    return doc.activeElement === title ? title : null;
+}
+
+/**
  * Zeichnet `html` in `app`. Liegt der Fokus in einem behaltbaren Feld, das im neuen HTML wieder vorkommt (gleiche id),
  * bleibt dieses Element erhalten. `keepValue: false` übernimmt den Wert aus dem neuen HTML (z. B. nach dem Verlassen
  * des Feldes, wenn der Wert normalisiert wurde); während des Tippens bleibt der getippte Wert.

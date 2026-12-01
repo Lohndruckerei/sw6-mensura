@@ -103,6 +103,7 @@
       },
       "guided": {
         "stepsLabel": "Schritte",
+        "stepOf": "Schritt %n% von %total%:",
         "materialTitle": "Welches Material soll es sein?",
         "formatTitle": "Wie groß soll %material% sein – und wie viele?",
         "presets": "Schnellwahl",

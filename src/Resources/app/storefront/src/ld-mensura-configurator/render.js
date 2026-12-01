@@ -377,6 +377,9 @@ export function renderGuided(ctx, state) {
             ${renderMatrix(ctx, state)}</div></details>
           ${referenceField(ctx, state)}`;
     }
+    // Überschrift des Schritts: Ziel für den Fokus beim automatischen Weiter (tabindex -1, nicht in der Tab-Reihenfolge);
+    // die unsichtbare Ansage „Schritt n von m:“ liest der Screenreader beim Fokussieren mit
+    body = body.replace('<h3 class="lm-g-title">', `<h3 class="lm-g-title" id="${fieldId(ctx, 'step-title')}" tabindex="-1" data-lm-step-title="${esc(step.key)}"><span class="lm-sr">${esc(ctx.t('guided.stepOf', { n: idx + 1, total: steps.length }))} </span>`);
     const last = idx === steps.length - 1;
     // „Weiter“ sperren nach allen Fehlern – auch denen zum Feld, in dem gerade getippt wird (Meldung kommt erst danach)
     const all = allErrors(state);

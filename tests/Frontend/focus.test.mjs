@@ -134,6 +134,42 @@ test('Element verschwindet ohne Ablageort (z. B. „Weiter“ wird gesperrt) →
     assert.ok(isFocusable(after), `fokussierbares Element: ${focusKeyOf(after)}`);
 });
 
+test('geführt, automatisch weiter nach Kachelwahl: Fokus auf der Überschrift des neuen Schritts (tabindex -1, Ansage „Schritt n von m“), bleibt dort beim nächsten Ergebnis', async () => {
+    const { focusStepTitle } = await import(join(SRC, 'redraw.js'));
+    const doc = createDocument({ moveBefore: true });
+    const app = doc.createElement('div');
+    doc.body.append(app);
+    const c = new MensuraController({ data: alu, client: client(), debounceMs: 0, typingDebounceMs: 0, layout: 'guided', step: 'material' });
+    await c.calculateNow();
+    const draw = () => redrawKeepingFocus(app, R.renderConfigurator(ctx, c.state), { doc });
+    draw();
+    const tile = app.querySelectorAll('*').find((el) => el.getAttribute('data-lm-action') === 'material');
+    tile.focus();
+    // wie mount.js: Kachel gewählt → nächster Schritt → Neuzeichnen → Überschrift fokussieren
+    c.dispatch({ type: 'material', id: tile.getAttribute('data-lm-value') }, { render: false });
+    c.dispatch({ type: 'step', key: S.nextStepKey(alu, c.state) }, { render: false });
+    draw();
+    const title = focusStepTitle(app, doc);
+    assert.ok(title, 'Überschrift gefunden und fokussiert');
+    assert.equal(doc.activeElement, title);
+    assert.equal(title.tagName, 'H3');
+    assert.equal(title.getAttribute('tabindex'), '-1', 'nicht in der Tab-Reihenfolge');
+    assert.equal(title.getAttribute('data-lm-step-title'), 'format');
+    const steps = S.guidedSteps(alu, c.state);
+    assert.match(title.textContent, new RegExp(`^Schritt 2 von ${steps.length}: `), 'Ansage für Screenreader');
+    assert.ok(!isFocusable(title), 'kein Tab-Stopp');
+    // nächstes Ergebnis zeichnet neu: Fokus bleibt auf der Überschrift
+    c.lastRequestKey = null;
+    await c.idle();
+    draw();
+    assert.equal(doc.activeElement.getAttribute('data-lm-step-title'), 'format');
+    // jede Schritt-Überschrift trägt die Ansage
+    for (const s of steps) {
+        const html = R.renderConfigurator(ctx, { ...c.state, step: s.key });
+        assert.match(html, new RegExp(`<h3 class="lm-g-title" id="${ctx.uid}-step-title" tabindex="-1" data-lm-step-title="[^"]+"><span class="lm-sr">Schritt \\d+ von ${steps.length}: </span>`), s.key);
+    }
+});
+
 test('nichts Passendes mehr da → Fokus auf den Konfigurator selbst (tabindex -1), nicht BODY', async () => {
     const doc = createDocument();
     const app = doc.createElement('div');

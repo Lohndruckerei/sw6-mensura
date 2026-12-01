@@ -7,7 +7,7 @@ import { MensuraController } from './controller.js';
 import { FixtureClient, loadFixturesFromUrl, StoreApiClient, StorefrontClient } from './api-client.js';
 import { renderConfigurator } from './render.js';
 import { configKey, decodeHash, encodeHash, FIELD_PATHS, getGroup, isFresh, nextStepKey, guidedSteps, normalizeStep, toConfiguration } from './state.js';
-import { isKeepable, redrawKeepingFocus } from './redraw.js';
+import { focusStepTitle, isKeepable, redrawKeepingFocus } from './redraw.js';
 import { createFormatter, createTranslator } from './util.js';
 import { browserStorage, rememberChoice, resolveLayout } from './layout-test.js';
 
@@ -106,6 +106,7 @@ export async function mountConfigurator(el, options = {}) {
     });
 
     let redrawing = false;
+    let pendingStepTitle = false;
     // Hilfesymbole: Hilfetext erscheint bei Hover/Fokus; Enter/Leertaste/Klick hält ihn offen bzw. schließt ihn,
     // Escape blendet ihn aus, solange der Fokus bleibt. Zustand je Kennung, damit er das Neuzeichnen übersteht.
     const helpState = { open: null, dismissed: null };
@@ -148,7 +149,11 @@ export async function mountConfigurator(el, options = {}) {
         redrawing = true;
         // fokussiertes Zahlen-/Textfeld behalten (Wert, Cursor, Auswahl; beim Tippen auch den getippten Wert), sonst den
         // Fokus über data-lm-focus-key/id wiederfinden – fehlt das Element, auf Ablageort/Nachbarn, nie auf BODY
-        try { redrawKeepingFocus(app, renderConfigurator(ctx, controller.state), { doc: document, keepValue: Boolean(controller.state.editing) }); } finally { redrawing = false; }
+        try {
+            redrawKeepingFocus(app, renderConfigurator(ctx, controller.state), { doc: document, keepValue: Boolean(controller.state.editing) });
+            // automatisch weiter (Kachel gewählt): im neuen Schritt bei der Überschrift beginnen
+            if (pendingStepTitle) { pendingStepTitle = false; focusStepTitle(app, document); }
+        } finally { redrawing = false; }
         applyHelpState();
         const hash = encodeHash(controller.state);
         if (window.location.hash !== hash && options.updateHash !== false) {
@@ -163,8 +168,12 @@ export async function mountConfigurator(el, options = {}) {
         showToast.timer = setTimeout(() => { toast.hidden = true; }, 2800);
     }
 
-    function goNext() {
-        controller.dispatch({ type: 'step', key: nextStepKey(data, controller.state) });
+    /** `auto`: nach Kachelwahl automatisch weiter → Fokus danach auf die Überschrift des neuen Schritts */
+    function goNext({ auto = false } = {}) {
+        const before = normalizeStep(controller.state.step);
+        const key = nextStepKey(data, controller.state);
+        if (auto && normalizeStep(key) !== before) pendingStepTitle = true;
+        controller.dispatch({ type: 'step', key });
         el.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
     }
 
@@ -194,12 +203,12 @@ export async function mountConfigurator(el, options = {}) {
                 break;
             case 'material':
                 controller.dispatch({ type: 'material', id: value });
-                if (s.layout === 'guided') goNext();
+                if (s.layout === 'guided') goNext({ auto: true });
                 break;
             case 'option':
                 controller.dispatch({ type: 'option', group: btn.getAttribute('data-lm-group'), value });
                 // Teilungsgruppe: nicht automatisch weiter – dort folgen ggf. Eingaben (Bahnen, Kommentar)
-                if (s.layout === 'guided' && !getGroup(data, btn.getAttribute('data-lm-group'))?.visibleWhen) goNext();
+                if (s.layout === 'guided' && !getGroup(data, btn.getAttribute('data-lm-group'))?.visibleWhen) goNext({ auto: true });
                 break;
             case 'formatValue':
                 controller.dispatch({ type: 'formatValue', width: Number(btn.getAttribute('data-lm-width')), height: Number(btn.getAttribute('data-lm-height')) });
