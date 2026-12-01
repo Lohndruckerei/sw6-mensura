@@ -1,4 +1,4 @@
-import{S as s,a}from"./ld-mensura-buB_YV3d.js";const n={template:`
+import{S as s,a}from"./ld-mensura-DZ4Ckkco.js";const n={template:`
 <span
     class="lm-status"
     :class="'lm-status--' + state"

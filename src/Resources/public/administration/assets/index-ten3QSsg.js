@@ -1,4 +1,4 @@
-import{D as s}from"./ld-mensura-buB_YV3d.js";const r={template:`
+import{D as s}from"./ld-mensura-DZ4Ckkco.js";const r={template:`
 <div class="lm-design-switch" role="group" :aria-label="$tc('lm-design.switchLabel')">
     <span class="lm-design-switch__label">{{ $tc('lm-design.switchLabel') }}</span>
     <button
