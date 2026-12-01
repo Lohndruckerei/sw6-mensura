@@ -85,6 +85,50 @@ paths:
             application/json:
               schema: { oneOf: [{ $ref: 'schema/calculation-result.schema.json' }, { $ref: '#/components/schemas/Errors' }] }
         '404': { description: 'Produkt hat kein Mensura-Profil', content: { application/json: { schema: { $ref: '#/components/schemas/Errors' } } } }
+  /ld-mensura/offer:
+    post:
+      summary: Angebot als PDF für eine Konfiguration (Backend rechnet erneut, nie Frontend-Preise übernehmen)
+      description: |
+        Rechnet die Konfiguration wie `calculate` für die Kundengruppe der Sitzung (Gäste und Kunden ohne
+        Wiederverkäufer-Freischaltung: Basis-VK + Aufschlag ihrer Kundengruppe; Wiederverkäuferpreis nur für Kunden
+        dieser Gruppe), vergibt eine fortlaufende Angebotsnummer und speichert das Angebot (ohne Einkaufspreise).
+        Standard-Antwort ist das PDF (Kopf und Fuß aus den Shopware-Dokumenteinstellungen, Sprache der Sitzung).
+        Mit `Accept: application/json` kommt stattdessen der Inhalt des Angebots (gleiche Angaben, gleiches Speichern).
+        Empfängeradresse nur bei angemeldetem Kunden. Inhalt: Produkt, Material, Format, Motive/Stück, Gesamtmenge,
+        Gesamtfläche, Optionen, Lieferzeit mit Termin, Notizen (Referenz, Kommentar zur Teilung), Gesamtpreis je
+        Position netto, MwSt. und Brutto, Hinweise `offer.plus_tax`, `offer.plus_costs`, `offer.non_binding`.
+        Kein Preis je Stück, keine Teilungsskizze.
+      operationId: mensuraOffer
+      parameters:
+        - { name: Accept, in: header, required: false, schema: { type: string, enum: [application/pdf, application/json], default: application/pdf } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [configuration]
+              properties:
+                configuration: { $ref: 'schema/configuration.schema.json' }
+      responses:
+        '200':
+          description: Angebot erstellt und gespeichert
+          headers:
+            ld-mensura-offer-number: { description: Angebotsnummer, schema: { type: string } }
+            Content-Disposition: { description: 'attachment; filename="Angebot-AN-10000.pdf" (Sprache der Sitzung)', schema: { type: string } }
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+            application/json:
+              schema: { $ref: 'schema/offer.schema.json' }
+              examples:
+                comdatek353: { externalValue: 'fixtures/offer/alu-comdatek-353.expected.json' }
+        '400':
+          description: Konfiguration ungültig (Antwort wie calculate mit valid=false, kein Angebot gespeichert) bzw. Anfrage unvollständig (Errors)
+          content:
+            application/json:
+              schema: { oneOf: [{ $ref: 'schema/calculation-result.schema.json' }, { $ref: '#/components/schemas/Errors' }] }
+        '404': { description: 'Produkt hat kein Mensura-Profil', content: { application/json: { schema: { $ref: '#/components/schemas/Errors' } } } }
   /ld-mensura/preset/validate:
     post:
       summary: Vorlage (z. B. vom Produktberater) prüfen und in eine gültige Konfiguration überführen
