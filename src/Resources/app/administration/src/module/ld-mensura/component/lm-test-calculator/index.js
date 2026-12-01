@@ -4,7 +4,8 @@ import { formatMoney, formatNumber, marginInfo } from '../../service/margin';
  * Testrechner einer Kalkulation oder eines Produktprofils (KONZEPT 3a Punkt 4, Abschnitt 5).
  * Auswahl kommt vom Server wie im Shop (/_action/ld-mensura/test-configurator), gerechnet wird mit derselben
  * Engine wie Shop und Warenkorb (/_action/ld-mensura/test-calculate) – jeweils gespeicherter Stand. Rechenweg
- * Zeile für Zeile mit VK, EK und Deckungsbeitrag (EK nur mit Recht, serverseitig geprüft).
+ * Zeile für Zeile mit VK, EK gesamt, Deckungsbeitrag und Marge (nur mit Recht, serverseitig geprüft) und der
+ * Warnung, wenn der Logistikanteil über `logisticsWarnPercent` liegt (nur mit Logistik-Recht).
  *
  * source: { calculationId } oder { productId }; reloadKey ändern lädt die Auswahl neu (z. B. nach dem Speichern).
  */
@@ -57,8 +58,12 @@ export default {
                 <div class="lm-kpi lm-kpi--all"><mt-icon name="regular-euro" size="20px" /><span><b>{{ money(result.price.total) }}</b><small>{{ $tc('ld-mensura.calculation.test.total') }}</small></span></div>
                 <div class="lm-kpi lm-kpi--all"><mt-icon name="regular-products" size="20px" /><span><b>{{ money(result.price.perPiece) }}</b><small>{{ $tc('ld-mensura.calculation.test.perPiece') }}</small></span></div>
                 <div class="lm-kpi lm-kpi--all"><mt-icon name="regular-crop" size="20px" /><span><b>{{ money(result.price.perSqm) }}</b><small>{{ $tc('ld-mensura.calculation.test.perSqm') }}</small></span></div>
-                <div v-if="response.purchase" class="lm-kpi" :class="'lm-kpi--' + (margin ? margin.state : 'all')"><mt-icon name="regular-chart-line" size="20px" /><span><b>{{ money(response.contributionMargin) }}</b><small>{{ $tc('ld-mensura.calculation.test.contribution', { margin: margin ? num(margin.margin, 1) : '–' }) }}</small></span></div>
+                <div v-if="response.purchase" class="lm-kpi lm-kpi--all"><mt-icon name="regular-shopping-bag" size="20px" /><span><b>{{ money(response.purchaseTotal) }}</b><small>{{ $tc('ld-mensura.calculation.test.purchaseTotal') }}</small></span></div>
+                <div v-if="response.purchase" class="lm-kpi" :class="'lm-kpi--' + (margin ? margin.state : 'all')"><mt-icon name="regular-chart-line" size="20px" /><span><b>{{ money(response.contributionMargin) }}</b><small>{{ $tc('ld-mensura.calculation.test.contribution', { margin: response.marginPercent !== null ? num(response.marginPercent, 1) : '–' }) }}</small></span></div>
             </div>
+            <mt-banner v-if="response.logistics?.warn" variant="attention" :title="$tc('ld-mensura.calculation.test.logisticsWarnTitle')">
+                {{ $tc('ld-mensura.calculation.test.logisticsWarn', { share: num(response.logistics.sharePercent, 1), limit: num(response.logistics.warnPercent, 0) }) }}
+            </mt-banner>
             <mt-banner v-for="hint in result.hints" :key="hint.code" variant="info">{{ hint.message }}</mt-banner>
 
             <div v-if="panelPlan" class="lm-panelplan">
