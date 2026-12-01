@@ -144,5 +144,6 @@ docker exec -d shopware bash -c "cd /var/www/html/custom/plugins/LdMensura && no
 
 Dann http://localhost:8888/ öffnen (Port 8888 ist im Dockware-Container freigegeben).
 
-**Im Shop:** `docker exec shopware bash -c "cd /var/www/html && bin/build-storefront.sh"` (schreibt `src/Resources/app/storefront/dist`,
-der Ordner muss für `www-data` beschreibbar sein).
+**Im Shop:** `~/projekte/sw6-entwicklung-lohndruckerei/docker/sw "bin/build-storefront.sh && bin/console cache:clear"`
+(gemeinsame Sperre, nie direkt mit `docker exec`; schreibt `src/Resources/app/storefront/dist`, der Ordner muss für `www-data`
+beschreibbar sein, sonst vorher `docker/sw -u root chmod -R a+rwX custom/plugins/LdMensura/src/Resources/app/storefront/dist`).

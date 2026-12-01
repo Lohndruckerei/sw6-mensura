@@ -4,10 +4,14 @@
 - Shopware 6.7 läuft lokal im gemeinsamen Docker-Container "shopware" (Compose, siehe ../CLAUDE.md)
 - Dieser Ordner wird im Container eingebunden unter:
   /var/www/html/custom/plugins/LdMensura
-- Shopware-Befehle im Container ausführen, z. B.:
-  docker exec shopware bash -c "cd /var/www/html && bin/console plugin:refresh"
+- Shopware-Befehle, die Cache oder Build anfassen, nur über `docker/sw` (gemeinsame Sperre, siehe ../CLAUDE.md
+  „Ein Container für alle: Sperre“), nie direkt mit `docker exec`; zusammengehörige Schritte in einem Aufruf, z. B.:
+  ~/projekte/sw6-entwicklung-lohndruckerei/docker/sw "bin/console plugin:refresh && bin/console plugin:update LdMensura && bin/console cache:clear"
 - Administration bauen (nur Plugins, siehe ../CLAUDE.md):
-  docker exec shopware bash -c "cd /var/www/html && SHOPWARE_ADMIN_BUILD_ONLY_EXTENSIONS=1 bin/build-administration.sh"
+  ~/projekte/sw6-entwicklung-lohndruckerei/docker/sw "SHOPWARE_ADMIN_BUILD_ONLY_EXTENSIONS=1 bin/build-administration.sh && bin/console assets:install && bin/console cache:clear"
+- Storefront bauen:
+  ~/projekte/sw6-entwicklung-lohndruckerei/docker/sw "bin/build-storefront.sh && bin/console cache:clear"
+- Prüfungen und Tests (check-all.sh, phpunit.sh, node --test) brauchen die Sperre nicht und laufen weiter per `docker exec`.
 - Shop: http://localhost, Administration: http://localhost/admin
 
 ## Plugin
