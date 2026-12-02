@@ -70,7 +70,10 @@ final class CalculationResult
         return $this->purchase['total'] ?? null;
     }
 
-    /** Lieferantenvorschlag (Material vor Kalkulation), ID aus dem LieferLotse ohne Fremdschlüssel. */
+    /**
+     * Lieferantenvorschlag (Material vor Kalkulation), ID aus dem LieferLotse ohne Fremdschlüssel. Beim Material ist das
+     * der Standard-Lieferant im LieferLotse, sonst das eigene Feld (CatalogLoader, Integration\MaterialSuppliers).
+     */
     public function getSupplierId(): ?string
     {
         $material = $this->catalog->material($this->configuration->materialId) ?? [];
@@ -257,6 +260,8 @@ final class CalculationResult
             'calculationTechnicalName' => $calculation['technicalName'] ?? null,
             'materialId' => $this->configuration->materialId,
             'supplierId' => $supplierId,
+            // Herkunft des Vorschlags: lieferlotse (Standard-Lieferant des Materials), mensura (eigenes Feld) oder null
+            'supplierSource' => isset($material['supplierId']) ? ($material['supplierSource'] ?? 'mensura') : ($supplierId !== null ? 'mensura' : null),
             'supplierProductNumber' => $supplierId !== null ? ($numbers[$supplierId] ?? null) : null,
             // je Lieferant (LieferLotse wählt beim Bestellen den passenden): supplierId => „124-29.1-57-3“
             'supplierProductNumbers' => $numbers,

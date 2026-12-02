@@ -20,6 +20,7 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
  *   Lieferanten (sonst Sprache der Bestellung) – diese Zeilen zeigen E-Mail-Vorlage, XML, CSV und JSON
  * - `attributes.mensura`: normalisierte Konfiguration (ohne Preise) für XML/JSON/CSV, ergänzt um `labels`
  *   (dieselben Angaben mit lesbaren Namen und Lieferantencodes)
+ * - Materialcode in eckigen Klammern: aus der Materialzuordnung im LieferLotse, sonst aus dem eigenen Feld
  * - `supplierProductNumber`: aus den Lieferantencodes für GENAU diesen Lieferanten (Schnappschuss), sonst bleibt die
  *   Zuordnung aus dem LieferLotse
  */
@@ -32,8 +33,10 @@ class SupplierOrderSubscriber implements EventSubscriberInterface
         'en' => ['material' => 'Material', 'format' => 'Size', 'quantity' => 'Quantity', 'motifs' => 'design(s)', 'pieces' => 'pcs', 'rotated' => 'rotated', 'reference' => 'Customer reference'],
     ];
 
-    public function __construct(private readonly Connection $connection)
-    {
+    public function __construct(
+        private readonly Connection $connection,
+        private readonly ?MaterialSuppliers $materialSuppliers = null,
+    ) {
     }
 
     public static function getSubscribedEvents(): array
@@ -114,8 +117,12 @@ class SupplierOrderSubscriber implements EventSubscriberInterface
      */
     private function readable(array $configuration, string $materialId, string $languageId, string $supplierId, array $labels, int $quantity): array
     {
-        $material = $this->material($materialId !== '' ? $materialId : (string) ($configuration['materialId'] ?? ''), $languageId);
-        $materialCode = $this->supplierCode($material['supplierCodes'] ?? null, $supplierId);
+        $materialId = $materialId !== '' ? $materialId : (string) ($configuration['materialId'] ?? '');
+        $material = $this->material($materialId, $languageId);
+        // Code der Materialzuordnung im LieferLotse, sonst der eigene Code des Materials
+        $materialCode = $this->materialSuppliers !== null && Uuid::isValid($materialId)
+            ? $this->materialSuppliers->code($materialId, $supplierId, $material['supplierCodes'] ?? null)
+            : $this->supplierCode($material['supplierCodes'] ?? null, $supplierId);
 
         $width = (int) ($configuration['format']['width'] ?? 0);
         $height = (int) ($configuration['format']['height'] ?? 0);

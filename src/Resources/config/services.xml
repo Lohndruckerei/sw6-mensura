@@ -118,6 +118,10 @@
         <service id="Lohndruckerei\Mensura\Service\Storefront\ProductPageSubscriber"/>
         <!-- Bestellung: Rechenweg-Schnappschuss mit EK/VK (ld_mensura_order_line_item) -->
         <service id="Lohndruckerei\Mensura\Service\Cart\OrderSnapshotSubscriber"/>
+        <!-- LieferLotse (optional): Lieferant und Codes der Materialien lesen, eigene Felder als Rückfall -->
+        <service id="Lohndruckerei\Mensura\Service\Integration\MaterialSuppliers">
+            <argument type="service" id="Lohndruckerei\LieferLotse\Service\Resolver\MaterialSupplierProvider" on-invalid="null"/>
+        </service>
         <!-- LieferLotse (optional): attributes und Lieferanten-Artikelnummer in Lieferantenbestellungen -->
         <service id="Lohndruckerei\Mensura\Service\Integration\SupplierOrderSubscriber"/>
         <service id="Lohndruckerei\Mensura\Controller\StoreApi\MensuraStoreApiController" public="true">

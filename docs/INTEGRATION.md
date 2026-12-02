@@ -98,6 +98,23 @@ geprüft: Preisänderung am Material nach der Bestellung ändert weder Bestellpo
   Codes der gewählten Werte in Gruppenreihenfolge (inkl. Lieferzeit), mit „-“ verbunden; nur für Lieferanten mit
   Kalkulationscode. Der Schnappschuss speichert die Nummer des vorgeschlagenen Lieferanten (`supplierProductNumber`)
   und alle Nummern je Lieferant (`breakdown.supplierProductNumbers`).
+- **Aus dem LieferLotse gelesen (ab 02.12.2026, `Service/Integration/MaterialSuppliers`):** Ist der LieferLotse
+  installiert, kommen Lieferant und Code des **Materials** aus seiner Materialzuordnung (`ld_supplier_material`, gepflegt
+  im Reiter „Lieferant“ der Materialseite bzw. „Materialien“ am Lieferanten). Gelesen wird nur über den öffentlichen
+  Dienst `Lohndruckerei\LieferLotse\Service\Resolver\MaterialSupplierProvider::forMaterials()` (eingebunden mit
+  `on-invalid="null"`, einfache Arrays, keine LieferLotse-Klassen in Mensura). Regeln:
+
+  | Angabe | Reihenfolge |
+  |---|---|
+  | Lieferantenvorschlag | Standard-Lieferant des Materials im LieferLotse → eigenes Feld `supplierId` des Materials → `supplierId` der Kalkulation |
+  | Materialcode je Lieferant | Code der Zuordnung im LieferLotse → eigener Code in `supplierCodes` des Materials für diesen Lieferanten |
+  | Codes von Kalkulation und Optionswerten | nur die eigenen Felder (der LieferLotse kennt nur Materialien) |
+
+  Ohne LieferLotse, ohne gepflegten Standard oder wenn er nicht lesbar ist, gelten die eigenen Felder unverändert
+  (Rückfall). Zugeordnet wird beim Laden des Katalogs (`CatalogLoader`); Preis-Engine und Schnappschuss bleiben gleich.
+  Gelesen wird bei jeder Berechnung frisch (kein Zwischenspeicher). Der Schnappschuss nennt die Herkunft des Vorschlags in
+  `breakdown.supplierSource` (`lieferlotse` | `mensura` | null), die Artikelnummern enthalten den Materialcode aus dem
+  LieferLotse.
 
 ## 4. Andocken an den LieferLotse
 
@@ -108,6 +125,7 @@ ohne LieferLotse wird das Ereignis nie ausgelöst) und ergänzt je Position aus 
 |---|---|
 | `options[]` (lesbare Zeilen) | „Material: Aluverbund 3 mm [29]“, „Format: 1.000 × 500 mm“, „Auflage: 2 Motiv(e) × 5 Stk = 10 Stk“, „Farbigkeit: 4/4 beidseitig bedruckt“, „Produktion & Lieferung: Express“, „Referenz des Kunden: …“ – in der **Korrespondenzsprache des Lieferanten** (sonst Sprache der Bestellung), Reihenfolge wie im Konfigurator, Lieferantencode in eckigen Klammern. Diese Zeilen gibt die E-Mail-Vorlage `ld_supplier_order` aus. |
 | `supplierProductNumber` | aus den Lieferantencodes zusammengesetzt, falls vorhanden; sonst bleibt die Zuordnung aus dem LieferLotse |
+| Materialcode `[…]` in `options[]`/`labels.materialSupplierCode` | Code der Materialzuordnung im LieferLotse für genau diesen Lieferanten, sonst der eigene Code (Abschnitt 3) |
 | **`attributes`** | `{ "mensura": <normalisierte Konfiguration ohne Preise> + "labels": { material, materialSupplierCode, format, quantity, options[{group, name, value, valueName, supplierCode}] } }` für XML/JSON/CSV (CSV z. B. `attr.mensura.format.width`) |
 
 Umgesetzt (18.11.2026, Testbestellung 10006 geprüft). Gelesen wird nur die Live-Version der Bestellposition.

@@ -112,6 +112,7 @@ class OrderSnapshotSubscriber implements EventSubscriberInterface
                 'breakdown' => $snapshot['breakdown'] + [
                     'contributionMargin' => $snapshot['contributionMargin'],
                     'supplierProductNumbers' => $snapshot['supplierProductNumbers'],
+                    'supplierSource' => $snapshot['supplierSource'],
                     'orderedNetTotal' => $orderedTotal !== null ? round($orderedTotal, 2) : null,
                     'calculatedAt' => $calculationContext->now->format(\DATE_ATOM),
                 ],
