@@ -2,8 +2,7 @@ import { NAV_ITEMS } from '../../constants';
 
 /**
  * Gemeinsamer Seitenrahmen aller Mensura-Oberflächen:
- * Smart-Bar mit Titel, Design-Schalter und Aktionen; Bereichsnavigation je Design
- * (A: keine – Shopware-Menü genügt, B: Reiter oben, C: Seitennavigation links).
+ * Smart-Bar mit Titel, Schalter „Markieren“ und Aktionen; Bereichsnavigation als Reiter oben (DESIGN.md 7.4).
  *
  * Slots: default (Inhalt), actions (weitere Smart-Bar-Buttons), search-bar (Suchleiste der Listen)
  */
@@ -29,28 +28,13 @@ export default {
     <template #content>
         <div class="lm-page__content" :class="lmDesignClass">
             <lm-tabs
-                v-if="lmDesign === 'b'"
                 :items="navItems"
                 :active="active"
                 :aria-label="$tc('ld-mensura.general.mainMenuItem')"
                 @select="go"
             />
 
-            <div v-if="lmDesign === 'c'" class="lm-split">
-                <lm-tabs
-                    vertical
-                    :items="navItems"
-                    :groups="navGroups"
-                    :active="active"
-                    :aria-label="$tc('ld-mensura.general.mainMenuItem')"
-                    @select="go"
-                />
-                <div class="lm-page__main">
-                    <slot />
-                </div>
-            </div>
-
-            <slot v-else />
+            <slot />
         </div>
     </template>
 </sw-page>`,
@@ -81,16 +65,7 @@ export default {
                 name: item.name,
                 label: this.$tc(`ld-mensura.areas.${item.name}.title`),
                 icon: item.icon,
-                group: item.group,
             }));
-        },
-
-        navGroups() {
-            return {
-                start: this.$tc('ld-mensura.groups.start'),
-                setup: this.$tc('ld-mensura.groups.setup'),
-                shop: this.$tc('ld-mensura.groups.shop'),
-            };
         },
     },
 

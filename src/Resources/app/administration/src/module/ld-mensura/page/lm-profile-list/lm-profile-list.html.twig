@@ -20,21 +20,7 @@
             {{ $tc('ld-mensura.profile.list.infoText') }}
         </lm-info-card>
 
-        <div v-if="lmDesign === 'c'" class="lm-kpis">
-            <button
-                v-for="kpi in kpiItems"
-                :key="kpi.name"
-                type="button"
-                class="lm-kpi"
-                :class="['lm-kpi--' + kpi.variant, { 'is--active': filter === kpi.name && kpi.name !== 'all' }]"
-                @click="setFilter(kpi.name)"
-            >
-                <mt-icon :name="kpi.icon" size="20px" />
-                <span><b>{{ kpi.count }}</b><small>{{ kpi.label }}</small></span>
-            </button>
-        </div>
-
-        <div v-if="lmDesign === 'b'" class="lm-filters" role="group">
+        <div class="lm-filters" role="group">
             <button
                 v-for="item in filterItems"
                 :key="item.name"
@@ -49,45 +35,8 @@
             </button>
         </div>
 
-        <div v-if="lmDesign === 'c'" class="lm-toolbar">
-            <span class="lm-muted">{{ currentFilterLabel }}</span>
-            <div class="lm-seg">
-                <button v-tooltip="$tc('ld-mensura.general.viewTiles')" type="button" :class="{ 'is--active': tileView }" :aria-label="$tc('ld-mensura.general.viewTiles')" :aria-pressed="tileView ? 'true' : 'false'" @click="tileView = true">
-                    <mt-icon name="regular-view-grid" size="15px" />
-                </button>
-                <button v-tooltip="$tc('ld-mensura.general.viewList')" type="button" :class="{ 'is--active': !tileView }" :aria-label="$tc('ld-mensura.general.viewList')" :aria-pressed="!tileView ? 'true' : 'false'" @click="tileView = false">
-                    <mt-icon name="regular-list" size="15px" />
-                </button>
-            </div>
-        </div>
-
-        <template v-if="showTiles && total > 0">
-            <sw-skeleton v-if="isLoading" />
-            <div v-else class="lm-tiles">
-                <router-link
-                    v-for="item in items"
-                    :key="item.id"
-                    class="lm-tile"
-                    :class="{ 'is--inactive': item.active === false }"
-                    :to="{ name: 'sw.product.detail.ldMensura', params: { id: item.productId } }"
-                >
-                    <div class="lm-tile__top">
-                        <span class="lm-sicon" :class="{ 'is--off': item.active === false }"><mt-icon name="regular-products" size="18px" /></span>
-                        <span><b>{{ productName(item) }}</b><small>{{ item.product?.productNumber }}</small></span>
-                        <lm-status class="lm-tile__status" v-bind="statusOf(item)" />
-                    </div>
-                    <div><lm-chip v-for="label in materialLabels(item)" :key="label" color="c2" icon="regular-layer-group" :label="label" /></div>
-                    <div class="lm-tile__meta">
-                        <span>{{ $tc('ld-mensura.profile.types.' + item.type) }}</span>
-                        <span>{{ layoutLabel(item) }}</span>
-                    </div>
-                </router-link>
-            </div>
-            <sw-pagination :page="page" :limit="limit" :total="total" :total-visible="7" @page-change="onPageChange" />
-        </template>
-
         <sw-entity-listing
-            v-if="!showTiles && total > 0"
+            v-if="total > 0"
             identifier="lm-profile-list"
             :is-loading="isLoading"
             :columns="columns"
@@ -103,7 +52,7 @@
         >
             <template #column-product="{ item }">
                 <div class="lm-namecell">
-                    <span v-if="lmDesign !== 'a'" class="lm-sicon" :class="{ 'is--off': item.active === false }"><mt-icon name="regular-products" size="16px" /></span>
+                    <span class="lm-sicon" :class="{ 'is--off': item.active === false }"><mt-icon name="regular-products" size="16px" /></span>
                     <span>
                         <router-link :to="{ name: 'sw.product.detail.ldMensura', params: { id: item.productId } }">{{ productName(item) }}</router-link>
                         <small>{{ item.product?.productNumber }}</small>
