@@ -5,7 +5,7 @@
 
 import { MensuraController } from './controller.js';
 import { FixtureClient, loadFixturesFromUrl, StoreApiClient, StorefrontClient } from './api-client.js';
-import { renderConfigurator } from './render.js';
+import { announcementFor, renderConfigurator } from './render.js';
 import { configKey, decodeHash, encodeHash, FIELD_PATHS, getGroup, isFresh, nextStepKey, guidedSteps, normalizeStep, toConfiguration } from './state.js';
 import { focusStepTitle, isKeepable, redrawKeepingFocus } from './redraw.js';
 import { createFormatter, createTranslator } from './util.js';
@@ -63,8 +63,14 @@ export async function mountConfigurator(el, options = {}) {
     toast.className = 'lm-toast';
     toast.setAttribute('role', 'status');
     toast.hidden = true;
+    // feste Live-Region für Screenreader (wird nie neu gezeichnet): Preis bzw. Grund, Hinweise beim Materialwechsel
+    const live = document.createElement('div');
+    live.className = 'lm-sr';
+    live.setAttribute('role', 'status');
+    live.setAttribute('aria-live', 'polite');
+    let lastSaid = '';
     el.innerHTML = '';
-    el.append(app, toast);
+    el.append(app, toast, live);
 
     const fromHash = decodeHash(data, window.location.hash);
     // Link → eigene Wahl → Testzuteilung (layoutTest.share) → Standard; Gruppe als data-Attribut für eine spätere Messung
@@ -145,6 +151,25 @@ export async function mountConfigurator(el, options = {}) {
         applyHelpState();
     });
 
+    /** Ansage nur, wenn sich der Text ändert, und nicht während des Tippens (erst nach dem Verlassen des Feldes) */
+    function announce() {
+        if (controller.state.editing) return;
+        const notice = app.querySelector('[data-lm-notice] ul')?.textContent.replace(/\s+/g, ' ').trim() || '';
+        const say = [notice, announcementFor(ctx, controller.state) || ''].filter(Boolean).join(' ');
+        if (!say || say === lastSaid) return;
+        lastSaid = say;
+        live.textContent = say;
+    }
+
+    /** Schmale Ansicht: Reiterleiste scrollt waagerecht – den aktiven Reiter nach dem Neuzeichnen sichtbar halten */
+    function keepActiveStepVisible() {
+        const bar = app.querySelector('.lm-steps');
+        const active = bar?.querySelector('.nav-link.active');
+        if (!bar || !active || bar.scrollWidth <= bar.clientWidth) return;
+        const left = active.offsetLeft - bar.offsetLeft;
+        bar.scrollLeft = Math.max(0, left - (bar.clientWidth - active.offsetWidth) / 2);
+    }
+
     function draw() {
         redrawing = true;
         // fokussiertes Zahlen-/Textfeld behalten (Wert, Cursor, Auswahl; beim Tippen auch den getippten Wert), sonst den
@@ -155,6 +180,8 @@ export async function mountConfigurator(el, options = {}) {
             if (pendingStepTitle) { pendingStepTitle = false; focusStepTitle(app, document); }
         } finally { redrawing = false; }
         applyHelpState();
+        announce();
+        keepActiveStepVisible();
         const hash = encodeHash(controller.state);
         if (window.location.hash !== hash && options.updateHash !== false) {
             try { window.history.replaceState(null, '', hash); } catch (e) { /* z. B. file:// */ }

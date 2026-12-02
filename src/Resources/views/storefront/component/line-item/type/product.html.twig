@@ -52,7 +52,8 @@
                 {% if lmPan.overlap is defined %}
                     {% set lmHash = lmHash ~ '&po=' ~ lmPan.overlap %}
                 {% endif %}
-                <a class="lm-line-edit" href="{{ seoUrl('frontend.detail.page', { productId: lineItem.referencedId }) }}{{ lmHash }}">{{ 'ldMensura.lineItem.edit'|trans|sw_sanitize }}</a>
+                {# In Bestellungen (Konto, Abschluss: displayMode „order“) = Wiederbestellen: Konfiguration übernehmen (KONZEPT 3c) #}
+                <a class="lm-line-edit" href="{{ seoUrl('frontend.detail.page', { productId: lineItem.referencedId }) }}{{ lmHash }}">{{ ((displayMode ?? 'default') == 'order' ? 'ldMensura.lineItem.reorder' : 'ldMensura.lineItem.edit')|trans|sw_sanitize }}</a>
             {% endif %}
         {% endblock %}
     {% endif %}

@@ -112,6 +112,7 @@
         "matrixHelp": "Ein Klick auf einen Preis wählt Stückzahl und Lieferzeit. Preise %mode%, je Position.",
         "matrixQty": "Menge",
         "matrixOnRequest": "Preis erscheint nach der Auswahl",
+        "matrixCell": "%quantity%, %delivery%: %price%",
         "pieces": "Stk",
         "piecesPerMotif": "Stk je Motiv",
         "next": "Weiter",
@@ -119,6 +120,10 @@
         "deliveryTitle": "Wann brauchen Sie die Ware?",
         "matrixCompare": "Staffelpreise vergleichen (Menge × Lieferzeit)",
         "finishTitle": "Alles richtig? Dann ab in den Warenkorb."
+      },
+      "a11y": {
+        "price": "Preis: %price% %mode% für %quantity% Stück",
+        "blocked": "Noch kein Preis: %reason%"
       },
       "price": {
         "title": "Ihr Preis",
@@ -205,6 +210,7 @@
       "reference": "Referenz:",
       "deliveryDate": "Liefertermin:",
       "edit": "Konfiguration ändern",
+      "reorder": "Konfiguration übernehmen",
       "quantityHint": "Menge im Konfigurator ändern",
       "area": "Fläche:",
       "areaBilled": "abgerechnet %area% m²"
