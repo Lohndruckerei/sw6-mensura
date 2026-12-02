@@ -10,7 +10,7 @@ können, je in einer eigenen Claude-Sitzung oder von verschiedenen Personen. Der
 | Ebene | Ordner | Branch | Sitzung |
 |---|---|---|---|
 | Hauptordner | `sw6-mensura/` (vom Container geladen) | `main` | **Mensura-Entwicklung** (Hauptsitzung): Doku, Version, Vertrag, Merges, Shop-Tests; vergibt den Hauptordner |
-| Kern | `.claude/worktrees/kern` | `kern/<thema>` (Bestand: `backend/arbeit`) | **Mensura Kern** |
+| Kern | `.claude/worktrees/kern` | `kern/<thema>` (jetzt: `kern/testrechner`, Bestand `backend/arbeit` bleibt) | **Mensura Kern** |
 | Arbeitsplatz | `.claude/worktrees/arbeitsplatz` | `arbeitsplatz/<thema>` (jetzt: `arbeitsplatz/arbeit`) | **Mensura Arbeitsplatz** |
 | Frontend | `.claude/worktrees/frontend` | `frontend/<thema>` (Bestand: `frontend/arbeit`) | **Mensura Frontend** |
 
