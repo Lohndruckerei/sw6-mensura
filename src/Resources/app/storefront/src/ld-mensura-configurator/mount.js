@@ -43,6 +43,20 @@ export function createConfigurationWatcher(emit) {
     };
 }
 
+/** Text der Anpassungs-Hinweise für die Live-Region: jeder Punkt für sich, durch Leerzeichen getrennt */
+export function noticeText(app) {
+    const box = [...app.querySelectorAll('.lm-notice')][0];
+    if (!box) return '';
+    return [...box.querySelectorAll('*')].filter((e) => e.tagName === 'LI').map((li) => li.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' ');
+}
+
+/** „Zurück“ in der geführten Darstellung: vorheriger Schritt; `first`, wenn das der erste ist („Zurück“ wird dann gesperrt) */
+export function backStep(data, state) {
+    const steps = guidedSteps(data, state);
+    const i = Math.max(0, steps.findIndex((x) => x.key === normalizeStep(state.step)) - 1);
+    return { key: steps[i].key, first: i === 0 };
+}
+
 export async function mountConfigurator(el, options = {}) {
     const t = createTranslator(options.texts || {});
     const fmt = createFormatter(options.locale || document.documentElement.lang || 'de-DE', options.currency || 'EUR');
@@ -154,7 +168,7 @@ export async function mountConfigurator(el, options = {}) {
     /** Ansage nur, wenn sich der Text ändert, und nicht während des Tippens (erst nach dem Verlassen des Feldes) */
     function announce() {
         if (controller.state.editing) return;
-        const notice = app.querySelector('[data-lm-notice] ul')?.textContent.replace(/\s+/g, ' ').trim() || '';
+        const notice = noticeText(app);
         const say = [notice, announcementFor(ctx, controller.state) || ''].filter(Boolean).join(' ');
         if (!say || say === lastSaid) return;
         lastSaid = say;
@@ -253,9 +267,10 @@ export async function mountConfigurator(el, options = {}) {
             case 'step': controller.dispatch({ type: 'step', key: value }); break;
             case 'next': goNext(); break;
             case 'back': {
-                const steps = guidedSteps(data, s);
-                const i = steps.findIndex((x) => x.key === normalizeStep(s.step));
-                controller.dispatch({ type: 'step', key: steps[Math.max(0, i - 1)].key });
+                // beim ersten Schritt ist „Zurück“ gesperrt → Fokus auf die Überschrift statt auf einen alten Nachbarn
+                const { key, first } = backStep(data, s);
+                if (first) pendingStepTitle = true;
+                controller.dispatch({ type: 'step', key });
                 break;
             }
             case 'gross': controller.dispatch({ type: 'gross', value: value === '1' }); break;

@@ -71,3 +71,27 @@ test('Matrixzellen: Name mit Menge, Lieferzeit und Preis', async () => {
     assert.ok(cells.length > 0);
     for (const cell of cells) assert.match(cell, /aria-label="\d[^"]* Stk, [^"]+: [^"]+"/);
 });
+
+test('Live-Region: mehrere Anpassungs-Hinweise mit Leerzeichen getrennt (nicht „…bedruckt“.Neu bei …“)', async () => {
+    const { noticeText } = await import(join(SRC, 'mount.js'));
+    const { createDocument, parse } = await import('./mini-dom.mjs');
+    const c = await controller();
+    const state = { ...c.state, changes: [{ code: 'option.removed', group: 'veredelung', from: 'keine' }, { code: 'option.removed', group: 'bohrung', from: 'nein' }] };
+    const doc = createDocument();
+    const app = doc.createElement('div');
+    app.append(parse(doc, R.renderConfigurator(ctx, state)));
+    const items = [...app.querySelectorAll('*')].filter((e) => e.tagName === 'LI' && e.parentNode?.parentNode?.hasAttribute?.('data-lm-notice'));
+    assert.equal(items.length, 2);
+    const said = noticeText(app);
+    assert.equal(said, items.map((li) => li.textContent.replace(/\s+/g, ' ').trim()).join(' '));
+    assert.equal(noticeText(parse(doc, '<div></div>')), '', 'ohne Hinweis leer');
+});
+
+test('geführt, „Zurück“ auf den ersten Schritt meldet `first` (Fokus dann auf die Überschrift, „Zurück“ ist gesperrt)', async () => {
+    const { backStep } = await import(join(SRC, 'mount.js'));
+    const c = await controller({ layout: 'guided' });
+    const steps = S.guidedSteps(alu, c.state);
+    assert.deepEqual(backStep(alu, { ...c.state, step: steps[1].key }), { key: steps[0].key, first: true });
+    assert.deepEqual(backStep(alu, { ...c.state, step: steps[2].key }), { key: steps[1].key, first: false });
+    assert.deepEqual(backStep(alu, { ...c.state, step: steps[0].key }), { key: steps[0].key, first: true });
+});
