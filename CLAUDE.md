@@ -12,7 +12,7 @@
 - Storefront bauen:
   ~/projekte/sw6-entwicklung-lohndruckerei/docker/sw "bin/build-storefront.sh && bin/console cache:clear"
 - Prüfungen und Tests (check-all.sh, phpunit.sh, node --test) brauchen die Sperre nicht und laufen weiter per `docker exec`.
-- Shop: http://localhost, Administration: http://localhost/admin
+- Shop: http://ld-dev.lan, Administration: http://ld-dev.lan/admin
 
 ## Plugin
 - Technischer Name: LdMensura
