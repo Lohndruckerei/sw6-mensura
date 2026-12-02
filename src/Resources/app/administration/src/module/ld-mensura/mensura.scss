@@ -5,24 +5,16 @@ $lm-text: var(--color-text-primary-default, #1c1c1c);
 $lm-text2: var(--color-text-secondary-default, #52667a);
 $lm-border: var(--color-border-primary-default, #d1d9e0);
 $lm-surface: var(--color-elevation-surface-raised, #ffffff);
-$lm-sunken: var(--color-background-tertiary-default, #f0f2f5);
 
 // ---------- Seitenrahmen ----------
 .lm-page__content > .lm-header,
 .lm-page__content > .lm-areas,
-.lm-page__content > .lm-split,
 .lm-page__content > .lm-tabs {
     margin-left: 24px;
     margin-right: 24px;
 }
 
-.lm-page__content > .lm-header,
-.lm-page__content > .lm-split {
-    margin-top: 24px;
-}
-
-// A: ohne Bereichsnavigation, Kacheln brauchen eigenen Abstand oben
-.lm-design--a.lm-page__content > .lm-areas {
+.lm-page__content > .lm-header {
     margin-top: 24px;
 }
 
@@ -84,16 +76,8 @@ $lm-sunken: var(--color-background-tertiary-default, #f0f2f5);
     &--c4 { --lm-t: var(--lm-c4); }
 }
 
-.lm-design--a .lm-area__icon {
-    background: $lm-sunken;
-}
-
-.lm-design--b .lm-area {
+.lm-design .lm-area {
     border-top: 4px solid var(--lm-t);
-}
-
-.lm-design--c .lm-areas {
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
 }
 
 // ---------- Übersicht: Ablauf, Kennzahlen, Zu erledigen ----------
@@ -170,17 +154,9 @@ $lm-sunken: var(--color-background-tertiary-default, #f0f2f5);
 
 // ---------- Listen: eigene Elemente mit 24 px Rand über der randlosen Liste (DESIGN.md 5) ----------
 .lm-page__content > .lm-list > .lm-info-card,
-.lm-page__content > .lm-list > .lm-kpis,
-.lm-page__content > .lm-list > .lm-filters,
-.lm-page__content > .lm-list > .lm-toolbar,
-.lm-page__content > .lm-list > .lm-tiles,
-.lm-page__main > .lm-list > .lm-info-card {
+.lm-page__content > .lm-list > .lm-filters {
     margin-left: 24px;
     margin-right: 24px;
-}
-
-.lm-design--a.lm-page__content > .lm-list {
-    padding-top: 24px;
 }
 
 .lm-list > .lm-info-card {
@@ -217,6 +193,11 @@ $lm-sunken: var(--color-background-tertiary-default, #f0f2f5);
 
 .lm-detail__panels {
     min-width: 0;
+}
+
+// Kopfkarte: Chips und Kennzahlen gemeinsam rechts (nur die Chips schieben nach rechts)
+.lm-header__chips + .lm-header__stats {
+    margin-left: 0;
 }
 
 // EK/VK nebeneinander mit Margenzeile
