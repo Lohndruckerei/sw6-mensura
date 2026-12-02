@@ -10,7 +10,7 @@ können, je in einer eigenen Claude-Sitzung oder von verschiedenen Personen. Der
 | Ebene | Ordner | Branch | Sitzung |
 |---|---|---|---|
 | Hauptordner | `sw6-mensura/` (vom Container geladen) | `main` | **Mensura-Entwicklung** (Hauptsitzung): Doku, Version, Vertrag, Merges, Shop-Tests; vergibt den Hauptordner |
-| Kern | `.claude/worktrees/kern` | `kern/<thema>` (jetzt: `kern/testrechner`, Bestand `backend/arbeit` bleibt) | **Mensura Kern** |
+| Kern | `.claude/worktrees/kern` | `kern/<thema>` (jetzt: `kern/testrechner`) | **Mensura Kern** |
 | Arbeitsplatz | `.claude/worktrees/arbeitsplatz` | `arbeitsplatz/<thema>` (jetzt: `arbeitsplatz/arbeit`) | **Mensura Arbeitsplatz** |
 | Frontend | `.claude/worktrees/frontend` | `frontend/<thema>` (Bestand: `frontend/arbeit`) | **Mensura Frontend** |
 
@@ -38,7 +38,7 @@ nur das Frontend. `ld-admin-design/` kommt per `./sync.sh mensura` aus dem Desig
 
 - `main`: immer lauffähig und im Shop getestet. Nur hierher wird zusammengeführt.
 - `contract/<thema>`: Änderung am Vertrag (Schema + Beispielfall). Geht **zuerst** nach `main`.
-- `kern/<thema>`, `arbeitsplatz/<thema>` bzw. `frontend/<thema>`: Arbeit in einem Bereich (ältere `backend/…` bleiben so).
+- `kern/<thema>`, `arbeitsplatz/<thema>` bzw. `frontend/<thema>`: Arbeit in einem Bereich (übrig: `backend/angebot-pdf`, siehe Angebote/Ordo).
 - **Abgleich:** Jeder Arbeits-Branch holt sich regelmäßig den aktuellen Stand von `main` (mindestens vor dem Zusammenführen).
   So hat jeder Bereich die neuen Funktionen und Vertragsänderungen der anderen. Zusammengeführt wird nur, wenn die
   GitHub-Prüfung grün ist.

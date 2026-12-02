@@ -52,7 +52,7 @@
 - Zuständigkeit je Ordner, Branch-Regeln und Abgleich: docs/ENTWICKLUNG.md
 - Kern und Frontend sprechen nur über den Vertrag in docs/contract/ (Store-API, Schemas, Beispielfälle mit Sollwerten).
   Vertragsänderungen zuerst auf `contract/…` nach `main`, dann umsetzen. Nur erweitern, nie brechen.
-- Arbeits-Branches `kern/…`, `arbeitsplatz/…` bzw. `frontend/…` (Bestand `backend/arbeit`) holen regelmäßig `main`; zusammenführen nur bei grüner Prüfung
+- Arbeits-Branches `kern/…`, `arbeitsplatz/…` bzw. `frontend/…` holen regelmäßig `main`; zusammenführen nur bei grüner Prüfung
   (.github/workflows/ci.yml). Lokal: `bash .github/scripts/check-all.sh` im Plugin-Verzeichnis des Containers.
 - In einer Sitzung, die nur einen Bereich bearbeitet, keine Dateien der anderen Bereiche ändern. Worktrees und Sitzungen: docs/ENTWICKLUNG.md „Sitzungen und Worktrees“.
 
