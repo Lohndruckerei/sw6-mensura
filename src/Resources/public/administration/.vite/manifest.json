@@ -8,7 +8,7 @@
     "name": "save-error"
   },
   "ld-admin-design/component/chip/index.js": {
-    "file": "assets/index-DnmbtQHB.js",
+    "file": "assets/index-Bu_JFs63.js",
     "name": "index",
     "src": "ld-admin-design/component/chip/index.js",
     "isDynamicEntry": true,
@@ -17,7 +17,7 @@
     ]
   },
   "ld-admin-design/component/design-switch/index.js": {
-    "file": "assets/index-Czr6Fi-p.js",
+    "file": "assets/index-m89bqy8Z.js",
     "name": "index",
     "src": "ld-admin-design/component/design-switch/index.js",
     "isDynamicEntry": true,
@@ -32,7 +32,7 @@
     "isDynamicEntry": true
   },
   "ld-admin-design/component/status/index.js": {
-    "file": "assets/index-W8uGUhwW.js",
+    "file": "assets/index-Didn8-Iy.js",
     "name": "index",
     "src": "ld-admin-design/component/status/index.js",
     "isDynamicEntry": true,
@@ -47,7 +47,7 @@
     "isDynamicEntry": true
   },
   "ld-admin-design/component/transport-chip/index.js": {
-    "file": "assets/index-D2XUtKSt.js",
+    "file": "assets/index-CKTNphnr.js",
     "name": "index",
     "src": "ld-admin-design/component/transport-chip/index.js",
     "isDynamicEntry": true,
@@ -56,13 +56,13 @@
     ]
   },
   "ld-admin-design/component/workspace-frame/index.js": {
-    "file": "assets/index-VEzJ_zZT.js",
+    "file": "assets/index-B_XKIthG.js",
     "name": "index",
     "src": "ld-admin-design/component/workspace-frame/index.js",
     "isDynamicEntry": true
   },
   "main.js": {
-    "file": "assets/ld-mensura-BxBVCO5i.js",
+    "file": "assets/ld-mensura-81Dbatod.js",
     "name": "ld-mensura",
     "src": "main.js",
     "isEntry": true,
@@ -101,7 +101,7 @@
       "module/ld-mensura/page/lm-product-profile/index.js"
     ],
     "css": [
-      "assets/ld-mensura-DH72juq9.css"
+      "assets/ld-mensura-Bb4PLawY.css"
     ]
   },
   "module/ld-mensura/component/lm-assignment-modal/index.js": {
@@ -129,7 +129,7 @@
     "isDynamicEntry": true
   },
   "module/ld-mensura/component/lm-logistics-card/index.js": {
-    "file": "assets/index-DhStKyoN.js",
+    "file": "assets/index-DlM4AiFs.js",
     "name": "index",
     "src": "module/ld-mensura/component/lm-logistics-card/index.js",
     "isDynamicEntry": true,
@@ -142,7 +142,7 @@
     ]
   },
   "module/ld-mensura/component/lm-page/index.js": {
-    "file": "assets/index-Bi6qvGUM.js",
+    "file": "assets/index-CvI0BNoG.js",
     "name": "index",
     "src": "module/ld-mensura/component/lm-page/index.js",
     "isDynamicEntry": true,
@@ -276,7 +276,7 @@
     "isDynamicEntry": true
   },
   "module/ld-mensura/page/lm-overview/index.js": {
-    "file": "assets/index-DVo-W_AN.js",
+    "file": "assets/index-BV-OZWnj.js",
     "name": "index",
     "src": "module/ld-mensura/page/lm-overview/index.js",
     "isDynamicEntry": true,
@@ -286,7 +286,7 @@
     ]
   },
   "module/ld-mensura/page/lm-product-profile/index.js": {
-    "file": "assets/index-DSLB055h.js",
+    "file": "assets/index-DG6etfJ8.js",
     "name": "index",
     "src": "module/ld-mensura/page/lm-product-profile/index.js",
     "isDynamicEntry": true,
