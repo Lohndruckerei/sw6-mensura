@@ -127,6 +127,15 @@ try {
     check('Warenkorb günstiger als Produktseite (Mindestbetrag einmal)', $cartSum < ($gross ? $alone * 1.19 : $alone) - 1, sprintf('Produktseite netto %.2f, Warenkorb %.2f (%s)', $alone, $cartSum, $gross ? 'brutto' : 'netto'));
     check('Warenkorb-Antwort ohne Logistikanteil', !preg_match('/logisti/i', json_encode($cart)));
 
+    // LdProba (falls aktiv) verlangt je Position eine Druckdaten-Angabe vor der Bestellung („ld-proba-artwork-missing“):
+    // „Druckdaten folgen später“. Ohne Proba antwortet die Route mit 404 – dann einfach weiter (Mensura allein lauffähig).
+    foreach ($items as $item) {
+        [$s] = $store('PATCH', '/ld-proba/cart/line-item/' . $item['id'] . '/artwork', ['delivery' => 'later'], $token);
+        if ($s !== 404) {
+            check('Proba: Druckdaten folgen später (' . $item['label'] . ')', $s === 200, "status $s");
+        }
+    }
+
     [$s, $order] = $store('POST', '/checkout/order', [], $token);
     check('Bestellung angelegt', $s === 200 && isset($order['id']), "status $s " . ($order['errors'][0]['detail'] ?? ''));
     $orderId = $order['id'] ?? '';
