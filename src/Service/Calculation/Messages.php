@@ -57,6 +57,31 @@ final class Messages
             'step.format' => 'Format',
             'step.options' => 'Ausführung',
             'step.quantity' => 'Menge & Lieferzeit',
+            // Angebot als PDF (docs/contract/README.md „Angebot als PDF“)
+            'offer.plus_tax' => 'Alle Preise netto zzgl. MwSt.',
+            'offer.plus_costs' => 'Zzgl. Lieferkosten und Kosten für die gewählte Zahlungsart (z. B. Finanzierungszuschlag, Transaktionsgebühren).',
+            'offer.non_binding' => 'Freibleibend, gültig bis {date}.',
+            'offer.note.reference' => 'Referenz',
+            'offer.note.panelization' => 'Kommentar zur Teilung',
+            'offer.title' => 'Angebot',
+            'offer.number' => 'Angebotsnummer',
+            'offer.date' => 'Datum',
+            'offer.valid_until' => 'Gültig bis',
+            'offer.customer_number' => 'Kundennummer',
+            'offer.position' => 'Pos.',
+            'offer.description' => 'Beschreibung',
+            'offer.total' => 'Gesamt netto',
+            'offer.material' => 'Material',
+            'offer.format' => 'Format',
+            'offer.quantity' => 'Menge',
+            'offer.quantity_motifs' => '{motifs} Motive × {perMotif} Stk = {quantity} Stk',
+            'offer.area' => 'Gesamtfläche',
+            'offer.delivery' => 'Lieferzeit',
+            'offer.delivery_date' => 'voraussichtlich {date}',
+            'offer.sum_net' => 'Summe netto',
+            'offer.tax' => 'zzgl. {rate} % MwSt.',
+            'offer.sum_gross' => 'Summe brutto',
+            'offer.filename' => 'Angebot-{number}.pdf',
         ],
         'en' => [
             'product.not_configurable' => 'This product cannot be configured',
@@ -104,6 +129,30 @@ final class Messages
             'step.format' => 'Size',
             'step.options' => 'Options',
             'step.quantity' => 'Quantity & delivery',
+            'offer.plus_tax' => 'All prices net plus VAT.',
+            'offer.plus_costs' => 'Plus delivery costs and costs of the chosen payment method (e.g. financing surcharge, transaction fees).',
+            'offer.non_binding' => 'Subject to change, valid until {date}.',
+            'offer.note.reference' => 'Reference',
+            'offer.note.panelization' => 'Comment on splitting',
+            'offer.title' => 'Quotation',
+            'offer.number' => 'Quotation number',
+            'offer.date' => 'Date',
+            'offer.valid_until' => 'Valid until',
+            'offer.customer_number' => 'Customer number',
+            'offer.position' => 'Pos.',
+            'offer.description' => 'Description',
+            'offer.total' => 'Total net',
+            'offer.material' => 'Material',
+            'offer.format' => 'Size',
+            'offer.quantity' => 'Quantity',
+            'offer.quantity_motifs' => '{motifs} motifs × {perMotif} pcs = {quantity} pcs',
+            'offer.area' => 'Total area',
+            'offer.delivery' => 'Delivery time',
+            'offer.delivery_date' => 'expected {date}',
+            'offer.sum_net' => 'Total net',
+            'offer.tax' => 'plus {rate} % VAT',
+            'offer.sum_gross' => 'Total gross',
+            'offer.filename' => 'Quotation-{number}.pdf',
         ],
     ];
 
@@ -151,6 +200,12 @@ final class Messages
         return $this->language === 'en'
             ? number_format($value, $decimals, '.', ',')
             : number_format($value, $decimals, ',', '.');
+    }
+
+    /** Datum in der Schreibweise der Sprache: de 20.11.2026, en 20/11/2026. */
+    public function date(\DateTimeInterface $date): string
+    {
+        return $date->format($this->language === 'en' ? 'd/m/Y' : 'd.m.Y');
     }
 
     /** Zahl ohne überflüssige Nachkommastellen (30 → „30“, 12,5 → „12,5“). */

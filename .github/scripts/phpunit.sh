@@ -15,7 +15,7 @@ else
     fi
     PHPUNIT="php $CACHE/phpunit-11.phar"
 fi
-rm -rf "${MENSURA_BUILD:?}"/calculate "${MENSURA_BUILD:?}"/configurator
+rm -rf "${MENSURA_BUILD:?}"/calculate "${MENSURA_BUILD:?}"/configurator "${MENSURA_BUILD:?}"/offer
 status=0
 $PHPUNIT -c tests/Backend/phpunit.xml.dist --do-not-cache-result "$@" || status=$?
 # für andere Benutzer (Host ↔ www-data im Container) wieder beschreibbar machen

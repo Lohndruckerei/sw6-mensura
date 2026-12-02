@@ -60,6 +60,7 @@ jobs:
           AJV="npx --yes ajv-cli@5.0.0"; OPTS="--spec=draft2020 --strict=false"
           $AJV validate $OPTS -s $S/calculation-result.schema.json -r $S/configuration.schema.json -d "build/contract/calculate/*.json"
           $AJV validate $OPTS -s $S/configurator.schema.json -r $S/configuration.schema.json -d "build/contract/configurator/*.json"
+          $AJV validate $OPTS -s $S/offer.schema.json -r $S/configuration.schema.json -d "build/contract/offer/*.json"
 
   frontend:
     name: Frontend

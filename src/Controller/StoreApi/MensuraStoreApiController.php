@@ -10,9 +10,12 @@ use Lohndruckerei\Mensura\Service\Calculation\ConfiguratorBuilder;
 use Lohndruckerei\Mensura\Service\Calculation\ContextFactory;
 use Lohndruckerei\Mensura\Service\Calculation\PriceEngine;
 use Lohndruckerei\Mensura\Service\Cart\LineItemFactory;
+use Lohndruckerei\Mensura\Service\Offer\OfferPdfRenderer;
+use Lohndruckerei\Mensura\Service\Offer\OfferService;
 use Shopware\Core\Checkout\Cart\SalesChannel\CartResponse;
 use Shopware\Core\Checkout\Cart\SalesChannel\CartService;
 use Shopware\Core\System\SalesChannel\SalesChannelContext;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -33,6 +36,8 @@ class MensuraStoreApiController
         private readonly ConfiguratorBuilder $builder,
         private readonly ContextFactory $contextFactory,
         private readonly CartService $cartService,
+        private readonly OfferService $offerService,
+        private readonly OfferPdfRenderer $pdfRenderer,
     ) {
     }
 
@@ -76,6 +81,36 @@ class MensuraStoreApiController
         $cart = $this->cartService->getCart($context->getToken(), $context);
 
         return new CartResponse($this->cartService->add($cart, LineItemFactory::create($result, $catalog), $context));
+    }
+
+    /**
+     * Angebot als PDF (bzw. mit `Accept: application/json` als Inhalt): rechnet erneut für die Kundengruppe der
+     * Sitzung, vergibt die Nummer und speichert das Angebot. Ungültige Konfiguration → 400 wie cart/add.
+     */
+    #[Route(path: '/store-api/ld-mensura/offer', name: 'store-api.ld-mensura.offer', methods: ['POST'])]
+    public function offer(Request $request, SalesChannelContext $context): Response
+    {
+        $loaded = $this->loadConfiguration($request, $context);
+        if ($loaded instanceof JsonResponse) {
+            return $loaded;
+        }
+        [$configuration, $catalog] = $loaded;
+        [$offer, $result] = $this->offerService->create($configuration, $catalog, $context);
+        if ($offer === null) {
+            return $this->json($result->toStoreApi(), 400);
+        }
+
+        if (\in_array('application/json', $request->getAcceptableContentTypes(), true)) {
+            $response = $this->json($offer);
+        } else {
+            $response = new Response($this->pdfRenderer->render($offer, $context->getSalesChannelId(), $context->getContext()), 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, OfferPdfRenderer::filename($offer), 'Angebot.pdf'),
+            ]);
+        }
+        $response->headers->set('ld-mensura-offer-number', (string) $offer['number']);
+
+        return $response;
     }
 
     /** Vorlage (z. B. vom Produktberater) prüfen: gleiche Regeln wie calculate. */

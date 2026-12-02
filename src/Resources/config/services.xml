@@ -101,6 +101,17 @@
         <service id="Lohndruckerei\Mensura\Core\Checkout\OrderLineItem\MensuraOrderLineItemLogisticsDefinition">
             <tag name="shopware.entity.definition" entity="ld_mensura_order_line_item_logistics"/>
         </service>
+        <!-- Angebot als PDF (docs/contract/README.md): gespeicherte Angebote ohne EK, Nummernkreis ld_mensura_offer -->
+        <service id="Lohndruckerei\Mensura\Core\Content\Offer\OfferDefinition">
+            <tag name="shopware.entity.definition" entity="ld_mensura_offer"/>
+        </service>
+        <service id="Lohndruckerei\Mensura\Service\Offer\OfferService">
+            <argument key="$offerRepository" type="service" id="ld_mensura_offer.repository"/>
+            <argument key="$productRepository" type="service" id="sales_channel.product.repository"/>
+        </service>
+        <service id="Lohndruckerei\Mensura\Service\Offer\OfferPdfRenderer">
+            <argument key="$publicFilesystem" type="service" id="shopware.filesystem.public"/>
+        </service>
         <!-- Preis-Engine, Store-API, Demo-Daten -->
         <service id="Lohndruckerei\Mensura\Service\Calculation\PriceEngine"/>
         <service id="Lohndruckerei\Mensura\Service\Calculation\ConfiguratorBuilder"/>

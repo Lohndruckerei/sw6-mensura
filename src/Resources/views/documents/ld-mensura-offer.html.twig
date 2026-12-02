@@ -1,0 +1,94 @@
+{# Angebot als PDF (OfferPdfRenderer): alle Texte kommen fertig formatiert in `view`, Firmendaten in `company`
+   (Shopware-Dokumenteinstellungen der Rechnung). Kein Preis je Stück, keine Teilungsskizze. #}
+<!DOCTYPE html>
+<html lang="{{ view.lang }}">
+<head>
+    <meta charset="utf-8">
+    <title>{{ view.title }} {{ view.meta[0][1] }}</title>
+    <style>
+        @page { margin: 22mm 18mm 32mm 20mm; }
+        body { font-family: "DejaVu Sans", sans-serif; font-size: 9pt; color: #1d2733; line-height: 1.35; }
+        .head { width: 100%; margin-bottom: 10mm; }
+        .head td { vertical-align: top; }
+        .logo { max-height: 22mm; max-width: 70mm; }
+        .sender { font-size: 7pt; color: #52667a; border-bottom: 0.3pt solid #52667a; padding-bottom: 1mm; margin-bottom: 2mm; }
+        .meta { float: right; }
+        .meta td { padding: 0 0 1mm 4mm; }
+        .meta td:first-child { color: #52667a; padding-left: 0; }
+        h1 { font-size: 15pt; margin: 0 0 6mm; }
+        table.items { width: 100%; border-collapse: collapse; }
+        table.items th { text-align: left; border-bottom: 0.6pt solid #1d2733; padding: 1.5mm 1mm; font-size: 8pt; }
+        table.items td { vertical-align: top; padding: 2mm 1mm; border-bottom: 0.3pt solid #c5d0dc; }
+        .num { text-align: right; white-space: nowrap; }
+        .pos { width: 10mm; }
+        .details { width: 100%; margin-top: 1.5mm; font-size: 8pt; }
+        .details td { padding: 0.3mm 2mm 0.3mm 0; border: 0; vertical-align: top; }
+        .details td:first-child { color: #52667a; width: 38mm; }
+        .totals { width: 70mm; margin: 4mm 0 0 auto; border-collapse: collapse; }
+        .totals td { padding: 1mm 1mm; }
+        .totals tr:last-child td { font-weight: bold; border-top: 0.6pt solid #1d2733; }
+        .notices { margin-top: 8mm; font-size: 8pt; }
+        .notices p { margin: 0 0 1.5mm; }
+        .footer { position: fixed; bottom: -24mm; left: 0; right: 0; font-size: 6.5pt; color: #52667a; border-top: 0.3pt solid #c5d0dc; padding-top: 1.5mm; }
+        .footer td { vertical-align: top; padding-right: 4mm; }
+    </style>
+</head>
+<body>
+    <div class="footer">
+        <table><tr>
+            <td>{{ company.companyName }}<br>{{ company.companyStreet }}<br>{{ company.companyZipcode }} {{ company.companyCity }}</td>
+            <td>{% if company.companyPhone %}{{ company.companyPhone }}<br>{% endif %}{% if company.companyEmail %}{{ company.companyEmail }}<br>{% endif %}{{ company.companyUrl }}</td>
+            <td>{% if company.executiveDirector %}{{ company.executiveDirector }}<br>{% endif %}{% if company.vatId %}USt-IdNr. {{ company.vatId }}<br>{% endif %}{% if company.taxNumber %}{{ company.taxNumber }}{% endif %}</td>
+            <td>{% if company.bankName %}{{ company.bankName }}<br>{% endif %}{% if company.bankIban %}IBAN {{ company.bankIban }}<br>{% endif %}{% if company.bankBic %}BIC {{ company.bankBic }}{% endif %}</td>
+        </tr></table>
+    </div>
+
+    <table class="head"><tr>
+        <td>
+            {% if company.companyName %}<div class="sender">{{ company.companyName }} · {{ company.companyStreet }} · {{ company.companyZipcode }} {{ company.companyCity }}</div>{% endif %}
+            {% if view.customer %}
+                {% if view.customer.company %}{{ view.customer.company }}<br>{% endif %}
+                {{ view.customer.name }}<br>
+                {{ view.customer.address.street }}<br>
+                {% if view.customer.address.additionalAddressLine1 %}{{ view.customer.address.additionalAddressLine1 }}<br>{% endif %}
+                {{ view.customer.address.zipcode }} {{ view.customer.address.city }}<br>
+                {{ view.customer.address.country }}
+            {% endif %}
+        </td>
+        <td style="text-align: right">
+            {% if logo %}<img class="logo" src="{{ logo }}" alt=""><br><br>{% endif %}
+            <table class="meta">
+                {% for row in view.meta %}<tr><td>{{ row[0] }}</td><td>{{ row[1] }}</td></tr>{% endfor %}
+            </table>
+        </td>
+    </tr></table>
+
+    <h1>{{ view.title }} {{ view.meta[0][1] }}</h1>
+
+    <table class="items">
+        <thead><tr><th class="pos">{{ view.head[0] }}</th><th>{{ view.head[1] }}</th><th class="num">{{ view.head[2] }}</th></tr></thead>
+        <tbody>
+        {% for position in view.positions %}
+            <tr>
+                <td class="pos">{{ position.position }}</td>
+                <td>
+                    <strong>{{ position.title }}</strong>{% if position.productNumber %} · {{ position.productNumber }}{% endif %}
+                    <table class="details">
+                        {% for row in position.rows %}<tr><td>{{ row[0] }}</td><td>{{ row[1] }}</td></tr>{% endfor %}
+                    </table>
+                </td>
+                <td class="num">{{ position.total }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <table class="totals">
+        {% for row in view.totals %}<tr><td>{{ row[0] }}</td><td class="num">{{ row[1] }}</td></tr>{% endfor %}
+    </table>
+
+    <div class="notices">
+        {% for notice in view.notices %}<p>{{ notice }}</p>{% endfor %}
+    </div>
+</body>
+</html>

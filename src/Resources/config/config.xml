@@ -142,6 +142,22 @@
     </card>
 
     <card>
+        <title>Quotation as PDF</title>
+        <title lang="de-DE">Angebot als PDF</title>
+
+        <input-field type="int">
+            <name>offerValidDays</name>
+            <label>Validity of a quotation (days)</label>
+            <label lang="de-DE">Gültigkeit eines Angebots (Tage)</label>
+            <helpText>The quotation from the configurator is subject to change and valid for this many calendar days. Example: 14 – a quotation of 1 December is valid until 15 December. Letterhead and footer come from Settings → Documents (invoice).</helpText>
+            <helpText lang="de-DE">Das Angebot aus dem Konfigurator ist freibleibend und so viele Kalendertage gültig. Beispiel: 14 – ein Angebot vom 1. Dezember gilt bis 15. Dezember. Kopf und Fuß kommen aus Einstellungen → Dokumente (Rechnung).</helpText>
+            <defaultValue>14</defaultValue>
+            <min>1</min>
+            <max>365</max>
+        </input-field>
+    </card>
+
+    <card>
         <title>Production and delivery times</title>
         <title lang="de-DE">Produktions- und Lieferzeiten</title>
 

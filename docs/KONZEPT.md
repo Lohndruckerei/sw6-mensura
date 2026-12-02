@@ -759,7 +759,13 @@ Shop-Frontend geprüft werden können.
 6. Storefront-Konfigurator in **zwei Varianten** (3c): **kompakt** (Comdatek: eine Seite, 4 nummerierte Abschnitte) und
    **geführt** (flyeralarm: Reiter je Optionsset, Kacheln, Zusammenfassung, Preismatrix Menge × Lieferzeit), beide mit
    Live-Preis, Liefertermin + Annahmeschluss, Konfiguration in der URL, Angebot als PDF, Upload; umschaltbar je Profil,
-   optional durch den Kunden, mit Testbetrieb; dazu Warenkorb/Bestellung + Schnappschuss
+   optional durch den Kunden, mit Testbetrieb; dazu Warenkorb/Bestellung + Schnappschuss.
+   **Angebot als PDF – Backend umgesetzt** (Vertrag docs/contract/README.md „Angebot als PDF“): Route `offer`
+   (Store-API und Storefront), Inhalt `Service/Offer/OfferBuilder` (Preis wie `calculate` der Sitzung, nie EK), PDF mit
+   dompdf und Kopf/Fuß aus den Dokumenteinstellungen der Rechnung (`OfferPdfRenderer`, Vorlage
+   `views/documents/ld-mensura-offer.html.twig`), gespeichert in `ld_mensura_offer`, Nummernkreis `ld_mensura_offer`
+   (AN-{n} ab 10000), Gültigkeit Plugin-Einstellung `offerValidDays` (14). Offen: Admin-Liste der Angebote und
+   Übernahme in eine Bestellung
 6a. LieferLotse: Feld `attributes` in der Lieferantenposition + Mensura-Subscriber auf `SupplierOrderBuiltEvent`
 6b. Logistikanteil (unsichtbar im VK, Vorschläge aus Vectura): Konzept und Schritte in 3d, Schnittstelle INTEGRATION.md 7
 7. Weitere Artikel (Folien, Banner …) – eigene Kalkulationen/Formeln. Folien: Analyse, Entscheidungen und fehlende

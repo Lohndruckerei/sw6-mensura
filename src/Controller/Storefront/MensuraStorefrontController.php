@@ -41,6 +41,13 @@ class MensuraStorefrontController
         return $this->private($this->storeApi->cartAdd($request, $context));
     }
 
+    /** Angebot als PDF für die Sitzung (Kundengruppe, Sprache, Adresse bei Login), siehe Store-API-Route. */
+    #[Route(path: '/ld-mensura/offer', name: 'frontend.ld-mensura.offer', methods: ['POST'])]
+    public function offer(Request $request, SalesChannelContext $context): Response
+    {
+        return $this->private($this->storeApi->offer($request, $context));
+    }
+
     /** Antworten hängen an Kunde und Warenkorb – nie zwischenspeichern. */
     private function private(Response $response): Response
     {
