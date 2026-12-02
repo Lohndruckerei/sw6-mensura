@@ -3,17 +3,17 @@
   "entryPoints": {
     "ld-mensura": {
       "css": [
-        "/bundles/ldmensura/administration/assets/ld-mensura-DH72juq9.css"
+        "/bundles/ldmensura/administration/assets/ld-mensura-Cmswr2ZX.css"
       ],
       "dynamic": [
-        "/bundles/ldmensura/administration/assets/index-Czr6Fi-p.js",
-        "/bundles/ldmensura/administration/assets/index-W8uGUhwW.js",
-        "/bundles/ldmensura/administration/assets/index-DnmbtQHB.js",
-        "/bundles/ldmensura/administration/assets/index-D2XUtKSt.js",
+        "/bundles/ldmensura/administration/assets/index-fWrDJYRY.js",
+        "/bundles/ldmensura/administration/assets/index-BmdH595m.js",
+        "/bundles/ldmensura/administration/assets/index-D2mHmzGM.js",
+        "/bundles/ldmensura/administration/assets/index-8o7lyo6D.js",
         "/bundles/ldmensura/administration/assets/index-Dn1bjRKw.js",
         "/bundles/ldmensura/administration/assets/index-DuZ1wxwd.js",
-        "/bundles/ldmensura/administration/assets/index-VEzJ_zZT.js",
-        "/bundles/ldmensura/administration/assets/index-Bi6qvGUM.js",
+        "/bundles/ldmensura/administration/assets/index-B_XKIthG.js",
+        "/bundles/ldmensura/administration/assets/index-kOYyZlNZ.js",
         "/bundles/ldmensura/administration/assets/index-OFdTLoqR.js",
         "/bundles/ldmensura/administration/assets/index-BaTDBWhT.js",
         "/bundles/ldmensura/administration/assets/index-qc0iP1_8.js",
@@ -26,8 +26,8 @@
         "/bundles/ldmensura/administration/assets/index-CbxCUehW.js",
         "/bundles/ldmensura/administration/assets/index-ClWxjTj2.js",
         "/bundles/ldmensura/administration/assets/index-DcT4J2lS.js",
-        "/bundles/ldmensura/administration/assets/index-DhStKyoN.js",
-        "/bundles/ldmensura/administration/assets/index-DVo-W_AN.js",
+        "/bundles/ldmensura/administration/assets/index-CsMMuhAz.js",
+        "/bundles/ldmensura/administration/assets/index-B3i25A8I.js",
         "/bundles/ldmensura/administration/assets/index-0vDMhV8D.js",
         "/bundles/ldmensura/administration/assets/index-6bFtEcds.js",
         "/bundles/ldmensura/administration/assets/index-DeIS1ibj.js",
@@ -37,10 +37,10 @@
         "/bundles/ldmensura/administration/assets/index-DQidBz--.js",
         "/bundles/ldmensura/administration/assets/index-CRtsr1EX.js",
         "/bundles/ldmensura/administration/assets/index-0iarTg4Z.js",
-        "/bundles/ldmensura/administration/assets/index-DSLB055h.js"
+        "/bundles/ldmensura/administration/assets/index-B93Qjp_W.js"
       ],
       "js": [
-        "/bundles/ldmensura/administration/assets/ld-mensura-BxBVCO5i.js"
+        "/bundles/ldmensura/administration/assets/ld-mensura-DawrTSgd.js"
       ],
       "legacy": false,
       "preload": []

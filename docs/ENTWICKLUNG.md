@@ -1,28 +1,46 @@
-# Entwicklung: Backend und Frontend getrennt, ein Repo
+# Entwicklung: Kern, Arbeitsplatz und Frontend getrennt, ein Repo
 
-Mensura bleibt **ein Plugin und ein Repository**. Darin gibt es zwei Arbeitsbereiche, die nebeneinander entwickelt werden
-können, z. B. in zwei Claude-Sitzungen oder von zwei Personen. Verbunden sind sie nur über den **Vertrag** in
-`docs/contract/`.
+Mensura bleibt **ein Plugin und ein Repository**. Darin gibt es drei Arbeitsbereiche, die nebeneinander entwickelt werden
+können, je in einer eigenen Claude-Sitzung oder von verschiedenen Personen. Der Shop spricht mit dem Kern nur über den
+**Vertrag** in `docs/contract/`. Das Schema für Ordner, Worktrees und Sitzungen steht in der gemeinsamen
+`../CLAUDE.md` („Ordner, Worktrees und Sitzungen“).
+
+## Sitzungen und Worktrees
+
+| Ebene | Ordner | Branch | Sitzung |
+|---|---|---|---|
+| Hauptordner | `sw6-mensura/` (vom Container geladen) | `main` | **Mensura-Entwicklung** (Hauptsitzung): Doku, Version, Vertrag, Merges, Shop-Tests; vergibt den Hauptordner |
+| Kern | `.claude/worktrees/kern` | `kern/<thema>` (jetzt: `kern/testrechner`) | **Mensura Kern** |
+| Arbeitsplatz | `.claude/worktrees/arbeitsplatz` | `arbeitsplatz/<thema>` (jetzt: `arbeitsplatz/arbeit`) | **Mensura Arbeitsplatz** |
+| Frontend | `.claude/worktrees/frontend` | `frontend/<thema>` (Bestand: `frontend/arbeit`) | **Mensura Frontend** |
+
+- Die Worktrees bleiben dauerhaft bestehen. Die Sitzung eines Bereichs startet die Hauptsitzung erst, wenn dort gearbeitet wird.
+- Bestehende Branches werden nicht umbenannt, neue heißen `<bereich>/<thema>`.
+- Getestet wird nur im Hauptordner, den der Container lädt. Die Hauptsitzung vergibt ihn („Hauptordner belegt/frei“). Zum Test
+  `git checkout --detach <commit>`, danach zurück auf `main`, `cache:clear` über `docker/sw` und ein leerer `git status`.
 
 ## Wer ist wofür zuständig?
 
 | Bereich | Ordner | Inhalt |
 |---|---|---|
-| **Backend** | `src/Core/`, `src/Service/`, `src/Migration/`, `src/Extension/`, `src/Controller/`, `src/Resources/config/`, `src/Resources/app/administration/`, `tests/Backend/` | Datenmodell, Preis-Engine, Store-API, Warenkorb, Administration |
-| **Frontend** | `src/Resources/app/storefront/`, `src/Resources/views/storefront/`, `tests/Frontend/` | Konfigurator „kompakt“ und „geführt“ im Shop (Twig + JS-Plugin), später Produktberater-Anbindung |
+| **Kern** | `src/Core/`, `src/Service/`, `src/Migration/`, `src/Extension/`, `src/Controller/` (Store-API, Storefront-Routen, Admin-API), `src/LdMensura.php`, `src/Resources/config/services.xml`, `routes.xml`, `tests/Backend/*.php`, `tests/Backend/Shop/` | Datenmodell, Migrationen, Preis-Engine, Store- und Admin-API, Warenkorb, Bestell-Schnappschuss, Events, Andockung an LieferLotse und Vectura |
+| **Arbeitsplatz** | `src/Resources/app/administration/` (ohne den generierten Ordner `ld-admin-design/`), `src/Resources/public/administration/` (Build), `src/Resources/config/config.xml` (Plugin-Einstellungen), `tests/Backend/*.test.mjs` | Administration: Listen, Detailseiten, Assistenten, Testrechner, Hilfetexte, Admin-Snippets |
+| **Frontend** | `src/Resources/app/storefront/` (mit `dist`), `src/Resources/views/storefront/`, `src/Resources/snippet/storefront.*.json`, `tests/Frontend/` | Konfigurator „kompakt“ und „geführt“ im Shop (Twig und JS-Plugin), Warenkorb-Anzeige, später die Anbindung des Produktberaters |
 | **Vertrag** (gemeinsam) | `docs/contract/` | Store-API-Beschreibung, Schemas, Beispielfälle mit Sollwerten |
-| gemeinsam | `docs/`, `README.md`, `CLAUDE.md`, `composer.json`, `.github/` | Doku, Version, Prüfungen |
+| gemeinsam (Hauptsitzung) | `docs/`, `README.md`, `CLAUDE.md`, `composer.json`, `.github/` | Doku, Version, Prüfungen |
 
 Jeder Bereich ändert nur seine eigenen Ordner. Braucht das Frontend ein neues Feld, wird es zuerst im Vertrag ergänzt
-(siehe unten), dann setzt das Backend es um. Bis dahin arbeitet das Frontend gegen den Beispielfall.
+(siehe unten), dann setzt der Kern es um. Bis dahin arbeitet das Frontend gegen den Beispielfall. Braucht der Arbeitsplatz
+neue Felder oder Admin-Routen, liefert sie der Kern. Den Admin-Build committet nur der Arbeitsplatz, den Storefront-Build
+nur das Frontend. `ld-admin-design/` kommt per `./sync.sh mensura` aus dem Design-Projekt.
 
 ## Branches
 
 - `main`: immer lauffähig und im Shop getestet. Nur hierher wird zusammengeführt.
 - `contract/<thema>`: Änderung am Vertrag (Schema + Beispielfall). Geht **zuerst** nach `main`.
-- `backend/<thema>` bzw. `frontend/<thema>`: Arbeit in einem Bereich.
+- `kern/<thema>`, `arbeitsplatz/<thema>` bzw. `frontend/<thema>`: Arbeit in einem Bereich (übrig: `backend/angebot-pdf`, siehe Angebote/Ordo).
 - **Abgleich:** Jeder Arbeits-Branch holt sich regelmäßig den aktuellen Stand von `main` (mindestens vor dem Zusammenführen).
-  So hat das Frontend neue Backend-Funktionen und Vertragsänderungen und umgekehrt. Zusammengeführt wird nur, wenn die
+  So hat jeder Bereich die neuen Funktionen und Vertragsänderungen der anderen. Zusammengeführt wird nur, wenn die
   GitHub-Prüfung grün ist.
 - Kein Force-Push, keine umgeschriebene Historie (siehe CLAUDE.md).
 

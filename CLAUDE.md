@@ -12,7 +12,7 @@
 - Storefront bauen:
   ~/projekte/sw6-entwicklung-lohndruckerei/docker/sw "bin/build-storefront.sh && bin/console cache:clear"
 - Prüfungen und Tests (check-all.sh, phpunit.sh, node --test) brauchen die Sperre nicht und laufen weiter per `docker exec`.
-- Shop: http://localhost, Administration: http://localhost/admin
+- Shop: http://ld-dev.lan, Administration: http://ld-dev.lan/admin
 
 ## Plugin
 - Technischer Name: LdMensura
@@ -48,13 +48,13 @@
 - Preise immer serverseitig berechnen (nie dem Frontend vertrauen); Formeln nie per `eval`
 - Kleine, nachvollziehbare Schritte; nach jedem Schritt im Shop testen
 
-## Backend und Frontend (ein Repo, zwei Bereiche)
+## Kern, Arbeitsplatz und Frontend (ein Repo, drei Bereiche)
 - Zuständigkeit je Ordner, Branch-Regeln und Abgleich: docs/ENTWICKLUNG.md
-- Backend und Frontend sprechen nur über den Vertrag in docs/contract/ (Store-API, Schemas, Beispielfälle mit Sollwerten).
+- Kern und Frontend sprechen nur über den Vertrag in docs/contract/ (Store-API, Schemas, Beispielfälle mit Sollwerten).
   Vertragsänderungen zuerst auf `contract/…` nach `main`, dann umsetzen. Nur erweitern, nie brechen.
-- Arbeits-Branches `backend/…` bzw. `frontend/…` holen regelmäßig `main`; zusammenführen nur bei grüner Prüfung
+- Arbeits-Branches `kern/…`, `arbeitsplatz/…` bzw. `frontend/…` holen regelmäßig `main`; zusammenführen nur bei grüner Prüfung
   (.github/workflows/ci.yml). Lokal: `bash .github/scripts/check-all.sh` im Plugin-Verzeichnis des Containers.
-- In einer Sitzung, die nur einen Bereich bearbeitet, keine Dateien des anderen Bereichs ändern.
+- In einer Sitzung, die nur einen Bereich bearbeitet, keine Dateien der anderen Bereiche ändern. Worktrees und Sitzungen: docs/ENTWICKLUNG.md „Sitzungen und Worktrees“.
 
 ## Git
 - Repository: git@github.com:Lohndruckerei/sw6-mensura.git (Branch `main`)
