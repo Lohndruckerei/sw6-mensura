@@ -76,6 +76,13 @@ export default {
         </sw-container>
     </template>
 
+    <h4 class="lm-tiers__title">{{ $tc('ld-mensura.shippingClass.card') }}</h4>
+    <lm-shipping-class
+        v-model:value="value.shippingClass"
+        level="optionValue"
+        :disabled="disabled"
+    />
+
     <h4 class="lm-tiers__title">{{ $tc('ld-mensura.option.value.headingFlow') }}</h4>
     <sw-entity-single-select
         v-model:value="value.optionSetId"

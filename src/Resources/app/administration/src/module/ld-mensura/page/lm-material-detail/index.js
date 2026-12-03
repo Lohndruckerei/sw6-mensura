@@ -82,6 +82,19 @@ export default {
             return (Shopware.Context.app.config.bundles ?? {}).LdLieferLotse !== undefined;
         },
 
+        /** Versandklasse der ersten zugeordneten Kalkulation, falls am Material keine gesetzt ist („erbt: Platte (von …)“). */
+        inheritedShippingClass() {
+            const calculation = this.material?.calculations?.first?.();
+            if (!calculation?.shippingClass) {
+                return null;
+            }
+
+            return {
+                value: calculation.shippingClass,
+                source: this.$tc('ld-mensura.shippingClass.fromCalculation', 0, { name: calculation.translated?.name || calculation.name || '' }),
+            };
+        },
+
         /** VK-Regel der ersten zugeordneten Kalkulation (Material kann in mehreren stehen). */
         rule() {
             return ruleOf(this.material?.calculations?.first?.() ?? null);

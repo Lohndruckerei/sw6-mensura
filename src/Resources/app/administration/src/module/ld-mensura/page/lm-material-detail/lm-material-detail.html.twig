@@ -203,6 +203,26 @@
                 </sw-container>
             </mt-card>
 
+            {# Versandklasse und Abholung (INTEGRATION 1): Material geht vor der Kalkulation, der Optionswert vor dem Material #}
+            <mt-card position-identifier="lm-material-shipping" :title="$tc('ld-mensura.shippingClass.card')">
+                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.shippingClass.intro') }}</p>
+                <sw-container columns="repeat(auto-fit, minmax(250px, 1fr))" gap="0 30px">
+                    <lm-shipping-class
+                        v-model:value="material.shippingClass"
+                        level="material"
+                        :inherited="inheritedShippingClass"
+                        :disabled="!canEdit"
+                    />
+                    <mt-switch
+                        v-model="material.pickupAllowed"
+                        :label="$tc('ld-mensura.material.detail.labelPickupAllowed')"
+                        :help-text="$tc('ld-mensura.material.detail.helpPickupAllowed')"
+                        :disabled="!canEdit || undefined"
+                        bordered
+                    />
+                </sw-container>
+            </mt-card>
+
             {# Modul Teilung: Rohformate (Rolle/Platte), Teilung erlaubt, Überlappung #}
             <mt-card position-identifier="lm-material-raw-formats" :title="$tc('ld-mensura.material.detail.rawFormats.card')">
                 <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.material.detail.rawFormats.intro') }}</p>
