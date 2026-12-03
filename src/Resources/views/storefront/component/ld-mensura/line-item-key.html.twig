@@ -1,0 +1,47 @@
+{#
+    Vergleichsschlüssel einer Mensura-Position (payload.ldMensura.configuration, normalisiert laut
+    docs/contract/schema/configuration.schema.json): gleiches Produkt, gleiche Konfiguration und gleiche Referenz →
+    gleicher Schlüssel. Optionen und Teilung nach Schlüssel sortiert, damit die Reihenfolge im Payload keine Rolle spielt.
+    Nicht-Mensura-Positionen liefern einen leeren Schlüssel.
+#}
+{% macro key(lineItem) -%}
+    {%- set lm = lineItem.payload.ldMensura ?? null -%}
+    {%- set cfg = lm.configuration ?? null -%}
+    {%- if cfg is iterable and cfg.format is defined -%}
+        {%- set parts = [
+            lineItem.referencedId ?? cfg.productId ?? '',
+            cfg.materialId ?? '',
+            cfg.format.width ?? '',
+            cfg.format.height ?? '',
+            cfg.format.formatValueId ?? '',
+            cfg.motifs ?? '',
+            cfg.perMotif ?? '',
+            cfg.deliveryValue ?? '',
+            lm.reference ?? ''
+        ] -%}
+        {%- set options = cfg.options ?? [] -%}
+        {%- for k in (options is iterable ? options|keys|sort : []) -%}
+            {%- set parts = parts|merge(['o.' ~ k ~ '=' ~ options[k]|json_encode]) -%}
+        {%- endfor -%}
+        {%- set pan = cfg.panelization ?? [] -%}
+        {%- for k in (pan is iterable ? pan|keys|sort : []) -%}
+            {%- set parts = parts|merge(['p.' ~ k ~ '=' ~ pan[k]|json_encode]) -%}
+        {%- endfor -%}
+        {{- parts|join('|') -}}
+    {%- endif -%}
+{%- endmacro %}
+
+{#
+    Wie oft liegt dieselbe Konfiguration im Warenkorb? 0 = keine Mensura-Position. `lineItems` = alle Positionen des
+    Warenkorbs (Warenkorb, Offcanvas, Kasse: page.cart.lineItems).
+#}
+{% macro count(lineItem, lineItems) -%}
+    {%- set own = _self.key(lineItem)|trim -%}
+    {%- set n = 0 -%}
+    {%- if own != '' -%}
+        {%- for other in lineItems -%}
+            {%- if _self.key(other)|trim == own -%}{%- set n = n + 1 -%}{%- endif -%}
+        {%- endfor -%}
+    {%- endif -%}
+    {{- n -}}
+{%- endmacro %}

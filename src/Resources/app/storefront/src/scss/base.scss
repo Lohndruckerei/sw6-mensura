@@ -144,6 +144,7 @@
 .lm-line-config dt { font-weight: 400; color: var(--bs-secondary-color); }
 .lm-line-config dd { margin: 0; }
 .lm-line-edit { font-size: .8125rem; }
+.lm-line-dup { margin: .25rem 0; padding: .25rem .5rem; border-left: 3px solid var(--bs-info-border-subtle, var(--bs-border-color)); background: var(--bs-info-bg-subtle, transparent); color: var(--bs-body-color); font-size: .8125rem; }
 .lm-line-qty { display: grid; justify-items: end; gap: .125rem; }
 .lm-line-qty__value { font-weight: 700; }
 .lm-line-qty__hint { color: var(--bs-secondary-color); font-size: .75rem; text-align: right; }

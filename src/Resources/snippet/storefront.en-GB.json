@@ -213,7 +213,8 @@
       "reorder": "Use this configuration",
       "quantityHint": "Change the quantity in the configurator",
       "area": "Area:",
-      "areaBilled": "billed %area% m²"
+      "areaBilled": "billed %area% m²",
+      "duplicate": "This configuration is in the cart %count% times – please check that this is intended."
     }
   },
   "checkout": {

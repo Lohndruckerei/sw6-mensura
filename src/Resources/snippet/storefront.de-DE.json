@@ -213,7 +213,8 @@
       "reorder": "Konfiguration übernehmen",
       "quantityHint": "Menge im Konfigurator ändern",
       "area": "Fläche:",
-      "areaBilled": "abgerechnet %area% m²"
+      "areaBilled": "abgerechnet %area% m²",
+      "duplicate": "Diese Konfiguration liegt %count%-mal im Warenkorb – bitte prüfen, ob das so gewollt ist."
     }
   },
   "checkout": {
