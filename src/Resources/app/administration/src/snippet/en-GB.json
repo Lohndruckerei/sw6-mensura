@@ -673,6 +673,25 @@
                 "total_price": "Subtotal (€)"
             }
         },
+        "shippingClass": {
+            "card": "Shipping",
+            "intro": "How the line item is packed and shipped. Shipping (e.g. Vectura) picks box, roll or panel from it. Precedence: option value before material before calculation.",
+            "label": "Shipping class",
+            "help": {
+                "calculation": "Default for all materials of this calculation, e.g. “Panel” for aluminium composite. A value on the material or on the selected option value wins. “Not set”: shipping uses its own rules.",
+                "material": "Applies to this material and wins over the calculation, e.g. film “Roll”. A selected option value wins again, e.g. “flat” for sheets. “Not set”: the calculation applies.",
+                "optionValue": "Applies when this value is selected and wins over material and calculation. Example film: material “Roll”, option value “Sheets” = “flat”. “Not set”: the material or calculation applies."
+            },
+            "classes": {
+                "none": "Not set",
+                "plate": "Panel",
+                "flat": "Flat in a box",
+                "roll": "Roll",
+                "parcel": "Parcel"
+            },
+            "inherits": "inherits: {value} ({source})",
+            "fromCalculation": "from calculation {name}"
+        },
         "supplierCodes": {
             "title": "Supplier codes",
             "help": "Mensura builds the supplier's article number from these, e.g. Comdatek “29.1” for aluminium composite 3 mm.",
@@ -751,6 +770,8 @@
                 "helpWeight": "For shipping and packaging, e.g. 3.8 kg for aluminium composite 3 mm. Mensura calculates the weight of every item from it.",
                 "cardSupplier": "Supplier",
                 "introSupplier": "Optional suggestion who produces the material. The suggestion on the material wins over the calculation.",
+                "labelPickupAllowed": "Pickup allowed",
+                "helpPickupAllowed": "Customers may collect this material themselves, e.g. large panels. Pickup only applies if the line item is produced in-house; LieferLotse or Ordo decide that, not Mensura.",
                 "lieferLotseTitle": "Supplier comes from LieferLotse",
                 "lieferLotseText": "LieferLotse is active and decides who produces this material, e.g. Comdatek for aluminium composite. Supplier and supplier codes are maintained there. Earlier entries here stay saved and reappear if LieferLotse is deactivated.",
                 "helpSupplier": "Supplier from LieferLotse, e.g. Comdatek. Order distribution decides later.",

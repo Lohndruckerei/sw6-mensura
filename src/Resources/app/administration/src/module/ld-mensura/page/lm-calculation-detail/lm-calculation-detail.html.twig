@@ -100,6 +100,15 @@
                     <sw-single-select v-model:value="calculation.areaScope" :options="options('areaScopes', areaScopes)" :label="$tc('ld-mensura.calculation.detail.labelAreaScope')" :help-text="$tc('ld-mensura.calculation.detail.helpAreaScope')" :disabled="!canEdit || undefined" />
                 </sw-container>
             </mt-card>
+            {# Versandklasse (INTEGRATION 1): unterste Ebene, Material und Optionswert gehen vor #}
+            <mt-card position-identifier="lm-calc-shipping" :title="$tc('ld-mensura.shippingClass.card')">
+                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.shippingClass.intro') }}</p>
+                <lm-shipping-class
+                    v-model:value="calculation.shippingClass"
+                    level="calculation"
+                    :disabled="!canEdit"
+                />
+            </mt-card>
         </template>
         {% endblock %}
 

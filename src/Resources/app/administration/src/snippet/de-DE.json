@@ -673,6 +673,25 @@
                 "total_price": "Zwischensumme (€)"
             }
         },
+        "shippingClass": {
+            "card": "Versand",
+            "intro": "Wie die Position verpackt und verschickt wird. Der Versand (z. B. Vectura) wählt danach Karton, Rolle oder Platte. Vorrang: Optionswert vor Material vor Kalkulation.",
+            "label": "Versandklasse",
+            "help": {
+                "calculation": "Grundwert für alle Materialien dieser Kalkulation, z. B. „Platte“ für Alu-Verbund. Ein Wert am Material oder am gewählten Optionswert geht vor. „Nicht gesetzt“: Der Versand nutzt eigene Regeln.",
+                "material": "Gilt für dieses Material und geht vor der Kalkulation, z. B. Folie „Rolle“. Ein gewählter Optionswert geht noch vor, z. B. „flach“ für Bögen. „Nicht gesetzt“: Es gilt die Kalkulation.",
+                "optionValue": "Gilt, wenn dieser Wert gewählt ist, und geht vor Material und Kalkulation. Beispiel Folie: Material „Rolle“, Optionswert „Bögen“ = „flach“. „Nicht gesetzt“: Es gilt das Material bzw. die Kalkulation."
+            },
+            "classes": {
+                "none": "Nicht gesetzt",
+                "plate": "Platte",
+                "flat": "Flach im Karton",
+                "roll": "Rolle",
+                "parcel": "Paket"
+            },
+            "inherits": "erbt: {value} ({source})",
+            "fromCalculation": "von der Kalkulation {name}"
+        },
         "supplierCodes": {
             "title": "Lieferantencodes",
             "help": "Daraus setzt Mensura die Artikelnummer beim Lieferanten zusammen, z. B. Comdatek „29.1“ für Aluverbund 3 mm.",
@@ -751,6 +770,8 @@
                 "helpWeight": "Für Versand und Verpackung, z. B. 3,8 kg für Aluverbund 3 mm. Mensura rechnet daraus das Gewicht jeder Position.",
                 "cardSupplier": "Lieferant",
                 "introSupplier": "Optionaler Vorschlag, wer das Material fertigt. Der Vorschlag am Material geht vor dem der Kalkulation.",
+                "labelPickupAllowed": "Abholung möglich",
+                "helpPickupAllowed": "Kunden dürfen dieses Material selbst abholen, z. B. große Platten. Die Abholung gilt nur, wenn die Position intern produziert wird; das entscheiden LieferLotse bzw. Ordo, nicht Mensura.",
                 "lieferLotseTitle": "Lieferant kommt aus dem LieferLotse",
                 "lieferLotseText": "Der LieferLotse ist aktiv und entscheidet, wer dieses Material fertigt, z. B. Comdatek für Alu-Verbund. Lieferant und Lieferantencodes werden dort gepflegt. Frühere Angaben hier bleiben gespeichert und erscheinen wieder, wenn der LieferLotse deaktiviert wird.",
                 "helpSupplier": "Lieferant aus dem LieferLotse, z. B. Comdatek. Entscheiden tut später die Auftragsverteilung.",
