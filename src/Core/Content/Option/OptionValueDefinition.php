@@ -80,6 +80,9 @@ class OptionValueDefinition extends EntityDefinition
             new IntField('print_margin', 'printMargin', 0),
             new StringField('panel_mode', 'panelMode', 16),
             new IntField('min_delivery_days', 'minDeliveryDays', 0),
+            // Versandklasse des Werts (z. B. „gerollt“/„flach“ bei Folie), technische Eigenschaft wie Formatzugabe
+            // und Teilungsart; Werte siehe ShippingClass::CLASSES (INTEGRATION.md 1)
+            new StringField('shipping_class', 'shippingClass', 16),
 
             new JsonField('supplier_codes', 'supplierCodes'),
             new FkField('media_id', 'mediaId', MediaDefinition::class),

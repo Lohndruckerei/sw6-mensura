@@ -94,6 +94,9 @@
         <service id="Lohndruckerei\Mensura\Core\Content\Logistics\LogisticsRuleValidator">
             <tag name="kernel.event_subscriber"/>
         </service>
+        <service id="Lohndruckerei\Mensura\Core\Content\Shipping\ShippingClassValidator">
+            <tag name="kernel.event_subscriber"/>
+        </service>
 
         <service id="Lohndruckerei\Mensura\Core\Checkout\OrderLineItem\MensuraOrderLineItemDefinition">
             <tag name="shopware.entity.definition" entity="ld_mensura_order_line_item"/>

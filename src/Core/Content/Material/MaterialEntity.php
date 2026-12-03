@@ -465,4 +465,29 @@ class MaterialEntity extends Entity
     {
         $this->panelOverlap = $panelOverlap;
     }
+
+    // Versandklasse (Migration1794200200ShippingClass, INTEGRATION.md 1)
+    protected ?string $shippingClass = null;
+
+    public function getShippingClass(): ?string
+    {
+        return $this->shippingClass;
+    }
+
+    public function setShippingClass(?string $shippingClass): void
+    {
+        $this->shippingClass = $shippingClass;
+    }
+
+    protected ?bool $pickupAllowed = null;
+
+    public function getPickupAllowed(): ?bool
+    {
+        return $this->pickupAllowed;
+    }
+
+    public function setPickupAllowed(?bool $pickupAllowed): void
+    {
+        $this->pickupAllowed = $pickupAllowed;
+    }
 }

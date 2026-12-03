@@ -91,6 +91,9 @@ class MaterialDefinition extends EntityDefinition
             new JsonField('raw_formats', 'rawFormats'),
             new BoolField('panelization', 'panelization'),
             new IntField('panel_overlap', 'panelOverlap', 0),
+            // Versand (INTEGRATION.md 1): Versandklasse (ShippingClass::CLASSES) und Abholung erlaubt (leer = nicht gepflegt)
+            new StringField('shipping_class', 'shippingClass', 16),
+            new BoolField('pickup_allowed', 'pickupAllowed'),
             new JsonField('properties', 'properties'),
 
             new IdField('supplier_id', 'supplierId'),

@@ -208,6 +208,7 @@ class ComdatekDemoCommand extends Command
                 'allowRotation' => true,
                 'areaScope' => 'total',
                 'optionSetId' => ComdatekCatalog::setId($key),
+                'shippingClass' => ComdatekCatalog::shippingClass($key),
                 'motifMode' => 'multiply',
                 'tierScope' => 'total',
                 'bestPriceMode' => 'hint',

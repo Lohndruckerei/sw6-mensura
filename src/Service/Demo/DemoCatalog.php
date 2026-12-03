@@ -248,6 +248,8 @@ final class DemoCatalog
                 'sheetWidth' => 1500,
                 'sheetHeight' => 3050,
                 'weightPerSqm' => 3.8,
+                'shippingClass' => 'plate',
+                'pickupAllowed' => true,
                 'translations' => [
                     'de' => ['name' => 'Aluverbund 3 mm', 'description' => 'Der Klassiker für Schilder innen und außen.', 'badges' => ['außen', 'Bestseller']],
                     'en' => ['name' => 'Aluminium composite 3 mm', 'description' => 'The classic for signs indoors and outdoors.', 'badges' => ['outdoor', 'Bestseller']],
@@ -274,6 +276,8 @@ final class DemoCatalog
                 'sheetWidth' => 2050,
                 'sheetHeight' => 3050,
                 'weightPerSqm' => 6.0,
+                'shippingClass' => 'plate',
+                'pickupAllowed' => true,
                 'translations' => [
                     'de' => ['name' => 'Acrylglas 5 mm', 'description' => 'Beispielwerte – massiver Glaseffekt.', 'badges' => ['innen']],
                     'en' => ['name' => 'Acrylic glass 5 mm', 'description' => 'Sample values – solid glass effect.', 'badges' => ['indoor']],
@@ -300,6 +304,8 @@ final class DemoCatalog
                 'sheetWidth' => 1370,
                 'sheetHeight' => 50000,
                 'weightPerSqm' => 0.12,
+                'shippingClass' => 'roll',
+                'pickupAllowed' => true,
                 'translations' => [
                     'de' => ['name' => 'Folie A (matt, PVC-frei)', 'description' => 'Beispiel: Mindestfläche 1 m² je Position, darüber in 0,1-m²-Schritten.', 'badges' => ['innen', 'außen']],
                     'en' => ['name' => 'Film A (matt, PVC-free)', 'description' => 'Example: minimum area 1 m² per item, above in 0.1 m² steps.', 'badges' => ['indoor', 'outdoor']],

@@ -340,4 +340,17 @@ class OptionValueEntity extends Entity
     {
         $this->minDeliveryDays = $minDeliveryDays;
     }
+
+    // Versandklasse (Migration1794200200ShippingClass, INTEGRATION.md 1)
+    protected ?string $shippingClass = null;
+
+    public function getShippingClass(): ?string
+    {
+        return $this->shippingClass;
+    }
+
+    public function setShippingClass(?string $shippingClass): void
+    {
+        $this->shippingClass = $shippingClass;
+    }
 }

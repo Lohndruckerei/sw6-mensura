@@ -77,6 +77,12 @@ Kunde ─► Mensura-Konfigurator ─► Warenkorb (Produktposition + Konfigurat
   - **Regeln für Leser** (Vectura u. a.): Unbekannte Werte und `null` behandeln wie „nicht gepflegt“, dann gelten die
     eigenen Rückfall-Regeln. Neue Werte kommen nur dazu, bestehende ändern ihre Bedeutung nie. Fehlt ein Feld (ältere
     Bestellungen), gilt es als `null`.
+  - **Umgesetzt** (`Service/Calculation/ShippingClass`, Migration `1794200200`): Spalten `shipping_class` an
+    `ld_mensura_calculation`, `ld_mensura_material` und `ld_mensura_option_value`, dazu `pickup_allowed` am Material;
+    erlaubte Werte `ShippingClass::CLASSES`, beim Schreiben geprüft (`ShippingClassValidator`). Beim Optionswert liegt die
+    Klasse am Wert selbst, nicht an der Zuordnung Kalkulation × Wert: Dort stehen schon die technischen Eigenschaften des
+    Werts (Formatzugabe, Teilungsart, Werktage); die Zuordnung trägt Preise, Bedingungen und einzelne Abweichungen. Gesetzt wird der Payload bei
+    jeder Warenkorbberechnung (`LineItemFactory::payload`). Demo: Platten `plate`, Folien, Banner und Textil `roll`.
 - `ldDeliveryDate` setzt Mensura, wenn die Kalkulation eine Lieferzeit-Gruppe hat (Wert mit Werktagen; Annahmeschluss
   und Arbeitstage-Kalender beachtet). Der `DeliveryDateResolver` des LieferLotse übernimmt den Termin dann in die
   Lieferantenbestellung („Quelle Termin: lineItem.payload.ldDeliveryDate“). Ohne Lieferzeit-Gruppe fällt der LieferLotse
