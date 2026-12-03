@@ -161,26 +161,19 @@ export default {
             const noMaterial = !this.calculation?.materials || this.calculation.materials.length === 0;
 
             return [
-                { name: 'base', label: this.$tc('ld-mensura.calculation.detail.tabBase'), icon: 'regular-file-text', group: 'calculation' },
-                { name: 'format', label: this.$tc('ld-mensura.calculation.detail.tabFormat'), icon: 'regular-crop', group: 'calculation' },
-                { name: 'prices', label: this.$tc('ld-mensura.calculation.detail.tabPrices'), icon: 'regular-euro', group: 'calculation' },
-                { name: 'materials', label: this.$tc('ld-mensura.areas.material.title'), icon: 'regular-layer-group', group: 'assortment', count: this.calculation?.materials?.length ?? 0, warn: noMaterial, warnText: this.$tc('ld-mensura.calculation.list.filterNoMaterial') },
-                { name: 'options', label: this.$tc('ld-mensura.areas.option.title'), icon: 'regular-sliders-v', group: 'assortment', count: this.offeredCount, warn: this.missingDefaults.length > 0, warnText: this.$tc('ld-mensura.calculation.warnings.noDefault', { groups: this.missingDefaults.map((group) => group.translated?.name).join(', ') }) },
+                { name: 'base', label: this.$tc('ld-mensura.calculation.detail.tabBase'), icon: 'regular-file-text' },
+                { name: 'format', label: this.$tc('ld-mensura.calculation.detail.tabFormat'), icon: 'regular-crop' },
+                { name: 'prices', label: this.$tc('ld-mensura.calculation.detail.tabPrices'), icon: 'regular-euro' },
+                { name: 'materials', label: this.$tc('ld-mensura.areas.material.title'), icon: 'regular-layer-group', count: this.calculation?.materials?.length ?? 0, warn: noMaterial, warnText: this.$tc('ld-mensura.calculation.list.filterNoMaterial') },
+                { name: 'options', label: this.$tc('ld-mensura.areas.option.title'), icon: 'regular-sliders-v', count: this.offeredCount, warn: this.missingDefaults.length > 0, warnText: this.$tc('ld-mensura.calculation.warnings.noDefault', { groups: this.missingDefaults.map((group) => group.translated?.name).join(', ') }) },
                 // Kundengruppen-Aufschläge nur mit Recht ld_mensura.customer_groups (KONZEPT 3b)
-                ...(this.canEditCustomerGroups ? [{ name: 'customerGroups', label: this.$tc('ld-mensura.calculation.detail.tabCustomerGroups'), icon: 'regular-users', group: 'assortment', count: this.calculation?.customerGroups?.length ?? 0 }] : []),
-                { name: 'priceTables', label: this.$tc('ld-mensura.calculation.detail.tabPriceTables'), icon: 'regular-list', group: 'assortment', count: this.calculation?.priceTables?.length ?? 0 },
-                ...(this.showLogistics ? [{ name: 'logistics', label: this.$tc('ld-mensura.logistics.tab'), icon: 'regular-truck', group: 'assortment' }] : []),
-                { name: 'test', label: this.$tc('ld-mensura.calculation.detail.tabTest'), icon: 'regular-play', group: 'check' },
+                ...(this.canEditCustomerGroups ? [{ name: 'customerGroups', label: this.$tc('ld-mensura.calculation.detail.tabCustomerGroups'), icon: 'regular-users', count: this.calculation?.customerGroups?.length ?? 0 }] : []),
+                { name: 'priceTables', label: this.$tc('ld-mensura.calculation.detail.tabPriceTables'), icon: 'regular-list', count: this.calculation?.priceTables?.length ?? 0 },
+                ...(this.showLogistics ? [{ name: 'logistics', label: this.$tc('ld-mensura.logistics.tab'), icon: 'regular-truck' }] : []),
+                { name: 'test', label: this.$tc('ld-mensura.calculation.detail.tabTest'), icon: 'regular-play' },
             ];
         },
 
-        tabGroups() {
-            return {
-                calculation: this.$tc('ld-mensura.calculation.detail.groupCalculation'),
-                assortment: this.$tc('ld-mensura.calculation.detail.groupAssortment'),
-                check: this.$tc('ld-mensura.calculation.detail.groupCheck'),
-            };
-        },
     },
 
     watch: {

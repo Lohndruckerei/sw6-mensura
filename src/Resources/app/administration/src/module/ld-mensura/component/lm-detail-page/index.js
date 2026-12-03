@@ -1,8 +1,9 @@
 /**
- * Gemeinsamer Rahmen der Detailseiten (Muster LieferLotse ld-supplier-detail): Smart-Bar mit Design-Schalter,
- * Abbrechen/Speichern, Kopfkarte (B/C), Reiter je Design (A mt-tabs, B lm-tabs, C Seitennavigation).
+ * Gemeinsamer Rahmen der Detailseiten (Muster LieferLotse ld-supplier-detail): Smart-Bar mit Schalter „Markieren“,
+ * Abbrechen/Speichern, Kopfkarte (DESIGN.md 7.5) und Reiter (lm-tabs).
  *
- * Slots: default (Inhalt des aktiven Reiters, Prop `active`), header-chips (B), header-stats (C), header-meta.
+ * Slots: default (Inhalt des aktiven Reiters, Prop `active`), header-meta, header-chips und header-stats
+ * (Kopfkarte rechts: erst Chips, dann Kennzahlen; EK-Kennzahlen setzt die Seite nur mit Recht).
  * Sprache: Sprachwechsler in der Smart-Bar (Ereignis `language-change` → Seite lädt neu), Hinweis bei anderer als
  * der Standardsprache; neue Datensätze (`is-new`) werden immer in der Systemsprache angelegt.
  */
@@ -43,7 +44,7 @@ export default {
             </template>
             <template v-else>
                 <sw-language-info :entity-description="title" :is-new-entity="isNew" />
-                <div v-if="lmDesign !== 'a'" class="lm-header" :class="'lm-header--' + lmDesign">
+                <div class="lm-header">
                     <span class="lm-header__icon"><mt-icon :name="icon" size="24px" /></span>
                     <div class="lm-header__main">
                         <h3 class="lm-header__title">
@@ -52,24 +53,14 @@ export default {
                         </h3>
                         <div class="lm-header__meta"><slot name="header-meta" /></div>
                     </div>
-                    <div v-if="lmDesign === 'b'" class="lm-header__chips"><slot name="header-chips" /></div>
-                    <div v-else class="lm-header__stats"><slot name="header-stats" /></div>
+                    <div v-if="$slots['header-chips']" class="lm-header__chips"><slot name="header-chips" /></div>
+                    <div v-if="$slots['header-stats']" class="lm-header__stats"><slot name="header-stats" /></div>
                 </div>
 
-                <mt-tabs
-                    v-if="lmDesign === 'a' && tabs.length > 1"
-                    :position-identifier="'lm-detail-tabs-' + icon"
-                    :items="tabs"
-                    :default-item="active"
-                    @new-item-active="select"
-                />
-                <lm-tabs v-else-if="lmDesign === 'b' && tabs.length > 1" :items="tabs" :active="active" :aria-label="title" @select="select" />
+                <lm-tabs v-if="tabs.length > 1" :items="tabs" :active="active" :aria-label="title" @select="select" />
 
-                <div :class="{ 'lm-split': lmDesign === 'c' && tabs.length > 1 }">
-                    <lm-tabs v-if="lmDesign === 'c' && tabs.length > 1" vertical :items="tabs" :groups="groups" :active="active" :aria-label="title" @select="select" />
-                    <div class="lm-detail__panels">
-                        <slot :active="active" />
-                    </div>
+                <div class="lm-detail__panels">
+                    <slot :active="active" />
                 </div>
             </template>
         </sw-card-view>
@@ -85,7 +76,6 @@ export default {
         icon: { type: String, required: true },
         status: { type: Object, required: false, default: null },
         tabs: { type: Array, required: false, default: () => [] },
-        groups: { type: Object, required: false, default: () => ({}) },
         active: { type: String, required: false, default: 'base' },
         ready: { type: Boolean, required: true },
         isLoading: { type: Boolean, required: false, default: false },

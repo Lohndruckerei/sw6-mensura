@@ -105,27 +105,20 @@ export default {
 
         tabItems() {
             return [
-                { name: 'base', label: this.$tc('ld-mensura.material.detail.tabBase'), icon: 'regular-file-text', group: 'material' },
+                { name: 'base', label: this.$tc('ld-mensura.material.detail.tabBase'), icon: 'regular-file-text' },
                 {
                     name: 'prices',
                     label: this.$tc('ld-mensura.material.detail.tabPrices'),
                     icon: 'regular-euro',
-                    group: 'material',
                     warn: this.material?.priceSale === null || this.material?.priceSale === undefined,
                     warnText: this.$tc('ld-mensura.material.state.noPrice'),
                 },
-                { name: 'format', label: this.$tc('ld-mensura.material.detail.tabFormat'), icon: 'regular-crop', group: 'material' },
-                { name: 'supplier', label: this.$tc('ld-mensura.material.detail.tabSupplier'), icon: 'regular-truck', group: 'connection' },
-                ...(this.showLogistics ? [{ name: 'logistics', label: this.$tc('ld-mensura.logistics.tab'), icon: 'regular-truck', group: 'connection' }] : []),
+                { name: 'format', label: this.$tc('ld-mensura.material.detail.tabFormat'), icon: 'regular-crop' },
+                { name: 'supplier', label: this.$tc('ld-mensura.material.detail.tabSupplier'), icon: 'regular-truck' },
+                ...(this.showLogistics ? [{ name: 'logistics', label: this.$tc('ld-mensura.logistics.tab'), icon: 'regular-truck' }] : []),
             ];
         },
 
-        tabGroups() {
-            return {
-                material: this.$tc('ld-mensura.areas.material.title'),
-                connection: this.$tc('ld-mensura.general.groupConnection'),
-            };
-        },
 
         ...mapPropertyErrors('material', ['name', 'technicalName']),
     },
