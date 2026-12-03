@@ -47,10 +47,19 @@
 
 /* Hilfe-Symbol mit Kurzinfo (Farben aus dem Theme) */
 .lm-help { position: relative; display: inline-grid; place-items: center; width: 1.125rem; height: 1.125rem; border-radius: 50%; border: 1px solid var(--bs-border-color); color: var(--bs-secondary-color); font-size: .6875rem; font-weight: 700; cursor: help; flex: none; }
-.lm-help__tip { display: none; position: absolute; left: 50%; bottom: 130%; transform: translateX(-50%); width: 250px; background: var(--bs-emphasis-color); color: var(--bs-body-bg); font-weight: 400; font-size: .8125rem; line-height: 1.45; padding: .5rem .625rem; border-radius: var(--bs-border-radius); z-index: 20; text-align: left; }
+/* Trefferfläche mindestens 24 × 24 px (WCAG 2.5.8), sichtbar bleibt das kleine Symbol */
+.lm-help::before { content: ""; position: absolute; inset: -4px; }
+.lm-help__tip { display: none; position: absolute; left: 50%; bottom: 130%; transform: translateX(-50%); width: 250px; max-width: calc(100vw - 2rem); background: var(--bs-emphasis-color); color: var(--bs-body-bg); font-weight: 400; font-size: .8125rem; line-height: 1.45; padding: .5rem .625rem; border-radius: var(--bs-border-radius); z-index: 20; text-align: left; }
 .lm-help:hover .lm-help__tip, .lm-help:focus .lm-help__tip, .lm-help.is-open .lm-help__tip { display: block; }
 .lm-help.is-dismissed .lm-help__tip { display: none; }
 .lm-help:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 2px; }
+
+/* Schmale Breite (Handy): weniger Innenabstand, damit Felder und Kacheln Platz haben */
+@container (max-width: 480px) {
+    .lm-sec { padding: .875rem .5rem; gap: .375rem .5rem; grid-template-columns: 1.75rem minmax(0, 1fr); }
+    .lm-g-body { padding: .875rem .625rem; }
+    .lm-g-nav { padding: 0 .625rem .875rem; }
+}
 
 /* kompakt: nummerierte Abschnitte */
 .lm-sec { display: grid; grid-template-columns: 2.125rem minmax(0, 1fr); gap: .375rem .75rem; padding: 1.125rem; border-top: 1px solid var(--bs-border-color); }

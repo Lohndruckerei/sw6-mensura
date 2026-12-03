@@ -17,7 +17,8 @@ function helpIcon(ctx, text, id) {
 function errorsAt(state, field, errorText, ctx, fixButton) {
     const list = currentErrors(state).filter((e) => e.field === field);
     if (!list.length) return '';
-    return `<ul class="lm-msgs lm-msgs--error invalid-feedback d-block" role="alert">${list.map((e) => `<li data-lm-code="${esc(e.code)}"><span>${esc(errorText(ctx, state, e))}</span> ${fixButton(ctx, e)}</li>`).join('')}</ul>`;
+    // ohne role="alert" (bei jedem Neuzeichnen neu vorgelesen); Ansage zentral über die Live-Region in mount.js
+    return `<ul class="lm-msgs lm-msgs--error invalid-feedback d-block">${list.map((e) => `<li data-lm-code="${esc(e.code)}"><span>${esc(errorText(ctx, state, e))}</span> ${fixButton(ctx, e)}</li>`).join('')}</ul>`;
 }
 
 const directionLabel = (ctx, d) => ctx.t(d === 'vertical' ? 'panel.directionVertical' : d === 'horizontal' ? 'panel.directionHorizontal' : 'panel.directionAuto');

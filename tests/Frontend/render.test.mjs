@@ -168,7 +168,7 @@ test('geführt: Preismatrix Menge × Lieferzeit mit Datum; Klick wählt beides',
     assert.ok(textOf(html).includes('Standard'));
     assert.ok(textOf(html).includes('Fr., 13.11.'), 'Liefertermin Standard');
     assert.ok(textOf(html).includes('Mi., 11.11.'), 'Liefertermin Express');
-    assert.match(html, /data-lm-quantity="1" data-lm-delivery="standard" aria-pressed="true">12,50\s€</);
+    assert.match(html, /data-lm-quantity="1" data-lm-delivery="standard" aria-pressed="true" aria-label="1 Stk, Standard: 12,50\s€">12,50\s€</);
     assert.equal((html.match(/data-lm-action="matrix"/g) || []).length, alu.quantitySteps.length * 2);
     c.dispatch({ type: 'matrix', quantity: 10, delivery: 'express' });
     await c.idle();

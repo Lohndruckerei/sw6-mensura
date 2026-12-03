@@ -112,6 +112,7 @@
         "matrixHelp": "Clicking a price selects quantity and delivery time. Prices %mode%, per item.",
         "matrixQty": "Quantity",
         "matrixOnRequest": "Price appears after selection",
+        "matrixCell": "%quantity%, %delivery%: %price%",
         "pieces": "pcs",
         "piecesPerMotif": "pcs per design",
         "next": "Next",
@@ -119,6 +120,10 @@
         "deliveryTitle": "When do you need it?",
         "matrixCompare": "Compare quantity prices (quantity × delivery time)",
         "finishTitle": "All correct? Then add it to the cart."
+      },
+      "a11y": {
+        "price": "Price: %price% %mode% for %quantity% pieces",
+        "blocked": "No price yet: %reason%"
       },
       "price": {
         "title": "Your price",
@@ -205,6 +210,7 @@
       "reference": "Reference:",
       "deliveryDate": "Delivery date:",
       "edit": "Change configuration",
+      "reorder": "Use this configuration",
       "quantityHint": "Change the quantity in the configurator",
       "area": "Area:",
       "areaBilled": "billed %area% m²"

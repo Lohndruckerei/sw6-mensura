@@ -13,7 +13,7 @@ function usedKeys() {
     const keys = new Set(['steps.material', 'steps.format', 'steps.delivery', 'steps.finish']); // dynamisch: steps.${kind}
     for (const file of ['render.js', 'mount.js']) {
         const src = readSource(`src/Resources/app/storefront/src/ld-mensura-configurator/${file}`);
-        for (const m of src.matchAll(/\bt(?:\.html)?\(\s*'([a-zA-Z.]+)'/g)) keys.add(m[1]);
+        for (const m of src.matchAll(/\bt(?:\.html)?\(\s*'([a-zA-Z0-9.]+)'/g)) keys.add(m[1]);
         for (const m of src.matchAll(/\?\s*'((?:help|field)\.[a-zA-Z]+)'\s*:\s*'((?:help|field)\.[a-zA-Z]+)'/g)) { keys.add(m[1]); keys.add(m[2]); }
         for (const m of src.matchAll(/'(error\.[a-zA-Z]+)'/g)) keys.add(m[1]);
         for (const m of src.matchAll(/'(price\.(?:gross|net)(?:Short|Label))'/g)) keys.add(m[1]);
@@ -33,7 +33,7 @@ test('jeder im JS benutzte Schlüssel ist übersetzt', () => {
 test('Twig reicht genau die Konfigurator-Texte durch (lmTextKeys = Snippets ohne buybox.*)', () => {
     const twig = readSource('src/Resources/views/storefront/component/ld-mensura/configurator.html.twig');
     const block = twig.match(/lmTextKeys = \[([\s\S]*?)\]/)[1];
-    const twigKeys = [...block.matchAll(/'([a-zA-Z.]+)'/g)].map((m) => m[1]).sort();
+    const twigKeys = [...block.matchAll(/'([a-zA-Z0-9.]+)'/g)].map((m) => m[1]).sort();
     assert.deepEqual(twigKeys, Object.keys(de).filter((k) => !TWIG_ONLY(k)).sort());
     for (const k of Object.keys(de).filter(TWIG_ONLY)) assert.ok(readSource('src/Resources/views/storefront/component/buy-widget/buy-widget.html.twig').includes(`ldMensura.configurator.${k}`) || twig.includes(k), `ungenutzt: ${k}`);
 });
@@ -46,7 +46,7 @@ test('jeder in Storefront-Templates übersetzte Mensura-Schlüssel existiert (de
     const flatEn = flattenSnippets(loadSnippets('en-GB'), 'ldMensura');
     for (const file of walk(join(ROOT, 'src/Resources/views/storefront')).filter((f) => f.endsWith('.twig'))) {
         const src = readSource(file.slice(ROOT.length + 1));
-        for (const m of src.matchAll(/'ldMensura\.([a-zA-Z.]+)'\|trans/g)) {
+        for (const m of src.matchAll(/'ldMensura\.([a-zA-Z0-9.]+)'\|trans/g)) {
             assert.ok(m[1] in flatDe, `fehlt in de-DE: ldMensura.${m[1]}`);
             assert.ok(m[1] in flatEn, `fehlt in en-GB: ldMensura.${m[1]}`);
         }

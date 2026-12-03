@@ -5,7 +5,7 @@
 
 import { MensuraController } from './controller.js';
 import { FixtureClient, loadFixturesFromUrl, StoreApiClient, StorefrontClient } from './api-client.js';
-import { renderConfigurator } from './render.js';
+import { announcementFor, renderConfigurator } from './render.js';
 import { configKey, decodeHash, encodeHash, FIELD_PATHS, getGroup, isFresh, nextStepKey, guidedSteps, normalizeStep, toConfiguration } from './state.js';
 import { focusStepTitle, isKeepable, redrawKeepingFocus } from './redraw.js';
 import { createFormatter, createTranslator } from './util.js';
@@ -43,6 +43,20 @@ export function createConfigurationWatcher(emit) {
     };
 }
 
+/** Text der Anpassungs-Hinweise für die Live-Region: jeder Punkt für sich, durch Leerzeichen getrennt */
+export function noticeText(app) {
+    const box = [...app.querySelectorAll('.lm-notice')][0];
+    if (!box) return '';
+    return [...box.querySelectorAll('*')].filter((e) => e.tagName === 'LI').map((li) => li.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' ');
+}
+
+/** „Zurück“ in der geführten Darstellung: vorheriger Schritt; `first`, wenn das der erste ist („Zurück“ wird dann gesperrt) */
+export function backStep(data, state) {
+    const steps = guidedSteps(data, state);
+    const i = Math.max(0, steps.findIndex((x) => x.key === normalizeStep(state.step)) - 1);
+    return { key: steps[i].key, first: i === 0 };
+}
+
 export async function mountConfigurator(el, options = {}) {
     const t = createTranslator(options.texts || {});
     const fmt = createFormatter(options.locale || document.documentElement.lang || 'de-DE', options.currency || 'EUR');
@@ -63,8 +77,14 @@ export async function mountConfigurator(el, options = {}) {
     toast.className = 'lm-toast';
     toast.setAttribute('role', 'status');
     toast.hidden = true;
+    // feste Live-Region für Screenreader (wird nie neu gezeichnet): Preis bzw. Grund, Hinweise beim Materialwechsel
+    const live = document.createElement('div');
+    live.className = 'lm-sr';
+    live.setAttribute('role', 'status');
+    live.setAttribute('aria-live', 'polite');
+    let lastSaid = '';
     el.innerHTML = '';
-    el.append(app, toast);
+    el.append(app, toast, live);
 
     const fromHash = decodeHash(data, window.location.hash);
     // Link → eigene Wahl → Testzuteilung (layoutTest.share) → Standard; Gruppe als data-Attribut für eine spätere Messung
@@ -145,6 +165,25 @@ export async function mountConfigurator(el, options = {}) {
         applyHelpState();
     });
 
+    /** Ansage nur, wenn sich der Text ändert, und nicht während des Tippens (erst nach dem Verlassen des Feldes) */
+    function announce() {
+        if (controller.state.editing) return;
+        const notice = noticeText(app);
+        const say = [notice, announcementFor(ctx, controller.state) || ''].filter(Boolean).join(' ');
+        if (!say || say === lastSaid) return;
+        lastSaid = say;
+        live.textContent = say;
+    }
+
+    /** Schmale Ansicht: Reiterleiste scrollt waagerecht – den aktiven Reiter nach dem Neuzeichnen sichtbar halten */
+    function keepActiveStepVisible() {
+        const bar = app.querySelector('.lm-steps');
+        const active = bar?.querySelector('.nav-link.active');
+        if (!bar || !active || bar.scrollWidth <= bar.clientWidth) return;
+        const left = active.offsetLeft - bar.offsetLeft;
+        bar.scrollLeft = Math.max(0, left - (bar.clientWidth - active.offsetWidth) / 2);
+    }
+
     function draw() {
         redrawing = true;
         // fokussiertes Zahlen-/Textfeld behalten (Wert, Cursor, Auswahl; beim Tippen auch den getippten Wert), sonst den
@@ -155,6 +194,8 @@ export async function mountConfigurator(el, options = {}) {
             if (pendingStepTitle) { pendingStepTitle = false; focusStepTitle(app, document); }
         } finally { redrawing = false; }
         applyHelpState();
+        announce();
+        keepActiveStepVisible();
         const hash = encodeHash(controller.state);
         if (window.location.hash !== hash && options.updateHash !== false) {
             try { window.history.replaceState(null, '', hash); } catch (e) { /* z. B. file:// */ }
@@ -226,9 +267,10 @@ export async function mountConfigurator(el, options = {}) {
             case 'step': controller.dispatch({ type: 'step', key: value }); break;
             case 'next': goNext(); break;
             case 'back': {
-                const steps = guidedSteps(data, s);
-                const i = steps.findIndex((x) => x.key === normalizeStep(s.step));
-                controller.dispatch({ type: 'step', key: steps[Math.max(0, i - 1)].key });
+                // beim ersten Schritt ist „Zurück“ gesperrt → Fokus auf die Überschrift statt auf einen alten Nachbarn
+                const { key, first } = backStep(data, s);
+                if (first) pendingStepTitle = true;
+                controller.dispatch({ type: 'step', key });
                 break;
             }
             case 'gross': controller.dispatch({ type: 'gross', value: value === '1' }); break;
