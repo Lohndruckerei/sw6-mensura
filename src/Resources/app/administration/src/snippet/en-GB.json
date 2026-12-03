@@ -751,6 +751,8 @@
                 "helpWeight": "For shipping and packaging, e.g. 3.8 kg for aluminium composite 3 mm. Mensura calculates the weight of every item from it.",
                 "cardSupplier": "Supplier",
                 "introSupplier": "Optional suggestion who produces the material. The suggestion on the material wins over the calculation.",
+                "lieferLotseTitle": "Supplier comes from LieferLotse",
+                "lieferLotseText": "LieferLotse is active and decides who produces this material, e.g. Comdatek for aluminium composite. Supplier and supplier codes are maintained there. Earlier entries here stay saved and reappear if LieferLotse is deactivated.",
                 "helpSupplier": "Supplier from LieferLotse, e.g. Comdatek. Order distribution decides later.",
                 "ruleDefault": "Default: target margin 25 %"
             },

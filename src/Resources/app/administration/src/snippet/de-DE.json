@@ -751,6 +751,8 @@
                 "helpWeight": "Für Versand und Verpackung, z. B. 3,8 kg für Aluverbund 3 mm. Mensura rechnet daraus das Gewicht jeder Position.",
                 "cardSupplier": "Lieferant",
                 "introSupplier": "Optionaler Vorschlag, wer das Material fertigt. Der Vorschlag am Material geht vor dem der Kalkulation.",
+                "lieferLotseTitle": "Lieferant kommt aus dem LieferLotse",
+                "lieferLotseText": "Der LieferLotse ist aktiv und entscheidet, wer dieses Material fertigt, z. B. Comdatek für Alu-Verbund. Lieferant und Lieferantencodes werden dort gepflegt. Frühere Angaben hier bleiben gespeichert und erscheinen wieder, wenn der LieferLotse deaktiviert wird.",
                 "helpSupplier": "Lieferant aus dem LieferLotse, z. B. Comdatek. Entscheiden tut später die Auftragsverteilung.",
                 "ruleDefault": "Vorgabe: Zielmarge 25 %"
             },

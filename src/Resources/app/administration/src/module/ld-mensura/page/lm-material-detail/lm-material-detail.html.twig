@@ -234,28 +234,37 @@
         {% block lm_material_detail_supplier %}
         <template v-if="active === 'supplier'">
             <mt-card position-identifier="lm-material-supplier" :title="$tc('ld-mensura.material.detail.cardSupplier')">
-                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.material.detail.introSupplier') }}</p>
-                <sw-entity-single-select
-                    v-if="hasLieferLotse"
-                    v-model:value="material.supplierId"
-                    entity="ld_supplier"
-                    label-property="name"
-                    :label="$tc('ld-mensura.general.labelSupplier')"
-                    :help-text="$tc('ld-mensura.material.detail.helpSupplier')"
-                    :disabled="!canEdit || undefined"
-                />
-                <mt-text-field
-                    v-else
-                    v-model="material.supplierId"
-                    :label="$tc('ld-mensura.general.labelSupplierId')"
-                    :help-text="$tc('ld-mensura.general.helpSupplierId')"
-                    :disabled="!canEdit || undefined"
-                />
-                <lm-supplier-codes
-                    v-model:value="material.supplierCodes"
-                    :has-lieferlotse="hasLieferLotse"
-                    :disabled="!canEdit"
-                />
+                <mt-banner
+                    v-if="lieferLotseActive"
+                    variant="info"
+                    :title="$tc('ld-mensura.material.detail.lieferLotseTitle')"
+                >
+                    {{ $tc('ld-mensura.material.detail.lieferLotseText') }}
+                </mt-banner>
+                <template v-else>
+                    <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.material.detail.introSupplier') }}</p>
+                    <sw-entity-single-select
+                        v-if="hasLieferLotse"
+                        v-model:value="material.supplierId"
+                        entity="ld_supplier"
+                        label-property="name"
+                        :label="$tc('ld-mensura.general.labelSupplier')"
+                        :help-text="$tc('ld-mensura.material.detail.helpSupplier')"
+                        :disabled="!canEdit || undefined"
+                    />
+                    <mt-text-field
+                        v-else
+                        v-model="material.supplierId"
+                        :label="$tc('ld-mensura.general.labelSupplierId')"
+                        :help-text="$tc('ld-mensura.general.helpSupplierId')"
+                        :disabled="!canEdit || undefined"
+                    />
+                    <lm-supplier-codes
+                        v-model:value="material.supplierCodes"
+                        :has-lieferlotse="hasLieferLotse"
+                        :disabled="!canEdit"
+                    />
+                </template>
             </mt-card>
         </template>
         {% endblock %}
