@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Mensura\Service\Calculation;
 
+use Lohndruckerei\Mensura\Service\Integration\MaterialSuppliers;
 use Shopware\Core\Content\Media\MediaEntity;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\DefinitionInstanceRegistry;
@@ -46,8 +47,10 @@ class CatalogLoader
         'thresholdBasis', 'thresholdFrom', 'thresholdTo', 'minimumAmount', 'minimumScope', 'validFrom', 'active',
     ];
 
-    public function __construct(private readonly DefinitionInstanceRegistry $registry)
-    {
+    public function __construct(
+        private readonly DefinitionInstanceRegistry $registry,
+        private readonly ?MaterialSuppliers $materialSuppliers = null,
+    ) {
     }
 
     /**
@@ -147,6 +150,10 @@ class CatalogLoader
                 $data = $this->fields($material, self::MATERIAL_FIELDS);
                 $data['mediaUrl'] = $this->mediaUrl($material->get('media'));
                 $materials[$data['id']] = $data;
+            }
+            // Lieferant und Codes aus dem LieferLotse (falls installiert), eigene Felder als Rückfall
+            if ($this->materialSuppliers !== null) {
+                $materials = $this->materialSuppliers->apply($materials);
             }
         }
 
