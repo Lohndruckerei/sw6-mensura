@@ -126,8 +126,6 @@
             "mainMenuItem": "Mensura",
             "description": "Product configurator and area/price calculation",
             "showExplanation": "Show explanation",
-            "viewTiles": "Tiles",
-            "viewList": "List",
             "duplicate": "Copy",
             "duplicated": "Copy created – please check the technical name and activate it.",
             "duplicateError": "Copying failed.",
@@ -146,18 +144,12 @@
             "labelSupplier": "Supplier",
             "labelSupplierId": "Supplier ID",
             "helpSupplierId": "ID of the supplier in LieferLotse (32 characters), e.g. for Comdatek. Leave empty without LieferLotse.",
-            "groupConnection": "Connection",
             "yes": "Yes",
             "no": "No",
             "copySuffix": "copy",
             "errorDuplicateTechnicalName": "This technical name is already in use – please choose another one.",
             "view": "View",
             "errorForbidden": "You are not allowed to make this change. Please check the role's permissions (Settings → Users & permissions)."
-        },
-        "groups": {
-            "start": "Start",
-            "setup": "Setup",
-            "shop": "Shop"
         },
         "filter": {
             "all": "All",
@@ -253,7 +245,6 @@
                 "columnValues": "Values",
                 "columnSets": "In sets",
                 "columnRequired": "Required",
-                "valueCount": "1 value | {count} values",
                 "info": {
                     "title": "What is an option group?",
                     "text": "An option group is a choice in the configurator, e.g. “Colours” with the values 4/0 and 4/4. Groups and values are a shared library: “Matt laminate” is the same value for aluminium composite and acrylic. Prices are maintained per calculation. Delivery times and fixed formats (e.g. A1 = 594 × 841 mm) are separate group types."
@@ -417,7 +408,6 @@
                 "columnMinimum": "Minimum price",
                 "columnSaleRule": "Sale rule",
                 "filterNoMaterial": "Without material",
-                "minimumShort": "min. €{price}",
                 "info": {
                     "title": "What is a calculation?",
                     "text": "A calculation is the pricing template for an article type, e.g. “Aluminium composite”: format limits, base price per piece, minimum price, tiers, option prices and the sale rule. Materials are assigned to it; products choose from it via their product profile. Use the test calculator to check every change right away with purchase, sale and margin."
@@ -441,9 +431,6 @@
                 "tabCustomerGroups": "Customer groups",
                 "tabPriceTables": "Price tables",
                 "tabTest": "Test calculator",
-                "groupCalculation": "Calculation",
-                "groupAssortment": "Assortment & prices",
-                "groupCheck": "Check",
                 "cardBase": "General",
                 "labelName": "Name",
                 "helpName": "Name of the template, e.g. “Aluminium composite”. Shown in the configurator when switching material (“Finishing not available for acrylic”).",
@@ -705,7 +692,6 @@
                 "placeholderSearch": "Search materials …",
                 "buttonAdd": "Add material",
                 "columnName": "Material",
-                "columnLabel": "Name",
                 "columnPrice": "Sale per m²",
                 "columnMargin": "Margin",
                 "columnCalculations": "Calculations",
