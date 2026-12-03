@@ -13,6 +13,31 @@
                 {{ $tc('ld-mensura.overview.subline') }}
             </div>
         </div>
+        {% block lm_overview_kpis %}
+        <div class="lm-header__stats">
+            <router-link class="lm-header__stat" :to="{ name: 'ld.mensura.profile' }">
+                <b>{{ counts.profilesActive ?? '–' }}</b>{{ $tc('ld-mensura.overview.kpi.profiles', { total: counts.profile ?? 0 }, 0) }}
+            </router-link>
+            <template v-if="canSeeOrders">
+                <span class="lm-header__stat"><b>{{ orders ? orders.positions : '–' }}</b>{{ $tc('ld-mensura.overview.kpi.positions') }}</span>
+                <span class="lm-header__stat"><b>{{ orders ? money(orders.sale) : '–' }}</b>{{ $tc('ld-mensura.overview.kpi.sale') }}</span>
+            </template>
+            <template v-else>
+                <router-link class="lm-header__stat" :to="{ name: 'ld.mensura.material' }">
+                    <b>{{ counts.material ?? '–' }}</b>{{ $tc('ld-mensura.areas.material.title') }}
+                </router-link>
+                <router-link class="lm-header__stat" :to="{ name: 'ld.mensura.option' }">
+                    <b>{{ counts.option ?? '–' }}</b>{{ $tc('ld-mensura.areas.option.title') }}
+                </router-link>
+            </template>
+            <span v-if="canSeePurchase && canSeeOrders" class="lm-header__stat" :class="{ 'is--warn': margin && margin.state !== 'ok' }">
+                <b>{{ orders && orders.purchase !== null ? money(orders.sale - orders.purchase) : '–' }}</b>{{ $tc('ld-mensura.overview.kpi.contribution', { margin: margin ? num(margin.margin) : '–' }, 0) }}
+            </span>
+            <router-link v-else class="lm-header__stat" :to="{ name: 'ld.mensura.calculation' }">
+                <b>{{ counts.calculation ?? '–' }}</b>{{ $tc('ld-mensura.areas.calculation.title') }}
+            </router-link>
+        </div>
+        {% endblock %}
     </div>
 
     <div class="lm-dashboard">
@@ -33,46 +58,6 @@
         </lm-info-card>
         {% endblock %}
 
-        {% block lm_overview_kpis %}
-        <sw-skeleton v-if="isLoading" />
-        <div v-else class="lm-kpis">
-            <router-link class="lm-kpi lm-kpi--all" :to="{ name: 'ld.mensura.profile' }">
-                <mt-icon name="regular-products" size="20px" />
-                <span><b>{{ counts.profilesActive ?? '–' }}</b><small>{{ $tc('ld-mensura.overview.kpi.profiles', { total: counts.profile ?? 0 }, 0) }}</small></span>
-            </router-link>
-            <template v-if="canSeeOrders">
-                <div class="lm-kpi lm-kpi--all">
-                    <mt-icon name="regular-shopping-bag" size="20px" />
-                    <span><b>{{ orders ? orders.positions : '–' }}</b><small>{{ $tc('ld-mensura.overview.kpi.positions') }}</small></span>
-                </div>
-                <div class="lm-kpi lm-kpi--all">
-                    <mt-icon name="regular-euro" size="20px" />
-                    <span><b>{{ orders ? money(orders.sale) : '–' }}</b><small>{{ $tc('ld-mensura.overview.kpi.sale') }}</small></span>
-                </div>
-            </template>
-            <template v-else>
-                <router-link class="lm-kpi lm-kpi--all" :to="{ name: 'ld.mensura.material' }">
-                    <mt-icon name="regular-layer-group" size="20px" />
-                    <span><b>{{ counts.material ?? '–' }}</b><small>{{ $tc('ld-mensura.areas.material.title') }}</small></span>
-                </router-link>
-                <router-link class="lm-kpi lm-kpi--all" :to="{ name: 'ld.mensura.option' }">
-                    <mt-icon name="regular-sliders-v" size="20px" />
-                    <span><b>{{ counts.option ?? '–' }}</b><small>{{ $tc('ld-mensura.areas.option.title') }}</small></span>
-                </router-link>
-            </template>
-            <div v-if="canSeePurchase && canSeeOrders" class="lm-kpi" :class="'lm-kpi--' + (margin ? margin.state : 'all')">
-                <mt-icon name="regular-chart-line" size="20px" />
-                <span>
-                    <b>{{ orders && orders.purchase !== null ? money(orders.sale - orders.purchase) : '–' }}</b>
-                    <small>{{ $tc('ld-mensura.overview.kpi.contribution', { margin: margin ? num(margin.margin) : '–' }, 0) }}</small>
-                </span>
-            </div>
-            <router-link v-else class="lm-kpi lm-kpi--all" :to="{ name: 'ld.mensura.calculation' }">
-                <mt-icon name="regular-euro" size="20px" />
-                <span><b>{{ counts.calculation ?? '–' }}</b><small>{{ $tc('ld-mensura.areas.calculation.title') }}</small></span>
-            </router-link>
-        </div>
-        {% endblock %}
 
         {% block lm_overview_todos %}
         <mt-card v-if="!isLoading" position-identifier="lm-overview-todos" :title="$tc('ld-mensura.overview.todos.title')">
