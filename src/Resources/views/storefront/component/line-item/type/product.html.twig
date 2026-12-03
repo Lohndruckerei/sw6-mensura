@@ -32,6 +32,18 @@
                     <dt>{{ 'ldMensura.lineItem.reference'|trans|sw_sanitize }}</dt><dd>{{ lm.reference }}</dd>
                 {% endif %}
             </dl>
+            {% block ld_mensura_line_item_duplicate %}
+                {# Gleiche Konfiguration mehrfach im Warenkorb (z. B. nach dem Anmelden zusammengeführt): ruhiger Hinweis,
+                   Mensura fasst nicht zusammen. Nur im Warenkorb, Offcanvas und in der Kasse – nicht in Bestellungen. #}
+                {% if (displayMode ?? 'default') != 'order' and (page.cart.lineItems ?? null) %}
+                    {% import '@LdMensura/storefront/component/ld-mensura/line-item-key.html.twig' as lmLine %}
+                    {# Makros liefern Twig\Markup (auch nach |trim) – erst mit ~ '' zur Zeichenkette, dann + 0 zur Zahl, sonst ist der Vergleich immer falsch #}
+                    {% set lmCount = (lmLine.count(lineItem, page.cart.lineItems)|trim ~ '') + 0 %}
+                    {% if lmCount > 1 %}
+                        <p class="lm-line-dup">{{ 'ldMensura.lineItem.duplicate'|trans({ '%count%': lmCount })|sw_sanitize }}</p>
+                    {% endif %}
+                {% endif %}
+            {% endblock %}
             {% if lineItem.referencedId and lmCfg.format is defined %}
                 {# Link zurück in den Konfigurator, gleicher Hash wie im Frontend (state.js encodeHash) #}
                 {% set lmHash = '#lm?m=' ~ (lm.material.key ?? lmCfg.materialId)|url_encode ~ '&w=' ~ lmCfg.format.width ~ '&h=' ~ lmCfg.format.height ~ '&mo=' ~ lmCfg.motifs ~ '&pm=' ~ lmCfg.perMotif %}
