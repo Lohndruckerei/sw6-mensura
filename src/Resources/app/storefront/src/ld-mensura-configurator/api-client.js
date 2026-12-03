@@ -59,16 +59,38 @@ export class StoreApiClient {
  * Fehlen die Routen (404), weichen configurator/calculate auf `fallback` (Store-API ohne Token, Gastpreise) aus;
  * In den Warenkorb geht dann nicht (eigener Kontext = fremder Warenkorb).
  */
+/** globaler Ablageort der Vorab-Abrufe: `window[PREFETCH_KEY][url] = fetch(url, …)` (Promise<Response>) */
+export const PREFETCH_KEY = '__ldMensuraPrefetch';
+
 export class StorefrontClient {
-    constructor({ baseUrl = '', fallback = null, fetchImpl = null } = {}) {
+    constructor({ baseUrl = '', fallback = null, fetchImpl = null, prefetch = undefined } = {}) {
         this.baseUrl = baseUrl.replace(/\/$/, '');
         this.fallback = fallback;
         this.useFallback = false;
         this.fetch = fetchImpl || ((...args) => globalThis.fetch(...args));
+        // vom Twig schon beim Parsen der Seite gestartete Abrufe (configurator.html.twig, PREFETCH_KEY)
+        this.prefetch = prefetch === undefined ? (globalThis[PREFETCH_KEY] || null) : prefetch;
+    }
+
+    /** einmal verwendbarer Vorab-Abruf für genau diese URL (sonst null → normaler Abruf) */
+    takePrefetch(url) {
+        const entry = this.prefetch?.[url];
+        if (!entry) return null;
+        delete this.prefetch[url];
+        return entry;
     }
 
     async request(method, path, body, signal) {
-        const res = await this.fetch(`${this.baseUrl}${path}`, {
+        const url = `${this.baseUrl}${path}`;
+        const early = method === 'GET' ? this.takePrefetch(url) : null;
+        let res = early ? await early.catch(() => null) : null;
+        if (res) {
+            let json = null;
+            try { json = await res.json(); } catch (e) { json = null; }
+            if (res.ok && json) return { status: res.status, ok: true, json };
+            // Vorab-Abruf fehlgeschlagen: wie gewohnt neu holen (Fehlerbehandlung und Ausweichen unten)
+        }
+        res = await this.fetch(url, {
             method,
             headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
             body: body ? JSON.stringify(body) : undefined,
