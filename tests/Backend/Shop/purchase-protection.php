@@ -90,9 +90,9 @@ try {
     $calc = $pdo->query("SELECT LOWER(HEX(calculation_id)) FROM ld_mensura_calculation_material WHERE LOWER(HEX(material_id))='$alu' LIMIT 1")->fetchColumn();
     $cfg = ['calculationId' => $calc, 'configuration' => ['materialId' => $alu, 'format' => ['width' => 1000, 'height' => 500], 'perMotif' => 10]];
     [$s, $d] = req('POST', "$base/_action/ld-mensura/test-calculate", $cfg, $tR);
-    check('Testrechner ohne Recht: VK, aber kein EK', $s === 200 && $d['result']['price']['total'] > 0 && $d['purchase'] === null && $d['contributionMargin'] === null, "status $s total " . json_encode($d['result']['price']['total'] ?? null));
+    check('Testrechner ohne Recht: VK, aber kein EK', $s === 200 && $d['result']['price']['total'] > 0 && $d['purchase'] === null && $d['contributionMargin'] === null && $d['purchaseTotal'] === null && $d['marginPercent'] === null, "status $s total " . json_encode($d['result']['price']['total'] ?? null));
     [$s, $d] = req('POST', "$base/_action/ld-mensura/test-calculate", $cfg, $tA);
-    check('Testrechner mit Recht: EK und DB', $s === 200 && ($d['purchase']['total'] ?? 0) > 0 && $d['contributionMargin'] !== null, json_encode($d['contributionMargin'] ?? null));
+    check('Testrechner mit Recht: EK und DB', $s === 200 && ($d['purchase']['total'] ?? 0) > 0 && $d['contributionMargin'] !== null && ($d['purchaseTotal'] ?? 0) > 0 && $d['marginPercent'] !== null, json_encode($d['contributionMargin'] ?? null));
 
     // Bestell-Schnappschuss
     [$s, $d] = req('POST', "$base/search/ld-mensura-order-line-item", ['limit' => 1], $tR);
