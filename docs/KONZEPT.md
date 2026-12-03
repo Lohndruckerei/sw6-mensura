@@ -758,7 +758,7 @@ Shop-Frontend geprüft werden können.
    offen: Store-API `catalog`
 6. Storefront-Konfigurator in **zwei Varianten** (3c): **kompakt** (Comdatek: eine Seite, 4 nummerierte Abschnitte) und
    **geführt** (flyeralarm: Reiter je Optionsset, Kacheln, Zusammenfassung, Preismatrix Menge × Lieferzeit), beide mit
-   Live-Preis, Liefertermin + Annahmeschluss, Konfiguration in der URL, Angebot als PDF, Upload; umschaltbar je Profil,
+   Live-Preis, Liefertermin + Annahmeschluss, Konfiguration in der URL, Upload (Angebot als PDF: in LdOrdo); umschaltbar je Profil,
    optional durch den Kunden, mit Testbetrieb; dazu Warenkorb/Bestellung + Schnappschuss
 6a. LieferLotse: Feld `attributes` in der Lieferantenposition + Mensura-Subscriber auf `SupplierOrderBuiltEvent`
 6b. Logistikanteil (unsichtbar im VK, Vorschläge aus Vectura): Konzept und Schritte in 3d, Schnittstelle INTEGRATION.md 7
