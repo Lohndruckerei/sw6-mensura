@@ -3,9 +3,9 @@ const { Criteria } = Shopware.Data;
 
 /**
  * Gemeinsame Listenseite der Mensura-Bereiche (DESIGN.md 7.7):
- * A = nur Liste, B = Filterchips, C = Kennzahlen als Filter + Kacheln/Liste; Erklärkarte, Kopieren, Löschen, leere Zustände.
+ * Filterchips über der Liste, Erklärkarte, Kopieren, Löschen, leere Zustände.
  *
- * Spalten-Inhalte über Slots `column-<property>` (werden an sw-entity-listing durchgereicht), Kachel-Inhalt über `tile`.
+ * Spalten-Inhalte über Slots `column-<property>` (werden an sw-entity-listing durchgereicht).
  * Texte unter `<snippet>`: placeholderSearch, buttonAdd, emptyTitle, emptySubline, confirmDelete, deleteRestricted,
  * info.title, info.text.
  */
@@ -33,21 +33,7 @@ export default {
             {{ $tc(infoSnippetPrefix + '.text') }}
         </lm-info-card>
 
-        <div v-if="lmDesign === 'c'" class="lm-kpis">
-            <button
-                v-for="kpi in kpiItems"
-                :key="kpi.name"
-                type="button"
-                class="lm-kpi"
-                :class="['lm-kpi--' + kpi.variant, { 'is--active': filter === kpi.name && kpi.name !== 'all' }]"
-                @click="setFilter(kpi.name)"
-            >
-                <mt-icon :name="kpi.icon" size="20px" />
-                <span><b>{{ kpi.count }}</b><small>{{ kpi.label }}</small></span>
-            </button>
-        </div>
-
-        <div v-if="lmDesign === 'b'" class="lm-filters" role="group">
+        <div class="lm-filters" role="group">
             <button
                 v-for="item in filterItems"
                 :key="item.name"
@@ -62,41 +48,7 @@ export default {
             </button>
         </div>
 
-        <div v-if="lmDesign === 'c'" class="lm-toolbar">
-            <span class="lm-muted">{{ currentFilterLabel }}</span>
-            <div class="lm-seg">
-                <button v-tooltip="$tc('ld-mensura.general.viewTiles')" type="button" :class="{ 'is--active': tileView }" :aria-label="$tc('ld-mensura.general.viewTiles')" :aria-pressed="tileView ? 'true' : 'false'" @click="tileView = true">
-                    <mt-icon name="regular-view-grid" size="15px" />
-                </button>
-                <button v-tooltip="$tc('ld-mensura.general.viewList')" type="button" :class="{ 'is--active': !tileView }" :aria-label="$tc('ld-mensura.general.viewList')" :aria-pressed="!tileView ? 'true' : 'false'" @click="tileView = false">
-                    <mt-icon name="regular-list" size="15px" />
-                </button>
-            </div>
-        </div>
-
-        <template v-if="showTiles && total > 0">
-            <sw-skeleton v-if="isLoading" />
-            <div v-else class="lm-tiles">
-                <router-link
-                    v-for="item in items"
-                    :key="item.id"
-                    class="lm-tile"
-                    :class="{ 'is--inactive': item.active === false }"
-                    :to="{ name: detailRoute, params: { id: item.id } }"
-                >
-                    <div class="lm-tile__top">
-                        <span class="lm-sicon" :class="{ 'is--off': item.active === false }"><mt-icon :name="icon" size="18px" /></span>
-                        <span><b>{{ nameOf(item) }}</b><small>{{ item.technicalName }}</small></span>
-                        <lm-status v-if="statusOf" class="lm-tile__status" v-bind="statusOf(item)" />
-                    </div>
-                    <slot name="tile" :item="item" />
-                </router-link>
-            </div>
-            <sw-pagination :page="page" :limit="limit" :total="total" :total-visible="7" @page-change="onPageChange" />
-        </template>
-
         <sw-entity-listing
-            v-if="!showTiles"
             :detail-route="detailRoute"
             :identifier="'lm-' + area + '-list'"
             :is-loading="isLoading"
@@ -115,7 +67,7 @@ export default {
             @page-change="onPageChange"
             @column-sort="onSortColumn"
         >
-            <template v-if="lmDesign !== 'a'" #column-technicalName="{ item }">
+            <template #column-technicalName="{ item }">
                 <div class="lm-namecell">
                     <span class="lm-sicon" :class="{ 'is--off': item.active === false }"><mt-icon :name="icon" size="16px" /></span>
                     <span>
@@ -164,7 +116,7 @@ export default {
 
     inject: ['repositoryFactory', 'acl'],
 
-    mixins: [Mixin.getByName('listing'), Mixin.getByName('notification'), Mixin.getByName('lm-design')],
+    mixins: [Mixin.getByName('listing'), Mixin.getByName('notification')],
 
     props: {
         entity: { type: String, required: true },
@@ -176,9 +128,9 @@ export default {
         infoSnippet: { type: String, required: false, default: null },
         detailRoute: { type: String, required: true },
         createRoute: { type: String, required: true },
-        /** (design) => Spaltenliste für sw-entity-listing; erste Spalte technicalName */
+        /** () => Spaltenliste für sw-entity-listing; erste Spalte technicalName */
         columns: { type: Function, required: true },
-        /** [{ name, label, icon, variant, filters: () => [Criteria…] }] – erster Eintrag „all“ */
+        /** [{ name, label, filters: () => [Criteria…] }] – erster Eintrag „all“ */
         filters: { type: Array, required: true },
         associations: { type: Array, required: false, default: () => [] },
         defaultSort: { type: String, required: false, default: 'technicalName' },
@@ -198,7 +150,6 @@ export default {
             total: 0,
             filter: 'all',
             counts: {},
-            tileView: true,
             deleteItem: null,
         };
     },
@@ -213,7 +164,7 @@ export default {
         },
 
         columnList() {
-            return this.columns(this.lmDesign);
+            return this.columns();
         },
 
         columnSlots() {
@@ -225,32 +176,13 @@ export default {
             criteria.setTerm(this.term);
             criteria.addSorting(Criteria.sort(this.sortBy, this.sortDirection, this.naturalSorting));
             this.associations.forEach((association) => criteria.addAssociation(association));
-            this.filtersFor(this.lmDesign === 'a' ? 'all' : this.filter).forEach((filter) => criteria.addFilter(filter));
+            this.filtersFor(this.filter).forEach((filter) => criteria.addFilter(filter));
 
             return criteria;
         },
 
         filterItems() {
             return this.filters.map((item) => ({ name: item.name, label: item.label, count: this.counts[item.name] ?? null }));
-        },
-
-        kpiItems() {
-            return this.filters.map((item) => ({ ...item, count: this.counts[item.name] ?? '–' }));
-        },
-
-        currentFilterLabel() {
-            return this.filters.find((item) => item.name === this.filter)?.label ?? '';
-        },
-
-        showTiles() {
-            return this.lmDesign === 'c' && this.tileView;
-        },
-    },
-
-    watch: {
-        lmDesign() {
-            this.filter = 'all';
-            this.getList();
         },
     },
 
@@ -264,9 +196,7 @@ export default {
             } finally {
                 this.isLoading = false;
             }
-            if (this.lmDesign !== 'a') {
-                this.loadCounts();
-            }
+            this.loadCounts();
         },
 
         filtersFor(name) {

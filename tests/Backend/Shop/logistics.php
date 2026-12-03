@@ -96,6 +96,8 @@ try {
     check('Testrechner ohne Recht: kein Logistikanteil, Rechenweg ohne Logistik', $s === 200 && !array_key_exists('logistics', $d ?? []) && !preg_match('/logisti/i', json_encode($d)), "status $s total " . json_encode($d['result']['price']['total'] ?? null));
     [$s, $d] = admin('POST', '/_action/ld-mensura/test-calculate', $cfg, $reader[2]);
     check('Testrechner mit Recht: „davon Logistik“ 26,66 €', $s === 200 && abs(($d['logistics']['sale'] ?? 0) - 26.66) < 0.011, json_encode($d['logistics'] ?? null));
+    // 26,66 / 120,16 = 22,2 % über der Warnschwelle (Standard 15 %)
+    check('Testrechner mit Recht: Warnung über logisticsWarnPercent', ($d['logistics']['warn'] ?? null) === true && ($d['logistics']['warnPercent'] ?? null) > 0, json_encode($d['logistics'] ?? null));
 
     // Warenkorb und Bestellung (Gast), zwei Express-Positionen Alu 1 m² und 2 m²
     $key = $pdo->query("SELECT access_key FROM sales_channel WHERE type_id = UNHEX('8A243080F92E4C719546314B577CF82B') LIMIT 1")->fetchColumn();
@@ -124,6 +126,15 @@ try {
     // Produktseite: je 25 € Mindestbetrag; Warenkorb: einmal 25 € verteilt → netto 25 € günstiger (brutto × Steuer)
     check('Warenkorb günstiger als Produktseite (Mindestbetrag einmal)', $cartSum < ($gross ? $alone * 1.19 : $alone) - 1, sprintf('Produktseite netto %.2f, Warenkorb %.2f (%s)', $alone, $cartSum, $gross ? 'brutto' : 'netto'));
     check('Warenkorb-Antwort ohne Logistikanteil', !preg_match('/logisti/i', json_encode($cart)));
+
+    // LdProba (falls aktiv) verlangt je Position eine Druckdaten-Angabe vor der Bestellung („ld-proba-artwork-missing“):
+    // „Druckdaten folgen später“. Ohne Proba antwortet die Route mit 404 – dann einfach weiter (Mensura allein lauffähig).
+    foreach ($items as $item) {
+        [$s] = $store('PATCH', '/ld-proba/cart/line-item/' . $item['id'] . '/artwork', ['delivery' => 'later'], $token);
+        if ($s !== 404) {
+            check('Proba: Druckdaten folgen später (' . $item['label'] . ')', $s === 200, "status $s");
+        }
+    }
 
     [$s, $order] = $store('POST', '/checkout/order', [], $token);
     check('Bestellung angelegt', $s === 200 && isset($order['id']), "status $s " . ($order['errors'][0]['detail'] ?? ''));

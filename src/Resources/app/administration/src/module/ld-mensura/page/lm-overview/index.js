@@ -2,7 +2,6 @@ import template from './lm-overview.html.twig';
 import { AREAS } from '../../constants';
 import { formatMoney, formatNumber, marginInfo } from '../../service/margin';
 
-const { Mixin } = Shopware;
 const { Criteria } = Shopware.Data;
 
 const DAYS = 30;
@@ -17,8 +16,6 @@ export default {
     template,
 
     inject: ['repositoryFactory', 'acl'],
-
-    mixins: [Mixin.getByName('lm-design')],
 
     data() {
         return {

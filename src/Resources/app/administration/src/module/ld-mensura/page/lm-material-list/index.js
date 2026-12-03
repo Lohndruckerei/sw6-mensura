@@ -37,13 +37,6 @@ export default {
     <template #column-active="{ item }">
         <lm-status v-bind="statusOf(item)" />
     </template>
-    <template #tile="{ item }">
-        <div><lm-chip v-for="calculation in item.calculations" :key="calculation.id" color="c1" icon="regular-euro" :label="calculation.name" /></div>
-        <div class="lm-tile__meta">
-            <span>{{ priceLabel(item) }}</span>
-            <span v-if="item.weightPerSqm">{{ fmt(item.weightPerSqm, 2) }} kg/m²</span>
-        </div>
-    </template>
 </lm-entity-list>`,
 
     inject: ['acl'],
@@ -59,19 +52,18 @@ export default {
 
         filters() {
             return [
-                { name: 'all', label: this.$tc('ld-mensura.filter.all'), icon: 'regular-layer-group', variant: 'all' },
-                { name: 'active', label: this.$tc('ld-mensura.filter.active'), icon: 'regular-checkmark-s', variant: 'ok', filters: () => [Criteria.equals('active', true)] },
-                { name: 'noPrice', label: this.$tc('ld-mensura.filter.noPrice'), icon: 'regular-exclamation-triangle', variant: 'warn', filters: () => [Criteria.equals('priceSale', null)] },
-                { name: 'inactive', label: this.$tc('ld-mensura.filter.inactive'), icon: 'regular-ban', variant: 'off', filters: () => [Criteria.equals('active', false)] },
+                { name: 'all', label: this.$tc('ld-mensura.filter.all') },
+                { name: 'active', label: this.$tc('ld-mensura.filter.active'), filters: () => [Criteria.equals('active', true)] },
+                { name: 'noPrice', label: this.$tc('ld-mensura.filter.noPrice'), filters: () => [Criteria.equals('priceSale', null)] },
+                { name: 'inactive', label: this.$tc('ld-mensura.filter.inactive'), filters: () => [Criteria.equals('active', false)] },
             ];
         },
     },
 
     methods: {
-        columns(design) {
+        columns() {
             return [
                 { property: 'technicalName', label: 'ld-mensura.material.list.columnName', routerLink: 'ld.mensura.materialDetail', primary: true, allowResize: true },
-                ...(design === 'a' ? [{ property: 'name', label: 'ld-mensura.material.list.columnLabel', allowResize: true }] : []),
                 { property: 'priceSale', label: 'ld-mensura.material.list.columnPrice', align: 'right', allowResize: true },
                 ...(this.showPurchase ? [{ property: 'margin', label: 'ld-mensura.material.list.columnMargin', sortable: false, allowResize: true }] : []),
                 { property: 'calculations', label: 'ld-mensura.material.list.columnCalculations', sortable: false, allowResize: true },

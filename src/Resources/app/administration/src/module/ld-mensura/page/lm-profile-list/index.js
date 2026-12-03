@@ -6,14 +6,14 @@ const { Criteria } = Shopware.Data;
 /**
  * Produktprofile (KONZEPT 3.6) im Überblick: welche Produkte mit welchen Materialien konfigurierbar sind.
  * Bearbeitet wird im Reiter „Mensura“ des Produkts; hier: öffnen, auf ein anderes Produkt kopieren, löschen,
- * neues Profil für ein Produkt beginnen. Listen-Varianten A/B/C wie DESIGN.md 7.7.
+ * neues Profil für ein Produkt beginnen. Filterchips über der Liste wie DESIGN.md 7.7.
  */
 export default {
     template,
 
     inject: ['repositoryFactory', 'acl'],
 
-    mixins: [Mixin.getByName('listing'), Mixin.getByName('notification'), Mixin.getByName('lm-design')],
+    mixins: [Mixin.getByName('listing'), Mixin.getByName('notification')],
 
     data() {
         return {
@@ -22,7 +22,6 @@ export default {
             total: 0,
             filter: 'all',
             counts: {},
-            tileView: true,
             deleteItem: null,
             copyItem: null,
             copyTargetId: null,
@@ -38,11 +37,11 @@ export default {
 
         filters() {
             return [
-                { name: 'all', label: this.$tc('ld-mensura.filter.all'), icon: 'regular-products', variant: 'all' },
-                { name: 'active', label: this.$tc('ld-mensura.filter.active'), icon: 'regular-checkmark-s', variant: 'ok', filters: () => [Criteria.equals('active', true)] },
-                { name: 'special', label: this.$tc('ld-mensura.profile.types.special'), icon: 'regular-star', variant: 'all', filters: () => [Criteria.equals('type', 'special')] },
-                { name: 'noMaterial', label: this.$tc('ld-mensura.calculation.list.filterNoMaterial'), icon: 'regular-exclamation-triangle', variant: 'warn', filters: () => [Criteria.equals('materials.id', null)] },
-                { name: 'inactive', label: this.$tc('ld-mensura.filter.inactive'), icon: 'regular-ban', variant: 'off', filters: () => [Criteria.equals('active', false)] },
+                { name: 'all', label: this.$tc('ld-mensura.filter.all') },
+                { name: 'active', label: this.$tc('ld-mensura.filter.active'), filters: () => [Criteria.equals('active', true)] },
+                { name: 'special', label: this.$tc('ld-mensura.profile.types.special'), filters: () => [Criteria.equals('type', 'special')] },
+                { name: 'noMaterial', label: this.$tc('ld-mensura.calculation.list.filterNoMaterial'), filters: () => [Criteria.equals('materials.id', null)] },
+                { name: 'inactive', label: this.$tc('ld-mensura.filter.inactive'), filters: () => [Criteria.equals('active', false)] },
             ];
         },
 
@@ -55,7 +54,7 @@ export default {
             criteria.addAssociation('materials.calculation');
             criteria.addAssociation('materials.material');
             criteria.addSorting(Criteria.sort('product.name', 'ASC'));
-            (this.lmDesign === 'a' ? [] : this.filtersFor(this.filter)).forEach((filter) => criteria.addFilter(filter));
+            this.filtersFor(this.filter).forEach((filter) => criteria.addFilter(filter));
 
             return criteria;
         },
@@ -74,18 +73,6 @@ export default {
             return this.filters.map((item) => ({ name: item.name, label: item.label, count: this.counts[item.name] ?? null }));
         },
 
-        kpiItems() {
-            return this.filters.map((item) => ({ ...item, count: this.counts[item.name] ?? '–' }));
-        },
-
-        currentFilterLabel() {
-            return this.filters.find((item) => item.name === this.filter)?.label ?? '';
-        },
-
-        showTiles() {
-            return this.lmDesign === 'c' && this.tileView;
-        },
-
         withoutProfileCriteria() {
             const criteria = new Criteria(1, 25);
             criteria.addFilter(Criteria.equals('ldMensura.id', null));
@@ -99,13 +86,6 @@ export default {
         },
     },
 
-    watch: {
-        lmDesign() {
-            this.filter = 'all';
-            this.getList();
-        },
-    },
-
     methods: {
         async getList() {
             this.isLoading = true;
@@ -116,9 +96,7 @@ export default {
             } finally {
                 this.isLoading = false;
             }
-            if (this.lmDesign !== 'a') {
-                this.loadCounts();
-            }
+            this.loadCounts();
         },
 
         filtersFor(name) {

@@ -39,22 +39,15 @@ export default {
     <template #column-active="{ item }">
         <lm-status v-bind="statusOf(item)" />
     </template>
-    <template #tile="{ item }">
-        <div><lm-chip v-for="material in item.materials" :key="material.id" color="c2" icon="regular-layer-group" :label="material.translated?.name || material.technicalName" /></div>
-        <div class="lm-tile__meta">
-            <span>{{ $tc('ld-mensura.calculation.units.' + item.unit) }}</span>
-            <span v-if="item.minimumPriceSale !== null">{{ $tc('ld-mensura.calculation.list.minimumShort', { price: fmt(item.minimumPriceSale) }) }}</span>
-        </div>
-    </template>
 </lm-entity-list>`,
 
     computed: {
         filters() {
             return [
-                { name: 'all', label: this.$tc('ld-mensura.filter.all'), icon: 'regular-euro', variant: 'all' },
-                { name: 'active', label: this.$tc('ld-mensura.filter.active'), icon: 'regular-checkmark-s', variant: 'ok', filters: () => [Criteria.equals('active', true)] },
-                { name: 'noMaterial', label: this.$tc('ld-mensura.calculation.list.filterNoMaterial'), icon: 'regular-exclamation-triangle', variant: 'warn', filters: () => [Criteria.equals('materials.id', null)] },
-                { name: 'inactive', label: this.$tc('ld-mensura.filter.inactive'), icon: 'regular-ban', variant: 'off', filters: () => [Criteria.equals('active', false)] },
+                { name: 'all', label: this.$tc('ld-mensura.filter.all') },
+                { name: 'active', label: this.$tc('ld-mensura.filter.active'), filters: () => [Criteria.equals('active', true)] },
+                { name: 'noMaterial', label: this.$tc('ld-mensura.calculation.list.filterNoMaterial'), filters: () => [Criteria.equals('materials.id', null)] },
+                { name: 'inactive', label: this.$tc('ld-mensura.filter.inactive'), filters: () => [Criteria.equals('active', false)] },
             ];
         },
     },
@@ -79,10 +72,9 @@ export default {
             return { name: `${item.name} (${this.$tc('ld-mensura.general.copySuffix')})`, active: false };
         },
 
-        columns(design) {
+        columns() {
             return [
                 { property: 'technicalName', label: 'ld-mensura.calculation.list.columnName', routerLink: 'ld.mensura.calculationDetail', primary: true, allowResize: true },
-                ...(design === 'a' ? [{ property: 'name', label: 'ld-mensura.material.list.columnLabel', allowResize: true }] : []),
                 { property: 'unit', label: 'ld-mensura.calculation.list.columnUnit', allowResize: true },
                 { property: 'materials', label: 'ld-mensura.areas.material.title', sortable: false, allowResize: true },
                 { property: 'minimumPriceSale', label: 'ld-mensura.calculation.list.columnMinimum', align: 'right', allowResize: true },
