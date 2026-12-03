@@ -33,14 +33,15 @@
 
 {#
     Wie oft liegt dieselbe Konfiguration im Warenkorb? 0 = keine Mensura-Position. `lineItems` = alle Positionen des
-    Warenkorbs (Warenkorb, Offcanvas, Kasse: page.cart.lineItems).
+    Warenkorbs (Warenkorb, Offcanvas, Kasse: page.cart.lineItems). Rückgabe ist Twig\Markup: beim Aufrufer mit
+    `(…|trim ~ '') + 0` zur Zahl machen, sonst schlägt `> 1` fehl.
 #}
 {% macro count(lineItem, lineItems) -%}
-    {%- set own = _self.key(lineItem)|trim -%}
+    {%- set own = _self.key(lineItem)|trim ~ '' -%}
     {%- set n = 0 -%}
     {%- if own != '' -%}
         {%- for other in lineItems -%}
-            {%- if _self.key(other)|trim == own -%}{%- set n = n + 1 -%}{%- endif -%}
+            {%- if (_self.key(other)|trim ~ '') == own -%}{%- set n = n + 1 -%}{%- endif -%}
         {%- endfor -%}
     {%- endif -%}
     {{- n -}}

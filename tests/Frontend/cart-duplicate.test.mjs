@@ -19,6 +19,8 @@ test('Position: Hinweis nur im Warenkorb (page.cart), nie in Bestellungen, eigen
     assert.ok(block, 'Block ld_mensura_line_item_duplicate');
     assert.match(block[1], /displayMode \?\? 'default'\) != 'order'/);
     assert.match(block[1], /lmLine\.count\(lineItem, page\.cart\.lineItems\)/);
+    // Makros liefern Twig\Markup, auch nach |trim; ohne ~ '' und + 0 ist `lmCount > 1` immer falsch (Shop-Test ea8dd6b)
+    assert.match(block[1], /\(lmLine\.count\(lineItem, page\.cart\.lineItems\)\|trim ~ ''\) \+ 0/);
     assert.match(block[1], /'ldMensura\.lineItem\.duplicate'\|trans\(\{ '%count%': lmCount \}\)/);
     assert.doesNotMatch(block[1], /role="(alert|status)"|aria-live/, 'kein Alarm: steht fest an der Position');
 });
@@ -31,4 +33,7 @@ test('Schlüssel: Produkt, Konfiguration und Referenz; Optionen und Teilung sort
     assert.match(key, /options\|keys\|sort/);
     assert.match(key, /pan\|keys\|sort/);
     assert.doesNotMatch(key, /price|unitPrice|totalPrice/i);
+    const count = macros.match(/{% macro count\(lineItem, lineItems\) -%}([\s\S]*?){%- endmacro %}/)[1];
+    assert.match(count, /_self\.key\(lineItem\)\|trim ~ ''/, 'Schlüssel als Zeichenkette vergleichen');
+    assert.match(count, /\(_self\.key\(other\)\|trim ~ ''\) == own/);
 });

@@ -37,7 +37,8 @@
                    Mensura fasst nicht zusammen. Nur im Warenkorb, Offcanvas und in der Kasse – nicht in Bestellungen. #}
                 {% if (displayMode ?? 'default') != 'order' and (page.cart.lineItems ?? null) %}
                     {% import '@LdMensura/storefront/component/ld-mensura/line-item-key.html.twig' as lmLine %}
-                    {% set lmCount = lmLine.count(lineItem, page.cart.lineItems)|trim %}
+                    {# Makros liefern Twig\Markup (auch nach |trim) – erst mit ~ '' zur Zeichenkette, dann + 0 zur Zahl, sonst ist der Vergleich immer falsch #}
+                    {% set lmCount = (lmLine.count(lineItem, page.cart.lineItems)|trim ~ '') + 0 %}
                     {% if lmCount > 1 %}
                         <p class="lm-line-dup">{{ 'ldMensura.lineItem.duplicate'|trans({ '%count%': lmCount })|sw_sanitize }}</p>
                     {% endif %}
