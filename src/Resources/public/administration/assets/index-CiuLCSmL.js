@@ -1,4 +1,4 @@
-import{C as l}from"./ld-mensura-DawrTSgd.js";const i={template:`
+import{C as l}from"./ld-mensura-CozTG3xz.js";const i={template:`
 <span
     class="lm-chip"
     :style="{ '--lm-t': 'var(--lm-' + color + ')' }"
