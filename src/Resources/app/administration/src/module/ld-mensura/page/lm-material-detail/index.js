@@ -74,6 +74,14 @@ export default {
             return Shopware.EntityDefinition.has('ld_supplier');
         },
 
+        /**
+         * LieferLotse aktiv (gleiche Prüfung wie Vectura, INTEGRATION 7.2): Dann kommt der Lieferant aus dem LieferLotse,
+         * `supplierId`/`supplierCodes` werden ausgeblendet, bleiben aber gespeichert.
+         */
+        lieferLotseActive() {
+            return (Shopware.Context.app.config.bundles ?? {}).LdLieferLotse !== undefined;
+        },
+
         /** VK-Regel der ersten zugeordneten Kalkulation (Material kann in mehreren stehen). */
         rule() {
             return ruleOf(this.material?.calculations?.first?.() ?? null);
