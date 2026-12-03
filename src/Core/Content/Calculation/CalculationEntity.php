@@ -6,6 +6,7 @@ namespace Lohndruckerei\Mensura\Core\Content\Calculation;
 
 use Lohndruckerei\Mensura\Core\Content\PriceTable\PriceTableCollection;
 use Lohndruckerei\Mensura\Core\Content\Calculation\Aggregate\CalculationCustomerGroup\CalculationCustomerGroupCollection;
+use Lohndruckerei\Mensura\Core\Content\CustomerGroupTier\CustomerGroupTierCollection;
 use Lohndruckerei\Mensura\Core\Content\Calculation\Aggregate\CalculationOptionValue\CalculationOptionValueCollection;
 use Lohndruckerei\Mensura\Core\Content\Material\MaterialCollection;
 use Shopware\Core\Framework\DataAbstractionLayer\Entity;
@@ -65,6 +66,7 @@ class CalculationEntity extends Entity
     protected ?MaterialCollection $materials = null;
     protected ?CalculationOptionValueCollection $optionValues = null;
     protected ?CalculationCustomerGroupCollection $customerGroups = null;
+    protected ?CustomerGroupTierCollection $customerGroupTiers = null;
     protected ?float $setupPricePurchase = null;
     protected ?float $setupPriceSale = null;
     protected ?array $quantitySteps = null;
@@ -400,6 +402,16 @@ class CalculationEntity extends Entity
     public function setCustomerGroups(CalculationCustomerGroupCollection $customerGroups): void
     {
         $this->customerGroups = $customerGroups;
+    }
+
+    public function getCustomerGroupTiers(): ?CustomerGroupTierCollection
+    {
+        return $this->customerGroupTiers;
+    }
+
+    public function setCustomerGroupTiers(CustomerGroupTierCollection $customerGroupTiers): void
+    {
+        $this->customerGroupTiers = $customerGroupTiers;
     }
 
     public function getOptionSetId(): ?string

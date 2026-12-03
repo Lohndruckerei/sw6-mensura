@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lohndruckerei\Mensura\Core\Content\Calculation;
 
 use Lohndruckerei\Mensura\Core\Content\Calculation\Aggregate\CalculationCustomerGroup\CalculationCustomerGroupDefinition;
+use Lohndruckerei\Mensura\Core\Content\CustomerGroupTier\CustomerGroupTierDefinition;
 use Lohndruckerei\Mensura\Core\Content\Calculation\Aggregate\CalculationMaterial\CalculationMaterialDefinition;
 use Lohndruckerei\Mensura\Core\Content\Calculation\Aggregate\CalculationOptionValue\CalculationOptionValueDefinition;
 use Lohndruckerei\Mensura\Core\Content\Material\MaterialDefinition;
@@ -132,6 +133,7 @@ class CalculationDefinition extends EntityDefinition
             new ManyToManyAssociationField('materials', MaterialDefinition::class, CalculationMaterialDefinition::class, 'calculation_id', 'material_id'),
             (new OneToManyAssociationField('optionValues', CalculationOptionValueDefinition::class, 'calculation_id'))->addFlags(new CascadeDelete()),
             (new OneToManyAssociationField('customerGroups', CalculationCustomerGroupDefinition::class, 'calculation_id'))->addFlags(new CascadeDelete()),
+            (new OneToManyAssociationField('customerGroupTiers', CustomerGroupTierDefinition::class, 'calculation_id'))->addFlags(new CascadeDelete()),
             (new OneToManyAssociationField('priceTables', PriceTableDefinition::class, 'calculation_id'))->addFlags(new CascadeDelete()),
             // Kalkulation, die noch in Produktprofilen verwendet wird, kann nicht gelöscht werden
             (new OneToManyAssociationField('profileMaterials', ProductProfileMaterialDefinition::class, 'calculation_id'))->addFlags(new RestrictDelete()),

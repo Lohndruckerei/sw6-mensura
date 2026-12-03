@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lohndruckerei\Mensura\Core\Content\Material;
 
 use Lohndruckerei\Mensura\Core\Content\AccessoryRule\AccessoryRuleCollection;
+use Lohndruckerei\Mensura\Core\Content\CustomerGroupTier\CustomerGroupTierCollection;
 use Lohndruckerei\Mensura\Core\Content\UseCase\Aggregate\UseCaseAssignment\UseCaseAssignmentCollection;
 use Lohndruckerei\Mensura\Core\Content\Feature\Aggregate\FeatureValue\FeatureValueCollection;
 use Lohndruckerei\Mensura\Core\Content\PriceTable\PriceTableCollection;
@@ -60,6 +61,7 @@ class MaterialEntity extends Entity
     protected ?FeatureValueCollection $featureValues = null;
     protected ?UseCaseAssignmentCollection $useCaseAssignments = null;
     protected ?AccessoryRuleCollection $accessoryRules = null;
+    protected ?CustomerGroupTierCollection $customerGroupTiers = null;
 
     public function getTechnicalName(): string
     {
@@ -429,6 +431,16 @@ class MaterialEntity extends Entity
     public function setAccessoryRules(AccessoryRuleCollection $accessoryRules): void
     {
         $this->accessoryRules = $accessoryRules;
+    }
+
+    public function getCustomerGroupTiers(): ?CustomerGroupTierCollection
+    {
+        return $this->customerGroupTiers;
+    }
+
+    public function setCustomerGroupTiers(CustomerGroupTierCollection $customerGroupTiers): void
+    {
+        $this->customerGroupTiers = $customerGroupTiers;
     }
 
     // Modul Teilung (Migration1794190000Panelization)

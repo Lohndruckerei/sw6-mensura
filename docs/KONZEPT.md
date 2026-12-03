@@ -115,6 +115,74 @@ Das Verhältnis ist nicht einheitlich (×1,12 bis ×2) → EK und VK müssen get
 - Weitere Rechenarten (Flächenstaffel, Preistabellen für Flyer/Broschüren, Festformate, Seiten) und die daraus
   folgenden Erweiterungen des Datenmodells: [PRODUKTBEISPIELE.md](PRODUKTBEISPIELE.md).
 
+## 2c. Kundengruppen: Aufschlag und eigene VK-Staffel (03.12.2026, vorläufig)
+
+**Stand:** Der Benutzer hat für die Gewerbe-Preise (Sortiment G12/G13) Option b) gewählt, ausdrücklich „erstmal“. Die
+Frage wird nach dem Sortiment-Import neu gestellt, Alternative a) ist ein %-Aufschlag je Material. Gebaut ist es so, dass
+der Wechsel ohne Datenverlust geht: Basis-VK, Basis-Staffeln und %-Aufschläge bleiben unverändert, die Gruppenstaffeln
+liegen in einer eigenen Tabelle daneben.
+
+**Daten** (`ld_mensura_customer_group_tier`, Migration `Migration1794200300CustomerGroupTier`):
+
+| Feld | Inhalt |
+|---|---|
+| `customerGroupId` | Shopware-Kundengruppe (Fremdschlüssel auf den Core, löschen = Staffel weg) |
+| `materialId` **oder** `calculationId` | Ebene, genau eine je Zeile; je Gruppe und Ebene höchstens eine Zeile |
+| `priceSale` | nur Material: VK je Einheit der Gruppe, ersetzt `material.priceSale`; leer = Basis-VK des Materials |
+| `tiers` | nur VK-Seite im Format von `tiers.sale`, z. B. `{"basis": "piece_area", "steps": [{"from": 0, "price": 227.6}, {"from": 0.5, "price": 166.1}, {"from": 1, "price": 92.3}]}`; leer = keine Staffel |
+
+Es gibt keine EK-Felder, ein `purchase`-Schlüssel wird beim Speichern abgelehnt. Die Tabelle wird im Systembereich gelesen,
+damit der Preis für jeden Admin-Benutzer gleich ist, wie bei der Logistik.
+
+**Wirkung:**
+- **Ersetzt die Ebene:** Gibt es für die Kundengruppe des Kontexts eine Zeile, ersetzt sie die Basis-VK-Staffel dieser
+  Ebene vollständig.
+  - Material: VK je Einheit und Material-Staffel.
+  - Kalkulation: Kalkulations-Staffel, mit `price` als Materialpreis-Ersatz oder mit `discount` als Staffelrabatt.
+- **Reihenfolge wie bisher:** Material-Staffel vor Kalkulations-Staffel mit `price`.
+- **Kein doppelter Aufschlag:** Stammt der Satz je Einheit aus der Gruppe (Gruppen-`priceSale` oder Stufen-`price` einer
+  Gruppenstaffel), ist er schon der Preis der Gruppe. Der %-Aufschlag aus `ld_mensura_customer_group_rule` wirkt darauf
+  nicht noch einmal.
+- **Übrige Anteile wie bisher:** Optionen, Preisanteile, Rüstkosten, Logistikanteil und Mindestpreis bekommen den
+  %-Aufschlag wie bisher.
+- **Rabattstufen:** Eine Gruppenstaffel aus Rabattstufen (`discount`) ändert nur den Prozentsatz. Der Satz bleibt dann
+  Basis-VK, der Aufschlag wirkt.
+- **Bestpreis:** Die Bestpreis-Schwellen nehmen die Gruppenstaffel.
+- **„ab“-Preis:** `fromPricePerSqm` nimmt Gruppen-`priceSale` statt Materialpreis, ebenfalls ohne doppelten Aufschlag.
+- **Grenzen:**
+  - Optionswerte haben keine Gruppenstaffel. Die Zuordnung Kalkulation × Wert × Material trägt schon Preisanteile und
+    Staffeln, je Gruppe noch eine Dimension wäre viel Pflege für kleine Beträge. Optionsaufpreise bekommen weiter den
+    %-Aufschlag.
+  - Die günstigste Vorbelegung vergleicht weiter mit dem Basis-VK.
+
+**Trennung im Rechenweg (Vorschlag umgesetzt):** Der Kundengruppen-Aufschlag bleibt *ein* Faktor am Ende, nach dem
+Mindestpreis, wie in Abschnitt 4. Ein Satz aus der Gruppenstaffel geht vorab geteilt durch (1 + Aufschlag %) in die
+Rechnung ein. Weil der Preis bis zum Aufschlag linear im Satz ist (Satz × Fläche × Faktoren × Rabatt × Profil-Aufschlag),
+hebt der Aufschlag am Ende diese Teilung genau auf.
+- So bekommt die Gruppe ihren gepflegten Satz, alle anderen Anteile bekommen den Aufschlag.
+- Profil-Aufschlag, Faktoren und Staffelrabatt wirken auf beide gleich.
+- Rundung, Mindestpreis-Logik und Logistik-Hochrechnung bleiben unverändert.
+
+Die Alternative, zwei Zwischensummen (mit und ohne Aufschlag) durch alle Schritte zu führen, hätte jeden Schritt doppelt
+gebraucht, beim Mindestpreis eine Aufteilungsregel verlangt und ergäbe dasselbe Ergebnis.
+
+Der VK-Rechenweg hat dafür die Zeile `tierSource`:
+- `material` und `calculation` je `{source: base|customerGroup|baseArea, id, from}`, dabei ist `from` die Stufe, die
+  gegriffen hat
+- `rate` (gepflegter Satz der Gruppe), `effectiveRate` (geteilter Satz) und `surchargeExempt`
+
+Die Zeile `material` zeigt weiter den gepflegten Satz.
+
+**Beispiel (Test `CustomerGroupTierTest`):** Acrylglas 3 mm, 1 m², Gewerbe +15 %.
+- Wiederverkäufer: 49,30 €.
+- Gewerbe mit Staffel: 92,30 €, nicht 106,15 €.
+- Gewerbe ohne Staffel: 56,70 €.
+- Mit 10 € Rüstkosten und 5 € je Stück: Wiederverkäufer 64,30 €, Gewerbe 92,30 + 15,00 × 1,15 = 109,55 €.
+
+**Späterer Wechsel auf a):** Ein %-Aufschlag je Material käme als eigenes Feld bzw. eigene Zeile hinzu. Die
+Gruppenstaffeln bleiben als Daten erhalten und können ausgewertet werden, etwa als Verhältnis Gruppe/Basis je Stufe als
+Startwert für das %. Danach werden sie stillgelegt oder gelöscht.
+
 ## 3. Kalkulationsfelder (Datenmodell)
 
 **Umgesetzt in v0.2.0** (Migration `Migration1794120000CreateMensuraTables`, alle Preise netto als EK/VK):
@@ -128,6 +196,7 @@ Das Verhältnis ist nicht einheitlich (×1,12 bis ×2) → EK und VK müssen get
 | `ld_mensura_option_value` (+ `_translation`) | Wert: Kürzel, Formatzugabe/-faktor, Werktage, Ausschlüsse, Lieferantencodes, Bild |
 | `ld_mensura_calculation_option_value` | Wert in einer Kalkulation, optional je Material: Preisanteile EK/VK, Staffeln, Bedingungen (`requires`/`excludes`), Standardwert |
 | `ld_mensura_customer_group_rule` | VK-Aufschlag % je Kundengruppe, global oder je Kalkulation |
+| `ld_mensura_customer_group_tier` | eigene VK-Staffel je Kundengruppe an Material oder Kalkulation (seit 03.12.2026, vorläufig, Abschnitt 2c) |
 | `ld_mensura_product_calculation` | Produkt ↔ Kalkulation (`product.extensions.ldMensura`), festes Material, eingeschränkte Auswahl, Vorbelegung. **Wird in v0.3.0 durch Produktprofile ersetzt** (3.6), weil Spezialprodukte Materialien aus mehreren Kalkulationen brauchen |
 | `ld_mensura_order_line_item` | Rechenweg-Schnappschuss je Bestellposition (`orderLineItem.extensions.ldMensura`), nur Admin-API |
 
@@ -710,10 +779,10 @@ kommen aus Material, Kalkulation und den gewählten Optionswerten, jeweils nach 
 | Fläche (Entscheidung 07.11.2026) | **Fläche der Position = Länge × Breite × Stück** (inkl. Formatzugaben). Mindestfläche und Flächenrundung gelten standardmäßig für diese Gesamtfläche (`areaScope = total`), z. B. Folie: bis 1 m² gleicher Grundpreis, darüber in Schritten von `areaRounding` (0,1 m² → 1,23 m² wird 1,3 m²). Alle Preisanteile je m² (Material, Laminat, Schnitt …) rechnen mit dieser abgerechneten Fläche, Preisanteile je Stück mit der Stückzahl. `areaScope = piece` rechnet Mindestfläche/Rundung wie früher je Stück. Die Flächenwerte (je Stück, gesamt, abgerechnet, Mindestfläche, Schrittweite, Format, Umfang) stehen im Rechenweg, im Payload `ldMensura.area` und im Schnappschuss – für eigene Formeln und spätere Plugins (z. B. Versanddienstleister nach Format). `price.area` der Store-API ist die Gesamtfläche L × B × Stück |
 | Gewicht (07.11.2026) | Gewicht je Stück = Fläche je Stück × `weightPerSqm` des Materials (kg); gesamt × Stück. Steht im Rechenweg, im Payload `ldMensura.weight`, im Schnappschuss und in der Shopware-Lieferinformation der Warenkorbposition (Versandregeln, späteres Versand-Plugin für Versand- und Verpackungskosten). Offen: Gewichtszuschläge durch Optionen (z. B. Laminat g/m²) und Verpackung |
 | Bruttopreis | `price.totalGross` = Netto × (1 + Steuersatz); Steuersatz aus der Steuer des Produkts nach den Steuerregeln des Kunden (wie im Warenkorb, z. B. 0 % bei steuerfreier Lieferung). Ohne bekannten Steuersatz entfällt das Feld |
-| „ab“-Preis | `fromPricePerSqm` = (Materialpreis + Preisanteile je m² aus Kalkulation, Material, Produktprofil) × (1 + Profil-Aufschlag % + Profil-Material-Aufschlag %) × (1 + Kundengruppen-Aufschlag %), ohne Optionen, Staffeln und Mindestpreis |
+| „ab“-Preis | `fromPricePerSqm` = (Materialpreis + Preisanteile je m² aus Kalkulation, Material, Produktprofil) × (1 + Profil-Aufschlag % + Profil-Material-Aufschlag %) × (1 + Kundengruppen-Aufschlag %), ohne Optionen, Staffeln und Mindestpreis; mit Gruppenstaffel am Material ersetzt deren VK je Einheit den Materialpreis, ohne doppelten Aufschlag (2c) |
 | `base_area` | Optionswert ersetzt den Materialpreis je m² samt Material-Staffel (Sticker-Zuschnitt) |
 | Preistabelle | spezifischste passende Tabelle (alle Schlüsselwerte gewählt; mehr Schlüssel und Material vor ohne); Zeile mit größter Auflage ≤ Menge (darunter die erste); `total` wird auf den Stück-Preis der Zeile umgerechnet. Hat die Kalkulation Tabellen, aber keine passt → `price.not_available` |
-| Aufschläge VK | Produktprofil (% + je Material %) vor dem Mindestpreis; Mindestpreis = max(Material bzw. Kalkulation, Profil); **Kundengruppen-Aufschlag nach dem Mindestpreis** (auch der Mindestpreis steigt), danach Rundung (Regel der Kundengruppe vor Kalkulation, sonst Cent) |
+| Aufschläge VK | Produktprofil (% + je Material %) vor dem Mindestpreis; Mindestpreis = max(Material bzw. Kalkulation, Profil); **Kundengruppen-Aufschlag nach dem Mindestpreis** (auch der Mindestpreis steigt), danach Rundung (Regel der Kundengruppe vor Kalkulation, sonst Cent). Ein Satz aus einer Gruppenstaffel ist davon ausgenommen (2c) |
 | Bestpreisregel | Schwellen aus Staffeln (Basis Menge oder Gesamtfläche) und Preistabellen; kostet eine größere Menge weniger: `hint` → Hinweis `price.best_price` mit `fix: {perMotif}`, `apply` → günstigerer Preis gilt (`price.best_price_applied`) |
 | Lieferzeit | Gruppe vom Typ `delivery`, Wert mit Werktagen und `availability` `{maxQuantity, maxArea, materialIds}`; Termin ab heute bzw. nach Annahmeschluss/an freien Tagen ab dem nächsten Arbeitstag |
 

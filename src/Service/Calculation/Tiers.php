@@ -86,6 +86,25 @@ final class Tiers
     }
 
     /**
+     * Prüft eine Staffel, die nur die VK-Seite trägt (Gruppenstaffel, KONZEPT 2c): `{"basis": …, "steps": […]}`.
+     * null = in Ordnung, sonst die Meldung.
+     */
+    public static function saleSideError(mixed $tiers): ?string
+    {
+        if (!\is_array($tiers) || array_is_list($tiers) || isset($tiers['purchase']) || isset($tiers['sale'])) {
+            return 'Gruppenstaffel im Format {"basis": …, "steps": [{"from": 0, "price": …}]} (nur VK).';
+        }
+        if (!\in_array($tiers['basis'] ?? null, self::BASES, true)) {
+            return \sprintf('Unbekannte Staffel-Basis. Erlaubt: %s.', implode(', ', self::BASES));
+        }
+        if (!\is_array($tiers['steps'] ?? null)) {
+            return 'Gruppenstaffel ohne Stufen (`steps`).';
+        }
+
+        return null;
+    }
+
+    /**
      * Gültiger Schritt für den Messwert (oder null, wenn der Messwert unter dem ersten Schritt liegt).
      *
      * @param array{basis: string, steps: list<array{from: float, price?: float, discount?: float}>} $tier
