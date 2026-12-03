@@ -10,7 +10,6 @@ Die GitHub-Prüfung (`.github/workflows/ci.yml`) stellt das bei jedem Push siche
 | `schema/configuration.schema.json` | Konfiguration einer Position, wie sie Frontend → Backend schickt und im Payload `ldMensura` landet |
 | `schema/configurator.schema.json` | Antwort „Konfigurator-Daten eines Produkts“ (Materialien, Sets, Gruppen, Werte, Grenzen, Lieferzeiten) |
 | `schema/calculation-result.schema.json` | Antwort der Preisberechnung (gültig?, Fehler, Hinweise, Preis, Lieferzeiten, normalisierte Konfiguration) |
-| `schema/offer.schema.json` | Inhalt eines Angebots (PDF bzw. JSON-Variante von `offer`) |
 | `fixtures/` | Beispielfälle: Anfrage + **Sollergebnis**. Das Backend muss diese Ergebnisse liefern, das Frontend nutzt sie als Testdaten, solange das Backend noch fehlt |
 
 ## Storefront-Routen (Aufruf aus dem Shop)
@@ -24,7 +23,6 @@ Shop Storefront-Routen auf. Sie laufen im Sitzungskontext und haben **dieselben 
 | `GET /ld-mensura/configurator/{productId}` (`frontend.ld-mensura.configurator`) | `GET /store-api/ld-mensura/product/{productId}/configurator` |
 | `POST /ld-mensura/calculate` (`frontend.ld-mensura.calculate`) | `POST /store-api/ld-mensura/calculate` |
 | `POST /ld-mensura/cart/add` (`frontend.ld-mensura.cart.add`) | `POST /store-api/ld-mensura/cart/add` |
-| `POST /ld-mensura/offer` (`frontend.ld-mensura.offer`) | `POST /store-api/ld-mensura/offer` |
 
 ## Vorauswahl (Wunsch des Benutzers, 08.11.2026)
 
@@ -60,26 +58,10 @@ das Material es erlaubt. Alles optional; Materialien ohne Rohformate verhalten s
   z. B. Laminat – keine Sperre).
 - Beispielfälle: `folie-muster-*` (Musterprodukt „Weiße Folie mit Druck“, `FolieMusterCatalog`).
 
-## Angebot als PDF (Entscheidungen des Benutzers, 01.12.2026)
+## Angebote (Entscheidung des Benutzers, 03.12.2026)
 
-`POST /ld-mensura/offer` mit demselben Body wie `cart/add` (`configuration`). Antwort: PDF, mit `Accept: application/json`
-der Inhalt nach `schema/offer.schema.json` (Beispielfall `fixtures/offer/`).
-
-- **Preis** = genau der Preis, den dieselbe Sitzung über `calculate` sieht: Gäste und Gewerbekunden ohne
-  Wiederverkäufer-Freischaltung erhalten Basis-VK + Aufschlag ihrer Kundengruppe; den Wiederverkäuferpreis gibt es nur für
-  Kunden in der Wiederverkäufer-Gruppe. Das Backend rechnet neu, nie Werte vom Client. Nie Einkaufspreise.
-- **Nummer** fortlaufend aus dem Nummernkreis `ld_mensura_offer`; jedes Angebot wird gespeichert (später im Admin
-  einsehbar und in eine Bestellung übernehmbar). Ungültige Konfiguration → 400 wie `cart/add`, nichts gespeichert.
-- **Gültigkeit** freibleibend, Angebotsdatum + Plugin-Einstellung `offerValidDays` (Standard 14 Tage).
-- **Kopf und Fuß** aus den Shopware-Dokumenteinstellungen; **Sprache** der Sitzung (de-DE/en-GB); **Empfängeradresse**
-  nur bei angemeldetem Kunden (`customer`, sonst `null`).
-- **Inhalt** je Position: Produkt, Material, Format, Motive × Stück, Gesamtmenge, Gesamtfläche, Optionen, Lieferzeit mit
-  Termin, Notizen (Referenz `configuration.reference`, Kommentar zur Teilung `configuration.panelization.comment`),
-  Gesamtpreis netto. Summe netto, MwSt. je Satz, Brutto. Hinweise `offer.plus_tax` („zzgl. MwSt.“), `offer.plus_costs`
-  (Lieferkosten und Kosten der Zahlungsart), `offer.non_binding` („freibleibend, gültig bis …“).
-  **Nicht** enthalten: Preis je Stück, Teilungsskizze, AGB-Hinweis.
-- Im Beispielfall sind `number` ein Beispielwert und `date` der feste Rechentag der Tests (06.11.2026); alle übrigen
-  Werte sind Sollwerte.
+Angebote und Angebots-PDF gehören zu LdOrdo, nicht zu Mensura. Die frühere Route `offer` (Stand 01.12.2026) ist aus dem
+Vertrag entfernt; sie war nie umgesetzt. Kopf und Fuß des PDFs kommen dort aus dem Shopware-Kern.
 
 Die Store-API selbst bleibt für Headless/Apps (mit `sw-context-token` des Clients) und für die Testseite.
 

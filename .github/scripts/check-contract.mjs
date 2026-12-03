@@ -54,51 +54,5 @@ for (const name of names) {
   }
 }
 
-// 3. Angebote: Paare vollständig, Summen stimmig, Preis = calculate-Sollwert derselben Konfiguration, Gültigkeit
-const offerDir = join(root, 'fixtures', 'offer');
-const offerFiles = readdirSync(offerDir);
-const offerNames = new Set(offerFiles.map((f) => f.replace(/\.(request|expected)\.json$/, '')));
-const cent = (a, b) => Math.abs(a - b) <= 0.005;
-const canon = (v) => (Array.isArray(v) ? v.map(canon) : v && typeof v === 'object'
-  ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])])) : v);
-const sameJson = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
-for (const name of offerNames) {
-  const expFile = join(offerDir, `${name}.expected.json`);
-  if (!offerFiles.includes(`${name}.request.json`) || !offerFiles.includes(`${name}.expected.json`)) { fail(name, 'request/expected unvollständig'); continue; }
-  const req = JSON.parse(readFileSync(join(offerDir, `${name}.request.json`), 'utf8'));
-  const exp = JSON.parse(readFileSync(expFile, 'utf8'));
-  if (!req.configuration) { fail(name, 'request ohne configuration'); continue; }
-  const pos = exp.positions;
-  const net = pos.reduce((sum, p) => sum + p.total, 0);
-  if (!cent(net, exp.totals.net)) fail(expFile, `totals.net ${exp.totals.net} ≠ Summe der Positionen ${net}`);
-  for (const tax of exp.totals.taxes) {
-    if (!cent(Math.round(exp.totals.net * tax.rate) / 100, tax.amount)) fail(expFile, `MwSt. ${tax.amount} ≠ ${tax.rate} % von ${exp.totals.net}`);
-  }
-  const taxes = exp.totals.taxes.reduce((sum, t) => sum + t.amount, 0);
-  if (!cent(exp.totals.net + taxes, exp.totals.gross)) fail(expFile, 'gross ≠ net + MwSt.');
-  const days = (Date.parse(exp.validUntil) - Date.parse(exp.date)) / 864e5;
-  if (days !== 14) fail(expFile, `validUntil liegt ${days} statt 14 Tage (offerValidDays-Standard) nach date`);
-  for (const code of ['offer.plus_tax', 'offer.plus_costs', 'offer.non_binding']) {
-    if (!exp.notices.some((n) => n.code === code)) fail(expFile, `Hinweis ${code} fehlt`);
-  }
-  if (pos.length === 1) {
-    const p = pos[0];
-    if (p.product.id !== req.configuration.productId) fail(expFile, 'productId weicht von der Anfrage ab');
-    if (p.quantity !== p.motifs * p.perMotif) fail(expFile, 'quantity ≠ Motive × Stück');
-    if (Math.abs(p.area - (p.format.width * p.format.height) / 1e6 * p.quantity) > 0.0005) fail(expFile, 'area ≠ B × H × Stück');
-    const ref = req.configuration.reference;
-    if (ref && !p.notes.some((n) => n.type === 'reference' && n.text === ref)) fail(expFile, 'Referenz fehlt in notes');
-    // derselbe Fall als calculate-Beispiel (ohne reference): Preis muss gleich sein
-    for (const calcName of names) {
-      const calcReq = JSON.parse(readFileSync(join(calcDir, `${calcName}.request.json`), 'utf8'));
-      const { reference, ...withoutRef } = req.configuration;
-      if (sameJson(calcReq, withoutRef)) {
-        const calcExp = JSON.parse(readFileSync(join(calcDir, `${calcName}.expected.json`), 'utf8'));
-        if (!cent(calcExp.price.total, p.total)) fail(expFile, `Positionspreis ${p.total} ≠ calculate ${calcName} ${calcExp.price.total}`);
-      }
-    }
-  }
-}
-
 if (failures) { console.error(`\n${failures} Fehler im Vertrag.`); process.exit(1); }
-console.log(`✓ Vertrag in Ordnung (${names.size} Beispielfälle, ${offerNames.size} Angebote).`);
+console.log(`✓ Vertrag in Ordnung (${names.size} Beispielfälle).`);

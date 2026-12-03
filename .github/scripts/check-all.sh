@@ -10,9 +10,7 @@ echo "== Vertrag: Schemas"
 $AJV compile $OPTS -s $S/configuration.schema.json
 $AJV compile $OPTS -s $S/calculation-result.schema.json -r $S/configuration.schema.json
 $AJV compile $OPTS -s $S/configurator.schema.json -r $S/configuration.schema.json
-$AJV compile $OPTS -s $S/offer.schema.json -r $S/configuration.schema.json
 echo "== Vertrag: Beispielfälle"
-$AJV validate $OPTS -s $S/offer.schema.json -r $S/configuration.schema.json -d "$F/offer/*.expected.json"
 $AJV validate $OPTS -s $S/configuration.schema.json -d "$F/calculate/*.request.json"
 $AJV validate $OPTS -s $S/calculation-result.schema.json -r $S/configuration.schema.json -d "$F/calculate/*.expected.json"
 $AJV validate $OPTS -s $S/configurator.schema.json -r $S/configuration.schema.json -d "$F/configurator/*.json"
