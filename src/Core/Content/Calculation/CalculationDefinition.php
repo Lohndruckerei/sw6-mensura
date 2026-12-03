@@ -124,6 +124,9 @@ class CalculationDefinition extends EntityDefinition
             new IdField('supplier_id', 'supplierId'),
             new JsonField('supplier_codes', 'supplierCodes'),
 
+            // Versandklasse (ShippingClass::CLASSES), Rückfall nach Optionswert und Material (INTEGRATION.md 1)
+            new StringField('shipping_class', 'shippingClass', 16),
+
             new CustomFields(),
 
             new ManyToManyAssociationField('materials', MaterialDefinition::class, CalculationMaterialDefinition::class, 'calculation_id', 'material_id'),

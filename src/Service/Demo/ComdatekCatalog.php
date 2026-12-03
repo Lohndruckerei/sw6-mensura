@@ -47,6 +47,12 @@ final class ComdatekCatalog
     }
 
     /** VK aus EK mit 25 % Marge, auf Cent gerundet. */
+    /** Versandklasse je Kalkulation (INTEGRATION.md 1): Banner und Textil gerollt, alles andere starre Platten. */
+    public static function shippingClass(string $calculationKey): string
+    {
+        return \in_array($calculationKey, ['banner', 'textilbanner'], true) ? 'roll' : 'plate';
+    }
+
     public static function vk(float $ek): float
     {
         return round($ek / (1 - self::MARGIN), 2);

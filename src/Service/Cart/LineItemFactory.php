@@ -6,6 +6,7 @@ namespace Lohndruckerei\Mensura\Service\Cart;
 
 use Lohndruckerei\Mensura\Service\Calculation\CalculationResult;
 use Lohndruckerei\Mensura\Service\Calculation\Catalog;
+use Lohndruckerei\Mensura\Service\Calculation\ShippingClass;
 use Shopware\Core\Checkout\Cart\LineItem\LineItem;
 use Shopware\Core\Framework\Uuid\Uuid;
 
@@ -65,6 +66,7 @@ final class LineItemFactory
                 $codes[] = $value['code'];
             }
         }
+        $shipping = ShippingClass::forConfiguration($config, $catalog);
         $areas = $result->getAreas();
         $weight = $result->getWeight();
         $sku = implode('-', array_filter([
@@ -92,6 +94,10 @@ final class LineItemFactory
             'delivery' => $config->deliveryValueId !== null ? ($catalog->value($config->deliveryValueId)['technicalName'] ?? null) : null,
             'reference' => $config->reference,
             'sku' => $sku,
+            // Versand (INTEGRATION.md 1): Versandklasse, Paketlänge in mm, Abholung erlaubt – je null = nicht gepflegt
+            'shippingClass' => $shipping['shippingClass'],
+            'longestSide' => $shipping['longestSide'],
+            'pickupAllowed' => $shipping['pickupAllowed'],
             'configuration' => json_decode((string) json_encode($api['configuration']), true),
         ];
     }

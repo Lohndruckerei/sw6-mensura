@@ -254,6 +254,8 @@ final class FolieMusterCatalog
                 'rawFormats' => array_map(static fn (int $width) => ['width' => $width, 'length' => null], $rolls),
                 'panelization' => $panelization,
                 'panelOverlap' => 15,
+                // Versand (INTEGRATION.md 1): Folie von der Rolle, gerollt versandt
+                'shippingClass' => 'roll',
                 'name' => $language === 'en' ? $en : $de,
                 'description' => $language === 'en'
                     ? 'Sample product (lohndruckerei.eu). Prices except the standard film are test values.'
