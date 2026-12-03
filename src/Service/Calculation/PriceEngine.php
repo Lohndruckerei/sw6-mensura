@@ -939,8 +939,27 @@ final class PriceEngine
         $factors = array_map(static fn (array $c) => (float) $c['amount'], array_values(array_filter($components, static fn (array $c) => $c['type'] === 'factor')));
         $factor = $factors === [] ? 1.0 : array_product($factors);
 
+        // Kundengruppe (nur VK): %-Aufschlag und eigene VK-Staffeln an Material/Kalkulation (KONZEPT 2c). Eine
+        // Gruppenstaffel ersetzt die Basis-VK-Staffel ihrer Ebene; ein daraus bestimmter Satz ist schon der Preis der
+        // Gruppe und wird deshalb vorab durch den Gruppenfaktor geteilt – der Aufschlag am Ende hebt das genau auf,
+        // während er auf alle übrigen Anteile (Optionen, Rüstkosten, Logistik …) wie bisher wirkt.
+        $groupRule = $side === 'sale' ? $catalog->customerGroupRule((string) $config->calculationId, $context->customerGroupId) : null;
+        $groupFactor = 1 + (float) ($groupRule['surchargePercent'] ?? 0) / 100;
+        $groupMaterial = $side === 'sale' ? $catalog->customerGroupTier('material', $config->materialId, $context->customerGroupId) : null;
+        $groupCalculation = $side === 'sale' ? $catalog->customerGroupTier('calculation', $config->calculationId, $context->customerGroupId) : null;
+
         // Staffel der Kalkulation (Preis ersetzt Materialpreis, Rabatt auf Zwischensumme)
-        $calculationTier = Tiers::forSide($calculation['tiers'] ?? null, $calculation['tierBasis'] ?? null, $side);
+        $calculationTier = $groupCalculation !== null
+            ? $groupCalculation['tier']
+            : Tiers::forSide($calculation['tiers'] ?? null, $calculation['tierBasis'] ?? null, $side);
+        $tierInfo = [
+            'key' => 'tierSource',
+            'material' => ['source' => $groupMaterial !== null ? 'customerGroup' : 'base', 'id' => $groupMaterial['id'] ?? null, 'from' => null],
+            'calculation' => ['source' => $groupCalculation !== null ? 'customerGroup' : 'base', 'id' => $groupCalculation['id'] ?? null, 'from' => null],
+            'rate' => null,
+            'effectiveRate' => null,
+            'surchargeExempt' => false,
+        ];
 
         // Preistabelle (ersetzt Satz × Fläche)
         $tablePiece = null;
@@ -962,19 +981,41 @@ final class PriceEngine
         if ($baseArea !== null) {
             $rate = $baseArea['amount'];
             $lines[] = ['key' => 'baseArea', 'source' => $baseArea['source'], 'amount' => $rate];
+            $tierInfo['material'] = ['source' => 'baseArea', 'id' => null, 'from' => null];
         } else {
             $rate = (float) ($side === 'sale' ? ($material['priceSale'] ?? 0) : ($material['pricePurchase'] ?? 0));
             $materialTier = Tiers::forSide($material['tiers'] ?? null, $material['tierBasis'] ?? $calculation['tierBasis'] ?? null, $side);
-            $tier = $materialTier ?? ($calculationTier !== null && isset($calculationTier['steps'][0]['price']) ? $calculationTier : null);
+            $rateFromGroup = false;
+            if ($groupMaterial !== null) {
+                // Gruppenstaffel am Material ersetzt VK je Einheit (falls gepflegt) und die VK-Staffel des Materials
+                if ($groupMaterial['priceSale'] !== null) {
+                    $rate = $groupMaterial['priceSale'];
+                    $rateFromGroup = true;
+                }
+                $materialTier = $groupMaterial['tier'];
+            }
+            $usesCalculationTier = $materialTier === null && $calculationTier !== null && isset($calculationTier['steps'][0]['price']);
+            $tier = $materialTier ?? ($usesCalculationTier ? $calculationTier : null);
             if ($tier !== null) {
                 $step = Tiers::pick($tier, $measure($tier['basis']));
+                $level = $usesCalculationTier ? 'calculation' : 'material';
+                $tierInfo[$level]['from'] = $step['from'] ?? null;
                 if ($step !== null && isset($step['price'])) {
                     $rate = $step['price'];
+                    $rateFromGroup = $usesCalculationTier ? $groupCalculation !== null : $groupMaterial !== null;
                 } elseif ($step !== null && isset($step['discount'])) {
                     $rate *= 1 - $step['discount'] / 100;
                 }
             }
             $lines[] = ['key' => 'material', 'amount' => $rate];
+            if ($rateFromGroup) {
+                $tierInfo['rate'] = $rate;
+                $tierInfo['surchargeExempt'] = true;
+                if ($groupFactor > 0) {
+                    $rate /= $groupFactor;
+                }
+                $tierInfo['effectiveRate'] = round($rate, 6);
+            }
         }
 
         $perArea = $sum('per_area');
@@ -991,9 +1032,11 @@ final class PriceEngine
 
         $discount = 0.0;
         if ($calculationTier !== null && !isset($calculationTier['steps'][0]['price'])) {
-            $value = $calculationTier['basis'] === 'total_price' ? $subtotal : $measure($calculationTier['basis']);
+            // Gruppenstaffel mit Basis Gesamtpreis: Schwellen in Preisen der Gruppe (Zwischensumme × Gruppenfaktor)
+            $value = $calculationTier['basis'] === 'total_price' ? $subtotal * ($groupCalculation !== null ? $groupFactor : 1.0) : $measure($calculationTier['basis']);
             $step = Tiers::pick($calculationTier, $value);
             $discount = (float) ($step['discount'] ?? 0);
+            $tierInfo['calculation']['from'] = $step['from'] ?? null;
         }
         $subtotal *= 1 - $discount / 100;
         $percent = $sum('percent');
@@ -1051,10 +1094,9 @@ final class PriceEngine
 
         $customerGroupPercent = 0.0;
         $rounding = null;
-        if ($side === 'sale') {
-            $rule = $catalog->customerGroupRule((string) $config->calculationId, $context->customerGroupId);
-            $customerGroupPercent = $rule['surchargePercent'];
-            $rounding = $rule['priceRounding'] ?? (isset($calculation['priceRounding']) ? (float) $calculation['priceRounding'] : null);
+        if ($groupRule !== null) {
+            $customerGroupPercent = $groupRule['surchargePercent'];
+            $rounding = $groupRule['priceRounding'] ?? (isset($calculation['priceRounding']) ? (float) $calculation['priceRounding'] : null);
             $total *= 1 + $customerGroupPercent / 100;
             $minimum *= 1 + $customerGroupPercent / 100;
             $logisticsInTotal *= 1 + $customerGroupPercent / 100;
@@ -1116,7 +1158,7 @@ final class PriceEngine
                 ['key' => 'subtotal', 'amount' => round($subtotal, 6)],
                 ['key' => 'minimum', 'amount' => $minimum],
                 ['key' => 'customerGroupPercent', 'amount' => $customerGroupPercent],
-            ]),
+            ], $side === 'sale' ? [$tierInfo] : []),
         ];
     }
 
@@ -1345,7 +1387,7 @@ final class PriceEngine
         $pieceArea = (float) $sale['pieceArea'];
         $material = $catalog->material($config->materialId) ?? [];
 
-        $thresholds = $this->bestPriceThresholds($config, $catalog);
+        $thresholds = $this->bestPriceThresholds($config, $catalog, $context->customerGroupId);
         if ($thresholds === []) {
             return null;
         }
@@ -1396,10 +1438,12 @@ final class PriceEngine
      *
      * @return list<array{0: string, 1: float}> [basis, from]
      */
-    public function bestPriceThresholds(NormalizedConfiguration $config, Catalog $catalog): array
+    public function bestPriceThresholds(NormalizedConfiguration $config, Catalog $catalog, ?string $customerGroupId = null): array
     {
         $calculation = $catalog->calculation($config->calculationId) ?? [];
         $material = $catalog->material($config->materialId) ?? [];
+        $groupMaterial = $catalog->customerGroupTier('material', $config->materialId, $customerGroupId);
+        $groupCalculation = $catalog->customerGroupTier('calculation', $config->calculationId, $customerGroupId);
         $thresholds = [];
         $collect = static function (?array $tier) use (&$thresholds): void {
             if ($tier === null || !\in_array($tier['basis'], ['quantity', 'total_area'], true)) {
@@ -1409,8 +1453,9 @@ final class PriceEngine
                 $thresholds[] = [$tier['basis'], $step['from']];
             }
         };
-        $collect(Tiers::forSide($material['tiers'] ?? null, $material['tierBasis'] ?? $calculation['tierBasis'] ?? null, 'sale'));
-        $collect(Tiers::forSide($calculation['tiers'] ?? null, $calculation['tierBasis'] ?? null, 'sale'));
+        // Gruppenstaffel (KONZEPT 2c) ersetzt die Basis-VK-Staffel ihrer Ebene – auch für die Bestpreis-Schwellen
+        $collect($groupMaterial !== null ? $groupMaterial['tier'] : Tiers::forSide($material['tiers'] ?? null, $material['tierBasis'] ?? $calculation['tierBasis'] ?? null, 'sale'));
+        $collect($groupCalculation !== null ? $groupCalculation['tier'] : Tiers::forSide($calculation['tiers'] ?? null, $calculation['tierBasis'] ?? null, 'sale'));
         foreach ($this->selectedValueIds($config) as $valueId) {
             $assignment = $catalog->assignment((string) $config->calculationId, $valueId, (string) $config->materialId);
             $collect(Tiers::forSide($assignment['tiers'] ?? null, $calculation['tierBasis'] ?? null, 'sale'));

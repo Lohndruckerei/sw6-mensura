@@ -23,6 +23,8 @@ namespace Lohndruckerei\Mensura\Service\Calculation;
  *                     exclusions[], availability{})
  *  sets[id]           Optionsset {technicalName, name, groups[] {optionGroupId, position, required}}
  *  customerGroupRules[] {calculationId|null, customerGroupId, surchargePercent, priceRounding}
+ *  customerGroupTiers[] eigene VK-Staffel einer Kundengruppe (KONZEPT 2c) {id, customerGroupId, materialId|null,
+ *                     calculationId|null, priceSale|null, tiers|null} – tiers im Format von `tiers.sale`
  *  logisticsRules[]   Logistikanteil (KONZEPT 3d) {id, calculationId|null, materialId|null, optionValueId|null, costType,
  *                     form, value, rampFrom, rampTo, thresholdBasis, thresholdFrom, thresholdTo, minimumAmount,
  *                     minimumScope, validFrom (YYYY-MM-DD|null), active}
@@ -279,6 +281,34 @@ final class Catalog
             'surchargePercent' => (float) ($global['surchargePercent'] ?? 0),
             'priceRounding' => isset($global['priceRounding']) ? (float) $global['priceRounding'] : null,
         ];
+    }
+
+    /**
+     * Eigene VK-Staffel der Kundengruppe an Material (`material`) bzw. Kalkulation (`calculation`), KONZEPT 2c.
+     * null = keine Gruppenstaffel, es gilt die Basis-VK-Staffel der Ebene (mit %-Aufschlag der Kundengruppe).
+     *
+     * @return array{id: ?string, priceSale: ?float, tier: array{basis: string, steps: list<array{from: float, price?: float, discount?: float}>}|null}|null
+     */
+    public function customerGroupTier(string $level, ?string $id, ?string $customerGroupId): ?array
+    {
+        if ($id === null || $customerGroupId === null) {
+            return null;
+        }
+        $key = $level === 'material' ? 'materialId' : 'calculationId';
+        foreach ($this->data['customerGroupTiers'] ?? [] as $row) {
+            if (($row['customerGroupId'] ?? null) !== $customerGroupId || ($row[$key] ?? null) !== $id) {
+                continue;
+            }
+            $tiers = \is_array($row['tiers'] ?? null) ? $row['tiers'] : null;
+
+            return [
+                'id' => isset($row['id']) ? (string) $row['id'] : null,
+                'priceSale' => $level === 'material' && is_numeric($row['priceSale'] ?? null) ? (float) $row['priceSale'] : null,
+                'tier' => $tiers !== null ? Tiers::forSide(['sale' => $tiers], null, 'sale') : null,
+            ];
+        }
+
+        return null;
     }
 
     /**

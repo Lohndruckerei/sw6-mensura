@@ -10,7 +10,9 @@ use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\DefinitionInstanceRegistry;
 use Shopware\Core\Framework\DataAbstractionLayer\Entity;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
+use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\EqualsAnyFilter;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\EqualsFilter;
+use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\MultiFilter;
 
 /**
  * Lädt den Katalog eines Produkts aus der Datenbank (Sprache aus dem Context) in die Form, die die Engine
@@ -184,6 +186,24 @@ class CatalogLoader
             $rules[] = $this->fields($rule, ['calculationId', 'customerGroupId', 'surchargePercent', 'priceRounding']);
         }
 
+        // Eigene VK-Staffeln je Kundengruppe (KONZEPT 2c) der beteiligten Materialien und Kalkulationen; im
+        // Systembereich gelesen wie die Logistikregeln, damit der Preis für jeden Admin-Benutzer gleich ist
+        $groupTiers = [];
+        $filters = [];
+        if ($materials !== []) {
+            $filters[] = new EqualsAnyFilter('materialId', array_keys($materials));
+        }
+        if ($calculations !== []) {
+            $filters[] = new EqualsAnyFilter('calculationId', array_keys($calculations));
+        }
+        if ($filters !== []) {
+            $criteria = (new Criteria())->addFilter(new MultiFilter(MultiFilter::CONNECTION_OR, $filters));
+            $found = $context->scope(Context::SYSTEM_SCOPE, fn (Context $system) => $this->registry->getRepository('ld_mensura_customer_group_tier')->search($criteria, $system)->getEntities());
+            foreach ($found as $row) {
+                $groupTiers[] = $this->fields($row, ['id', 'customerGroupId', 'materialId', 'calculationId', 'priceSale', 'tiers']);
+            }
+        }
+
         // Logistikregeln (KONZEPT 3d) der beteiligten Kalkulationen, Materialien und aller Optionswerte; Auswahl
         // nach Gültigkeit und Vorrang trifft die Engine. Immer im Systembereich gelesen: Der Preis muss für jeden gleich
         // sein, auch wenn ein Admin-Benutzer ohne `ld_mensura.logistics` neu rechnet; nach außen geht nur der Gesamtpreis.
@@ -210,6 +230,7 @@ class CatalogLoader
             'values' => $values,
             'sets' => $sets,
             'customerGroupRules' => $rules,
+            'customerGroupTiers' => $groupTiers,
             'logisticsRules' => $logisticsRules,
         ]);
     }

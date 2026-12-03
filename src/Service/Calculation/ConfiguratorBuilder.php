@@ -359,6 +359,8 @@ final class ConfiguratorBuilder
      * (Materialpreis + Preisanteile je m² aus Kalkulation, Material und Produktprofil)
      * × (1 + Aufschlag Produktprofil % + Aufschlag Profil-Material %) × (1 + Kundengruppen-Aufschlag %).
      * Nur bei Mengeneinheit Fläche; Staffeln und Mindestpreis bleiben außen vor (es ist ein „ab“-Preis).
+     * Hat die Kundengruppe eine eigene VK-Staffel am Material mit VK je Einheit (KONZEPT 2c), ersetzt dieser den
+     * Materialpreis und bekommt – wie in der Engine – den Kundengruppen-Aufschlag nicht noch einmal.
      * Dazu der lineare Logistikanteil je m² von Kalkulation und Material (KONZEPT 3d.4 Nr. 2), wie in der Engine
      * nach dem Profil-Aufschlag und vor dem Kundengruppen-Aufschlag; Rampen u. Ä. wirken erst bei großen Formaten.
      *
@@ -368,9 +370,11 @@ final class ConfiguratorBuilder
      */
     private function fromPricePerSqm(Catalog $catalog, array $calculation, array $material, array $entry, float $customerGroupFactor, CalculationContext $context): ?float
     {
-        if (($calculation['unit'] ?? 'area') !== 'area' || !isset($material['priceSale'])) {
+        $groupPrice = $catalog->customerGroupTier('material', $entry['materialId'] ?? null, $context->customerGroupId)['priceSale'] ?? null;
+        if (($calculation['unit'] ?? 'area') !== 'area' || (!isset($material['priceSale']) && $groupPrice === null)) {
             return null;
         }
+        $rate = $groupPrice !== null && $customerGroupFactor > 0 ? $groupPrice / $customerGroupFactor : (float) $material['priceSale'];
         $profile = $catalog->profile();
         $perArea = 0.0;
         foreach ([$calculation['priceComponents'] ?? null, $material['priceComponents'] ?? null, $profile['priceComponents'] ?? null] as $components) {
@@ -389,7 +393,7 @@ final class ConfiguratorBuilder
             }
         }
 
-        return round((((float) $material['priceSale'] + $perArea) * $profileFactor + $logisticsPerArea) * $customerGroupFactor, 2);
+        return round((($rate + $perArea) * $profileFactor + $logisticsPerArea) * $customerGroupFactor, 2);
     }
 
     /**

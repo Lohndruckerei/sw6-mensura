@@ -7,6 +7,7 @@ namespace Lohndruckerei\Mensura\Core\Content\Material;
 use Lohndruckerei\Mensura\Core\Content\Calculation\Aggregate\CalculationMaterial\CalculationMaterialDefinition;
 use Lohndruckerei\Mensura\Core\Content\Calculation\Aggregate\CalculationOptionValue\CalculationOptionValueDefinition;
 use Lohndruckerei\Mensura\Core\Content\AccessoryRule\AccessoryRuleDefinition;
+use Lohndruckerei\Mensura\Core\Content\CustomerGroupTier\CustomerGroupTierDefinition;
 use Lohndruckerei\Mensura\Core\Content\Feature\Aggregate\FeatureValue\FeatureValueDefinition;
 use Lohndruckerei\Mensura\Core\Content\OptionSet\OptionSetDefinition;
 use Lohndruckerei\Mensura\Core\Content\PriceTable\PriceTableDefinition;
@@ -112,6 +113,8 @@ class MaterialDefinition extends EntityDefinition
             (new OneToManyAssociationField('featureValues', FeatureValueDefinition::class, 'material_id'))->addFlags(new CascadeDelete()),
             (new OneToManyAssociationField('useCaseAssignments', UseCaseAssignmentDefinition::class, 'material_id'))->addFlags(new CascadeDelete()),
             (new OneToManyAssociationField('accessoryRules', AccessoryRuleDefinition::class, 'material_id'))->addFlags(new CascadeDelete()),
+            // eigene VK-Staffel je Kundengruppe (KONZEPT 2c)
+            (new OneToManyAssociationField('customerGroupTiers', CustomerGroupTierDefinition::class, 'material_id'))->addFlags(new CascadeDelete()),
 
             new ManyToOneAssociationField('media', 'media_id', MediaDefinition::class, 'id', false),
             new ManyToManyAssociationField('calculations', CalculationDefinition::class, CalculationMaterialDefinition::class, 'material_id', 'calculation_id'),
