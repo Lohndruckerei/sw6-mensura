@@ -33,17 +33,17 @@
         {% block lm_calculation_detail_template %}
         <mt-card v-if="!calculationId && active === 'base'" position-identifier="lm-calc-templates" :title="$tc('ld-mensura.calculation.templates.title')">
             <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.calculation.templates.intro') }}</p>
-            <div class="lm-tiles lm-templates">
+            <div class="lm-templates">
                 <button
                     v-for="template in templates"
                     :key="template.name"
                     type="button"
-                    class="lm-tile"
+                    class="lm-template"
                     :class="{ 'is--active': chosenTemplate === template.name }"
                     :aria-pressed="chosenTemplate === template.name ? 'true' : 'false'"
                     @click="applyTemplate(template)"
                 >
-                    <div class="lm-tile__top">
+                    <div class="lm-template__top">
                         <span class="lm-sicon"><mt-icon :name="template.icon" size="18px" /></span>
                         <span><b>{{ $tc('ld-mensura.calculation.templates.' + template.name + '.title') }}</b></span>
                     </div>

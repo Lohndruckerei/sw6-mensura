@@ -115,21 +115,17 @@ $lm-surface: var(--color-elevation-surface-raised, #ffffff);
     }
 }
 
-.lm-dashboard a.lm-kpi {
-    text-decoration: none;
-
-    &:hover {
-        border-color: var(--lm-accent);
-    }
-}
-
-.lm-dashboard .lm-kpi {
-    cursor: default;
-}
-
-.lm-dashboard a.lm-kpi,
 .lm-todo {
     cursor: pointer;
+}
+
+// Übersicht: Kennzahlen in der Kopfkarte, teils als Link in den Bereich
+a.lm-header__stat {
+    text-decoration: none;
+
+    &:hover b {
+        color: var(--lm-accent);
+    }
 }
 
 .lm-todo {
@@ -473,20 +469,45 @@ $lm-surface: var(--color-elevation-surface-raised, #ffffff);
     margin-bottom: 24px;
 }
 
-// Vorlagen „Neue Kalkulation“
-.lm-templates .lm-tile {
+// Vorlagen „Neue Kalkulation“: Auswahlkarten mit Icon-Kachel
+.lm-templates {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 14px;
+}
+
+.lm-template {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid $lm-border;
+    border-radius: 8px;
+    background: $lm-surface;
+    color: $lm-text;
     font: inherit;
+    text-align: left;
     cursor: pointer;
 
-    p {
-        margin: 0;
-        font-size: 13px;
-        line-height: 1.5;
+    &:hover {
+        border-color: var(--lm-accent);
     }
 
     &.is--active {
         border-color: var(--lm-brand);
         box-shadow: 0 0 0 1px var(--lm-brand);
+    }
+
+    &__top {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    p {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.5;
     }
 }
 
@@ -496,8 +517,8 @@ $lm-surface: var(--color-elevation-surface-raised, #ffffff);
     font-size: 12px;
 }
 
-.lm-testcalc__kpis {
-    margin-bottom: 16px;
+.lm-testcalc__stats {
+    margin: 0 0 16px;
 }
 
 // Produktprofil (Reiter „Mensura“ im Produkt)

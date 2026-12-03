@@ -126,8 +126,6 @@
             "mainMenuItem": "Mensura",
             "description": "Produkt-Konfigurator und Flächen-/Preiskalkulation",
             "showExplanation": "Erklärung anzeigen",
-            "viewTiles": "Kacheln",
-            "viewList": "Liste",
             "duplicate": "Kopieren",
             "duplicated": "Kopie angelegt – bitte technischen Namen prüfen und aktivieren.",
             "duplicateError": "Kopieren ist fehlgeschlagen.",
@@ -146,18 +144,12 @@
             "labelSupplier": "Lieferant",
             "labelSupplierId": "Lieferanten-ID",
             "helpSupplierId": "ID des Lieferanten aus dem LieferLotse (32 Zeichen), z. B. für Comdatek. Ohne LieferLotse leer lassen.",
-            "groupConnection": "Anbindung",
             "yes": "Ja",
             "no": "Nein",
             "copySuffix": "Kopie",
             "errorDuplicateTechnicalName": "Dieser technische Name ist schon vergeben – bitte einen anderen wählen.",
             "view": "Ansehen",
             "errorForbidden": "Keine Berechtigung für diese Änderung. Bitte die Rechte der Rolle prüfen (Einstellungen → Benutzer & Rechte)."
-        },
-        "groups": {
-            "start": "Start",
-            "setup": "Einrichtung",
-            "shop": "Shop"
         },
         "filter": {
             "all": "Alle",
@@ -253,7 +245,6 @@
                 "columnValues": "Werte",
                 "columnSets": "In Sets",
                 "columnRequired": "Pflicht",
-                "valueCount": "1 Wert | {count} Werte",
                 "info": {
                     "title": "Was ist eine Optionsgruppe?",
                     "text": "Eine Optionsgruppe ist eine Auswahl im Konfigurator, z. B. „Farbigkeit“ mit den Werten 4/0 und 4/4. Gruppen und Werte sind eine gemeinsame Bibliothek: „Laminat matt“ ist bei Aluverbund und Acryl derselbe Wert. Die Preise pflegst du je Kalkulation. Lieferzeiten und Festformate (z. B. DIN A1 = 594 × 841 mm) sind eigene Gruppentypen."
@@ -417,7 +408,6 @@
                 "columnMinimum": "Mindestpreis",
                 "columnSaleRule": "VK-Regel",
                 "filterNoMaterial": "Ohne Material",
-                "minimumShort": "min. {price} €",
                 "info": {
                     "title": "Was ist eine Kalkulation?",
                     "text": "Eine Kalkulation ist die Rechenvorlage für eine Artikelart, z. B. „Aluverbund“: Formatgrenzen, Grundpreis je Stück, Mindestpreis, Staffeln, die Preise der Optionen und die VK-Regel. Materialien werden ihr zugeordnet; Produkte wählen über ihr Produktprofil daraus aus. Mit dem Testrechner prüfst du jede Änderung sofort mit EK, VK und Marge."
@@ -441,9 +431,6 @@
                 "tabCustomerGroups": "Kundengruppen",
                 "tabPriceTables": "Preistabellen",
                 "tabTest": "Testrechner",
-                "groupCalculation": "Kalkulation",
-                "groupAssortment": "Sortiment & Preise",
-                "groupCheck": "Prüfen",
                 "cardBase": "Grunddaten",
                 "labelName": "Bezeichnung",
                 "helpName": "Name der Rechenvorlage, z. B. „Aluverbund“. Erscheint im Konfigurator bei Materialwechsel („Veredelung entfällt bei Acrylglas“).",
@@ -705,7 +692,6 @@
                 "placeholderSearch": "Materialien durchsuchen …",
                 "buttonAdd": "Material anlegen",
                 "columnName": "Material",
-                "columnLabel": "Bezeichnung",
                 "columnPrice": "VK je m²",
                 "columnMargin": "Marge",
                 "columnCalculations": "Kalkulationen",
