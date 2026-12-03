@@ -25,10 +25,6 @@ export default {
     <template #column-usage="{ item }">
         <span class="lm-muted">{{ usage(item) }}</span>
     </template>
-    <template #tile="{ item }">
-        <div><lm-chip v-for="row in sortedGroups(item)" :key="row.id" color="c3" icon="regular-sliders-v" :label="row.optionGroup?.translated?.name || row.optionGroup?.technicalName || ''" /></div>
-        <div class="lm-tile__meta"><span>{{ usage(item) }}</span></div>
-    </template>
 </lm-entity-list>`,
 
     computed: {
@@ -40,8 +36,8 @@ export default {
             ];
 
             return [
-                { name: 'all', label: this.$tc('ld-mensura.filter.all'), icon: 'regular-list', variant: 'all' },
-                { name: 'unused', label: this.$tc('ld-mensura.optionSet.list.filterUnused'), icon: 'regular-exclamation-triangle', variant: 'warn', filters: unused },
+                { name: 'all', label: this.$tc('ld-mensura.filter.all') },
+                { name: 'unused', label: this.$tc('ld-mensura.optionSet.list.filterUnused'), filters: unused },
             ];
         },
     },
@@ -51,10 +47,9 @@ export default {
             return item.name || item.technicalName;
         },
 
-        columns(design) {
+        columns() {
             return [
                 { property: 'technicalName', label: 'ld-mensura.optionSet.list.columnName', routerLink: 'ld.mensura.optionSetDetail', primary: true, allowResize: true },
-                ...(design === 'a' ? [{ property: 'name', label: 'ld-mensura.material.list.columnLabel', allowResize: true }] : []),
                 { property: 'groups', label: 'ld-mensura.optionSet.list.columnGroups', sortable: false, allowResize: true },
                 { property: 'usage', label: 'ld-mensura.optionSet.list.columnUsage', sortable: false, allowResize: true },
             ];

@@ -35,10 +35,6 @@ export default {
     <template #column-required="{ item }">
         {{ item.required ? $tc('ld-mensura.general.yes') : $tc('ld-mensura.general.no') }}
     </template>
-    <template #tile="{ item }">
-        <div><lm-chip :color="typeColor(item.type)" :icon="typeIcon(item.type)" :label="$tc('ld-mensura.option.types.' + item.type)" /></div>
-        <div class="lm-tile__meta"><span>{{ $tc('ld-mensura.option.list.valueCount', { count: item.values ? item.values.length : 0 }, item.values ? item.values.length : 0) }}</span><span>{{ preview(item) }}</span></div>
-    </template>
 </lm-entity-list>`,
 
     computed: {
@@ -46,23 +42,18 @@ export default {
             const byType = (type) => () => [Criteria.equals('type', type)];
 
             return [
-                { name: 'all', label: this.$tc('ld-mensura.filter.all'), icon: 'regular-sliders-v', variant: 'all' },
-                { name: 'standard', label: this.$tc('ld-mensura.option.types.standard'), icon: 'regular-sliders-v', variant: 'ok', filters: byType('standard') },
-                { name: 'delivery', label: this.$tc('ld-mensura.option.types.delivery'), icon: 'regular-truck', variant: 'ok', filters: byType('delivery') },
-                { name: 'format', label: this.$tc('ld-mensura.option.types.format'), icon: 'regular-crop', variant: 'ok', filters: byType('format') },
+                { name: 'all', label: this.$tc('ld-mensura.filter.all') },
+                { name: 'standard', label: this.$tc('ld-mensura.option.types.standard'), filters: byType('standard') },
+                { name: 'delivery', label: this.$tc('ld-mensura.option.types.delivery'), filters: byType('delivery') },
+                { name: 'format', label: this.$tc('ld-mensura.option.types.format'), filters: byType('format') },
             ];
         },
     },
 
     methods: {
-        columns(design) {
-            const columns = [{ property: 'technicalName', label: 'ld-mensura.option.list.columnName', routerLink: 'ld.mensura.optionDetail', primary: true, allowResize: true }];
-            if (design === 'a') {
-                columns.push({ property: 'name', label: 'ld-mensura.material.list.columnLabel', allowResize: true });
-            }
-
+        columns() {
             return [
-                ...columns,
+                { property: 'technicalName', label: 'ld-mensura.option.list.columnName', routerLink: 'ld.mensura.optionDetail', primary: true, allowResize: true },
                 { property: 'type', label: 'ld-mensura.option.list.columnType', allowResize: true },
                 { property: 'values', label: 'ld-mensura.option.list.columnValues', sortable: false, allowResize: true },
                 { property: 'sets', label: 'ld-mensura.option.list.columnSets', sortable: false, allowResize: true },

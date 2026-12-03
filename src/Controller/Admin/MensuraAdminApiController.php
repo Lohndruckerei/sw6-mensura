@@ -10,9 +10,11 @@ use Lohndruckerei\Mensura\Service\Calculation\CatalogLoader;
 use Lohndruckerei\Mensura\Service\Calculation\ConfiguratorBuilder;
 use Lohndruckerei\Mensura\Service\Calculation\ContextFactory;
 use Lohndruckerei\Mensura\Service\Calculation\PriceEngine;
+use Lohndruckerei\Mensura\Service\Calculation\TestCalculationReport;
 use Lohndruckerei\Mensura\Service\Security\PurchaseFieldGuard;
 use Shopware\Core\Framework\Api\Context\AdminApiSource;
 use Shopware\Core\Framework\Context;
+use Shopware\Core\System\SystemConfig\SystemConfigService;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
@@ -38,6 +40,7 @@ class MensuraAdminApiController
         private readonly PriceEngine $engine,
         private readonly ConfiguratorBuilder $configuratorBuilder,
         private readonly ContextFactory $contextFactory,
+        private readonly SystemConfigService $systemConfig,
     ) {
     }
 
@@ -77,35 +80,16 @@ class MensuraAdminApiController
         $configuration['productId'] = $catalog->productId();
 
         $result = $this->engine->calculate($configuration, $catalog, $this->calculationContext($body), true);
-        $snapshot = $result->toSnapshot();
+        $warnPercent = (float) ($this->systemConfig->get('LdMensura.config.logisticsWarnPercent') ?? 15);
 
-        $response = [
-            'result' => $result->toStoreApi(),
-            'areas' => $result->getAreas(),
-            'weight' => $result->getWeight(),
-            'sale' => $snapshot['breakdown']['sale'],
-            'purchase' => null,
-            'contributionMargin' => null,
-        ];
-        if (self::canSeePurchase($context)) {
-            $response['purchase'] = $snapshot['breakdown']['purchase'];
-            $response['contributionMargin'] = $snapshot['contributionMargin'];
-        }
-        // Logistikanteil (KONZEPT 3d.7) nur mit eigenem Recht; sonst fehlt das Feld ganz und der Anteil steckt
-        // unsichtbar in der Zwischensumme
-        if (self::canSeeLogistics($context) && $result->getLogistics() !== null) {
-            $logistics = $result->getLogistics();
-            $response['logistics'] = [
-                'sale' => $logistics['sale'],
-                'sharePercent' => $logistics['sharePercent'],
-                'lines' => array_map(static fn (array $line) => [
-                    'costType' => $line['costType'],
-                    'amount' => round((float) $line['amount'], 2),
-                ], $logistics['lines']),
-            ];
-        }
-
-        return new JsonResponse($response);
+        // EK/DB/Marge nur mit ld_mensura.purchase, Logistikanteil nur mit ld_mensura.logistics – sonst fehlen die
+        // Werte ganz und der Anteil steckt unsichtbar in der Zwischensumme
+        return new JsonResponse(TestCalculationReport::build(
+            $result,
+            self::canSeePurchase($context),
+            self::canSeeLogistics($context),
+            $warnPercent > 0 ? $warnPercent : 15.0,
+        ));
     }
 
     /** Admin oder Rolle mit `ld_mensura.purchase` darf Einkaufspreise sehen. */

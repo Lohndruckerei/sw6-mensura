@@ -17,7 +17,6 @@ export default {
     :title="title"
     icon="regular-sliders-v"
     :tabs="tabs"
-    :groups="tabGroups"
     v-model:active="activeTab"
     v-model:save-success="isSaveSuccessful"
     :ready="group !== null"
@@ -172,17 +171,16 @@ export default {
 
         tabs() {
             return [
-                { name: 'base', label: this.$tc('ld-mensura.option.detail.tabBase'), icon: 'regular-file-text', group: 'group' },
+                { name: 'base', label: this.$tc('ld-mensura.option.detail.tabBase'), icon: 'regular-file-text' },
                 {
                     name: 'values',
                     label: this.$tc('ld-mensura.option.detail.tabValues'),
                     icon: 'regular-list',
-                    group: 'group',
                     count: this.group?.values?.length ?? 0,
                     warn: (this.group?.values?.length ?? 0) === 0,
                     warnText: this.$tc('ld-mensura.option.detail.emptyValuesTitle'),
                 },
-                ...(this.showLogistics ? [{ name: 'logistics', label: this.$tc('ld-mensura.logistics.tab'), icon: 'regular-truck', group: 'group' }] : []),
+                ...(this.showLogistics ? [{ name: 'logistics', label: this.$tc('ld-mensura.logistics.tab'), icon: 'regular-truck' }] : []),
             ];
         },
 
@@ -213,9 +211,6 @@ export default {
             return { options: { [this.group.technicalName]: this.logisticsValue.technicalName } };
         },
 
-        tabGroups() {
-            return { group: this.$tc('ld-mensura.option.detail.cardBase') };
-        },
 
         typeOptions() {
             return TYPES.map((value) => ({ value, label: this.$tc(`ld-mensura.option.types.${value}`) }));
