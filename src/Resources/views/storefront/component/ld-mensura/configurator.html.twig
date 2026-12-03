@@ -57,6 +57,15 @@
         <div class="lm-loading" aria-busy="true">{{ 'ldMensura.configurator.loading'|trans }}</div>
     </div>
 
+    {% block ld_mensura_configurator_prefetch %}
+        {# Ladezeit: Konfigurator-Daten schon beim Parsen der Seite anfragen, nicht erst nach storefront.js und dem
+           nachgeladenen Plugin-Chunk. Nur die URL steht im (zwischengespeicherten) HTML, die Antwort kommt wie bisher im
+           Sitzungskontext (Kundengruppenpreise). Gleiche URL wie StorefrontClient (api-client.js, PREFETCH_KEY);
+           schlägt der Abruf fehl, holt das Plugin die Daten wie gewohnt selbst. #}
+        {% set lmPrefetchUrl = (lmOptions.storefrontUrl|trim('/', 'right')) ~ '/ld-mensura/configurator/' ~ product.id|url_encode %}
+        <script>(function () { try { var s = window.__ldMensuraPrefetch = window.__ldMensuraPrefetch || {}; var u = {{ lmPrefetchUrl|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_UNESCAPED_SLASHES'))|raw }}; if (!s[u] && window.fetch) { s[u] = fetch(u, { credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } }); s[u].catch(function () {}); } } catch (e) {} })();</script>
+    {% endblock %}
+
     {# Erweiterungspunkt für andere Plugins (z. B. LdProba: Druckdaten-Upload). Leer, wenn keines ihn füllt. #}
     {# Steht bewusst außerhalb von #lm-configurator: mount.js ersetzt dessen Inhalt per innerHTML. #}
     {% block ld_mensura_configurator_artwork %}{% endblock %}
