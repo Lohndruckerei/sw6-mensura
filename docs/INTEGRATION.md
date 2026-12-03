@@ -57,6 +57,26 @@ Kunde ─► Mensura-Konfigurator ─► Warenkorb (Produktposition + Konfigurat
   CartProcessor die Shopware-Lieferinformation der Position (Gewicht je Stück in kg, Breite/Höhe in mm aus der
   Konfiguration). So rechnen Shopware-Versandregeln (z. B. Warenkorbgewicht) und ein späteres Versand-Plugin mit den
   echten Werten statt mit den Produkt-Stammdaten. Ohne Gewicht am Material bleibt `weight` null.
+- **Versandklasse, längste Seite, Abholung (Vertrag 03.12.2026, mit Vectura abgestimmt; Benutzerentscheidung
+  vectura-klasse a):** drei zusätzliche, optionale Felder im Payload `ldMensura`. Sie stehen im Warenkorb (für die
+  Versandberechnung) und frieren mit dem Payload in der Bestellposition ein.
+
+  ```json
+  { "ldMensura": { "shippingClass": "plate", "longestSide": 1500, "pickupAllowed": true } }
+  ```
+
+  | Feld | Typ | Bedeutung |
+  |---|---|---|
+  | `shippingClass` | `"plate"` \| `"flat"` \| `"roll"` \| `"parcel"` \| `null` | `plate` starre Platte (Alu-Verbund, Acryl, Hartschaum, Displaykarton …; Format-Staffel und Überlänge gelten); `flat` flexibel, flach im Karton (Folie als Bogen, Papier, Aufkleber); `roll` gerollt (Folie, Banner, Textil); `parcel` Kleinteile und Zubehör im Standardpaket; `null` = nicht gepflegt |
+  | `longestSide` | int (mm) \| `null` | Paketlänge der Position: bei `roll` die Seite quer zur Wicklung (kürzere Seite des Endformats, also die Rollenbreite), sonst die längere Seite des Endformats, jeweils inklusive Formatzugaben der gewählten Werte; bei Teilung das größte Teil |
+  | `pickupAllowed` | bool \| `null` | Material darf abgeholt werden (gepflegt am Material). Ob die Position intern produziert wird, entscheidet nicht Mensura, sondern der Lieferant (LieferLotse/Ordo) |
+
+  - **Herkunft von `shippingClass`:** Der erste gesetzte Wert gewinnt, in dieser Reihenfolge: gewählter Optionswert
+    (z. B. „gerollt“/„flach“ bei Folie; bei mehreren gesetzten Werten der erste in Set-Reihenfolge), Material, Kalkulation.
+    Gepflegt wird das im Mensura-Admin.
+  - **Regeln für Leser** (Vectura u. a.): Unbekannte Werte und `null` behandeln wie „nicht gepflegt“, dann gelten die
+    eigenen Rückfall-Regeln. Neue Werte kommen nur dazu, bestehende ändern ihre Bedeutung nie. Fehlt ein Feld (ältere
+    Bestellungen), gilt es als `null`.
 - `ldDeliveryDate` setzt Mensura, wenn die Kalkulation eine Lieferzeit-Gruppe hat (Wert mit Werktagen; Annahmeschluss
   und Arbeitstage-Kalender beachtet). Der `DeliveryDateResolver` des LieferLotse übernimmt den Termin dann in die
   Lieferantenbestellung („Quelle Termin: lineItem.payload.ldDeliveryDate“). Ohne Lieferzeit-Gruppe fällt der LieferLotse
@@ -197,6 +217,7 @@ unsichtbaren Logistikanteil** in den VK ein. Beide laufen ohne den anderen.
 | Material | `ld_mensura_material.technicalName` (im Payload `ldMensura.material.key`) | `materialKey` |
 | Materialgruppe | `ld_mensura_calculation.technicalName` | `calculationKey` |
 | Produktionszeit | `technicalName` des Optionswerts einer Gruppe vom Typ `delivery` (Payload `ldMensura.delivery`) | `deliveryKey` |
+| Versandklasse | Payload `ldMensura.shippingClass` (Abschnitt 1) | Format-Staffel und Überlänge nur bei `plate`; ohne Wert eigene Listen als Rückfall |
 | Kostenart | `cost_type` der Logistikregel | Kostenart der Ist-Kosten: `base`, `quantity`, `bulky`, `express`, `multi_source`, `other` |
 | Längenbereich | Rampe `rampFrom`/`rampTo` (mm, längste Seite) | Längenbereich der Auswertung (`lengthFrom`/`lengthTo`) |
 
