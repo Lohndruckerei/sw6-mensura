@@ -11,6 +11,7 @@ Shopware.Component.register('lm-price-components', () => import('./component/lm-
 Shopware.Component.register('lm-tier-editor', () => import('./component/lm-tier-editor'));
 Shopware.Component.register('lm-supplier-codes', () => import('./component/lm-supplier-codes'));
 Shopware.Component.register('lm-shipping-class', () => import('./component/lm-shipping-class'));
+Shopware.Component.register('lm-group-tiers', () => import('./component/lm-group-tiers'));
 Shopware.Component.register('lm-raw-formats', () => import('./component/lm-raw-formats'));
 Shopware.Component.register('lm-entity-list', () => import('./component/lm-entity-list'));
 Shopware.Component.register('lm-detail-page', () => import('./component/lm-detail-page'));

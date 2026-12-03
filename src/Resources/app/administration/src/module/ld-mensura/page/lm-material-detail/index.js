@@ -70,6 +70,11 @@ export default {
             return !!this.materialId && this.acl.can('ld_mensura.logistics');
         },
 
+        /** Gruppenstaffel (KONZEPT 2c): gleiche Rechte wie der Kundengruppen-Aufschlag */
+        canSeeCustomerGroups() {
+            return this.acl.can('ld_mensura.customer_groups');
+        },
+
         hasLieferLotse() {
             return Shopware.EntityDefinition.has('ld_supplier');
         },
@@ -171,6 +176,7 @@ export default {
             try {
                 const criteria = new Criteria(1, 1);
                 criteria.addAssociation('calculations');
+                criteria.addAssociation('customerGroupTiers');
                 this.material = await this.materialRepository.get(this.materialId, Shopware.Context.api, criteria);
             } catch {
                 this.createNotificationError({ message: this.$tc('global.notification.notificationLoadingDataErrorMessage') });

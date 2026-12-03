@@ -254,6 +254,11 @@ export default {
             const rows = [
                 { key: 'material', label: this.$tc('ld-mensura.calculation.test.lineMaterial'), sale: value(sale, 'material', 4, ` ${this.$tc('ld-mensura.price.unitPerSqm')}`), purchase: value(purchase, 'material', 4, ` ${this.$tc('ld-mensura.price.unitPerSqm')}`) },
             ];
+            // Herkunft der Staffel (KONZEPT 2c, tierSource): Basis oder Kundengruppe je Ebene, nur VK
+            const tierSource = line(sale, 'tierSource');
+            if (tierSource) {
+                rows.push({ key: 'tierSource', label: this.$tc('ld-mensura.calculation.test.lineTierSource'), sale: this.tierSourceText(tierSource), purchase: '–' });
+            }
             const saleComponents = line(sale, 'components')?.items ?? [];
             const purchaseComponents = line(purchase, 'components')?.items ?? [];
             saleComponents.forEach((component, index) => {
@@ -304,6 +309,22 @@ export default {
     },
 
     methods: {
+        tierSourceText(info) {
+            const level = (name) => {
+                const entry = info[name] ?? {};
+                const source = this.$tc(`ld-mensura.calculation.test.tierSources.${entry.source ?? 'base'}`);
+                const from = entry.from !== null && entry.from !== undefined ? ` ${this.$tc('ld-mensura.calculation.test.tierFrom', { from: this.num(entry.from, 2) })}` : '';
+
+                return `${this.$tc(`ld-mensura.calculation.test.tierLevel.${name}`)}: ${source}${from}`;
+            };
+            const parts = [level('material'), level('calculation')];
+            if (info.surchargeExempt && info.rate !== null && info.rate !== undefined) {
+                parts.push(this.$tc('ld-mensura.calculation.test.tierExempt', { rate: this.num(info.rate, 4) }));
+            }
+
+            return parts.join(' · ');
+        },
+
         async loadConfigurator() {
             this.loadError = null;
             try {

@@ -188,6 +188,22 @@
                     :disabled="!canEdit"
                 />
             </mt-card>
+
+            {# Gruppenstaffel (KONZEPT 2c, vorläufig): eigene VK je Kundengruppe, nur mit Recht customer_groups #}
+            <mt-card
+                v-if="canSeeCustomerGroups && material.customerGroupTiers"
+                position-identifier="lm-material-group-tiers"
+                :title="$tc('ld-mensura.groupTiers.card')"
+            >
+                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.groupTiers.introMaterial') }}</p>
+                <lm-group-tiers
+                    :tiers="material.customerGroupTiers"
+                    level="material"
+                    :owner-id="material.id"
+                    :base-price="material.priceSale"
+                    :disabled="!canEdit"
+                />
+            </mt-card>
         </template>
         {% endblock %}
 

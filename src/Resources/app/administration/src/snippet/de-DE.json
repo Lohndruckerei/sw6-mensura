@@ -598,6 +598,11 @@
                 "lineLogistics": "davon Logistikanteil, unsichtbar ({share} % vom VK)",
                 "lineMinimum": "Mindestpreis",
                 "lineCustomerGroup": "Kundengruppen-Aufschlag",
+                "lineTierSource": "Herkunft Staffel",
+                "tierSources": { "base": "Basis", "customerGroup": "Kundengruppe", "baseArea": "Grundfläche" },
+                "tierLevel": { "material": "Material", "calculation": "Kalkulation" },
+                "tierFrom": "ab {from}",
+                "tierExempt": "Satz {rate} ohne Gruppenaufschlag",
                 "areaLine": "Fläche je Stück {piece} m² · gesamt {total} m² · abgerechnet {billed} m²",
                 "weightLine": "Gewicht {total} kg",
                 "panel": {"heading": "Teilung (nur bei Übergröße)", "direction": "Richtung", "helpDirection": "Automatisch = geringster Verschnitt. Senkrecht = Bahnen nebeneinander, waagerecht = übereinander.", "panels": "Anzahl Bahnen", "helpPanels": "Nur bei „Teilung nach Kundenwunsch“, z. B. 3. Leer = so wenige wie nötig.", "overlap": "Überlappung (mm)", "helpOverlap": "Leer = Vorgabe des Materials, z. B. 15 mm.", "comment": "Beschreibung (individuelle Teilung)", "helpComment": "Pflicht bei „Individuelle Teilung“, z. B. „Naht genau zwischen Logo und Text“.", "sketch": "Skizze der Teilung", "summary": "{panels} Teile ({direction}) aus Rohformat {raw} mm, je höchstens {printable} mm bedruckbar, {overlap} mm Überlappung, Verschnitt {waste} m²", "directions": {"auto": "automatisch", "vertical": "senkrecht (nebeneinander)", "horizontal": "waagerecht (übereinander)"}},
@@ -691,6 +696,20 @@
             },
             "inherits": "erbt: {value} ({source})",
             "fromCalculation": "von der Kalkulation {name}"
+        },
+        "groupTiers": {
+            "card": "Preise je Kundengruppe",
+            "introMaterial": "Vorläufig: eigener VK je Einheit und eigene Staffel für einzelne Kundengruppen, z. B. Acryl 3 mm: Wiederverkäufer 49,30 €/m², Gewerbe 92,30 €/m² bei 1 m². Der %-Aufschlag der Gruppe wirkt auf diesen Anteil nicht noch einmal, auf Optionen, Rüstkosten und Logistik aber schon.",
+            "introCalculation": "Vorläufig: eigene Staffel der Kalkulation für einzelne Kundengruppen; sie ersetzt für die Gruppe die Staffel im Reiter Preise. Mit „Preis je Einheit“ z. B. Gewerbe ab 1 m² 92,30 €/m² statt Wiederverkäufer 49,30 €/m²; auf diesen Satz wirkt der %-Aufschlag der Gruppe nicht noch einmal, auf Optionen, Rüstkosten und Logistik aber schon. Rabattstufen ändern nur den Prozentsatz, der Aufschlag wirkt dann.",
+            "emptyTitle": "Keine eigenen Preise",
+            "emptySubline": "Es gilt der Basis-VK plus Aufschlag der Kundengruppe.",
+            "add": "Kundengruppe hinzufügen",
+            "remove": "Kundengruppe entfernen",
+            "group": "Kundengruppe",
+            "helpGroup": "Für welche Kundengruppe die Preise gelten, z. B. Gewerbe. Je Gruppe nur eine Zeile.",
+            "priceSale": "VK je Einheit ({unit})",
+            "helpPriceSale": "Ersetzt den Basis-VK des Materials für diese Gruppe, z. B. 92,30 € statt 49,30 €. Leer = Basis-VK. Der %-Aufschlag der Gruppe wirkt darauf nicht noch einmal.",
+            "placeholderBase": "Basis: {price}"
         },
         "supplierCodes": {
             "title": "Lieferantencodes",
