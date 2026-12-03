@@ -598,6 +598,11 @@
                 "lineLogistics": "of which logistics share, hidden ({share} % of price)",
                 "lineMinimum": "Minimum price",
                 "lineCustomerGroup": "Customer group surcharge",
+                "lineTierSource": "Tier source",
+                "tierSources": { "base": "Base", "customerGroup": "Customer group", "baseArea": "Base area" },
+                "tierLevel": { "material": "Material", "calculation": "Calculation" },
+                "tierFrom": "from {from}",
+                "tierExempt": "rate {rate} without group surcharge",
                 "areaLine": "Area per piece {piece} m² · total {total} m² · billed {billed} m²",
                 "weightLine": "Weight {total} kg",
                 "panel": {"heading": "Splitting (only when oversized)", "direction": "Direction", "helpDirection": "Automatic = least waste. Vertical = panels side by side, horizontal = stacked.", "panels": "Number of panels", "helpPanels": "Only for “custom splitting”, e.g. 3. Empty = as few as needed.", "overlap": "Overlap (mm)", "helpOverlap": "Empty = material default, e.g. 15 mm.", "comment": "Description (individual splitting)", "helpComment": "Required for “individual splitting”, e.g. “seam exactly between logo and text”.", "sketch": "Sketch of the splitting", "summary": "{panels} parts ({direction}) from raw format {raw} mm, each at most {printable} mm printable, {overlap} mm overlap, waste {waste} m²", "directions": {"auto": "automatic", "vertical": "vertical (side by side)", "horizontal": "horizontal (stacked)"}},
@@ -691,6 +696,20 @@
             },
             "inherits": "inherits: {value} ({source})",
             "fromCalculation": "from calculation {name}"
+        },
+        "groupTiers": {
+            "card": "Prices per customer group",
+            "introMaterial": "Provisional: own sale price per unit and own tiers for single customer groups, e.g. acrylic 3 mm: resellers €49.30/m², trade €92.30/m² at 1 m². The group's % surcharge does not apply to this share again, but still applies to options, setup costs and logistics.",
+            "introCalculation": "Provisional: own calculation tiers for single customer groups; for the group they replace the tiers on the Prices tab. With “price per unit”, e.g. trade from 1 m² €92.30/m² instead of resellers €49.30/m²; the group's % surcharge does not apply to this rate again, but still applies to options, setup costs and logistics. Discount steps only change the percentage, the surcharge then applies.",
+            "emptyTitle": "No own prices",
+            "emptySubline": "The base sale price plus the customer group surcharge applies.",
+            "add": "Add customer group",
+            "remove": "Remove customer group",
+            "group": "Customer group",
+            "helpGroup": "Which customer group the prices apply to, e.g. trade. Only one row per group.",
+            "priceSale": "Sale price per unit ({unit})",
+            "helpPriceSale": "Replaces the material's base sale price for this group, e.g. €92.30 instead of €49.30. Empty = base price. The group's % surcharge does not apply to it again.",
+            "placeholderBase": "Base: {price}"
         },
         "supplierCodes": {
             "title": "Supplier codes",

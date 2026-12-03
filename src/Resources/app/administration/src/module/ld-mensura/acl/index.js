@@ -54,7 +54,9 @@ const CHILDREN = [
     'ld_mensura_price_table_row',
 ];
 
-const READ_ONLY = ['ld_mensura_customer_group_rule'];
+// Kundengruppen: %-Aufschlag und eigene VK-Staffel (KONZEPT 2c), lesen mit viewer, schreiben mit customer_groups
+const CUSTOMER_GROUPS = ['ld_mensura_customer_group_rule', 'ld_mensura_customer_group_tier'];
+const READ_ONLY = CUSTOMER_GROUPS;
 
 const privileges = (entities, ...actions) => entities.flatMap((entity) => actions.map((action) => `${entity}:${action}`));
 
@@ -107,7 +109,7 @@ Shopware.Service('privileges').addPrivilegeMappingEntry({
             dependencies: ['ld_mensura.viewer'],
         },
         customer_groups: {
-            privileges: privileges(['ld_mensura_customer_group_rule'], 'create', 'update', 'delete'),
+            privileges: privileges(CUSTOMER_GROUPS, 'create', 'update', 'delete'),
             dependencies: ['ld_mensura.viewer'],
         },
         // bewusst ohne ld_mensura.viewer: Rechenweg in der Bestellung (z. B. Buchhaltung) ohne Zugriff auf den Katalog

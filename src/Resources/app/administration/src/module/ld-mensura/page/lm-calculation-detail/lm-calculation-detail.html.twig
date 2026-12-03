@@ -272,6 +272,20 @@
                     <mt-icon name="regular-plus-circle" size="14px" /> {{ $tc('ld-mensura.calculation.customerGroups.add') }}
                 </mt-button>
             </mt-card>
+            {# Gruppenstaffel (KONZEPT 2c, vorläufig): ersetzt die Staffel der Kalkulation für die Gruppe #}
+            <mt-card
+                v-if="calculation.customerGroupTiers"
+                position-identifier="lm-calc-group-tiers"
+                :title="$tc('ld-mensura.groupTiers.card')"
+            >
+                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.groupTiers.introCalculation') }}</p>
+                <lm-group-tiers
+                    :tiers="calculation.customerGroupTiers"
+                    level="calculation"
+                    :owner-id="calculation.id"
+                    :disabled="!canEdit"
+                />
+            </mt-card>
         </template>
         {% endblock %}
 

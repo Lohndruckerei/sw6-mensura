@@ -690,3 +690,26 @@ a.lm-header__stat {
     background: var(--color-background-tertiary-default);
     border-radius: 8px;
 }
+
+// Gruppenstaffel je Kundengruppe (KONZEPT 2c, vorläufig): eine Box je Gruppe
+.lm-group-tiers__item {
+    border: 1px solid $lm-border;
+    border-radius: 8px;
+    padding: 16px 16px 4px;
+    margin-bottom: 16px;
+}
+
+.lm-group-tiers__head {
+    display: grid;
+    grid-template-columns: 2fr auto;
+    gap: 0 12px;
+    align-items: end;
+
+    &.is--material {
+        grid-template-columns: 2fr 1fr auto;
+    }
+
+    > .mt-button {
+        margin-bottom: 22px;
+    }
+}

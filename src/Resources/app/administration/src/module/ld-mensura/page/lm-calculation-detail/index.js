@@ -215,6 +215,7 @@ export default {
                 criteria.addAssociation('materials');
                 criteria.addAssociation('optionValues');
                 criteria.addAssociation('customerGroups');
+                criteria.addAssociation('customerGroupTiers');
                 criteria.addAssociation('priceTables.rows');
                 criteria.getAssociation('optionValues').setLimit(500);
                 this.calculation = await this.repository.get(this.calculationId, Shopware.Context.api, criteria);
