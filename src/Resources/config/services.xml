@@ -125,6 +125,7 @@
         <!-- Sortiment-Import aus dem Artikel-Template (KONZEPT 3e, G16) -->
         <service id="Lohndruckerei\Mensura\Service\Import\ImportStateLoader"/>
         <service id="Lohndruckerei\Mensura\Service\Import\ImportXlsxCommand"/>
+        <service id="Lohndruckerei\Mensura\Service\Import\RemovePrefixCommand"/>
         <!-- Warenkorb: nach dem ProductCartProcessor (5000) neu rechnen -->
         <service id="Lohndruckerei\Mensura\Service\Cart\MensuraCartProcessor">
             <tag name="shopware.cart.processor" priority="4900"/>

@@ -816,6 +816,20 @@ Gelesen wird ohne Fremdbibliothek, mit ZipArchive und SimpleXML. Shopware bringt
 - Vorhandene Merkmale müssen `enum` oder `multi` sein (bei `multi` mehrere Werte mit „,“), sonst Fehler. Fehlende Auswahlwerte
   werden nur ergänzt, nie entfernt. Der Wert des Materials wird gesetzt bzw. ersetzt.
 
+**Aufräumen nach Präfix** (G18 a, 04.12.2026): `bin/console mensura:import:remove-prefix <präfix> [--empty-profiles] [--write]`
+- Entfernt Kalkulationen, Materialien, Optionssets und Optionsgruppen, deren technischer Name mit dem Präfix beginnt (z. B. `ld-`),
+  samt allem, was daran hängt: Werte der Gruppen, Set-Gruppen, Optionspreise, Gruppenstaffeln, Aufschlagsregeln, Logistikregeln,
+  Preistabellen, Zubehörregeln, Einsatzzwecke, Merkmalswerte, Profiloptionen und Profil-Materialien (auch an Datensätzen ohne Präfix,
+  z. B. ein Optionspreis einer Demo-Kalkulation mit einem Wert aus einer `ld-`-Gruppe).
+- Bleiben: Produktprofile (der nächste Import befüllt sie wieder), Merkmale, alles ohne Präfix. `--empty-profiles` löscht zusätzlich
+  Profile ganz ohne Profil-Material (nicht konfigurierbar, z. B. Handelsware aus einem früheren Import).
+- Ohne `--write` nur Zählung je Entität; mit `--write` alles in einer Transaktion über die DAL, danach Gegenprobe (0 übrig).
+  Ein Präfix ist Pflicht (Buchstaben/Ziffern mit `-` oder `_` am Ende).
+
+**Demo und echte Daten:** Die Demo-Befehle (`mensura:demo:seed`, `mensura:demo:comdatek`, `mensura:demo:folie`) legen nur an,
+was fehlt: Datensätze mit gleicher ID oder gleichem technischem Namen bleiben unberührt (Hinweis „Schon vorhanden, nicht
+angefasst“). So überschreibt ein erneuter Demo-Lauf nie Daten aus dem Sortiment-Import. Installation und Update legen keine Demo an.
+
 **Noch nicht importiert, nur als Hinweis im Bericht:**
 - Datenblatt-URL am Material (F13)
 - Vorgabe Format am Artikel
