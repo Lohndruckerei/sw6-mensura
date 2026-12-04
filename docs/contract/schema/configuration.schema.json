@@ -40,6 +40,18 @@
       }
     },
     "reference": { "type": "string", "maxLength": 255, "description": "Referenz/Kostenstelle des Kunden je Position" },
+    "repeatOf": {
+      "type": "object",
+      "description": "„Einstellungen wie Best.-Nr. …“ (N3, Vertrag 04.12.2026): genau eine Position einer früheren Bestellung desselben angemeldeten Kunden. Optional; serverseitig geprüft, bei Fehler verworfen (Hinweis repeat.dropped), nie Bestellsperre. Preis bleibt unberührt.",
+      "required": ["lineItemId", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "lineItemId": { "$ref": "#/$defs/id", "description": "ID der Position (order_line_item.id) in der früheren Bestellung" },
+        "orderNumber": { "type": "string", "maxLength": 64, "description": "nur Anzeige; maßgeblich ist lineItemId, der Server setzt sie aus der Bestellung" },
+        "source": { "enum": ["configurator", "reorder"], "description": "configurator = Kunde hat im Konfigurator „gleiche Einstellungen wie …“ gewählt (Motiv/Material dürfen abweichen); reorder = „Nachbestellen“ im Partnerportal" },
+        "filesReused": { "type": "boolean", "description": "true = Druckdaten der früheren Position unverändert übernommen (nur bei reorder mit reuseFiles); sonst false" }
+      }
+    },
     "artwork": {
       "type": "array",
       "description": "reserviert für Druckdaten (Prüf-Plugin); je Motiv eine oder mehrere Dateien",
