@@ -407,6 +407,21 @@ Darstellung. Optionssets, Produktprofile, Abhängigkeiten und das Verhalten beim
 **Bewusst nicht übernommen:** die Art von wir-machen-druck (tiefe Kategoriebäume, Kombi-Dropdowns, Preis erst nach
 „Berechnen“). Sie ist in der Praxis zu komplex. Die heutige Seite von lohndruckerei.eu ist kein Vorbild. Vorbild für „kompakt“ ist Comdatek.
 
+**Dritte Variante „einfach“ (`simple`, Wunsch des Benutzers 04.12.2026)** – die alten Varianten bleiben unverändert wählbar.
+- Ziel: einfache, klare Benutzerführung. **Eine** Schriftgröße für Inhalte, eine für Überschriften; keine kleinen Zusatztexte
+  unter jedem Feld. Hilfetexte und Erklärungen hinter einem „i“ bzw. „Mehr erfahren“ am Feld (ausklappbar, im HTML
+  vorhanden, also für Suchmaschinen und Screenreader lesbar).
+- Aufpreise an Optionen sind abschaltbar (Plugin-Einstellung `showPriceHints`, im Testshop seit 04.12. aus); der Preis
+  steht nur einmal, in der Preisbox.
+- Ablauf in wenigen klaren Schritten: Material → Format & Menge → Optionen → Preis & Warenkorb; nur die nächste nötige
+  Entscheidung ist hervorgehoben, gewählte Schritte fassen sich zu einer Zeile zusammen.
+- **Wählbar je Material** (`ld_mensura_material.layout`), sonst je Produktprofil, sonst Plugin-Einstellung. Weitere Layouts
+  können später dazukommen; unbekannte Werte fallen auf `compact` zurück.
+- **SEO:** Der Konfigurator ist ein Skript. Deshalb rendert die Produktseite serverseitig eine lesbare Zusammenfassung
+  (Materialien mit Kurzbeschreibung, Formate bzw. Grenzen, Optionsgruppen mit Werten und Hilfetexten, „ab“-Preis) und
+  strukturierte Daten (`Product` mit `AggregateOffer` lowPrice, netto, B2B). Überschriften-Reihenfolge sauber (eine h1 vom
+  Produkt, Konfigurator ab h2), Bilder mit alt-Text, keine Inhalte nur per Skript.
+
 Datenmodell (v0.4.0): Feld `layout` am Produktprofil (`compact`/`guided`/leer = Standard) und Plugin-Einstellungen
 `storefrontLayout`, `allowLayoutSwitch`, `layoutTestShare` (%).
 
