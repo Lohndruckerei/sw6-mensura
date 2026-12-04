@@ -71,8 +71,16 @@
     {% endif %}
 {% endblock %}
 
+{#
+    Liefertermin aus der Konfiguration (payload.ldDeliveryDate). Bei Abholung (LdVectura, lose gekoppelt) gibt Mensura
+    an parent() ab, damit Vectura „Abholbereit ab …“ zeigt – unabhängig von der Installationsreihenfolge der Plugins.
+    Warenkorb: page.cart.extensions.lvShipping.status == 'pickup'; Bestellung: customFields.ld_vectura_pickup.
+    Ohne Vectura ist beides leer, dann bleibt der Mensura-Termin.
+#}
 {% block component_line_item_type_product_delivery_date %}
-    {% if lineItem.payload.ldDeliveryDate ?? false %}
+    {% set lmPickup = (page.cart.extensions.lvShipping.status ?? null) == 'pickup'
+        or ((page.order ?? order ?? null).customFields.ld_vectura_pickup ?? null) is not empty %}
+    {% if (lineItem.payload.ldDeliveryDate ?? false) and not lmPickup %}
         <div class="line-item-delivery-date lm-line-delivery">
             {{ 'ldMensura.lineItem.deliveryDate'|trans|sw_sanitize }} {{ lineItem.payload.ldDeliveryDate|format_date('short', locale=app.request.locale) }}
         </div>
