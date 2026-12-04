@@ -886,6 +886,8 @@ des Verkaufskanals, netto; brutto mit dem Steuersatz des Produkts. Geschrieben w
 - **Auslöser:** Schreiben in Mensura-Stammdaten (Kalkulation, Material, Optionspreise, Profil … – im Admin wie im Import)
   merkt einen Lauf vor; am Ende des Requests bzw. Befehls geht **eine** Nachricht in die Queue (`ListPriceSyncTrigger`,
   `ListPriceSyncHandler`). Von Hand: `bin/console mensura:prices:sync [--dry-run]`.
+- **Nach einem Plugin-Update** erst den Cache leeren, sonst ist der Befehl im selben Aufruf noch unbekannt (alter Container):
+  `docker/sw "bin/console plugin:update LdMensura && bin/console cache:clear && bin/console mensura:prices:sync"`.
 - Ein Lauf rechnet alle aktiven Profile (Testshop: 65 Profile, etwa 40–55 s im Queue-Worker). Profile ohne gültigen Startpreis
   (z. B. Pflichtgruppe ohne Vorauswahl) oder ohne Storefront-Sichtbarkeit bleiben unverändert und stehen im Bericht.
 
