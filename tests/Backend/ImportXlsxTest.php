@@ -72,7 +72,7 @@ final class ImportXlsxTest extends TestCase
         self::assertSame(['group' => 'monomer'], $material['properties']);
         self::assertSame(['name' => 'Material A', 'badges' => ['innen', 'außen'], 'description' => 'Text A'], $material['translations']['de-DE']);
         self::assertSame(['name' => 'Material A EN', 'badges' => ['innen', 'außen'], 'description' => 'Text A'], $material['translations']['en-GB'], 'Systemsprache: englischer Name, sonst deutsche Texte');
-        self::assertSame(['name' => 'Material B', 'badges' => null, 'description' => null], $writes['ld_mensura_material'][1]['translations']['en-GB'], 'ohne Name EN: deutscher Name als Rückfall');
+        self::assertSame(['name' => 'Material B'], $writes['ld_mensura_material'][1]['translations']['en-GB'], 'ohne Name EN: deutscher Name als Rückfall, leere Zellen nicht gesetzt');
         self::assertSame(['basis' => 'total_area', 'steps' => [['from' => 0.0, 'price' => 10.0], ['from' => 5.0, 'price' => 8.0]]], $material['tiers']['sale'], 'Stufen sortiert');
         self::assertSame(['basis' => 'total_area', 'steps' => [['from' => 0.0, 'price' => 5.0]]], $material['tiers']['purchase']);
 
@@ -184,6 +184,36 @@ final class ImportXlsxTest extends TestCase
         self::assertStringContainsString('unbekannter Modus „zeigen“', $errors[3]);
         self::assertStringContainsString('Optionsregel „kaputt“ (erwartet', $errors[4]);
         self::assertArrayNotHasKey('options', $this->writes($plan)['ld_mensura_product_profile'][0] ?? [], 'fehlerhafte Regeln: keine Optionen geplant');
+    }
+
+    public function testEmptyCellsKeepDefaultsAndExistingValues(): void
+    {
+        $sheets = $this->sheets();
+        foreach ([2, 3, 5] as $column) {
+            $sheets['Optionen'][2][$column] = ''; // Typ, Darstellung, Geltung der neuen Gruppe leer
+        }
+        $plan = (new SortimentImport($this->state(), $this->ids()))->plan($sheets);
+        self::assertSame(0, $plan->errorCount(), implode("\n", $plan->lines()));
+        $group = $this->writes($plan)['ld_mensura_option_group'][0];
+        self::assertSame([], array_intersect_key($group, ['type' => 0, 'displayType' => 0, 'scope' => 0]), 'neu: Standardwerte der Definition greifen');
+
+        $state = $this->apply($this->state(), $this->plan($this->state()));
+        $sheets = $this->sheets();
+        $sheets['Optionen'][2][5] = '';      // Geltung der bestehenden Gruppe leer
+        $sheets['Materialien'][2][7] = '';   // VK je Einheit mat-a leer
+        $plan = (new SortimentImport($state, $this->ids()))->plan($sheets);
+        self::assertSame(0, $plan->changeCount(), 'Bestand: leere Zelle leert nichts');
+    }
+
+    public function testMissingRequiredFieldsAreErrorsInTheDryRun(): void
+    {
+        $sheets = $this->sheets();
+        $sheets['Optionen'][2][1] = '';      // Gruppe Name der neuen Gruppe
+        $sheets['Materialien'][3][2] = '';   // Name mat-b
+        $plan = (new SortimentImport($this->state(), $this->ids()))->plan($sheets);
+
+        self::assertSame(['Optionsgruppe laminat: Pflichtfeld fehlt (translations.de-DE.name)'], $plan->sheets()['Optionen']['errors']);
+        self::assertSame(['Material mat-b: Pflichtfeld fehlt (translations.de-DE.name)'], $plan->sheets()['Materialien']['errors']);
     }
 
     public function testErrorsBlockAndUnknownKeysAreOnlyReported(): void

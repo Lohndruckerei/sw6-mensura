@@ -774,7 +774,8 @@ Gelesen wird ohne Fremdbibliothek, mit ZipArchive und SimpleXML. Shopware bringt
   - Artikelnummer für Produktprofile
 - **Wiederholbar:** Nur geänderte Felder werden geschrieben.
 - **Nichts wird gelöscht:** Was in Mensura, aber nicht im Template steht, nennt der Bericht nur als Hinweis. Zuordnungen (Kalkulation ↔ Material, Profil-Materialien, Set-Gruppen) werden nur ergänzt.
-- **Template ist führend:** Eine leere Zelle leert das Feld. Felder ohne Spalte im Template bleiben unberührt. Bei den Preisanteilen ersetzt der Import nur den Anteil je Stück, andere Preisanteile bleiben.
+- **Leere Zelle setzt nichts:** Bei neuen Datensätzen greift der Standardwert der Definition (z. B. Geltung `position`), bei vorhandenen bleibt der Wert stehen. Felder ohne Spalte im Template bleiben ebenso unberührt; geleert wird nur im Admin. Ausnahme sind die zusammengesetzten Felder (Preis je Stück, Rohformate, Gewicht, Gruppe, Bedingungen), die der Import aus mehreren Spalten bildet: Dort ist das Template führend.
+- **Pflichtfelder schon im Probelauf:** Fehlt einem neuen Datensatz ein Pflichtfeld ohne Standardwert (z. B. Gruppe Name, Material-Name) oder würde ein Pflichtfeld geleert, ist das ein Fehler im Bericht. Ein Probelauf ohne Fehler schreibt damit auch sicher. Bei den Preisanteilen ersetzt der Import nur den Anteil je Stück, andere Preisanteile bleiben.
 - **Nur Mensura-Daten:**
   - Kategorien und Artikel liest der Import nur; sie kommen über den Shopware-Import.
   - Ein Produktprofil entsteht nur, wenn der Artikel per Artikelnummer schon existiert, sonst meldet der Bericht „Artikel fehlt“.
