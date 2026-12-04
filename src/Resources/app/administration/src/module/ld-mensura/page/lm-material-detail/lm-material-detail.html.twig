@@ -26,6 +26,12 @@
             icon="regular-euro"
             :label="calculation.name"
         />
+        <lm-chip
+            v-if="material.layout"
+            color="c3"
+            icon="regular-eye"
+            :label="$tc('ld-mensura.profile.layouts.' + material.layout)"
+        />
     </template>
     <template #header-stats>
         <span class="lm-header__stat" :class="{ 'is--warn': material.priceSale === null }">
@@ -90,6 +96,14 @@
                     :placeholder="$tc('ld-mensura.material.detail.placeholderBadges')"
                     :disabled="!canEdit || undefined"
                     @update:value="material.badges = $event.length ? $event : null"
+                />
+                <sw-single-select
+                    :value="material.layout || ''"
+                    :options="layoutOptions"
+                    :label="$tc('ld-mensura.material.detail.labelLayout')"
+                    :help-text="$tc('ld-mensura.material.detail.helpLayout')"
+                    :disabled="!canEdit || undefined"
+                    @update:value="material.layout = $event || null"
                 />
                 <mt-switch
                     v-model="material.active"

@@ -140,6 +140,7 @@ export default {
                 { value: '', label: this.$tc('ld-mensura.profile.layouts.default') },
                 { value: 'compact', label: this.$tc('ld-mensura.profile.layouts.compact') },
                 { value: 'guided', label: this.$tc('ld-mensura.profile.layouts.guided') },
+                { value: 'simple', label: this.$tc('ld-mensura.profile.layouts.simple') },
             ];
         },
 

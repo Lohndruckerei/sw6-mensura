@@ -789,6 +789,9 @@
                 "helpWeight": "Für Versand und Verpackung, z. B. 3,8 kg für Aluverbund 3 mm. Mensura rechnet daraus das Gewicht jeder Position.",
                 "cardSupplier": "Lieferant",
                 "introSupplier": "Optionaler Vorschlag, wer das Material fertigt. Der Vorschlag am Material geht vor dem der Kalkulation.",
+                "labelLayout": "Konfigurator-Darstellung",
+                "helpLayout": "Wie der Konfigurator aussieht, wenn dieses Material gewählt ist; geht vor Produktprofil und Plugin-Einstellung. Z. B. Platten in „Einfach“, Folien in „Kompakt“. Leer = wie Produkt bzw. Standard.",
+                "layoutInherit": "Wie Produkt bzw. Standard",
                 "labelPickupAllowed": "Abholung möglich",
                 "helpPickupAllowed": "Kunden dürfen dieses Material selbst abholen, z. B. große Platten. Die Abholung gilt nur, wenn die Position intern produziert wird; das entscheiden LieferLotse bzw. Ordo, nicht Mensura.",
                 "lieferLotseTitle": "Lieferant kommt aus dem LieferLotse",
@@ -821,7 +824,7 @@
             "labelType": "Art",
             "helpType": "Nur zur Übersicht: allgemein (z. B. Plattendirektdruck, alle Materialien) oder speziell (z. B. Duschrückwände mit festen Vorgaben).",
             "labelLayout": "Darstellung im Shop",
-            "helpLayout": "Kompakt (eine Seite, für Profis) oder geführt (Schritt für Schritt, für Neukunden). Standard = Plugin-Einstellung, z. B. Duschrückwände geführt.",
+            "helpLayout": "Darstellung im Shop: kompakt (eine Seite, für Profis), geführt (Schritt für Schritt, für Neukunden) oder einfach (wenige klare Schritte). Standard = Plugin-Einstellung, z. B. Duschrückwände geführt. Ein Layout am Material geht vor.",
             "types": {
                 "general": "Allgemein",
                 "special": "Speziell"
@@ -829,7 +832,8 @@
             "layouts": {
                 "default": "Standard (Einstellung)",
                 "compact": "Kompakt",
-                "guided": "Geführt"
+                "guided": "Geführt",
+                "simple": "Einfach"
             },
             "modes": {
                 "inherit": "Übernehmen",
