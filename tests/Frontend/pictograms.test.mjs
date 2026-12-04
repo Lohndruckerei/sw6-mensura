@@ -114,3 +114,40 @@ test('einfach: Gruppen mit Kacheln/Radio als Kachelgruppe mit Bildern; kompakt b
     assert.ok(!/class="lm-pic"/.test(compact), 'kompakt ohne Piktogramme');
     assert.match(compact, /<select/);
 });
+
+// Shop-Test 04.12. (Schritt 3 „einfach“): einheitlich Kacheln, bei vielen Werten Liste; Reihenfolge wie in den Daten;
+// Legende so groß wie Feldlabels, „i“ daneben; Auswahl hell mit Akzentrahmen
+const groupsOf = (html) => [...html.matchAll(/data-lm-group-field="([^"]+)"/g)].map((m) => m[1]);
+
+test('einfach: jede Gruppe bis SIMPLE_TILE_MAX Werte als Kacheln, darüber Auswahlliste, Reihenfolge wie in den Daten', () => {
+    for (const { name, data } of configurators) {
+        const s = S.apply(S.createState(data, { layout: 'simple' }), { type: 'step', key: 'options' });
+        const html = R.renderSimple(ctx, s);
+        const material = data.materials.find((m) => m.id === s.config.materialId);
+        const groups = S.optionGroups(data, s);
+        for (const g of groups) {
+            const allowed = (g.values || []).filter((v) => !material || !(v.materialIds?.length) || v.materialIds.includes(material.id));
+            const tiles = new RegExp(`<fieldset class="lm-tilegroup[^"]*"[^>]*data-lm-group-field="${g.technicalName}"`).test(html);
+            const select = new RegExp(`<select[^>]*data-lm-group="${g.technicalName}"`).test(html);
+            if (g.mode === 'fixed') continue;
+            if (allowed.length > R.SIMPLE_TILE_MAX) assert.ok(select && !tiles, `${name}/${g.technicalName}: viele Werte → Liste`);
+            else if (allowed.length + 1 <= R.SIMPLE_TILE_MAX) assert.ok(tiles && !select, `${name}/${g.technicalName}: Kacheln`);
+        }
+        const order = groupsOf(html).filter((t) => groups.some((g) => g.technicalName === t));
+        assert.deepEqual(order, groups.map((g) => g.technicalName).filter((t) => order.includes(t)), `${name}: Reihenfolge`);
+    }
+    const muster = configurators.find((c) => c.name === 'folie-muster').data;
+    assert.ok(muster.groups.find((g) => g.technicalName === 'veredelung').values.length > R.SIMPLE_TILE_MAX, 'Fixture hat eine Gruppe mit vielen Werten');
+});
+
+test('Stile: Legende wie Feldlabel mit „i“ daneben, Auswahl hell mit Akzentrahmen, lange Namen umbrechen', () => {
+    const scss = readFileSync(join(SRC, '..', 'scss', 'base.scss'), 'utf8');
+    const legend = scss.match(/\.lm-tilegroup > legend \{([^}]*)\}/)[1];
+    const label = scss.match(/\.lm-field \.form-label \{([^}]*)\}/)[1];
+    for (const prop of ['font-size', 'font-weight']) assert.equal(legend.match(new RegExp(`${prop}: ([^;]+)`))[1], label.match(new RegExp(`${prop}: ([^;]+)`))[1], prop);
+    assert.match(scss, /\.lm-cfg--simple :is\([^)]*\.lm-field \.form-label, \.lm-tilegroup > legend[^)]*\) \{ font-size: 1rem; \}/);
+    assert.match(scss, /\.lm-tilegroup > legend \+ \.lm-info-btn \{[^}]*clear: none/);
+    assert.match(scss, /--bs-btn-active-color: var\(--bs-body-color\)/);
+    assert.match(scss, /--bs-btn-active-border-color: var\(--bs-primary\)/);
+    assert.match(scss, /\.lm-tile__name \{[^}]*overflow-wrap: anywhere/);
+});
