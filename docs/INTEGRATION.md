@@ -387,6 +387,10 @@ document.addEventListener('ldMensura:configurationChange', (e) => {
 });
 ```
 
+**Shopware-Preis am Produkt (seit 04.12.2026, KONZEPT 3g):** Bei Produkten mit aktivem Mensura-Profil ist `product.price`
+nur der Listenpreis „ab“ (Startkonfiguration, Standard-Kundengruppe, für Sortieren und Preisfilter). Andere Plugins dürfen
+ihn nicht als Verkaufspreis nehmen; der Preis einer Position steht im Payload `ldMensura` bzw. kommt aus `calculate`.
+
 **Stabilitätsregel:** Payload `ldMensura` und Schnappschuss tragen `schema`. Felder werden nur ergänzt, nie
 umbenannt. Bei einem Bruch wird `schema` erhöht, und der `ConfigurationReader` liest alte Versionen weiter.
 

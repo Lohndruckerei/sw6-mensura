@@ -227,6 +227,7 @@ Tabellen-/Entity-Präfix: `ld_mensura_`.
 | Mengeneinheit | `piece`, `area` (m²), `length` (lfm), `weight` (kg), `volume` (l) |
 | Formatmodus | frei / feste Formate / beides; Liste fester Formate |
 | Breite/Höhe min/max (mm), Drehen erlaubt | Formatprüfung |
+| Startbreite/Starthöhe (mm, I9 04.12.2026) | Startformat im Konfigurator, wenn das Produktprofil keins vorgibt; leer = 500 × 500. Immer auf die Grenzen des Startmaterials beschränkt; feste Formate starten mit dem Standard der Format-Gruppe. Import-Spalten „Startbreite“/„Starthöhe“ (Kalkulationen) |
 | Mindestfläche je Stück (m²), Flächenrundung (auf x m² aufrunden) | z. B. Folien „mind. 0,25 m²“ |
 | Grundpreis je Stück, je Motiv, je Auftrag (Rüstkosten) | |
 | Mindestpreis je Position | Comdatek: 12,50 € |
@@ -872,6 +873,21 @@ angefasst“). So überschreibt ein erneuter Demo-Lauf nie Daten aus dem Sortime
 **Noch nicht importiert, nur als Hinweis im Bericht:**
 - Datenblatt-URL am Material (F13)
 - Vorgabe Format am Artikel
+
+## 3g. Listenpreis „ab“ am Produkt (Entscheidung F2, 04.12.2026)
+
+Damit Listen sortieren und der Preisfilter funktionieren, schreibt Mensura je aktivem Produktprofil den Preis der
+**Startkonfiguration** als Shopware-Preis ans Produkt: Vorgaben des Profils, Startformat-Regel (3.1), Standard-Kundengruppe
+des Verkaufskanals, netto; brutto mit dem Steuersatz des Produkts. Geschrieben wird nur bei Änderung auf den Cent.
+
+- **Nur Anzeige „ab“.** Verkauft wird immer zum Preis der Engine (calculate, Warenkorb); der Shopware-Preis wird für
+  Mensura-Positionen nie verwendet. Die Kennzeichnung „ab“ in Listen macht das Frontend: Produkte mit
+  `product.extensions.ldMensura` und dessen `active` (Profil, in Listen und Slidern mitgeladen) zeigen „ab“.
+- **Auslöser:** Schreiben in Mensura-Stammdaten (Kalkulation, Material, Optionspreise, Profil … – im Admin wie im Import)
+  merkt einen Lauf vor; am Ende des Requests bzw. Befehls geht **eine** Nachricht in die Queue (`ListPriceSyncTrigger`,
+  `ListPriceSyncHandler`). Von Hand: `bin/console mensura:prices:sync [--dry-run]`.
+- Ein Lauf rechnet alle aktiven Profile (Testshop: 65 Profile, etwa 40–55 s im Queue-Worker). Profile ohne gültigen Startpreis
+  (z. B. Pflichtgruppe ohne Vorauswahl) oder ohne Storefront-Sichtbarkeit bleiben unverändert und stehen im Bericht.
 
 ## 4. Standardformel (Engine)
 
