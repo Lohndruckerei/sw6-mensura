@@ -83,7 +83,7 @@ final class FolieMusterCatalog
                 'lam-onevision' => $laminate(19, '7J OneVision-Laminat für Lochfolie, hochglanz', '7Y OneVision laminate for perforated film, high gloss'),
             ],
             'schnitt' => [
-                'auf-rolle' => [5, 'Nicht schneiden (auf Rolle)', 'Do not cut (on roll)', null, 30, null, null],
+                'auf-rolle' => [1, 'Nicht schneiden (auf Rolle)', 'Do not cut (on roll)', null, 30, null, null],
                 'durchschneiden' => [6, 'Durchschneiden (rechteckig, Endformat)', 'Cut through (rectangular, final size)', null, 100, null, null],
             ],
             'teilung' => [
@@ -328,12 +328,16 @@ final class FolieMusterCatalog
         $existing = DemoCatalog::valueDefinitions();
         $groups = [];
         $values = [];
-        foreach (self::groups() as $name => [$position, $type, $displayType, $de, $en, $helpDe, $helpEn, $visibleWhen]) {
+        $library = DemoCatalog::groupDefinitions();
+        foreach (self::groups() as $name => $definition) {
+            // gemeinsame Gruppen: Stand der gemeinsamen Bibliothek (Sortiment-Import), nur teilung ist eigen
+            [$position, $type, $displayType, $de, $en, $helpDe, $helpEn, $visibleWhen] = $library[$name] ?? $definition;
+            $required = isset($library[$name]) ? $library[$name][8] : true;
             $groupId = self::groupId($name);
             $groups[$groupId] = [
                 'id' => $groupId, 'technicalName' => $name, 'name' => $language === 'en' ? $en : $de,
                 'helpText' => $language === 'en' ? $helpEn : $helpDe, 'type' => $type, 'scope' => 'position',
-                'displayType' => $displayType, 'required' => true, 'position' => $position, 'visibleWhen' => $visibleWhen,
+                'displayType' => $displayType, 'required' => $required, 'position' => $position, 'visibleWhen' => $visibleWhen,
             ];
             $definitions = self::values()[$name] ?? [];
             // gemeinsame Werte, die das Muster nutzt (veredelung.keine, schnitt.kontur)

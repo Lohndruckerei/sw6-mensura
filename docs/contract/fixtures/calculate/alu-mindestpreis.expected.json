@@ -3,20 +3,60 @@
   "valid": true,
   "errors": [],
   "hints": [
-    { "code": "price.minimum_applied", "message": "Mindestpreis 12,50 € je Position", "field": null }
+    {
+      "code": "price.minimum_applied",
+      "message": "Mindestpreis 12,50 € je Position",
+      "field": null
+    }
   ],
   "configuration": {
     "schema": 1,
     "productId": "0194e1a0000070008000000000000a01",
     "materialId": "0194e1a0000070008000000000000b01",
-    "format": { "width": 600, "height": 400 },
+    "format": {
+      "width": 100,
+      "height": 100
+    },
     "motifs": 1,
     "perMotif": 1,
-    "options": { "farbigkeit": "4-0", "veredelung": "keine", "bohrung": "nein", "schnitt": "recht" },
-    "deliveryValue": "standard"
+    "options": {
+      "farbigkeit": "4-0",
+      "veredelung": "keine",
+      "schnitt": "recht",
+      "bohrung": "nein",
+      "datencheck": "kein"
+    },
+    "deliveryValue": "at-5"
   },
-  "activeGroups": ["farbigkeit", "veredelung", "bohrung", "schnitt"],
-  "price": { "total": 12.5, "perPiece": 12.5, "perSqm": 52.08, "quantity": 1, "area": 0.24,
-    "areas": { "piece": 0.24, "total": 0.24, "billed": 0.24, "minArea": null, "rounding": null },
-    "minimumApplied": true, "currency": "EUR" }
+  "activeGroups": [
+    "farbigkeit",
+    "veredelung",
+    "schnitt",
+    "bohrung",
+    "datencheck"
+  ],
+  "price": {
+    "total": 12.5,
+    "perPiece": 12.5,
+    "perSqm": 1250.0,
+    "quantity": 1,
+    "area": 0.01,
+    "areas": {
+      "piece": 0.01,
+      "total": 0.01,
+      "billed": 0.01,
+      "minArea": null,
+      "rounding": null
+    },
+    "minimumApplied": true,
+    "currency": "EUR"
+  },
+  "panelization": {
+    "required": false,
+    "allowed": false,
+    "maxSize": {
+      "width": 1500,
+      "length": 3050
+    }
+  }
 }

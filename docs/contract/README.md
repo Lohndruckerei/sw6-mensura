@@ -72,7 +72,14 @@ Die Store-API selbst bleibt für Headless/Apps (mit `sw-context-token` des Clien
 2. **Nur erweitern, nicht brechen.** Neue Felder sind optional, und nichts wird umbenannt oder entfernt. Ein Bruch erhöht `schema` in der
    Konfiguration bzw. `apiVersion` in den Antworten, und das Backend liest alte Versionen weiter.
 3. **Beispielfälle sind Sollwerte.** Ein Fixture enthält `request` und `expected`. Preise stehen netto mit zwei Nachkommastellen
-   und stammen aus echten Kalkulationen (Aluverbund = Comdatek-VK). Ändert sich ein Sollwert, steht im Commit, warum.
+   und stammen aus echten Kalkulationen. Ändert sich ein Sollwert, steht im Commit, warum.
+   - Seit dem Sortiment-Import (G18 a, 04.12.2026) entsprechen `acryl-*`, `alu-*` und `configurator/aluverbund.json` dem
+     importierten Stand (Kalkulationen `acryl`/`aluverbund`, Materialien `acryl-5mm`/`alu-3mm`, Lieferzeiten `at-*`,
+     Gruppe `datencheck`). Gerechnet wird wie für einen **Gast der Kundengruppe Gewerbe** (Standardgruppe des Shops, mit
+     eigener VK-Staffel). Der Vertragstest rechnet mit `DemoCatalog` und diesem Kontext; der Shop liefert dieselben Werte
+     (zusätzlich `price.totalGross`, weil er den Steuersatz kennt).
+   - `alu-comdatek-353` heißt aus Kompatibilität weiter so (das Frontend nutzt den Namen). Der Fall rechnet nicht mehr
+     353,00 €, sondern 4/4 + Anti-Graffiti (ag-1) + Kontur + Bohrung, 10 × 1.000 × 500 mm im Sortiment-Stand: 480,90 €.
 4. **Keine Einkaufspreise** in irgendeiner Store-API-Antwort und keinem Fixture.
 5. Fehler und Hinweise haben einen festen **`code`** (z. B. `format.height_max`), damit das Frontend sie unabhängig vom
    Text behandeln kann. Den Text liefert das Backend übersetzt mit.

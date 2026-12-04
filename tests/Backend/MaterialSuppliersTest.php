@@ -6,7 +6,6 @@ namespace Lohndruckerei\Mensura\Tests\Backend;
 
 use Lohndruckerei\Mensura\Service\Calculation\Catalog;
 use Lohndruckerei\Mensura\Service\Calculation\PriceEngine;
-use Lohndruckerei\Mensura\Service\Demo\DemoCatalog;
 use Lohndruckerei\Mensura\Service\Integration\MaterialSuppliers;
 use PHPUnit\Framework\TestCase;
 
@@ -87,8 +86,8 @@ final class MaterialSuppliersTest extends TestCase
 
     public function testSnapshotUsesLieferLotseSupplierAndMaterialCode(): void
     {
-        $data = DemoCatalog::catalog();
-        $alu = DemoCatalog::MATERIAL_ALU;
+        $data = EngineCatalog::catalog();
+        $alu = EngineCatalog::MATERIAL_ALU;
         $calculationId = (string) array_key_first(array_filter($data['calculations'], static fn (array $c) => \in_array($alu, $c['materialIds'] ?? [], true)));
         $data['calculations'][$calculationId]['supplierCodes'] = [['supplierId' => self::B, 'code' => '124']];
         $data['materials'][$alu]['supplierCodes'] = [['supplierId' => self::B, 'code' => 'eigen']];
@@ -98,7 +97,7 @@ final class MaterialSuppliersTest extends TestCase
 
         $snapshot = (new PriceEngine())->calculate([
             'schema' => 1,
-            'productId' => DemoCatalog::PRODUCT_ID,
+            'productId' => EngineCatalog::PRODUCT_ID,
             'materialId' => $alu,
             'format' => ['width' => 600, 'height' => 400],
             'motifs' => 1,

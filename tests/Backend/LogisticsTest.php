@@ -8,7 +8,6 @@ use Lohndruckerei\Mensura\Service\Calculation\CalculationResult;
 use Lohndruckerei\Mensura\Service\Calculation\Catalog;
 use Lohndruckerei\Mensura\Service\Calculation\ConfiguratorBuilder;
 use Lohndruckerei\Mensura\Service\Calculation\PriceEngine;
-use Lohndruckerei\Mensura\Service\Demo\DemoCatalog;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -17,8 +16,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class LogisticsTest extends TestCase
 {
-    private const ALU = DemoCatalog::MATERIAL_ALU;
-    private const ACRYL = DemoCatalog::MATERIAL_ACRYL;
+    private const ALU = EngineCatalog::MATERIAL_ALU;
+    private const ACRYL = EngineCatalog::MATERIAL_ACRYL;
 
     public function testSmallFormatsAreUnchangedByTheRamp(): void
     {
@@ -54,7 +53,7 @@ final class LogisticsTest extends TestCase
 
     public function testMaterialRuleReplacesCalculationRuleOfTheSameCostTypeOnly(): void
     {
-        $calculation = DemoCatalog::id('calculation.aluverbund');
+        $calculation = EngineCatalog::id('calculation.aluverbund');
         $rules = [
             self::rule(['id' => 'c-base', 'calculationId' => $calculation, 'costType' => 'base', 'form' => 'per_position', 'value' => 5.0]),
             self::rule(['id' => 'c-other', 'calculationId' => $calculation, 'costType' => 'other', 'form' => 'per_position', 'value' => 1.0]),
@@ -82,11 +81,11 @@ final class LogisticsTest extends TestCase
 
     public function testDeliveryRuleWithMinimumAndCalculationRestriction(): void
     {
-        $express = DemoCatalog::id('value.lieferzeit.express');
+        $express = EngineCatalog::id('value.lieferzeit.express');
         $rules = [
             self::rule(['id' => 'general', 'optionValueId' => $express, 'costType' => 'express', 'form' => 'per_sqm', 'value' => 9.0]),
-            self::rule(['id' => 'alu', 'optionValueId' => $express, 'calculationId' => DemoCatalog::id('calculation.aluverbund'), 'costType' => 'express', 'form' => 'per_sqm', 'value' => 4.18, 'minimumAmount' => 25.0, 'minimumScope' => 'order']),
-            self::rule(['id' => 'acryl-only', 'optionValueId' => $express, 'calculationId' => DemoCatalog::id('calculation.acryl'), 'costType' => 'other', 'form' => 'per_position', 'value' => 50.0]),
+            self::rule(['id' => 'alu', 'optionValueId' => $express, 'calculationId' => EngineCatalog::id('calculation.aluverbund'), 'costType' => 'express', 'form' => 'per_sqm', 'value' => 4.18, 'minimumAmount' => 25.0, 'minimumScope' => 'order']),
+            self::rule(['id' => 'acryl-only', 'optionValueId' => $express, 'calculationId' => EngineCatalog::id('calculation.acryl'), 'costType' => 'other', 'form' => 'per_position', 'value' => 50.0]),
         ];
         // 1 m² Alu Express: 4,18 € < 25 € → Mindestbetrag (Produktseite rechnet die Position allein)
         $small = $this->calc(['format' => ['width' => 1000, 'height' => 500], 'perMotif' => 2, 'deliveryValue' => 'express'], $rules);
@@ -132,7 +131,7 @@ final class LogisticsTest extends TestCase
         self::assertSame(12.5, $result->getSaleTotal());
         self::assertEqualsWithDelta(12.5 * 2.0 / 9.46, $result->getLogistics()['sale'], 0.006);
 
-        $data = DemoCatalog::catalog();
+        $data = EngineCatalog::catalog();
         $data['logisticsRules'] = $rules;
         $data['customerGroupRules'][] = ['calculationId' => null, 'customerGroupId' => 'cg-gewerbe', 'surchargePercent' => 10.0, 'priceRounding' => null];
         $gewerbe = (new PriceEngine())->calculate($this->config(['format' => ['width' => 1000, 'height' => 500], 'perMotif' => 10]), new Catalog($data), ContractTest::context('cg-gewerbe'));
@@ -156,7 +155,7 @@ final class LogisticsTest extends TestCase
 
     public function testLinearOptionShareIsPartOfThePriceHintAndAddsUp(): void
     {
-        $drill = DemoCatalog::id('value.bohrung.ja');
+        $drill = EngineCatalog::id('value.bohrung.ja');
         $linear = [self::rule(['optionValueId' => $drill, 'costType' => 'other', 'form' => 'per_piece', 'value' => 0.20])];
 
         // ein zusammengefasster Aufpreis statt „+ 0,30 €/Stk + 0,20 €/Stk“
@@ -183,7 +182,7 @@ final class LogisticsTest extends TestCase
 
     public function testLogisticsSnapshotSeparatesShareAndProductionTime(): void
     {
-        $express = DemoCatalog::id('value.lieferzeit.express');
+        $express = EngineCatalog::id('value.lieferzeit.express');
         $rules = [
             self::rule(['id' => 'alu-base', 'materialId' => self::ALU, 'form' => 'per_position', 'value' => 2.0]),
             self::rule(['id' => 'express', 'optionValueId' => $express, 'costType' => 'express', 'form' => 'per_sqm', 'value' => 4.18, 'minimumAmount' => 25.0, 'minimumScope' => 'order']),
@@ -254,7 +253,7 @@ final class LogisticsTest extends TestCase
     /** @param list<array<string, mixed>>|null $rules */
     private function configurator(?array $rules): array
     {
-        $data = DemoCatalog::catalog();
+        $data = EngineCatalog::catalog();
         if ($rules !== null) {
             $data['logisticsRules'] = $rules;
         }
@@ -294,7 +293,7 @@ final class LogisticsTest extends TestCase
     /** @param list<array<string, mixed>>|null $rules null = Demo-Regeln */
     private function calc(array $overrides, ?array $rules = null): CalculationResult
     {
-        $data = DemoCatalog::catalog();
+        $data = EngineCatalog::catalog();
         if ($rules !== null) {
             $data['logisticsRules'] = $rules;
         }
@@ -307,7 +306,7 @@ final class LogisticsTest extends TestCase
     {
         return $overrides + [
             'schema' => 1,
-            'productId' => DemoCatalog::PRODUCT_ID,
+            'productId' => EngineCatalog::PRODUCT_ID,
             'materialId' => self::ALU,
             'format' => ['width' => 600, 'height' => 400],
             'motifs' => 1,

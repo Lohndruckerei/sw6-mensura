@@ -40,7 +40,7 @@ final class ContractTest extends TestCase
         $request = self::json(self::CONTRACT . "/fixtures/calculate/$name.request.json");
         $expected = self::json(self::CONTRACT . "/fixtures/calculate/$name.expected.json");
 
-        $result = (new PriceEngine())->calculate($request, new Catalog(DemoCatalog::catalog('de', $request['productId'])), self::context(), true);
+        $result = (new PriceEngine())->calculate($request, new Catalog(DemoCatalog::catalog('de', $request['productId'])), self::context(DemoCatalog::CUSTOMER_GROUP_GEWERBE), true);
         $actual = self::roundTrip($result->toStoreApi());
         self::write("calculate/$name.json", $result->toStoreApi());
 
@@ -71,7 +71,7 @@ final class ContractTest extends TestCase
     public function testConfiguratorFixture(string $name): void
     {
         $expected = self::json(self::CONTRACT . "/fixtures/configurator/$name.json");
-        $raw = (new ConfiguratorBuilder())->build(new Catalog(DemoCatalog::catalog('de', $expected['productId'])), self::context());
+        $raw = (new ConfiguratorBuilder())->build(new Catalog(DemoCatalog::catalog('de', $expected['productId'])), self::context(DemoCatalog::CUSTOMER_GROUP_GEWERBE));
         $actual = self::roundTrip($raw);
         self::write("configurator/$name.json", $raw);
 

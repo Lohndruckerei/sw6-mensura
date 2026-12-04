@@ -66,6 +66,7 @@ class DemoSeedCommand extends Command
                     'position' => $value['position'],
                     'deliveryDays' => $value['deliveryDays'],
                     'availability' => $value['availability'],
+                    'printMargin' => $value['printMargin'] ?? null,
                     'translations' => [
                         'de-DE' => ['name' => $value['name']],
                         'en-GB' => ['name' => $english['values'][$valueId]['name']],
@@ -95,7 +96,7 @@ class DemoSeedCommand extends Command
                 $setGroups[] = ['id' => $row['id'], 'optionSetId' => $set['id'], 'optionGroupId' => $row['optionGroupId'], 'position' => $row['position']];
             }
         }
-        $this->upsert('ld_mensura_option_set_group', $setGroups, $context);
+        $this->upsert('ld_mensura_option_set_group', $setGroups, $context, ['optionSetId', 'optionGroupId']);
 
         $materials = [];
         foreach (DemoCatalog::materialDefinitions() as $material) {
@@ -126,6 +127,21 @@ class DemoSeedCommand extends Command
                 unset($profile['options']);
             }
             $this->upsert('ld_mensura_product_profile', [$profile], $context);
+        }
+
+        // VK-Staffeln je Kundengruppe (Gewerbe), nur wenn es die Kundengruppe in diesem Shop gibt
+        $groupIds = array_unique(array_column(DemoCatalog::customerGroupTierDefinitions(), 'customerGroupId'));
+        $known = array_map('strtolower', $this->connection->fetchFirstColumn(
+            'SELECT LOWER(HEX(id)) FROM customer_group WHERE id IN (:ids)',
+            ['ids' => array_map('hex2bin', $groupIds)],
+            ['ids' => \Doctrine\DBAL\ArrayParameterType::BINARY],
+        ));
+        $tiers = array_values(array_filter(DemoCatalog::customerGroupTierDefinitions(), static fn (array $tier) => \in_array($tier['customerGroupId'], $known, true)));
+        if ($tiers !== []) {
+            $this->upsert('ld_mensura_customer_group_tier', $tiers, $context, ['customerGroupId', 'materialId']);
+        }
+        if (\count($tiers) < \count(DemoCatalog::customerGroupTierDefinitions())) {
+            $io->note('Kundengruppe Gewerbe (' . DemoCatalog::CUSTOMER_GROUP_GEWERBE . ') fehlt in diesem Shop: VK-Staffeln der Demo nicht angelegt, Preise weichen von den Vertragsfällen ab.');
         }
 
         // Logistikanteil (KONZEPT 3d), gleiche Regeln wie im Vertragstest
@@ -207,7 +223,7 @@ class DemoSeedCommand extends Command
             'position' => 1,
             'translations' => ['de-DE' => ['name' => 'Schild außen', 'description' => 'Firmenschild, Hinweisschild, Bauschild'], 'en-GB' => ['name' => 'Outdoor sign', 'description' => 'Company sign, notice board']],
             'assignments' => [
-                ['id' => DemoCatalog::id('use-case.schild-aussen.alu'), 'materialId' => DemoCatalog::MATERIAL_ALU, 'suitability' => 5, 'preset' => ['options' => ['veredelung' => 'ag-2']]],
+                ['id' => DemoCatalog::id('use-case.schild-aussen.alu'), 'materialId' => DemoCatalog::MATERIAL_ALU, 'suitability' => 5, 'preset' => ['options' => ['veredelung' => 'ag-1']]],
                 ['id' => DemoCatalog::id('use-case.schild-aussen.acryl'), 'materialId' => DemoCatalog::MATERIAL_ACRYL, 'suitability' => 1],
             ],
         ]], $context);

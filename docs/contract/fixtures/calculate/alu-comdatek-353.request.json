@@ -5,6 +5,6 @@
   "format": { "width": 1000, "height": 500 },
   "motifs": 1,
   "perMotif": 10,
-  "options": { "farbigkeit": "4-4", "veredelung": "ag-2", "bohrung": "ja", "schnitt": "kontur" },
-  "deliveryValue": "standard"
+  "options": { "farbigkeit": "4-4", "veredelung": "ag-1", "bohrung": "ja", "schnitt": "kontur", "datencheck": "check" },
+  "deliveryValue": "at-5"
 }

@@ -2,21 +2,46 @@
   "apiVersion": 1,
   "valid": false,
   "errors": [
-    { "code": "format.height_max", "message": "Acrylglas 5 mm: Höhe höchstens 2.000 mm", "field": "format.height", "fix": { "format.height": 2000 } }
+    {
+      "code": "format.height_max",
+      "message": "Acrylglas 5 mm: Höhe höchstens 3.000 mm",
+      "field": "format.height",
+      "fix": {
+        "format.height": 3000
+      }
+    }
   ],
-  "hints": [
-    { "code": "option.removed", "message": "Veredelung entfällt bei Acrylglas", "field": "options.veredelung" },
-    { "code": "option.reset", "message": "Farbigkeit „4/4 beidseitig bedruckt“ gibt es bei Acrylglas nicht – jetzt „4/0 einseitig bedruckt“", "field": "options.farbigkeit" }
-  ],
+  "hints": [],
   "configuration": {
     "schema": 1,
     "productId": "0194e1a0000070008000000000000a01",
     "materialId": "0194e1a0000070008000000000000b02",
-    "format": { "width": 1200, "height": 2500 },
+    "format": {
+      "width": 1200,
+      "height": 3020
+    },
     "motifs": 1,
     "perMotif": 1,
-    "options": { "farbigkeit": "4-0", "kanten": "nein", "bohrung": "ja", "schnitt": "recht" },
-    "deliveryValue": "standard"
+    "options": {
+      "farbigkeit": "4-0w-partiell",
+      "schnitt": "recht",
+      "bohrung": "ja",
+      "datencheck": "kein"
+    },
+    "deliveryValue": "at-6"
   },
-  "activeGroups": ["farbigkeit", "kanten", "bohrung", "schnitt"]
+  "activeGroups": [
+    "farbigkeit",
+    "schnitt",
+    "bohrung",
+    "datencheck"
+  ],
+  "panelization": {
+    "required": false,
+    "allowed": false,
+    "maxSize": {
+      "width": 1500,
+      "length": 3050
+    }
+  }
 }
