@@ -9,6 +9,7 @@
     "apiVersion": { "const": 1 },
     "productId": { "$ref": "#/$defs/id" },
     "layout": { "enum": ["compact", "guided", "simple"], "description": "Darstellung beim Start: Material (materials[].layout) vor Produktprofil vor Plugin-Einstellung. simple = „einfach“ (seit 04.12.2026). Unbekannte Werte wie compact behandeln" },
+    "profileLayout": { "enum": ["compact", "guided", "simple"], "description": "optional (seit 04.12.2026): Darstellung ohne Material, also Produktprofil vor Plugin-Einstellung. Gilt beim Materialwechsel für Materialien ohne eigenes materials[].layout. Fehlt = layout" },
     "allowLayoutSwitch": { "type": "boolean" },
     "steps": {
       "type": "array",
