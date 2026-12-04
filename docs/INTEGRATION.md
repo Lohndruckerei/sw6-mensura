@@ -83,6 +83,37 @@ Kunde ─► Mensura-Konfigurator ─► Warenkorb (Produktposition + Konfigurat
     Klasse am Wert selbst, nicht an der Zuordnung Kalkulation × Wert: Dort stehen schon die technischen Eigenschaften des
     Werts (Formatzugabe, Teilungsart, Werktage); die Zuordnung trägt Preise, Bedingungen und einzelne Abweichungen. Gesetzt wird der Payload bei
     jeder Warenkorbberechnung (`LineItemFactory::payload`). Demo: Platten `plate`, Folien, Banner und Textil `roll`.
+- **„Einstellungen wie Best.-Nr. …“ – `repeatOf` (N3, Vertrag 04.12.2026, Benutzerentscheidung N3 a + b):** optionales Feld
+  im Payload `ldMensura` und in der `configuration` (Schema `configuration.schema.json`). Es verweist auf **genau eine
+  Position** einer früheren Bestellung desselben Kunden, damit die Produktion (Opus) deren Einstellungen (Druckprofil,
+  Farben, Maschine) übernimmt – auch wenn Motiv oder Material sich geändert haben. Auf den Preis wirkt es nicht.
+
+  ```json
+  { "ldMensura": { "repeatOf": { "lineItemId": "0193f0c1a2b34c5d8e9f0a1b2c3d4e5f", "orderNumber": "10042",
+                                 "source": "configurator", "filesReused": false } } }
+  ```
+
+  | Feld | Typ | Bedeutung |
+  |---|---|---|
+  | `lineItemId` | id (32 hex), Pflicht | `order_line_item.id` der früheren Position, maßgeblich |
+  | `orderNumber` | string | Bestellnummer der früheren Bestellung; setzt der Server aus der Bestellung (Eingabe wird nur angezeigt) |
+  | `source` | `"configurator"` \| `"reorder"`, Pflicht | `configurator` = Kunde wählt im Konfigurator „gleiche Einstellungen wie …“; `reorder` = „Nachbestellen“ im Partnerportal (unveränderte Nachproduktion) |
+  | `filesReused` | bool | `true` = Druckdaten der früheren Position unverändert übernommen (nur `reorder` mit `reuseFiles`), sonst `false` |
+
+  - **Quellen:** Beide schreiben dasselbe Feld. Der Konfigurator bietet die früheren Mensura-Positionen des **angemeldeten**
+    Kunden zur Auswahl (je Position, nicht je Bestellung: Bestellnummer, Datum, Produkt, Material, Format). Das Partnerportal
+    setzt beim Nachbestellen (`…/reorder`) `repeatOf` auf die nachbestellte Position, `source: "reorder"`.
+  - **Prüfung (serverseitig, bei jeder Warenkorbberechnung):** Die Position muss existieren, zu einer Bestellung desselben
+    Kunden gehören und eine Mensura-Position sein (Payload `ldMensura`). Sonst – auch bei Gästen – wird das Feld
+    **verworfen** (Hinweis `repeat.dropped`), die Bestellung bleibt möglich, keine Sperre. `orderNumber` wird aus der
+    Bestellung gesetzt.
+  - **Bestellung:** Das Feld friert wie der übrige Payload unverändert in der Bestellposition ein.
+  - **Leser:** Opus (lesend; Job zur `lineItemId` vorhanden → Einstellungen übernehmen, sonst nur Hinweis), Proba
+    (`filesReused`), Ordo. Fehlt das Feld, gibt es keinen Bezug. Neue `source`-Werte kommen nur dazu; unbekannte wie
+    `configurator` behandeln.
+  - Beispiel-Payload für Fixtures: `docs/contract/fixtures/payload/repeat-of.example.json`.
+  - **Umsetzung:** Kern (Prüfung, Payload, Store-API-Liste der früheren Positionen), Frontend (Auswahl), Partnerportal
+    (`reorder` setzt das Feld). Zeitplan laut Benutzer nach N5.
 - `ldDeliveryDate` setzt Mensura, wenn die Kalkulation eine Lieferzeit-Gruppe hat (Wert mit Werktagen; Annahmeschluss
   und Arbeitstage-Kalender beachtet). Der `DeliveryDateResolver` des LieferLotse übernimmt den Termin dann in die
   Lieferantenbestellung („Quelle Termin: lineItem.payload.ldDeliveryDate“). Ohne Lieferzeit-Gruppe fällt der LieferLotse
