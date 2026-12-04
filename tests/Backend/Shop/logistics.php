@@ -3,7 +3,8 @@
  * Logistikanteil (KONZEPT 3d) im laufenden Shop prüfen – nicht Teil von check-all:
  *   bin/console mensura:demo:seed && docker exec -i shopware php < tests/Backend/Shop/logistics.php
  * Legt drei Test-Integrationen an (ohne Recht / ld_mensura.logistics / ld_mensura.logistics_edit), eine Express-Regel
- * (Kostenart express an der Lieferzeit at-2 = 2 Arbeitstage: 4,18 €/m², mind. 25 € je Bestellung), einen Gast-Kunden und
+ * (Kostenart express an der Lieferzeit at-2 = 2 Arbeitstage: 6,29 € je Position wie Comdatek-Eil, ohne Mindestbetrag –
+ * Express ist je Position, LP-3 / Vectura-Vertrag logistik-vorschlaege), einen Gast-Kunden und
  * eine Testbestellung mit zwei Positionen in 2 Arbeitstagen (Sortiment-Stand: Lieferzeiten at-5 … at-2).
  * Integrationen und Express-Regel werden danach entfernt; Gast und Bestellung bleiben (Testdaten im Entwicklungsshop).
  */
@@ -72,7 +73,7 @@ try {
     check('Regeln lesen mit ld_mensura.logistics → Demo-Regel', $s === 200 && count($d['data'] ?? []) >= 1, "status $s");
 
     // Schreiben + Validator
-    $rule = ['id' => $expressRule, 'optionValueId' => $expressId, 'costType' => 'express', 'form' => 'per_sqm', 'value' => 4.18, 'minimumAmount' => 25.0, 'minimumScope' => 'order'];
+    $rule = ['id' => $expressRule, 'optionValueId' => $expressId, 'costType' => 'express', 'form' => 'per_position', 'value' => 6.29];
     [$s] = admin('POST', '/ld-mensura-logistics-rule', $rule, $reader[2]);
     check('Regel anlegen nur mit Leserecht → 403', $s === 403, "status $s");
     [$s, $d] = admin('POST', '/ld-mensura-logistics-rule', ['optionValueId' => $expressId, 'materialId' => $alu, 'costType' => 'express', 'form' => 'per_sqm', 'value' => 1], $editor[2]);
@@ -89,7 +90,7 @@ try {
     check('Vorschau ohne Recht → 403', $s === 403, "status $s");
     [$s, $d] = admin('POST', '/_action/ld-mensura/logistics/preview', $preview, $reader[2]);
     $row = $d['samples'][0] ?? [];
-    check('Vorschau mit Recht: gespeichert 133,11 €, Entwurf ergänzt', $s === 200 && ($row['totalSaved'] ?? null) == 133.11 && ($row['total'] ?? 0) > 133.11, "status $s " . json_encode(array_intersect_key($row, array_flip(['total', 'totalSaved', 'logistics', 'sharePercent', 'warn']))));
+    check('Vorschau mit Recht: gespeichert 133,51 €, Entwurf ergänzt', $s === 200 && ($row['totalSaved'] ?? null) == 133.51 && ($row['total'] ?? 0) > 133.51, "status $s " . json_encode(array_intersect_key($row, array_flip(['total', 'totalSaved', 'logistics', 'sharePercent', 'warn']))));
 
     // Testrechner
     $cfg = ['calculationId' => $acrylCalc, 'configuration' => ['materialId' => $acryl, 'format' => ['width' => 1500, 'height' => 1000], 'perMotif' => 1]];
@@ -97,7 +98,8 @@ try {
     check('Testrechner ohne Recht: kein Logistikanteil, Rechenweg ohne Logistik', $s === 200 && !array_key_exists('logistics', $d ?? []) && !preg_match('/logisti/i', json_encode($d)), "status $s total " . json_encode($d['result']['price']['total'] ?? null));
     [$s, $d] = admin('POST', '/_action/ld-mensura/test-calculate', $cfg, $reader[2]);
     check('Testrechner mit Recht: „davon Logistik“ 26,66 €', $s === 200 && abs(($d['logistics']['sale'] ?? 0) - 26.66) < 0.011, json_encode($d['logistics'] ?? null));
-    // 26,66 / 133,11 = 20,0 % über der Warnschwelle (Standard 15 %); 133,11 € = acryl 1.500 × 1.000 ohne Kundengruppe, Datencheck und Logistik inkl.
+    // 26,66 / 133,51 = 19,96 % über der Warnschwelle (Standard 15 %); 133,51 € = acryl 1.500 × 1.000 ohne Kundengruppe, Datencheck,
+    // Zuschnitt recht (Standard seit der Schnitt-Korrektur 2026-12-04, 0,40 €) und Logistik inkl.
     check('Testrechner mit Recht: Warnung über logisticsWarnPercent', ($d['logistics']['warn'] ?? null) === true && ($d['logistics']['warnPercent'] ?? null) > 0, json_encode($d['logistics'] ?? null));
 
     // Warenkorb und Bestellung (Gast), zwei Express-Positionen Alu 1 m² und 2 m²
@@ -124,8 +126,8 @@ try {
     $cartSum = array_sum(array_map(fn ($i) => $i['price']['totalPrice'], $items));
     $gross = ($cart['price']['taxStatus'] ?? 'gross') === 'gross';
     check('Warenkorb: zwei Express-Positionen', $s === 200 && $s2 === 200 && count($items) === 2, "status $s/$s2, " . count($items));
-    // Produktseite: je 25 € Mindestbetrag; Warenkorb: einmal 25 € verteilt → netto 25 € günstiger (brutto × Steuer)
-    check('Warenkorb günstiger als Produktseite (Mindestbetrag einmal)', $cartSum < ($gross ? $alone * 1.19 : $alone) - 1, sprintf('Produktseite netto %.2f, Warenkorb %.2f (%s)', $alone, $cartSum, $gross ? 'brutto' : 'netto'));
+    // Express je Position ohne Mindestbetrag: Warenkorb = Summe der Produktseiten (brutto × Steuer, Rundung je Position)
+    check('Warenkorb = Produktseite (Express je Position)', abs($cartSum - ($gross ? $alone * 1.19 : $alone)) < 0.03, sprintf('Produktseite netto %.2f, Warenkorb %.2f (%s)', $alone, $cartSum, $gross ? 'brutto' : 'netto'));
     check('Warenkorb-Antwort ohne Logistikanteil', !preg_match('/logisti/i', json_encode($cart)));
 
     // LdProba (falls aktiv) verlangt je Position eine Druckdaten-Angabe vor der Bestellung („ld-proba-artwork-missing“):
@@ -147,7 +149,7 @@ try {
         WHERE LOWER(HEX(oli.order_id)) = '$orderId' AND oli.version_id = UNHEX('0FA91CE3E96A4BC2BE4BD9CE752C3425')")->fetchAll(PDO::FETCH_ASSOC);
     $sumLogistics = array_sum(array_column($rows, 'logistics_sale'));
     check('Logistik-Schnappschuss je Position', count($rows) === 2, (string) count($rows));
-    check('Mindestbetrag einmal: Σ Logistik = 25 €', abs($sumLogistics - 25.0) < 0.02, sprintf('%.2f', $sumLogistics));
+    check('Express je Position: Σ Logistik = 2 × 6,29 € = 12,58 €', abs($sumLogistics - 12.58) < 0.02, sprintf('%.2f', $sumLogistics));
     check('Produktionszeit-Aufschlag getrennt (> 0)', count($rows) === 2 && min(array_map('floatval', array_column($rows, 'production_time_sale'))) > 0, json_encode(array_column($rows, 'production_time_sale')));
     $lines = json_decode($rows[0]['lines'] ?? '[]', true);
     check('Zeilen mit deliveryKey statt IDs', ($lines[0]['deliveryKey'] ?? null) === 'at-2' && !isset($lines[0]['optionValueId']), json_encode($lines[0] ?? null));
