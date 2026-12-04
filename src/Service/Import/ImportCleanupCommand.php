@@ -7,27 +7,37 @@ namespace Lohndruckerei\Mensura\Service\Import;
 use Doctrine\DBAL\Connection;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\DefinitionInstanceRegistry;
-use Shopware\Core\Framework\DataAbstractionLayer\Entity;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Importierte Mensura-Daten nach Präfix entfernen (G18 a, KONZEPT 3e), siehe PrefixCleanup.
+ * Aufräumen vor bzw. nach dem Import echter Daten (G18 a, KONZEPT 3e):
  *
- *   bin/console mensura:import:remove-prefix ld-                          Probelauf: Zählung je Entität
- *   bin/console mensura:import:remove-prefix ld- --empty-profiles --write löschen, in einer Transaktion
+ *   bin/console mensura:import:cleanup --prefix=ld- --empty-profiles --demo-remnants          Probelauf: Zählung je Entität
+ *   bin/console mensura:import:cleanup --prefix=ld- --empty-profiles --demo-remnants --write  löschen, in einer Transaktion
  *
- * Nur Mensura-Entitäten, nur über die DAL; Produktprofile und Merkmale bleiben (außer leeren Profilen mit --empty-profiles).
+ * `--prefix` siehe PrefixCleanup, `--demo-remnants` (feste Liste) siehe DemoRemnants. Nur Mensura-Entitäten, nur über
+ * die DAL. Konflikte (Regeln, die auf zu löschende Werte zeigen) verhindern `--write`.
  */
-#[AsCommand(name: 'mensura:import:remove-prefix', description: 'Mensura: importierte Daten mit Präfix im technischen Namen entfernen (Probelauf, mit --write löschen)')]
-class RemovePrefixCommand extends Command
+#[AsCommand(name: 'mensura:import:cleanup', description: 'Mensura: importierte Daten mit Präfix und Demo-Reste entfernen (Probelauf, mit --write löschen)')]
+class ImportCleanupCommand extends Command
 {
+    /** Gelesene Felder je Entität (zusätzlich zur ID) */
+    private const FIELDS = [
+        'ld_mensura_calculation' => ['technicalName', 'optionSetId'],
+        'ld_mensura_material' => ['technicalName', 'optionSetId'],
+        'ld_mensura_option_set' => ['technicalName'],
+        'ld_mensura_option_group' => ['technicalName'],
+        'ld_mensura_option_value' => ['optionGroupId', 'technicalName', 'optionSetId'],
+        'ld_mensura_product_profile_option' => ['optionGroupId', 'materialId', 'productProfileId', 'valueIds', 'defaultValueId'],
+        'ld_mensura_product_profile_material' => ['calculationId', 'materialId', 'productProfileId'],
+    ];
+
     public function __construct(
         private readonly DefinitionInstanceRegistry $registry,
         private readonly Connection $connection,
@@ -37,8 +47,9 @@ class RemovePrefixCommand extends Command
 
     protected function configure(): void
     {
-        $this->addArgument('prefix', InputArgument::REQUIRED, 'Präfix des technischen Namens, z. B. ld-')
-            ->addOption('empty-profiles', null, InputOption::VALUE_NONE, 'auch Produktprofile ohne jedes Profil-Material löschen')
+        $this->addOption('prefix', null, InputOption::VALUE_REQUIRED, 'Präfix des technischen Namens, z. B. ld-')
+            ->addOption('empty-profiles', null, InputOption::VALUE_NONE, 'mit --prefix: auch Produktprofile ohne jedes Profil-Material löschen')
+            ->addOption('demo-remnants', null, InputOption::VALUE_NONE, 'Demo-Reste der festen Liste entfernen (Werte, Gruppe kanten, Sets plattenveredelung-*)')
             ->addOption('write', null, InputOption::VALUE_NONE, 'löschen (ohne: nur Probelauf)');
     }
 
@@ -46,19 +57,24 @@ class RemovePrefixCommand extends Command
     {
         $io = new SymfonyStyle($input, $output);
         $context = Context::createCLIContext();
-        $prefix = (string) $input->getArgument('prefix');
-        $emptyProfiles = (bool) $input->getOption('empty-profiles');
+        $prefix = $input->getOption('prefix');
+        $demo = (bool) $input->getOption('demo-remnants');
         $write = (bool) $input->getOption('write');
+        if ($prefix === null && !$demo) {
+            $io->error('Nichts gewählt: --prefix=<präfix> und/oder --demo-remnants angeben.');
+
+            return self::FAILURE;
+        }
 
         try {
-            $plan = PrefixCleanup::plan($prefix, $this->rows($context), $emptyProfiles);
+            $plan = ImportCleanup::plan($this->rows($context), $prefix === null ? null : (string) $prefix, (bool) $input->getOption('empty-profiles'), $demo);
         } catch (\InvalidArgumentException $e) {
             $io->error($e->getMessage());
 
             return self::FAILURE;
         }
 
-        $io->section($write ? \sprintf('Entfernen „%s“ (mit --write)', $prefix) : \sprintf('Probelauf „%s“ (nichts gelöscht; löschen mit --write)', $prefix));
+        $io->section($write ? 'Aufräumen (mit --write)' : 'Probelauf (nichts gelöscht; löschen mit --write)');
         $table = [];
         foreach ($plan['delete'] as $entity => $ids) {
             $table[] = [$entity, \count($ids)];
@@ -69,6 +85,19 @@ class RemovePrefixCommand extends Command
         $io->table(['Entität', 'Datensätze'], $table === [] ? [['–', 0]] : $table);
         if ($plan['emptyProfiles'] !== []) {
             $io->writeln('Leere Produktprofile: ' . implode(', ', $plan['emptyProfiles']));
+        }
+        if ($plan['kept'] !== []) {
+            $io->writeln('<comment>Bleibt stehen (Geschütztes hängt daran):</comment>');
+            $io->listing($plan['kept']);
+        }
+        if ($plan['hints'] !== []) {
+            $io->writeln('<comment>Hinweise:</comment>');
+            $io->listing($plan['hints']);
+        }
+        if ($plan['conflicts'] !== []) {
+            $io->error(array_merge(['Konflikte – so wird nichts gelöscht:'], $plan['conflicts']));
+
+            return self::FAILURE;
         }
         $total = array_sum(array_map('count', $plan['delete']));
         if (!$write || $total === 0) {
@@ -91,11 +120,11 @@ class RemovePrefixCommand extends Command
             return self::FAILURE;
         }
 
-        // Gegenprobe: nichts mit Präfix mehr übrig
-        $again = PrefixCleanup::plan($prefix, $this->rows($context), false);
+        // Gegenprobe: nichts mehr zu löschen (Geschütztes bleibt wie gemeldet)
+        $again = ImportCleanup::plan($this->rows($context), $prefix === null ? null : (string) $prefix, false, $demo);
         $left = array_sum(array_map('count', $again['delete']));
         if ($left > 0) {
-            $io->error(\sprintf('Gegenprobe: noch %d Datensätze mit Präfix bzw. daran hängend.', $left));
+            $io->error(\sprintf('Gegenprobe: noch %d Datensätze zu löschen.', $left));
 
             return self::FAILURE;
         }
@@ -108,16 +137,14 @@ class RemovePrefixCommand extends Command
     private function rows(Context $context): array
     {
         $rows = [];
-        foreach (PrefixCleanup::ROOTS as $entity => $kind) {
-            $rows[$entity] = $this->read($entity, ['technicalName'], $context);
-        }
-        foreach (PrefixCleanup::DEPENDENTS as $entity => $fields) {
+        foreach (array_merge(array_keys(PrefixCleanup::ROOTS), array_keys(PrefixCleanup::DEPENDENTS)) as $entity) {
             if ($this->registry->has($entity)) {
-                $rows[$entity] = $this->read($entity, array_merge(array_keys($fields), $entity === 'ld_mensura_product_profile_material' ? ['productProfileId'] : []), $context);
+                $rows[$entity] = $this->read($entity, self::FIELDS[$entity] ?? array_keys(PrefixCleanup::DEPENDENTS[$entity] ?? []), $context);
             }
         }
         $rows['ld_mensura_product_profile'] = [];
-        foreach ($this->search('ld_mensura_product_profile', $context, ['product']) as $profile) {
+        $criteria = (new Criteria())->addAssociation('product');
+        foreach ($this->registry->getRepository('ld_mensura_product_profile')->search($criteria, $context)->getEntities() as $profile) {
             $rows['ld_mensura_product_profile'][] = ['id' => $profile->getUniqueIdentifier(), 'label' => (string) ($profile->get('product')?->get('productNumber') ?? $profile->getUniqueIdentifier())];
         }
         // Zuordnung Kalkulation ↔ Material (Mapping ohne eigene ID): nur lesen und zählen, die Datenbank löscht sie mit
@@ -137,7 +164,7 @@ class RemovePrefixCommand extends Command
     private function read(string $entity, array $fields, Context $context): array
     {
         $rows = [];
-        foreach ($this->search($entity, $context, []) as $record) {
+        foreach ($this->registry->getRepository($entity)->search(new Criteria(), $context)->getEntities() as $record) {
             $row = ['id' => $record->getUniqueIdentifier()];
             foreach ($fields as $field) {
                 $row[$field] = $record->has($field) ? $record->get($field) : null;
@@ -146,20 +173,5 @@ class RemovePrefixCommand extends Command
         }
 
         return $rows;
-    }
-
-    /**
-     * @param list<string> $associations
-     *
-     * @return iterable<Entity>
-     */
-    private function search(string $entity, Context $context, array $associations): iterable
-    {
-        $criteria = new Criteria();
-        foreach ($associations as $association) {
-            $criteria->addAssociation($association);
-        }
-
-        return $this->registry->getRepository($entity)->search($criteria, $context)->getEntities();
     }
 }

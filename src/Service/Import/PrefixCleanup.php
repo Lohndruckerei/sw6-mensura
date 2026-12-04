@@ -8,7 +8,7 @@ namespace Lohndruckerei\Mensura\Service\Import;
  * Aufräumen importierter Daten nach Präfix des technischen Namens (G18 a, KONZEPT 3e): plant, welche Mensura-Datensätze
  * gelöscht werden – Kalkulationen, Materialien, Optionssets und Optionsgruppen mit dem Präfix und alles, was daran hängt.
  * Ohne Shopware-Abhängigkeit (Bestand kommt als Array), damit die Planung im Unit-Test läuft; gelöscht wird im Befehl
- * `mensura:import:remove-prefix` über die DAL.
+ * `mensura:import:cleanup --prefix=…` über die DAL.
  *
  * Nicht gelöscht: Produktprofile (der Import befüllt sie wieder), Merkmale, alles ohne Präfix. Ausnahme: Profile ganz
  * ohne Profil-Materialien (nicht konfigurierbar, z. B. Handelsware aus dem ersten Import) – nur mit `$emptyProfiles`.
