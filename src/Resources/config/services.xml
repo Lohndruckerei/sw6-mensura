@@ -97,6 +97,10 @@
         <service id="Lohndruckerei\Mensura\Core\Content\Shipping\ShippingClassValidator">
             <tag name="kernel.event_subscriber"/>
         </service>
+        <!-- Darstellung (Produktprofil, Material): compact/guided/simple oder leer -->
+        <service id="Lohndruckerei\Mensura\Core\Content\Layout\LayoutValidator">
+            <tag name="kernel.event_subscriber"/>
+        </service>
 
         <!-- VK-Staffel je Kundengruppe (KONZEPT 2c, Sortiment G12/G13, vorläufig) -->
         <service id="Lohndruckerei\Mensura\Core\Content\CustomerGroupTier\CustomerGroupTierDefinition">
@@ -131,6 +135,15 @@
             <tag name="shopware.cart.processor" priority="4900"/>
         </service>
         <service id="Lohndruckerei\Mensura\Service\Storefront\ProductPageSubscriber"/>
+        <!-- Konfigurator-Daten: eine Quelle für Route und Produktseite (page.extensions.ldMensuraConfigurator) -->
+        <service id="Lohndruckerei\Mensura\Service\Storefront\ConfiguratorData"/>
+        <service id="Lohndruckerei\Mensura\Service\Storefront\ProductPageConfiguratorSubscriber">
+            <argument type="service" id="Lohndruckerei\Mensura\Service\Storefront\ConfiguratorData"/>
+            <argument type="service" id="logger"/>
+            <argument type="service" id="Shopware\Core\Framework\Adapter\Cache\CacheTagCollector"/>
+        </service>
+        <!-- HTTP-Cache: Kundengruppe im Cache-Hash (nur abweichend vom Standard), Tag verwerfen bei Mensura-Schreiben -->
+        <service id="Lohndruckerei\Mensura\Service\Storefront\ConfiguratorCacheSubscriber"/>
         <!-- Bestellung: Rechenweg-Schnappschuss mit EK/VK (ld_mensura_order_line_item) -->
         <service id="Lohndruckerei\Mensura\Service\Cart\OrderSnapshotSubscriber"/>
         <!-- LieferLotse (optional): Lieferant und Codes der Materialien lesen, eigene Felder als Rückfall -->

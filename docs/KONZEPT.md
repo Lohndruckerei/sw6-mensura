@@ -424,6 +424,9 @@ Darstellung. Optionssets, Produktprofile, Abhängigkeiten und das Verhalten beim
 
 Datenmodell (v0.4.0): Feld `layout` am Produktprofil (`compact`/`guided`/leer = Standard) und Plugin-Einstellungen
 `storefrontLayout`, `allowLayoutSwitch`, `layoutTestShare` (%).
+Seit 04.12.2026: Wert `simple` überall erlaubt (Klasse `Layout`, Prüfung beim Schreiben `LayoutValidator`) und Feld
+`layout` am Material (`ld_mensura_material.layout`, Migration1794200400MaterialLayout). Konfigurator-Daten: `materials[].layout`;
+`layout` beim Start = Startmaterial vor Produktprofil vor Plugin-Einstellung (unbekannte Werte zählen als nicht gesetzt).
 
 **Anzeige-Schalter** (Freigabe 07.11.2026, „Fokus auf den Gesamtpreis, nicht auf den Aufpreis“): Plugin-Einstellungen
 `showPriceHints`, `showArea`, `showPerSqm`, `showPerPiece`, `showFromPrice` (Standard: alles anzeigen), je Produktprofil
@@ -812,6 +815,9 @@ Gelesen wird ohne Fremdbibliothek, mit ZipArchive und SimpleXML. Shopware bringt
 **Versand (Vectura, INTEGRATION.md 1):** Spalte „Versandklasse“ in Kalkulationen, Materialien und Optionen → `shippingClass`,
 nur `plate`, `flat`, `roll` oder `parcel` (sonst Fehler im Probelauf); es gewinnt der gewählte Optionswert, dann das Material,
 dann die Kalkulation. Spalte „Abholung“ (ja/nein) in Materialien → `pickupAllowed`. Leere Zelle: Feld wird nicht gesetzt.
+
+**Darstellung je Material (KONZEPT 3c):** Spalte „Layout“ in Materialien → `layout`, nur `compact`, `guided` oder `simple`
+(feste Werte, das Blatt Listen zählt hier nicht; sonst Fehler im Probelauf). Leere Zelle: Feld wird nicht gesetzt.
 
 **Rechenbarkeit schon im Probelauf:**
 - Jede Pflichtgruppe (Typ `standard`) im Optionsset einer Kalkulation aus dem Template braucht je Material mindestens einen aktiven zugeordneten Wert (Optionspreis ohne Material oder für dieses Material). Sonst ist das ein Fehler im Blatt Optionspreise („nicht rechenbar“). Werte ohne Aufpreis brauchen deshalb trotzdem eine Zeile.

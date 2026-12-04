@@ -6,10 +6,10 @@ namespace Lohndruckerei\Mensura\Controller\StoreApi;
 
 use Lohndruckerei\Mensura\Service\Calculation\Catalog;
 use Lohndruckerei\Mensura\Service\Calculation\CatalogLoader;
-use Lohndruckerei\Mensura\Service\Calculation\ConfiguratorBuilder;
 use Lohndruckerei\Mensura\Service\Calculation\ContextFactory;
 use Lohndruckerei\Mensura\Service\Calculation\PriceEngine;
 use Lohndruckerei\Mensura\Service\Cart\LineItemFactory;
+use Lohndruckerei\Mensura\Service\Storefront\ConfiguratorData;
 use Shopware\Core\Checkout\Cart\SalesChannel\CartResponse;
 use Shopware\Core\Checkout\Cart\SalesChannel\CartService;
 use Shopware\Core\System\SalesChannel\SalesChannelContext;
@@ -30,9 +30,9 @@ class MensuraStoreApiController
     public function __construct(
         private readonly CatalogLoader $loader,
         private readonly PriceEngine $engine,
-        private readonly ConfiguratorBuilder $builder,
         private readonly ContextFactory $contextFactory,
         private readonly CartService $cartService,
+        private readonly ConfiguratorData $configuratorData,
     ) {
     }
 
@@ -42,12 +42,13 @@ class MensuraStoreApiController
         if (preg_match(self::ID_PATTERN, $productId) !== 1) {
             return $this->error(400, 'request.invalid_product_id', 'productId muss eine 32-stellige Hex-ID sein');
         }
-        $catalog = $this->loader->load($productId, $context->getContext());
-        if ($catalog === null) {
+        // dieselbe Quelle wie die Produktseite (page.extensions.ldMensuraConfigurator)
+        $data = $this->configuratorData->forProduct($productId, $context);
+        if ($data === null) {
             return $this->error(404, 'product.not_configurable', 'Produkt hat kein Mensura-Profil');
         }
 
-        return $this->json($this->builder->build($catalog, $this->contextFactory->fromSalesChannelContext($context, $catalog->productTaxId())));
+        return $this->json($data);
     }
 
     #[Route(path: '/store-api/ld-mensura/calculate', name: 'store-api.ld-mensura.calculate', methods: ['POST'])]

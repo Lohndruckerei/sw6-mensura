@@ -2,6 +2,7 @@
   "apiVersion": 1,
   "productId": "0194e1a0000070008000000000000a01",
   "layout": "compact",
+  "profileLayout": "compact",
   "allowLayoutSwitch": true,
   "steps": [
     {
@@ -39,6 +40,7 @@
         "optionSet": "aluverbund"
       },
       "optionSet": "aluverbund",
+      "layout": null,
       "fromPricePerSqm": 46.0,
       "limits": {
         "widthMin": 100,
@@ -83,6 +85,7 @@
         "optionSet": "acryl"
       },
       "optionSet": "acryl",
+      "layout": null,
       "fromPricePerSqm": 110.7,
       "limits": {
         "widthMin": 100,

@@ -85,6 +85,24 @@ die Gewerbe-Staffeln nur, wenn es die Kundengruppe `CUSTOMER_GROUP_GEWERBE` im S
 4. Prüfung lokal laufen lassen, nach `main` bringen.
 5. Backend und Frontend setzen es in ihren Branches um und holen sich vorher den Stand von `main`.
 
+## Cache (Produktseite mit Konfigurator-Daten)
+
+Seit 04.12.2026 rendert die Produktseite die Konfigurator-Daten serverseitig (`page.extensions.ldMensuraConfigurator`,
+Vertrag README „Serverseitig auf der Produktseite“), samt kundengruppenabhängigem „ab“-Preis. Die Seite liegt im
+HTTP-Cache von Shopware, auch für angemeldete Kunden. Damit dort nichts Falsches landet (`ConfiguratorCache`,
+`ConfiguratorCacheSubscriber`):
+
+- **(a) Kundengruppe im Cache-Hash:** Shopwares `sw-cache-hash` kennt Regeln, Währung, Steuer, Anmeldung und Sprache,
+  aber nicht die Kundengruppe. Mensura-Aufschläge und -Staffeln hängen an der Gruppe. Deshalb fügt ein Subscriber auf
+  `HttpCacheCookieEvent` den Teil `ld-mensura-customer-group` hinzu, **nur wenn** die Gruppe von der Standardgruppe des
+  Verkaufskanals abweicht. Gäste und Kunden der Standardgruppe behalten den Cache wie bisher. Auf Mensura-Seiten
+  beschränken lässt sich das nicht: Der Hash gilt je Besucher für alle Seiten.
+- **(b) Cache-Tag `ld-mensura-configurator`:** Produktseiten mit der Erweiterung tragen das Tag. Jedes Schreiben oder Löschen
+  einer `ld_mensura_*`-Entity verwirft es (verzögert über `CacheInvalidator` wie bei Shopware), außer den
+  Bestellungs-Schnappschüssen `ld_mensura_order_line_item*`. Zeitgesteuerte Änderungen (Logistikregel mit `validFrom`)
+  greifen erst beim nächsten Verwerfen bzw. nach Ablauf des Caches.
+- Prüfen: `tests/Backend/ConfiguratorCacheTest.php` (Regeln) und `tests/Backend/Shop/produktseite-daten.php` (im Shop).
+
 ## Frontend: Konfigurator im Shop (kompakt/geführt)
 
 **Aufbau** (`src/Resources/app/storefront/src/ld-mensura-configurator/`, ES-Module ohne Abhängigkeiten):

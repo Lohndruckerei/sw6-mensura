@@ -95,6 +95,8 @@ class MaterialDefinition extends EntityDefinition
             // Versand (INTEGRATION.md 1): Versandklasse (ShippingClass::CLASSES) und Abholung erlaubt (leer = nicht gepflegt)
             new StringField('shipping_class', 'shippingClass', 16),
             new BoolField('pickup_allowed', 'pickupAllowed'),
+            // Darstellung im Shop für dieses Material (Migration1794200400MaterialLayout, Layout::LAYOUTS, leer = Profil/Plugin)
+            new StringField('layout', 'layout', 16),
             new JsonField('properties', 'properties'),
 
             new IdField('supplier_id', 'supplierId'),
