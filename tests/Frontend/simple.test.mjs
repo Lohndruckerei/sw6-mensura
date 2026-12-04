@@ -152,6 +152,25 @@ test('Darstellung je Material: wechselt mit dem Material, Konfiguration bleibt; 
     assert.equal(S.normalizeLayout('simple'), 'simple');
 });
 
+test('profileLayout: Start mit Material-Darstellung, Wechsel auf Material ohne eigene Darstellung nimmt das Profil', () => {
+    const data = structuredClone(alu);
+    // Kern liefert layout schon mit Startmaterial (ACRYL = einfach), profileLayout ohne Material (geführt)
+    data.layout = 'simple';
+    data.profileLayout = 'guided';
+    data.materials.find((m) => m.id === ACRYL).layout = 'simple';
+    data.materials.find((m) => m.id === ALU).layout = null;
+    let s = S.createState(data, { initial: { ...START, materialId: ACRYL }, layoutChosen: false });
+    assert.equal(s.layout, 'simple');
+    s = S.apply(s, { type: 'material', id: ALU });
+    assert.equal(s.layout, 'guided', 'Material ohne eigene Darstellung: profileLayout, nicht layout');
+    assert.ok(!S.encodeHash(s).includes('v='), 'Standard gehört nicht in den Link');
+    assert.equal(S.apply(s, { type: 'material', id: ACRYL }).layout, 'simple');
+    // ohne profileLayout (älterer Kern): wie bisher layout
+    delete data.profileLayout;
+    assert.equal(S.standardLayout(data, ALU), 'simple');
+    assert.equal(S.standardLayout({ ...data, profileLayout: 'fancy' }, ALU), 'compact', 'Unbekanntes → kompakt');
+});
+
 test('Start ohne eigene Wahl folgt dem Material; Link mit v= und gemerkte Wahl gelten als gewählt (mount.js)', () => {
     const mount = readSource('src/Resources/app/storefront/src/ld-mensura-configurator/mount.js');
     assert.match(mount, /layoutChosen: chosen\.source !== 'default'/);
