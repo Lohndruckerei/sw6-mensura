@@ -526,6 +526,31 @@ class CalculationEntity extends Entity
         $this->priceTables = $priceTables;
     }
 
+    // Startformat im Konfigurator (I9, Migration1794200500CalculationStartFormat), leer = 500 × 500 mm
+    protected ?int $startWidth = null;
+
+    protected ?int $startHeight = null;
+
+    public function getStartWidth(): ?int
+    {
+        return $this->startWidth;
+    }
+
+    public function setStartWidth(?int $startWidth): void
+    {
+        $this->startWidth = $startWidth;
+    }
+
+    public function getStartHeight(): ?int
+    {
+        return $this->startHeight;
+    }
+
+    public function setStartHeight(?int $startHeight): void
+    {
+        $this->startHeight = $startHeight;
+    }
+
     // Versandklasse (Migration1794200200ShippingClass, INTEGRATION.md 1)
     protected ?string $shippingClass = null;
 

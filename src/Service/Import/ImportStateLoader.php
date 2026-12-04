@@ -21,7 +21,7 @@ class ImportStateLoader
         'name', 'active', 'unit', 'formatMode', 'widthMin', 'widthMax', 'heightMin', 'heightMax', 'allowRotation', 'minArea',
         'areaScope', 'tierBasis', 'motifMode', 'tierScope', 'bestPriceMode', 'minimumPricePurchase', 'minimumPriceSale',
         'setupPricePurchase', 'setupPriceSale', 'saleRule', 'saleRuleValue', 'marginMin', 'marginMax', 'quantitySteps',
-        'priceComponents', 'tiers', 'supplierId', 'supplierCodes', 'optionSetId', 'shippingClass',
+        'priceComponents', 'tiers', 'supplierId', 'supplierCodes', 'optionSetId', 'shippingClass', 'startWidth', 'startHeight',
     ];
     private const MATERIAL_FIELDS = [
         'active', 'position', 'code', 'pricePurchase', 'priceSale', 'minimumPricePurchase', 'minimumPriceSale', 'minArea', 'tierBasis',

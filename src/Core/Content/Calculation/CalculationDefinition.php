@@ -84,6 +84,9 @@ class CalculationDefinition extends EntityDefinition
             new IntField('width_max', 'widthMax', 0),
             new IntField('height_min', 'heightMin', 0),
             new IntField('height_max', 'heightMax', 0),
+            // Startformat im Konfigurator (I9), leer = 500 × 500 mm; Migration1794200500CalculationStartFormat
+            new IntField('start_width', 'startWidth', 1),
+            new IntField('start_height', 'startHeight', 1),
             new BoolField('allow_rotation', 'allowRotation'),
             new FloatField('min_area', 'minArea'),
             new FloatField('area_rounding', 'areaRounding'),

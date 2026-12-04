@@ -31,6 +31,9 @@ final class SortimentImport
         'Breite max' => ['widthMax', 'int'],
         'Höhe min' => ['heightMin', 'int'],
         'Höhe max' => ['heightMax', 'int'],
+        // Startformat im Konfigurator (I9), leer = nichts setzen (gilt dann 500 × 500)
+        'Startbreite' => ['startWidth', 'int'],
+        'Starthöhe' => ['startHeight', 'int'],
         'Drehen erlaubt' => ['allowRotation', 'bool'],
         'Mindestfläche m²' => ['minArea', 'float'],
         'Flächenbezug' => ['areaScope', 'string'],
