@@ -356,3 +356,26 @@ document.addEventListener('ldMensura:configurationChange', (e) => {
 
 **Stabilitätsregel:** Payload `ldMensura` und Schnappschuss tragen `schema`. Felder werden nur ergänzt, nie
 umbenannt. Bei einem Bruch wird `schema` erhöht, und der `ConfigurationReader` liest alte Versionen weiter.
+
+## 9. Annahmeschluss und Arbeitstage (shopweiter Standard, Vertrag 04.12.2026)
+
+Entscheidung des Benutzers (Gesamttest 04.12.2026): **ein** Annahmeschluss für den Shop, 11:30 Uhr, einstellbar.
+Mensura führt den Standard. Die anderen Plugins lesen ihn nur, über `SystemConfigService`, ohne harte Abhängigkeit.
+Ist Mensura nicht installiert, gilt bei ihnen ein eigener Standard mit denselben Werten.
+
+| Schlüssel | Format | Beispiel | Standard ohne Mensura |
+|---|---|---|---|
+| `LdMensura.config.orderCutoff` | Text `HH:MM`, 24 h, Zeitzone des Shops | `"11:30"` | `"11:30"` |
+| `LdMensura.config.workingDays` | Liste von ISO-Wochentagen als int, 1 = Montag … 7 = Sonntag | `[1, 2, 3, 4, 5]` | Mo–Fr |
+| `LdMensura.config.holidays` | Text, ein Datum `YYYY-MM-DD` je Zeile; diese Tage sind keine Arbeitstage | `"2026-12-24\n2026-12-31"` | keine |
+
+- **Bedeutung:** Bestellungen mit Druckdaten bis einschließlich `orderCutoff` an einem Arbeitstag zählen für diesen Tag,
+  später eingehende ab dem nächsten Arbeitstag. Arbeitstag = Wochentag in `workingDays` und nicht in `holidays`.
+  Feiertage gehören also nicht automatisch dazu; sie werden in `holidays` gepflegt.
+- **Leser:** Partnerportal (Hinweis in der Übersicht; eigenes `productionCutoff` nur ohne Mensura), Vectura, Opus.
+  Einstellbar im Admin unter Erweiterungen → Mensura → Produktions- und Lieferzeiten.
+- **Abweichungen in Vectura:** Vectura darf je Versandquelle (`ld_vectura_source.cutoff`, z. B. Lieferant mit eigener
+  Uhrzeit) und je Produktionsprofil einen eigenen Annahmeschluss führen. Ist das Feld dort leer, gilt `orderCutoff`;
+  ist es gefüllt, gilt der Wert der Quelle bzw. des Profils. Den quellabhängigen Countdown im Frontend liefert dann Vectura.
+- **Leseregeln:** Ungültige Uhrzeit oder leere Liste → eigener Standard (11:30, Mo–Fr). Unbekannte Wochentage ignorieren.
+  Neue Schlüssel kommen nur dazu, bestehende ändern ihre Bedeutung nicht.
