@@ -69,4 +69,9 @@
     {# Erweiterungspunkt für andere Plugins (z. B. LdProba: Druckdaten-Upload). Leer, wenn keines ihn füllt. #}
     {# Steht bewusst außerhalb von #lm-configurator: mount.js ersetzt dessen Inhalt per innerHTML. #}
     {% block ld_mensura_configurator_artwork %}{% endblock %}
+
+    {# SEO: lesbare Zusammenfassung ohne Skript (KONZEPT 3c); Daten serverseitig vom Kern (page.extensions.ldMensuraConfigurator) #}
+    {% block ld_mensura_configurator_seo %}
+        {% sw_include '@LdMensura/storefront/component/ld-mensura/seo-summary.html.twig' with { lmData: page.extensions.ldMensuraConfigurator ?? null, product: product } %}
+    {% endblock %}
 {% endblock %}

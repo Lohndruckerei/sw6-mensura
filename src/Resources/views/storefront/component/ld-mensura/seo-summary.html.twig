@@ -1,0 +1,60 @@
+{#
+    SEO (KONZEPT 3c, Wunsch 04.12.2026): Der Konfigurator ist ein Skript. Damit Suchmaschinen und Screenreader auch ohne
+    Skript lesen, was es gibt, steht hier serverseitig eine Zusammenfassung: Materialien mit Kurzbeschreibung, „ab“-Preis
+    und Formaten, Optionsgruppen mit Werten und Hilfetexten. Eingeklappt (<details>), damit sie nicht vom Konfigurator
+    ablenkt; der Text steht trotzdem im HTML.
+    Daten: `lmData` = Body von GET /ld-mensura/configurator (configurator.schema.json), serverseitig vom Kern als
+    page.extensions.ldMensuraConfigurator. Fehlt er, wird nichts ausgegeben.
+    Überschriften: h1 ist das Produkt (Shopware), der Konfigurator beginnt bei h2, hier h2/h3.
+#}
+{% block ld_mensura_seo_summary %}
+    {% if lmData and lmData.materials is defined and lmData.materials|length > 0 %}
+        {% set lmSeoId = 'lm-seo-' ~ product.id %}
+        <section class="lm-seo" aria-labelledby="{{ lmSeoId }}">
+            <details class="lm-seo__details">
+                <summary class="lm-seo__summary"><h2 class="lm-seo__title" id="{{ lmSeoId }}">{{ 'ldMensura.seo.title'|trans({ '%product%': product.translated.name })|sw_sanitize }}</h2></summary>
+
+                {% block ld_mensura_seo_materials %}
+                    <h3>{{ 'ldMensura.seo.materials'|trans|sw_sanitize }}</h3>
+                    <dl class="lm-seo__list">
+                        {% for material in lmData.materials %}
+                            <dt>{{ material.name }}</dt>
+                            <dd>
+                                {% if material.description ?? false %}<p>{{ material.description }}</p>{% endif %}
+                                {% set lmLimits = material.limits ?? {} %}
+                                <p>{{ 'ldMensura.seo.format'|trans({
+                                    '%width%': _self.range(lmLimits.widthMin ?? null, lmLimits.widthMax ?? null)|trim,
+                                    '%height%': _self.range(lmLimits.heightMin ?? null, lmLimits.heightMax ?? null)|trim
+                                })|sw_sanitize }}
+                                {% if material.fromPricePerSqm is defined and material.fromPricePerSqm is not null and (lmData.display.showFromPrice ?? true) %}
+                                    {{ 'ldMensura.seo.fromPrice'|trans({ '%price%': material.fromPricePerSqm|currency }) }}
+                                {% endif %}</p>
+                            </dd>
+                        {% endfor %}
+                    </dl>
+                {% endblock %}
+
+                {% block ld_mensura_seo_groups %}
+                    {% for group in lmData.groups %}
+                        {% if not (group.visibleWhen ?? false) and group.values|length > 0 %}
+                            <h3>{{ group.name }}</h3>
+                            {% if group.helpText ?? false %}<p>{{ group.helpText }}</p>{% endif %}
+                            <ul class="lm-seo__values">
+                                {% for value in group.values %}
+                                    <li>{{ value.name }}{% if value.description ?? false %}: {{ value.description }}{% endif %}</li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                    {% endfor %}
+                {% endblock %}
+
+                <p>{{ 'ldMensura.seo.net'|trans|sw_sanitize }}</p>
+            </details>
+        </section>
+    {% endif %}
+{% endblock %}
+
+{# „100–3.050“ (Zahlformat der Sprache), ohne Obergrenze „100–…“ (Grenzen in mm) #}
+{% macro range(min, max) -%}
+    {{- (min ?? 1)|format_number ~ '–' ~ (max is not null ? max|format_number : '…') -}}
+{%- endmacro %}

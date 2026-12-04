@@ -223,6 +223,13 @@
       "area": "Area:",
       "areaBilled": "billed %area% m²",
       "duplicate": "This configuration is in the cart %count% times – please check that this is intended."
+    },
+    "seo": {
+      "title": "Materials, sizes and options for %product%",
+      "materials": "Materials",
+      "format": "Size: width %width% mm, height %height% mm.",
+      "fromPrice": "From %price% per m² (net).",
+      "net": "All prices net plus VAT, business customers only. The configurator calculates the exact price from your selection."
     }
   },
   "checkout": {

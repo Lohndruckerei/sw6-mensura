@@ -223,6 +223,13 @@
       "area": "Fläche:",
       "areaBilled": "abgerechnet %area% m²",
       "duplicate": "Diese Konfiguration liegt %count%-mal im Warenkorb – bitte prüfen, ob das so gewollt ist."
+    },
+    "seo": {
+      "title": "Materialien, Formate und Optionen für %product%",
+      "materials": "Materialien",
+      "format": "Format: Breite %width% mm, Höhe %height% mm.",
+      "fromPrice": "Ab %price% je m² (netto).",
+      "net": "Alle Preise netto zzgl. MwSt., nur für Geschäftskunden. Den genauen Preis berechnet der Konfigurator aus Ihrer Auswahl."
     }
   },
   "checkout": {
