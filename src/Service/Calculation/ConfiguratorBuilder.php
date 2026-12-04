@@ -201,11 +201,12 @@ final class ConfiguratorBuilder
         $defaults['productId'] = $catalog->productId();
         $normalized = $this->engine->normalize($defaults, $catalog, $messages, $context);
 
-        // Darstellung beim Start: Startmaterial vor Produktprofil vor Plugin-Einstellung (Kundenwahl entscheidet der Shop)
-        $layout = Layout::orNull(($catalog->material((string) $normalized->materialId) ?? [])['layout'] ?? null)
-            ?? Layout::orNull($profile['layout'] ?? null)
+        // Darstellung ohne Material (profileLayout): Produktprofil vor Plugin-Einstellung – gilt beim Materialwechsel für
+        // Materialien ohne eigenes layout. Beim Start: Startmaterial davor (Kundenwahl entscheidet der Shop)
+        $profileLayout = Layout::orNull($profile['layout'] ?? null)
             ?? Layout::orNull($context->storefrontLayout)
             ?? Layout::COMPACT;
+        $layout = Layout::orNull(($catalog->material((string) $normalized->materialId) ?? [])['layout'] ?? null) ?? $profileLayout;
         $steps = \is_array($profile['steps'] ?? null) && $profile['steps'] !== [] ? array_values($profile['steps']) : [
             ['key' => 'material', 'label' => $messages->text('step.material')],
             ['key' => 'format', 'label' => $messages->text('step.format')],
@@ -222,6 +223,7 @@ final class ConfiguratorBuilder
             'apiVersion' => 1,
             'productId' => $catalog->productId(),
             'layout' => $layout,
+            'profileLayout' => $profileLayout,
             'allowLayoutSwitch' => $context->allowLayoutSwitch,
             'steps' => $steps,
             'materials' => $materials,

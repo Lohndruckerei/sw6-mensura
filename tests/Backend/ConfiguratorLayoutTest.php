@@ -24,18 +24,21 @@ final class ConfiguratorLayoutTest extends TestCase
     {
         $data = $this->build([], null, Layout::GUIDED);
         self::assertSame('guided', $data['layout']);
+        self::assertSame('guided', $data['profileLayout']);
         self::assertSame([null, null], array_column($data['materials'], 'layout'));
     }
 
     public function testProductProfileBeforePluginSetting(): void
     {
-        self::assertSame('compact', $this->build([], 'compact', Layout::GUIDED)['layout']);
+        $data = $this->build([], 'compact', Layout::GUIDED);
+        self::assertSame(['compact', 'compact'], [$data['layout'], $data['profileLayout']]);
     }
 
     public function testStartMaterialBeforeProductProfile(): void
     {
         $data = $this->build([self::ALU => 'simple'], 'guided', Layout::COMPACT);
         self::assertSame('simple', $data['layout']);
+        self::assertSame('guided', $data['profileLayout'], 'Wechsel auf ein Material ohne eigenes layout: Profil');
         self::assertSame(['simple', null], array_column($data['materials'], 'layout'));
     }
 
@@ -43,13 +46,14 @@ final class ConfiguratorLayoutTest extends TestCase
     {
         $data = $this->build([self::ACRYL => 'simple'], 'guided', Layout::COMPACT);
         self::assertSame('guided', $data['layout'], 'Start mit Alu: Darstellung des Profils');
+        self::assertSame('guided', $data['profileLayout']);
         self::assertSame([null, 'simple'], array_column($data['materials'], 'layout'), 'Wechsel auf Acryl: Frontend schaltet auf simple');
     }
 
     public function testUnknownValuesCountAsNotSet(): void
     {
         $data = $this->build([self::ALU => 'kachel'], 'kachel', 'kachel');
-        self::assertSame('compact', $data['layout']);
+        self::assertSame(['compact', 'compact'], [$data['layout'], $data['profileLayout']]);
         self::assertSame([null, null], array_column($data['materials'], 'layout'));
     }
 
