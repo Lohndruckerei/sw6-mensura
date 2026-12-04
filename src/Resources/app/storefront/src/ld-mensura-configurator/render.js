@@ -413,6 +413,9 @@ function simpleSummary(ctx, state, key) {
  * mit der Auswahl und „ändern“. Schritte mit Fehlern bleiben offen, damit Meldung und Feld sichtbar sind. Keine
  * Zusatzzeilen unter den Feldern, Erklärungen hinter „i“. Preis und Warenkorb stehen nur in der Preisbox.
  */
+/** „einfach“: bis zu so vielen Werten (inkl. „keine“) Kacheln, darüber eine Auswahlliste */
+export const SIMPLE_TILE_MAX = 6;
+
 export function renderSimple(baseCtx, state) {
     const ctx = { ...baseCtx, simpleInfos: new Map() };
     const { data, config } = state;
@@ -424,19 +427,24 @@ export function renderSimple(baseCtx, state) {
         format: errs.some((e) => /^(format|motifs|perMotif|quantity)/.test(e.field || e.code || '')),
         options: errs.some((e) => /^(options\.|deliveryValue|panelization|reference)/.test(e.field || '')),
     };
-    // Gruppen, die laut Daten als Kacheln bzw. Radio erscheinen, als Kacheln mit Piktogramm; übrige als Auswahlliste
-    const asTiles = (g) => ['tiles', 'radio'].includes(g?.displayType) && g.mode !== 'fixed';
+    // einheitlich (Shop-Test 04.12.): jede wählbare Gruppe als Kacheln mit Piktogramm; erst bei vielen Werten
+    // (mehr als SIMPLE_TILE_MAX inkl. „keine“) eine Auswahlliste, damit der Schritt übersichtlich bleibt
+    const asTiles = (g) => Boolean(g) && g.mode !== 'fixed'
+        && allowedValues(g, material).length + (g !== dg && offersNone(state, g, material) ? 1 : 0) <= SIMPLE_TILE_MAX;
     const dg = deliveryGroup(data);
     const tileGroup = (g, inner, field) => {
         const id = fieldId(ctx, field);
         const errs = errorsFor(state, g === dg ? 'deliveryValue' : `options.${g.technicalName}`);
         return `<fieldset class="lm-tilegroup${errs.length ? ' is-bad' : ''}" id="${id}" tabindex="-1" data-lm-group-field="${esc(g.technicalName)}"><legend class="form-label">${esc(g.name)} ${help(ctx, g.helpText || ctx.t('help.option'), `${id}-h`)}</legend>${inner}${messageList(ctx, state, errs, 'lm-msgs--error', 'field', `${id}-msg`)}</fieldset>`;
     };
-    const tileGroups = () => optionGroups(data, state).filter(asTiles).map((g) => tileGroup(g, optionTiles(ctx, state, g), `g-${g.technicalName}`)).join('');
+    // in der Reihenfolge der Daten: Kacheln oder (bei vielen Werten bzw. fester Wahl) Auswahlliste
+    const groupsInOrder = () => optionGroups(data, state).map((g) => (asTiles(g)
+        ? tileGroup(g, optionTiles(ctx, state, g), `g-${g.technicalName}`)
+        : `<div class="lm-opts">${optionFields(ctx, state, (x) => x === g)}</div>`)).join('');
     const bodies = {
         material: () => materialSelect(ctx, state, [material?.description, ctx.t('help.material')].filter(Boolean).join(' ')),
         format: () => formatQuantityFields(ctx, state),
-        options: () => `<div class="lm-opts">${optionFields(ctx, state, (g) => !asTiles(g))}${asTiles(dg) ? '' : deliverySelect(ctx, state)}</div>${tileGroups()}${asTiles(dg) ? tileGroup(dg, deliveryTiles(ctx, state), 'delivery') : ''}${panelFields(ctx, state)}${referenceField(ctx, state)}`,
+        options: () => `<div class="lm-simple-groups">${groupsInOrder()}${asTiles(dg) ? tileGroup(dg, deliveryTiles(ctx, state), 'delivery') : (dg ? `<div class="lm-opts">${deliverySelect(ctx, state)}</div>` : '')}</div>${panelFields(ctx, state)}${referenceField(ctx, state)}`,
     };
     const titles = { material: ctx.t('section.material'), format: ctx.t('section.format'), options: ctx.t('section.options') };
     const keys = SIMPLE_STEPS.filter((k) => k !== 'done');
