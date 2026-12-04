@@ -131,6 +131,12 @@
             <tag name="shopware.cart.processor" priority="4900"/>
         </service>
         <service id="Lohndruckerei\Mensura\Service\Storefront\ProductPageSubscriber"/>
+        <!-- Konfigurator-Daten: eine Quelle für Route und Produktseite (page.extensions.ldMensuraConfigurator) -->
+        <service id="Lohndruckerei\Mensura\Service\Storefront\ConfiguratorData"/>
+        <service id="Lohndruckerei\Mensura\Service\Storefront\ProductPageConfiguratorSubscriber">
+            <argument type="service" id="Lohndruckerei\Mensura\Service\Storefront\ConfiguratorData"/>
+            <argument type="service" id="logger"/>
+        </service>
         <!-- Bestellung: Rechenweg-Schnappschuss mit EK/VK (ld_mensura_order_line_item) -->
         <service id="Lohndruckerei\Mensura\Service\Cart\OrderSnapshotSubscriber"/>
         <!-- LieferLotse (optional): Lieferant und Codes der Materialien lesen, eigene Felder als Rückfall -->
