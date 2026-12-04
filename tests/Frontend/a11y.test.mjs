@@ -16,9 +16,11 @@ const alu = loaded.find((c) => c.name === 'aluverbund').data;
 const cases = loadCases();
 const client = () => new FixtureClient({ configurators, cases, now: () => NOW });
 const ctx = await makeCtx();
+// Startzustand = Beispielfall Mindestpreis (Sollwerte aus der Fixture, keine festen Zahlen)
+const START = cases.find((c) => c.name === 'alu-mindestpreis');
 
 async function controller(opts = {}) {
-    const c = new MensuraController({ data: alu, client: client(), debounceMs: 0, typingDebounceMs: 0, layout: 'compact', ...opts });
+    const c = new MensuraController({ data: alu, client: client(), debounceMs: 0, typingDebounceMs: 0, layout: 'compact', initial: START.request, ...opts });
     await c.calculateNow();
     return c;
 }
@@ -26,7 +28,8 @@ async function controller(opts = {}) {
 test('Ansage: frischer Preis, Grund bei Fehler, nichts während Rechnen/Tippen', async () => {
     const c = await controller();
     const said = R.announcementFor(ctx, c.state);
-    assert.match(said, /^Preis: 12,50\s€ netto für 1 Stück$/);
+    const price = ctx.fmt.money(START.expected.price.total).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\u00a0| /g, '\\s');
+    assert.match(said, new RegExp(`^Preis: ${price} netto für ${START.request.motifs * START.request.perMotif} Stück$`));
     c.dispatch({ type: 'format', width: 1 }, { render: false });
     assert.equal(R.announcementFor(ctx, c.state), null, 'Ergebnis nicht frisch → nichts');
     await c.idle();
