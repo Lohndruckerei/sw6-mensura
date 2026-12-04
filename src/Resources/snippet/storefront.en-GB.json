@@ -31,7 +31,8 @@
       "layout": {
         "label": "View",
         "compact": "Compact",
-        "guided": "Guided"
+        "guided": "Guided",
+        "simple": "Simple"
       },
       "section": {
         "material": "Material",
@@ -203,6 +204,11 @@
         "seamsVertical": "vertical seams",
         "seamsHorizontal": "horizontal seams",
         "review": "A colleague checks your splitting before printing and gets in touch if anything is unclear."
+      },
+      "simple": {
+        "more": "Learn more",
+        "next": "Next",
+        "done": "Done – go to price"
       }
     },
     "lineItem": {

@@ -11,6 +11,8 @@ const fid = (ctx, name) => `${ctx.uid}-${name}`;
 
 // wie helpIcon in render.js (dort nicht importierbar: render.js importiert dieses Modul); Kennung für den Fokus
 function helpIcon(ctx, text, id) {
+    // Darstellung „einfach“: Platzhalter, render.js liftInfos() macht daraus „i“ und ausklappbaren Text
+    if (ctx.simpleInfos) { ctx.simpleInfos.set(id, text); return `<!--lm-info:${id}-->`; }
     return `<span class="lm-help" tabindex="0" role="button" data-lm-focus-key="help:${esc(id)}" aria-label="${esc(ctx.t('help.label'))}: ${esc(text)}" aria-describedby="${id}">?<span class="lm-help__tip" role="tooltip" id="${id}">${esc(text)}</span></span>`;
 }
 

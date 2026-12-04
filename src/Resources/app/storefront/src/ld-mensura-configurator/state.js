@@ -323,22 +323,42 @@ function initialConfig(data, partial) {
     };
 }
 
+/* ---------- Darstellungen (Vertrag: layout, materials[].layout; KONZEPT 3c) ---------- */
+
+/** kompakt, geführt, einfach (seit 04.12.2026); weitere können dazukommen, Unbekanntes gilt als kompakt */
+export const LAYOUTS = ['compact', 'guided', 'simple'];
+export const normalizeLayout = (value) => (LAYOUTS.includes(value) ? value : 'compact');
+
+/** eigene Darstellung des Materials oder null (= Produktprofil bzw. Plugin-Einstellung, also data.layout) */
+export function materialLayout(data, materialId) {
+    const value = materialById(data, materialId)?.layout;
+    return value == null || value === '' ? null : normalizeLayout(value);
+}
+
+/** Standard-Darstellung für ein Material: Material vor Produktprofil vor Plugin-Einstellung */
+export const standardLayout = (data, materialId) => materialLayout(data, materialId) ?? normalizeLayout(data.layout);
+
 /**
  * Neuer Zustand aus den Konfigurator-Daten (GET …/configurator), optional mit einer Teil-Konfiguration
  * (z. B. aus dem URL-Hash) und einer gewünschten Darstellung.
+ * `layoutChosen`: Die Darstellung hat der Kunde selbst gewählt (Umschalter, Link, gemerkte Wahl) bzw. die Testzuteilung
+ * vorgegeben – dann wechselt sie beim Materialwechsel nicht mit. Ohne Angabe gilt eine übergebene Darstellung als gewählt.
  */
-export function createState(data, { initial = null, layout = null, step = null, layoutForced = false } = {}) {
+export function createState(data, { initial = null, layout = null, step = null, layoutForced = false, layoutChosen = Boolean(layout) } = {}) {
     const config = initialConfig(data, initial);
     const synced = syncOptions(data, config, config, {});
     config.options = synced.options;
     const dg = deliveryGroup(data);
     if (dg && !findValue(dg, config.deliveryValue)) config.deliveryValue = defaultValue(data, dg.technicalName, materialById(data, config.materialId)) || dg.values[0]?.technicalName || null;
     if (!dg) config.deliveryValue = initial?.deliveryValue ?? data.defaults.deliveryValue ?? null;
-    const wanted = layout === 'compact' || layout === 'guided' ? layout : null;
+    const standard = standardLayout(data, config.materialId);
+    const wanted = LAYOUTS.includes(layout) && (layoutChosen || layoutForced) ? layout : null;
+    // layoutForced: Testzuteilung (layout-test.js) gilt auch, wenn der Kunde selbst nicht umschalten darf
+    const use = wanted && (layoutForced || data.allowLayoutSwitch || wanted === standard);
     return {
         data,
-        // layoutForced: Testzuteilung (layout-test.js) gilt auch, wenn der Kunde selbst nicht umschalten darf
-        layout: wanted && (layoutForced || data.allowLayoutSwitch || wanted === data.layout) ? wanted : data.layout,
+        layout: use ? wanted : standard,
+        layoutChosen: Boolean(use),
         step: normalizeStep(step) || 'material',
         gross: false,
         config,
@@ -408,6 +428,8 @@ export function apply(state, action) {
             for (const err of localErrors(data, next)) if (err.code.startsWith('format.')) changes.push({ code: 'format.check', error: err });
             return {
                 ...state,
+                // Darstellung wechselt mit dem Material (materials[].layout), außer der Kunde hat selbst umgeschaltet
+                layout: state.layoutChosen ? state.layout : standardLayout(data, material.id),
                 config: { ...next, options: synced.options },
                 memory: synced.memory,
                 changes,
@@ -492,13 +514,14 @@ export function apply(state, action) {
             return { ...state, artwork: action.value || null };
         case 'restore': {
             // komplette Auswahl übernehmen (URL-Hash, Wiederbestellen); unbekannte Werte normalisiert das Backend
-            const fresh = createState(data, { initial: action.config, layout: action.layout || state.layout, step: action.step || state.step });
+            const chosen = Boolean(action.layout) || Boolean(state.layoutChosen);
+            const fresh = createState(data, { initial: action.config, layout: action.layout || (chosen ? state.layout : null), layoutChosen: chosen, step: action.step || state.step });
             return { ...fresh, gross: state.gross, artwork: state.artwork || null };
         }
         case 'layout': {
-            if (action.value !== 'compact' && action.value !== 'guided') return state;
-            if (!data.allowLayoutSwitch && action.value !== data.layout) return state;
-            return { ...state, layout: action.value };
+            if (!LAYOUTS.includes(action.value)) return state;
+            if (!data.allowLayoutSwitch && action.value !== standardLayout(data, state.config.materialId)) return state;
+            return { ...state, layout: action.value, layoutChosen: true };
         }
         case 'step':
             return { ...state, step: normalizeStep(action.key) };
@@ -549,6 +572,17 @@ export function apply(state, action) {
 
 /** früherer Schlüssel „quantity“ (Menge & Lieferzeit) = heute der Schritt „delivery“ (alte Links/Hashes) */
 export const normalizeStep = (key) => (key === 'quantity' ? 'delivery' : key);
+
+/** Darstellung „einfach“: Material → Format & Menge → Optionen → fertig (Preis & Warenkorb). Schritte der geführten
+ * Darstellung werden zugeordnet, damit ein Wechsel zwischen den Darstellungen an derselben Stelle weitergeht. */
+export const SIMPLE_STEPS = ['material', 'format', 'options', 'done'];
+export function simpleStep(key) {
+    const k = normalizeStep(key);
+    if (SIMPLE_STEPS.includes(k)) return k;
+    if (typeof k === 'string' && (k.startsWith('group:') || k === 'delivery')) return 'options';
+    if (k === 'finish') return 'done';
+    return 'material';
+}
 
 /**
  * Schritte (Reiter): Material · Format & Stückzahl · je sichtbare Optionsgruppe ein Reiter · Lieferzeit.
@@ -604,7 +638,7 @@ export function encodeHash(state) {
     if (pan?.panels) p.set('pn', pan.panels);
     // Überlappung nur, wenn sie von der Vorgabe des Materials abweicht
     if (pan && Number.isInteger(pan.overlap) && pan.overlap !== materialById(data, config.materialId)?.panelization?.overlap) p.set('po', pan.overlap);
-    if (state.layout !== data.layout) p.set('v', state.layout);
+    if (state.layout !== standardLayout(data, config.materialId)) p.set('v', state.layout);
     if (state.layout === 'guided' && state.step && state.step !== 'material') p.set('s', state.step);
     return HASH_PREFIX + p.toString();
 }

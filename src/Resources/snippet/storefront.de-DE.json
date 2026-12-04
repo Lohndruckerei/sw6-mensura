@@ -31,7 +31,8 @@
       "layout": {
         "label": "Darstellung",
         "compact": "Kompakt",
-        "guided": "Geführt"
+        "guided": "Geführt",
+        "simple": "Einfach"
       },
       "section": {
         "material": "Material",
@@ -203,6 +204,11 @@
         "seamsVertical": "senkrechte Nähte",
         "seamsHorizontal": "waagerechte Nähte",
         "review": "Ein Mitarbeiter prüft Ihre Teilung vor dem Druck und meldet sich bei Rückfragen."
+      },
+      "simple": {
+        "more": "Mehr erfahren",
+        "next": "Weiter",
+        "done": "Fertig – zum Preis"
       }
     },
     "lineItem": {

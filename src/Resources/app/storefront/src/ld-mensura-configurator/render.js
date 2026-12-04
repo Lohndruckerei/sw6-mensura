@@ -9,7 +9,7 @@
 
 import {
     allErrors, allowedValues, canOrder, currentErrors, currentHints, currentStep, defaultValue, deliveryGroup, findValue, formatGroup, getGroup,
-    guidedSteps, isFresh, materialById, optionGroups,
+    guidedSteps, isFresh, LAYOUTS, materialById, optionGroups, SIMPLE_STEPS, simpleStep,
 } from './state.js';
 import { cutoffStatus, esc } from './util.js';
 import { isPanelGroup, maxSizeHint, panelizationFields, panelPreviewSvg, previewToggles } from './render-panelization.js';
@@ -28,6 +28,8 @@ export const focusKey = (key, fallback = null) => ` data-lm-focus-key="${esc(key
  */
 export function helpIcon(ctx, text, id) {
     if (!text) return '';
+    // Darstellung „einfach“: nur Platzhalter; liftInfos() macht daraus „i“-Knopf neben dem Label und ausklappbaren Text
+    if (ctx.simpleInfos) { ctx.simpleInfos.set(id, text); return `<!--lm-info:${id}-->`; }
     return `<span class="lm-help" tabindex="0" role="button"${focusKey(`help:${id}`)} aria-label="${esc(ctx.t('help.label'))}: ${esc(text)}" aria-describedby="${id}">?<span class="lm-help__tip" role="tooltip" id="${id}">${esc(text)}</span></span>`;
 }
 const help = helpIcon;
@@ -178,17 +180,19 @@ function formatFields(ctx, state) {
         <select class="form-select" id="${fieldId(ctx, 'fmt')}" data-lm-field="formatValue" data-lm-group="${esc(fg.technicalName)}">${allowedValues(fg, material).map((v) => `<option value="${esc(v.technicalName)}" ${config.options[fg.technicalName] === v.technicalName ? 'selected' : ''}>${esc(valueLabel(v, priceHintOf(state, fg, v)))}</option>`).join('')}</select></div>` : '';
     const range = (min, max) => `${ctx.fmt.int(min ?? 1)}–${max != null ? ctx.fmt.int(max) : '∞'}`;
     const possible = ctx.t.html('format.possible', { material: esc(material?.name || ''), width: range(l.widthMin, l.widthMax), height: range(l.heightMin, l.heightMax) });
+    // einfach: „möglich bei …“ nicht als Zusatzzeile, sondern in der Erklärung zu Breite und Höhe
+    const possibleText = ctx.simpleInfos ? ` ${ctx.t('format.possible', { material: material?.name || '', width: range(l.widthMin, l.widthMax), height: range(l.heightMin, l.heightMax) })}` : '';
     const rotate = l.allowRotation !== false ? `<button${focusKey('rotate')} type="button" class="lm-rotate btn btn-outline-secondary" data-lm-action="rotate" title="${esc(ctx.t('field.rotateHelp'))}" aria-label="${esc(ctx.t('field.rotate'))}">⇄</button>` : '';
     return `${fgSelect}
       <div class="lm-row">
-        <div class="lm-field ${bad('width') ? 'is-bad' : ''}"><label class="form-label" for="${fieldId(ctx, 'width')}">${esc(ctx.t('field.width'))} ${help(ctx, ctx.t('help.width'), fieldId(ctx, 'width-h'))}</label>
+        <div class="lm-field ${bad('width') ? 'is-bad' : ''}"><label class="form-label" for="${fieldId(ctx, 'width')}">${esc(ctx.t('field.width'))} ${help(ctx, ctx.t('help.width') + possibleText, fieldId(ctx, 'width-h'))}</label>
           <input id="${fieldId(ctx, 'width')}" type="number" inputmode="numeric" min="1" step="1" value="${config.format.width}" data-lm-field="width" class="form-control${bad('width') ? ' is-invalid' : ''}"${describedBy(msgId, bad('width'))}></div>
         <span class="lm-times" aria-hidden="true">×</span>
-        <div class="lm-field ${bad('height') ? 'is-bad' : ''}"><label class="form-label" for="${fieldId(ctx, 'height')}">${esc(ctx.t('field.height'))} ${help(ctx, ctx.t('help.height'), fieldId(ctx, 'height-h'))}</label>
+        <div class="lm-field ${bad('height') ? 'is-bad' : ''}"><label class="form-label" for="${fieldId(ctx, 'height')}">${esc(ctx.t('field.height'))} ${help(ctx, ctx.t('help.height') + possibleText, fieldId(ctx, 'height-h'))}</label>
           <input id="${fieldId(ctx, 'height')}" type="number" inputmode="numeric" min="1" step="1" value="${config.format.height}" data-lm-field="height" class="form-control${bad('height') ? ' is-invalid' : ''}"${describedBy(msgId, bad('height'))}></div>
         ${rotate}
       </div>
-      ${errs.length ? messageList(ctx, state, errs, 'lm-msgs--error', 'field', msgId) : `<div class="lm-limit" id="${msgId}">${possible}</div>`}
+      ${errs.length ? messageList(ctx, state, errs, 'lm-msgs--error', 'field', msgId) : (ctx.simpleInfos ? '' : `<div class="lm-limit" id="${msgId}">${possible}</div>`)}
       ${maxSizeHint(ctx, state)}`;
 }
 
@@ -210,7 +214,7 @@ function quantityFields(ctx, state) {
         <span class="lm-times" aria-hidden="true">${split ? '' : '×'}</span>
         <div class="lm-field"><label class="form-label" for="${fieldId(ctx, 'perMotif')}">${esc(ctx.t(split ? 'field.totalQuantity' : 'field.perMotif'))} ${help(ctx, ctx.t(split ? 'help.totalQuantity' : 'help.perMotif'), fieldId(ctx, 'perMotif-h'))}</label>
           <input id="${fieldId(ctx, 'perMotif')}" type="number" inputmode="numeric" min="1" step="1" value="${config.perMotif}" data-lm-field="perMotif" class="form-control"${desc('perMotif')}></div>
-        <span class="lm-limit lm-sum">${sum}</span>
+        ${ctx.simpleInfos ? '' : `<span class="lm-limit lm-sum">${sum}</span>`}
       </div>${messageList(ctx, state, errs, 'lm-msgs--error', 'field', msgId)}`;
 }
 
@@ -219,7 +223,8 @@ function quantityFields(ctx, state) {
  * Maßgeblich (auch abgerechnete Fläche, Mindestfläche) ist das Backend: ist das Ergebnis frisch, steht dessen price.area hier.
  */
 function areaInfo(ctx, state) {
-    if (!shows(state, 'showArea')) return '';
+    // einfach: keine Zusatzzeile; die Fläche steht in der Preisbox
+    if (!shows(state, 'showArea') || ctx.simpleInfos) return '';
     const { data, config } = state;
     const material = materialById(data, config.materialId);
     const qty = material?.calculation?.motifMode === 'split' ? config.perMotif : config.motifs * config.perMotif;
@@ -309,13 +314,21 @@ function deliverySelect(ctx, state) {
 
 /* ---------- Variante „kompakt“ ---------- */
 
-export function renderCompact(ctx, state) {
+/** Auswahl des Materials, nach Kalkulation gruppiert (kompakt und einfach) */
+function materialSelect(ctx, state, helpText) {
+    const { data, config } = state;
+    const matOptions = materialsByCalculation(data).map((c) => `<optgroup label="${esc(c.name)}">${c.items.map((m) => `<option value="${esc(m.id)}" ${m.id === config.materialId ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</optgroup>`).join('');
+    return `<div class="lm-field"><label class="form-label" for="${fieldId(ctx, 'material')}">${esc(ctx.t('field.material'))} ${help(ctx, helpText, fieldId(ctx, 'material-h'))}</label>
+          <select class="form-select" id="${fieldId(ctx, 'material')}" data-lm-field="material">${matOptions}</select></div>`;
+}
+
+/** Optionsgruppen als Auswahlfelder (kompakt und einfach) */
+function optionFields(ctx, state) {
     const { data, config } = state;
     const material = materialById(data, config.materialId);
-    const matOptions = materialsByCalculation(data).map((c) => `<optgroup label="${esc(c.name)}">${c.items.map((m) => `<option value="${esc(m.id)}" ${m.id === config.materialId ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</optgroup>`).join('');
     const groups = optionGroups(data, state);
     const errsOf = (g) => errorsFor(state, `options.${g.technicalName}`);
-    const options = groups.map((g) => {
+    return groups.map((g) => {
         const id = fieldId(ctx, `g-${g.technicalName}`);
         const values = allowedValues(g, material);
         // freiwillig ohne eigenen Nein-Wert: „keine“; Pflicht ohne Vorauswahl: Platzhalter „Bitte wählen“, bis der Kunde wählt
@@ -328,14 +341,102 @@ export function renderCompact(ctx, state) {
         const errs = errsOf(g);
         return `<div class="lm-field ${errs.length ? 'is-bad' : ''}" data-lm-group-field="${esc(g.technicalName)}"><label class="form-label" for="${id}">${esc(g.name)} ${help(ctx, g.helpText || ctx.t('help.option'), `${id}-h`)}</label>${ctrl}${messageList(ctx, state, errs, 'lm-msgs--error', 'field', `${id}-msg`)}</div>`;
     }).join('');
+}
+
+export function renderCompact(ctx, state) {
+    const { data, config } = state;
+    const material = materialById(data, config.materialId);
+    const options = optionFields(ctx, state);
     const sec = (no, title, body, key) => `<section class="lm-sec" data-lm-section="${key}" aria-labelledby="${fieldId(ctx, `sec-${key}`)}"><span class="lm-sec__no" aria-hidden="true">${no}</span><h3 class="lm-sec__title" id="${fieldId(ctx, `sec-${key}`)}">${esc(title)}</h3><div class="lm-sec__body">${body}</div></section>`;
     return `<div class="lm-compact">
-      ${sec(1, ctx.t('section.material'), `<div class="lm-field"><label class="form-label" for="${fieldId(ctx, 'material')}">${esc(ctx.t('field.material'))} ${help(ctx, ctx.t('help.material'), fieldId(ctx, 'material-h'))}</label>
-          <select class="form-select" id="${fieldId(ctx, 'material')}" data-lm-field="material">${matOptions}</select></div>
+      ${sec(1, ctx.t('section.material'), `${materialSelect(ctx, state, ctx.t('help.material'))}
         ${material?.description ? `<p class="lm-muted">${esc(material.description)} ${badges(material.badges)}</p>` : badges(material?.badges)}`, 'material')}
       ${sec(2, ctx.t('section.format'), formatQuantityFields(ctx, state), 'format')}
       ${sec(3, ctx.t('section.options'), `<div class="lm-opts">${options}${deliverySelect(ctx, state)}</div>${panelFields(ctx, state)}${referenceField(ctx, state)}`, 'options')}
     </div>`;
+}
+
+/* ---------- Variante „einfach“ (KONZEPT 3c, Wunsch 04.12.2026) ---------- */
+
+/**
+ * Hilfetexte der Darstellung „einfach“: Der Platzhalter aus helpIcon() wird zu einem echten Knopf neben dem Label
+ * (aria-expanded, aria-controls) und einem ausklappbaren Text direkt darunter. Der Text steht im HTML (hidden), also
+ * für Suchmaschinen und Screenreader lesbar; mount.js klappt auf und zu und merkt sich den Zustand über das Neuzeichnen.
+ * Der Knopf steht bewusst außerhalb von <label>, damit er nicht in den Namen des Feldes rutscht.
+ */
+export function liftInfos(ctx, html) {
+    const infos = ctx.simpleInfos;
+    const plain = (h) => h.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    const button = (id, about) => `<button${focusKey(`info:${id}`)} type="button" class="lm-info-btn btn btn-link p-0" data-lm-info="${esc(id)}" aria-expanded="false" aria-controls="${esc(id)}" aria-label="${esc(ctx.t('simple.more'))}${about ? `: ${esc(about)}` : ''}"><span aria-hidden="true">i</span></button>`;
+    const panel = (id) => `<div class="lm-info" id="${esc(id)}" hidden>${esc(infos.get(id))}</div>`;
+    const marker = /<!--lm-info:([\w-]+)-->/g;
+    const withLabels = html.replace(/<label([^>]*)>([\s\S]*?)<\/label>/g, (all, attrs, inner) => {
+        const ids = [...inner.matchAll(marker)].map((m) => m[1]);
+        if (!ids.length) return all;
+        const clean = inner.replace(/\s*<!--lm-info:[\w-]+-->/g, '');
+        return `<div class="lm-label-row"><label${attrs}>${clean}</label>${ids.map((id) => button(id, plain(clean))).join('')}</div>${ids.map(panel).join('')}`;
+    });
+    // Platzhalter außerhalb eines Labels (z. B. an Überschriften): Knopf und Text an Ort und Stelle
+    return withLabels.replace(marker, (all, id) => `${button(id, '')}${panel(id)}`);
+}
+
+function simpleSummary(ctx, state, key) {
+    const { data, config } = state;
+    const material = materialById(data, config.materialId);
+    if (key === 'material') return material?.name || '';
+    if (key === 'format') {
+        const split = material?.calculation?.motifMode === 'split';
+        const qty = split ? config.perMotif : config.motifs * config.perMotif;
+        const fg = formatGroup(data, state);
+        const size = fg ? findValue(fg, config.options[fg.technicalName])?.name : null;
+        return `${size || `${ctx.fmt.int(config.format.width)} × ${ctx.fmt.int(config.format.height)} mm`} · ${ctx.fmt.int(qty)} ${ctx.t('summary.pieces')}`;
+    }
+    const parts = optionGroups(data, state).map((g) => findValue(g, config.options[g.technicalName])?.name).filter(Boolean);
+    const dg = deliveryGroup(data);
+    const dv = dg ? findValue(dg, config.deliveryValue) : null;
+    if (dv) parts.push(dv.name);
+    return parts.join(' · ');
+}
+
+/**
+ * Einfach: drei Schritte untereinander. Der aktuelle Schritt ist offen und hervorgehoben, die anderen sind eine Zeile
+ * mit der Auswahl und „ändern“. Schritte mit Fehlern bleiben offen, damit Meldung und Feld sichtbar sind. Keine
+ * Zusatzzeilen unter den Feldern, Erklärungen hinter „i“. Preis und Warenkorb stehen nur in der Preisbox.
+ */
+export function renderSimple(baseCtx, state) {
+    const ctx = { ...baseCtx, simpleInfos: new Map() };
+    const { data, config } = state;
+    const material = materialById(data, config.materialId);
+    const current = simpleStep(state.step);
+    const errs = currentErrors(state);
+    const hasErrors = {
+        material: errs.some((e) => e.field === 'materialId'),
+        format: errs.some((e) => /^(format|motifs|perMotif|quantity)/.test(e.field || e.code || '')),
+        options: errs.some((e) => /^(options\.|deliveryValue|panelization|reference)/.test(e.field || '')),
+    };
+    const bodies = {
+        material: () => materialSelect(ctx, state, [material?.description, ctx.t('help.material')].filter(Boolean).join(' ')),
+        format: () => formatQuantityFields(ctx, state),
+        options: () => `<div class="lm-opts">${optionFields(ctx, state)}${deliverySelect(ctx, state)}</div>${panelFields(ctx, state)}${referenceField(ctx, state)}`,
+    };
+    const titles = { material: ctx.t('section.material'), format: ctx.t('section.format'), options: ctx.t('section.options') };
+    const keys = SIMPLE_STEPS.filter((k) => k !== 'done');
+    const sections = keys.map((key, i) => {
+        const open = key === current || hasErrors[key];
+        const titleId = fieldId(ctx, `s-${key}`);
+        const next = SIMPLE_STEPS[i + 1];
+        const head = `<h3 class="lm-s__title" id="${titleId}"${key === current ? ' tabindex="-1" data-lm-step-title="1"' : ''}><span class="lm-s__no" aria-hidden="true">${i + 1}</span>${esc(titles[key])}</h3>`;
+        if (!open) {
+            return `<section class="lm-s is-done" data-lm-section="${key}" aria-labelledby="${titleId}">${head}
+              <p class="lm-s__sum">${esc(simpleSummary(ctx, state, key))}</p>
+              <button${focusKey(`simple:open:${key}`)} type="button" class="lm-s__change btn btn-link p-0" data-lm-action="simpleStep" data-lm-value="${key}" aria-describedby="${titleId}">${esc(ctx.t('summary.change'))}</button></section>`;
+        }
+        const nextBtn = key === current
+            ? `<div class="lm-s__nav"><button${focusKey(`simple:next:${key}`)} type="button" class="btn btn-primary" data-lm-action="simpleStep" data-lm-value="${next}">${esc(ctx.t(next === 'done' ? 'simple.done' : 'simple.next'))}</button></div>` : '';
+        return `<section class="lm-s is-open${key === current ? ' is-current' : ''}${hasErrors[key] ? ' is-bad' : ''}" data-lm-section="${key}" aria-labelledby="${titleId}"${key === current ? ' aria-current="step"' : ''}>${head}
+          <div class="lm-s__body">${bodies[key]()}</div>${nextBtn}</section>`;
+    }).join('');
+    return liftInfos(ctx, `<div class="lm-simple${current === 'done' ? ' is-done' : ''}">${sections}</div>`);
 }
 
 /* ---------- Variante „geführt“ ---------- */
@@ -497,7 +598,7 @@ export function renderPrice(ctx, state) {
     if (cut && weekend) cutText = ctx.t('delivery.cutoff', { time: cut.time });
     else if (cut) cutText = cut.passed ? ctx.t('delivery.cutoffPassed', { time: cut.time }) : `${ctx.t('delivery.cutoff', { time: cut.time })} · ${ctx.t('delivery.cutoffLeft', { hours: Math.floor(cut.minutesLeft / 60), minutes: cut.minutesLeft % 60 })}`;
     const delivery = dv ? `<div class="lm-delivery"><span><b>${esc(ctx.t('delivery.title'))} ${esc(dv.name)}:</b> ${dInfo?.date ? `<time datetime="${esc(dInfo.date)}">${esc(ctx.fmt.date(dInfo.date))}</time>` : esc(deliveryDaysText(ctx, dv) || '')}</span>${cutText ? `<span class="lm-muted">${esc(cutText)}</span>` : ''}</div>` : '';
-    const cart = state.layout === 'compact' ? `<button${focusKey('cart')} type="button" class="btn btn-primary btn-buy w-100" data-lm-action="cart" ${canOrder(state) ? '' : 'disabled'}>${esc(ctx.t('cart.add'))}</button>` : '';
+    const cart = state.layout !== 'guided' ? `<button${focusKey('cart')} type="button" class="btn btn-primary btn-buy w-100" data-lm-action="cart" ${canOrder(state) ? '' : 'disabled'}>${esc(ctx.t('cart.add'))}</button>` : '';
     return `<div class="lm-card card card-body lm-price"><div class="lm-price__head"><h3>${esc(ctx.t('price.title'))}</h3>${toggle}</div>${body}${delivery}${cart}
       <button${focusKey('share')} type="button" class="lm-link btn btn-link p-0" data-lm-action="share">${esc(ctx.t('share.copy'))}</button>${ctx.fixtureMode ? `<p class="lm-fixture small text-body-secondary">${esc(ctx.t('fixtureMode'))}</p>` : ''}</div>`;
 }
@@ -616,14 +717,15 @@ export function renderPreview(ctx, state) {
 export function renderConfigurator(ctx, state) {
     const { data } = state;
     const switcher = data.allowLayoutSwitch ? `<div class="lm-switch btn-group" role="group" aria-label="${esc(ctx.t('layout.label'))}">
-        <button${focusKey('layout:compact')} type="button" class="btn btn-outline-primary${state.layout === 'compact' ? ' active' : ''}" data-lm-action="layout" data-lm-value="compact" aria-pressed="${state.layout === 'compact'}">${esc(ctx.t('layout.compact'))}</button>
-        <button${focusKey('layout:guided')} type="button" class="btn btn-outline-primary${state.layout === 'guided' ? ' active' : ''}" data-lm-action="layout" data-lm-value="guided" aria-pressed="${state.layout === 'guided'}">${esc(ctx.t('layout.guided'))}</button></div>` : '';
-    const view = state.layout === 'guided' ? renderGuided(ctx, state) : renderCompact(ctx, state);
+        ${LAYOUTS.map((l) => `<button${focusKey(`layout:${l}`)} type="button" class="btn btn-outline-primary${state.layout === l ? ' active' : ''}" data-lm-action="layout" data-lm-value="${l}" aria-pressed="${state.layout === l}">${esc(ctx.t(`layout.${l}`))}</button>`).join('')}</div>` : '';
+    const views = { guided: renderGuided, simple: renderSimple, compact: renderCompact };
+    const view = (views[state.layout] || renderCompact)(ctx, state);
+    // einfach: die Schritte fassen sich selbst zu Zeilen zusammen, „Ihr Produkt“ wäre doppelt
     return `<div class="lm-cfg lm-cfg--${state.layout}" data-lm-layout="${state.layout}">
       <div class="lm-cfg__head"><h2 class="lm-cfg__title">${esc(ctx.t('title'))}</h2>${switcher}</div>
       <div class="lm-cfg__grid">
         <div class="lm-cfg__main">${renderNotice(ctx, state)}<div class="lm-card card lm-view">${view}</div></div>
-        <aside class="lm-cfg__aside">${renderPrice(ctx, state)}${renderSummary(ctx, state)}${renderPreview(ctx, state)}</aside>
+        <aside class="lm-cfg__aside">${renderPrice(ctx, state)}${state.layout === 'simple' ? '' : renderSummary(ctx, state)}${renderPreview(ctx, state)}</aside>
       </div>
     </div>`;
 }

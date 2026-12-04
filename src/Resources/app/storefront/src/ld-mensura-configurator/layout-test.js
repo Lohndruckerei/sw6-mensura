@@ -8,12 +8,13 @@
  * damit eine spätere Messung (nur mit Einwilligung) sie lesen kann.
  */
 
+import { LAYOUTS, normalizeLayout } from './state.js';
+
 /** eigene Wahl über den Umschalter (bestehender Schlüssel) */
 export const CHOICE_KEY = 'ldMensuraLayout';
 /** Testzuteilung, getrennt von der eigenen Wahl */
 export const TEST_KEY = 'ldMensuraLayoutTest';
 
-const LAYOUTS = ['compact', 'guided'];
 
 /** localStorage-Hülle; ohne Speicher (privater Modus, gesperrt) einfach ohne Merken */
 export function browserStorage() {
@@ -35,7 +36,7 @@ export const otherLayout = (layout) => (layout === 'guided' ? 'compact' : 'guide
  *   forced = Darstellung auch ohne allowLayoutSwitch verwenden (Testzuteilung)
  */
 export function resolveLayout(data, { linkLayout = null, storage = browserStorage(), random = Math.random } = {}) {
-    const standard = LAYOUTS.includes(data.layout) ? data.layout : 'compact';
+    const standard = normalizeLayout(data.layout);
     const share = testShare(data);
     const allowed = (layout) => LAYOUTS.includes(layout) && (data.allowLayoutSwitch || layout === standard);
 
