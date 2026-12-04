@@ -109,6 +109,21 @@ class ImportStateLoader
             $materials[$name]['@calculations'] = $materialCalculations[$material->getUniqueIdentifier()] ?? [];
         }
 
+        $features = [];
+        $featureNames = [];
+        foreach ($this->search('ld_mensura_feature', $context, ['translations']) as $feature) {
+            $featureNames[$feature->getUniqueIdentifier()] = (string) $feature->get('technicalName');
+            $features[(string) $feature->get('technicalName')] = $this->flat($feature, ['type', 'featureGroup', 'unit', 'choices', 'position'], ['name', 'helpText']);
+        }
+        $featureValues = [];
+        foreach ($this->search('ld_mensura_feature_value', $context, []) as $featureValue) {
+            $feature = $featureNames[(string) $featureValue->get('featureId')] ?? null;
+            $material = $featureValue->get('materialId') !== null ? ($materialNames[(string) $featureValue->get('materialId')] ?? null) : null;
+            if ($feature !== null && $material !== null) {
+                $featureValues[$feature . '|' . $material] = $this->flat($featureValue, ['featureId', 'materialId', 'value'], []);
+            }
+        }
+
         $assignments = [];
         foreach ($this->search('ld_mensura_calculation_option_value', $context, []) as $assignment) {
             $calculation = $calculationNames[(string) $assignment->get('calculationId')] ?? null;
@@ -192,6 +207,8 @@ class ImportStateLoader
             'calculations' => $calculations,
             'materials' => $materials,
             'assignments' => $assignments,
+            'features' => $features,
+            'featureValues' => $featureValues,
             'businessGroupId' => $businessGroupId,
             'groupTiers' => $groupTiers,
             'suppliers' => $suppliers,

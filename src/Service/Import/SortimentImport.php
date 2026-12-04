@@ -117,12 +117,14 @@ final class SortimentImport
         'ld_mensura_calculation_option_value' => 'Optionspreis',
         'ld_mensura_customer_group_tier' => 'Gruppenstaffel Gewerbe',
         'ld_mensura_product_profile' => 'Produktprofil',
+        'ld_mensura_feature' => 'Merkmal',
+        'ld_mensura_feature_value' => 'Merkmalswert',
     ];
 
     /** Schreibreihenfolge (Fremdschlüssel zuerst) */
     private const WRITE_ORDER = [
-        'ld_mensura_option_group', 'ld_mensura_option_value', 'ld_mensura_option_set', 'ld_mensura_calculation',
-        'ld_mensura_material', 'ld_mensura_calculation_option_value', 'ld_mensura_customer_group_tier', 'ld_mensura_product_profile',
+        'ld_mensura_option_group', 'ld_mensura_option_value', 'ld_mensura_option_set', 'ld_mensura_calculation', 'ld_mensura_feature',
+        'ld_mensura_material', 'ld_mensura_feature_value', 'ld_mensura_calculation_option_value', 'ld_mensura_customer_group_tier', 'ld_mensura_product_profile',
     ];
 
     private ImportPlan $plan;
@@ -316,11 +318,10 @@ final class SortimentImport
                     $this->set($record, $sheet, 'supplierCodes', [['supplierId' => $supplierId, 'code' => $code]]);
                 }
             }
-            foreach (['Eigenschaften' => 'Merkmale, F13', 'Datenblatt-URL' => 'Datenblatt, F13'] as $column => $what) {
-                if (trim($row[$column] ?? '') !== '') {
-                    $this->plan->collect($sheet, \sprintf('Spalte „%s“ noch nicht importiert (%s)', $column, $what), $name);
-                }
+            if (trim($row['Datenblatt-URL'] ?? '') !== '') {
+                $this->plan->collect($sheet, 'Spalte „Datenblatt-URL“ noch nicht importiert (Datenblatt, F13)', $name);
             }
+            $this->features($row['Eigenschaften'] ?? '', $record['id'], $name, $sheet);
 
             // Kalkulationen: Zuordnungen nur ergänzen
             $calculations = self::list($row['Kalkulationen'] ?? '');
@@ -351,6 +352,56 @@ final class SortimentImport
                 unset($tier);
             }
             unset($record);
+        }
+    }
+
+    /**
+     * Spalte „Eigenschaften“ eines Materials: „Merkmal: Wert; Merkmal: Wert“ → Merkmal (technischer Name aus dem Namen,
+     * fehlt es: neu als enum) und Merkmalswert des Materials. Auswahlwerte werden nur ergänzt, nie entfernt.
+     */
+    private function features(string $raw, string $materialId, string $material, string $sheet): void
+    {
+        $seen = [];
+        foreach (self::list($raw) as $entry) {
+            $parts = array_map('trim', explode(':', $entry, 2));
+            $technicalName = self::slug($parts[0]);
+            if (\count($parts) !== 2 || $technicalName === '' || $parts[1] === '') {
+                $this->plan->error($sheet, \sprintf('%s: Eigenschaft „%s“ (erwartet Merkmal: Wert)', $material, $entry));
+                continue;
+            }
+            if (isset($seen[$technicalName])) {
+                $this->plan->error($sheet, \sprintf('%s: Eigenschaft „%s“ doppelt', $material, $parts[0]));
+                continue;
+            }
+            $seen[$technicalName] = true;
+            $current = $this->state['features'][$technicalName] ?? null;
+            $type = $current['type'] ?? 'enum';
+            if (!\in_array($type, ['enum', 'multi'], true)) {
+                $this->plan->error($sheet, \sprintf('%s: Merkmal „%s“ hat Typ %s, der Import füllt nur enum/multi', $material, $technicalName, $type));
+                continue;
+            }
+            $values = $type === 'multi' ? array_map('trim', explode(',', $parts[1])) : [$parts[1]];
+            $values = array_values(array_unique(array_filter(array_map([self::class, 'featureValue'], $values), static fn (string $v) => $v !== '')));
+
+            $feature = &$this->record('ld_mensura_feature', $technicalName, $sheet, $current, [
+                'technicalName' => $technicalName,
+                'type' => 'enum',
+                'position' => \count($this->state['features'] ?? []) + \count($this->records['ld_mensura_feature'] ?? []) + 1,
+                'translations.de-DE.name' => $parts[0],
+            ], 'Merkmal ' . $technicalName);
+            if ($feature['new']) {
+                $this->plan->collect($sheet, 'Merkmal neu angelegt (Typ enum, Auswahl aus den Werten)', $technicalName);
+            }
+            $choices = $feature['desired']['choices'] ?? (\is_array($feature['current']['choices'] ?? null) ? $feature['current']['choices'] : []);
+            $this->set($feature, $sheet, 'choices', array_values(array_unique(array_merge($choices, $values))));
+            $featureId = $feature['id'];
+            unset($feature);
+
+            $value = &$this->record('ld_mensura_feature_value', $technicalName . '|' . $material, $sheet, $this->state['featureValues'][$technicalName . '|' . $material] ?? null, [
+                'featureId' => $featureId, 'materialId' => $materialId,
+            ], 'Merkmalswert ' . $technicalName . ' ' . $material);
+            $this->set($value, $sheet, 'value', ['value' => $type === 'multi' ? $values : $values[0]]);
+            unset($value);
         }
     }
 
@@ -1050,6 +1101,23 @@ final class SortimentImport
         }
 
         return $formats === [] ? null : $formats;
+    }
+
+    /** Technischer Name aus einem Merkmalsnamen: „Haltbarkeit außen“ → haltbarkeit_aussen */
+    public static function slug(string $name): string
+    {
+        $name = strtr(mb_strtolower(trim($name)), ['ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'ß' => 'ss']);
+
+        return trim((string) preg_replace('/[^a-z0-9]+/', '_', $name), '_');
+    }
+
+    /** Merkmalswert vereinheitlichen: „7J“ und „7 J“ → „7 J“, „1 - 3 J“ → „1-3 J“ */
+    public static function featureValue(string $raw): string
+    {
+        $value = (string) preg_replace('/\s+/u', ' ', trim($raw));
+        $value = (string) preg_replace('/(\d)\s*[-–]\s*(\d)/u', '$1-$2', $value);
+
+        return (string) preg_replace('/(\d)\s*(\p{L})/u', '$1 $2', $value);
     }
 
     public static function string(string $raw): ?string

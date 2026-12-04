@@ -26,8 +26,8 @@ SHEETS = {
     'Materialien': [
         ['Technischer Name', 'Kalkulationen', 'Name', 'Name EN', 'Kürzel', 'Gruppe', 'EK je Einheit', 'VK je Einheit', 'VK Gewerbe je Einheit', 'Mindestfläche m²', 'Rollenbreiten mm', 'Teilung erlaubt', 'Gewicht g/m²', 'Eigenschaften', 'Badges', 'Kundentext', 'Status'],
         ['technicalName', 'calculation_material', 'name', 'name en', 'code', 'properties.group', 'pricePurchase', 'priceSale', 'priceSale[Gewerbe]', 'minArea', 'rawFormats', 'panelization', 'weightPerSqm', 'feature', 'badges', 'description', '–'],
-        ['mat-a', 'folie-test', 'Material A', 'Material A EN', 'MA', 'monomer', 5, 10, 12, 1, '1330;1500x3050', 'ja', 380, 'Haltbarkeit: 3 J', 'innen;außen', 'Text A', B],
-        ['mat-b', 'folie-test', 'Material B', '', '', '', 6, 11, '', '', '', 'nein', '', '', '', '', B],
+        ['mat-a', 'folie-test', 'Material A', 'Material A EN', 'MA', 'monomer', 5, 10, 12, 1, '1330;1500x3050', 'ja', 380, 'Haltbarkeit: 3J', 'innen;außen', 'Text A', B],
+        ['mat-b', 'folie-test', 'Material B', '', '', '', 6, 11, '', '', '', 'nein', '', 'Haltbarkeit: 1 - 3 J; Einsatz: außen, innen', '', '', B],
         ['mat-c', 'folie-test', 'Material C', '', '', '', 7, 12, '', '', '', '', '', '', '', '', E],
     ],
     'Staffeln': [
