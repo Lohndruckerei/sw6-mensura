@@ -34,7 +34,8 @@
             "properties": {
               "technicalName": { "type": "string" },
               "name": { "type": "string" },
-              "motifMode": { "enum": ["multiply", "split"] }
+              "motifMode": { "enum": ["multiply", "split"] },
+              "optionSet": { "type": ["string", "null"], "description": "Start-Set der Kalkulation dieses Materials (technischer Name); gilt vor materials[].optionSet" }
             }
           },
           "optionSet": { "type": "string", "description": "technischer Name des Folge-Sets" },
@@ -108,7 +109,7 @@
       "description": "Set (technischer Name) → Gruppen in Reihenfolge",
       "additionalProperties": { "type": "array", "items": { "type": "string" } }
     },
-    "startSet": { "type": ["string", "null"] },
+    "startSet": { "type": ["string", "null"], "description": "nur zur Kompatibilität: gesetzt, wenn alle Materialien dieselbe Kalkulation haben, sonst null; neue Clients nutzen materials[].calculation.optionSet" },
     "defaults": { "$ref": "configuration.schema.json" },
     "quantitySteps": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "description": "Zeilen der Preismatrix" },
     "orderCutoff": { "type": ["string", "null"], "pattern": "^[0-2][0-9]:[0-5][0-9]$", "description": "Annahmeschluss, z. B. 11:30" },

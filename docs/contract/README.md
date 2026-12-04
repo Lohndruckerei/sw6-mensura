@@ -24,6 +24,19 @@ Shop Storefront-Routen auf. Sie laufen im Sitzungskontext und haben **dieselben 
 | `POST /ld-mensura/calculate` (`frontend.ld-mensura.calculate`) | `POST /store-api/ld-mensura/calculate` |
 | `POST /ld-mensura/cart/add` (`frontend.ld-mensura.cart.add`) | `POST /store-api/ld-mensura/cart/add` |
 
+## Sets je Material (seit 04.12.2026)
+
+Welche Gruppen ein Material zeigt, ergibt sich **je Material** – Materialien eines Produkts können zu verschiedenen
+Kalkulationen mit verschiedenen Sets gehören (z. B. a01: Aluverbund mit Veredelung, Acryl ohne):
+
+1. `materials[].calculation.optionSet` – Start-Set der Kalkulation dieses Materials (kann `null` sein),
+2. dann `materials[].optionSet` – Set des Materials (ohne eigenes Set das der Kalkulation),
+3. dazu die Folge-Sets der gewählten Werte (`values[].optionSet`).
+
+`startSet` bleibt nur zur Kompatibilität: gesetzt, wenn alle Materialien dieselbe Kalkulation haben, sonst `null`.
+Neue Clients nutzen es nicht. So rechnet auch die Engine: `activeGroups` der calculate-Antwort sind genau diese Gruppen
+(ohne die Lieferzeit-Gruppe `type: delivery`, die über `deliveryValue` läuft).
+
 ## Vorauswahl (Wunsch des Benutzers, 08.11.2026)
 
 Je Optionsgruppe lässt sich im Backend einstellen, ob ein Wert vorausgewählt wird – in der Kalkulation, im Produktprofil
