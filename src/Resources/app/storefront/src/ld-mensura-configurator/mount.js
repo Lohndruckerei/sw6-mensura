@@ -192,6 +192,20 @@ export async function mountConfigurator(el, options = {}) {
         applyInfoState();
     });
 
+    // aufgeklappt/eingeklappt (Preisdetails, „Ihr Produkt“) bleibt über das Neuzeichnen so, wie der Kunde es gesetzt hat
+    const detailsOpen = new Map();
+    function applyDetailsState() {
+        for (const d of app.querySelectorAll('details[data-lm-details]')) {
+            const key = d.getAttribute('data-lm-details');
+            if (detailsOpen.has(key)) d.open = detailsOpen.get(key);
+        }
+    }
+    app.addEventListener('toggle', (event) => {
+        const d = event.target;
+        if (redrawing || !d?.matches?.('details[data-lm-details]')) return;
+        detailsOpen.set(d.getAttribute('data-lm-details'), d.open);
+    }, true);
+
     /** Ansage nur, wenn sich der Text ändert, und nicht während des Tippens (erst nach dem Verlassen des Feldes) */
     function announce() {
         if (controller.state.editing) return;
@@ -223,6 +237,7 @@ export async function mountConfigurator(el, options = {}) {
         } finally { redrawing = false; }
         applyHelpState();
         applyInfoState();
+        applyDetailsState();
         announce();
         keepActiveStepVisible();
         const hash = encodeHash(controller.state);

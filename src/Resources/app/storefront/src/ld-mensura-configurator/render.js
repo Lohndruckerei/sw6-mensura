@@ -551,6 +551,8 @@ export function renderGuided(ctx, state) {
 
 /* ---------- rechte Spalte: Preis, Ihr Produkt, Vorschau ---------- */
 
+const CART_SLOT = '<!--lm-cart-->';
+
 export function renderPrice(ctx, state) {
     const fresh = isFresh(state);
     const result = state.result;
@@ -570,14 +572,18 @@ export function renderPrice(ctx, state) {
     } else if (price && result.valid) {
         const minimum = price.minimumApplied ? hints.find((h) => h.code === 'price.minimum_applied') : null;
         const other = hints.filter((h) => h.code !== 'price.minimum_applied' && !/^option\./.test(h.code));
-        body = `<div class="lm-total ${state.pending || !fresh ? 'is-stale' : ''}" data-lm-total="${price.total}"><span class="lm-total__value">${ctx.fmt.money(price.total * factor)}</span> <small>${esc(ctx.t(state.gross ? 'price.grossLabel' : 'price.netLabel'))}</small></div>
-          <dl class="lm-kv">
+        const kv = `<dl class="lm-kv">
             ${shows(state, 'showPerPiece') ? `<dt>${esc(ctx.t('price.perPiece'))}</dt><dd>${ctx.fmt.money4(price.perPiece * factor)}</dd>` : ''}
             ${shows(state, 'showPerSqm') ? `<dt>${esc(ctx.t('price.perSqm'))}</dt><dd>${ctx.fmt.money(price.perSqm * factor)}</dd>` : ''}
             <dt>${esc(ctx.t('price.quantity'))}</dt><dd>${ctx.fmt.int(price.quantity)}</dd>
             ${shows(state, 'showArea') ? `<dt>${esc(ctx.t('price.area'))}</dt><dd>${ctx.fmt.num(price.area)} m²</dd>` : ''}
             ${shows(state, 'showArea') && price.areas?.billed != null && price.areas.billed > price.area + 1e-9 ? `<dt>${esc(ctx.t('price.billedArea'))}</dt><dd data-lm-billed="${price.areas.billed}">${ctx.fmt.num(price.areas.billed)} m²${price.areas.minArea ? ` <small>(${esc(ctx.t('price.minimumArea', { area: ctx.fmt.num(price.areas.minArea) }))})</small>` : ''}</dd>` : ''}
-          </dl>
+          </dl>`;
+        // einfach: Preisdetails eingeklappt, damit Preis und Warenkorb oben in der (mitlaufenden) Preisbox stehen
+        const details = state.layout === 'simple'
+            ? `<details class="lm-price__details" data-lm-details="price"><summary${focusKey('details:price')}>${esc(ctx.t('price.details'))}</summary>${kv}</details>` : kv;
+        body = `<div class="lm-total ${state.pending || !fresh ? 'is-stale' : ''}" data-lm-total="${price.total}"><span class="lm-total__value">${ctx.fmt.money(price.total * factor)}</span> <small>${esc(ctx.t(state.gross ? 'price.grossLabel' : 'price.netLabel'))}</small></div>
+          ${CART_SLOT}${details}
           ${minimum ? `<p class="lm-minimum alert alert-info py-2 px-3 mb-0 small" data-lm-code="price.minimum_applied">${esc(minimum.message)}</p>` : ''}
           ${other.length ? `<ul class="lm-msgs lm-msgs--hint">${other.map((h) => `<li data-lm-code="${esc(h.code)}">${esc(h.message)} ${fixButton(ctx, h, 'hint')}</li>`).join('')}</ul>` : ''}`;
     } else if (state.pending || !result || (state.editing && allErrors(state).length > errs.length)) {
@@ -599,7 +605,9 @@ export function renderPrice(ctx, state) {
     else if (cut) cutText = cut.passed ? ctx.t('delivery.cutoffPassed', { time: cut.time }) : `${ctx.t('delivery.cutoff', { time: cut.time })} · ${ctx.t('delivery.cutoffLeft', { hours: Math.floor(cut.minutesLeft / 60), minutes: cut.minutesLeft % 60 })}`;
     const delivery = dv ? `<div class="lm-delivery"><span><b>${esc(ctx.t('delivery.title'))} ${esc(dv.name)}:</b> ${dInfo?.date ? `<time datetime="${esc(dInfo.date)}">${esc(ctx.fmt.date(dInfo.date))}</time>` : esc(deliveryDaysText(ctx, dv) || '')}</span>${cutText ? `<span class="lm-muted">${esc(cutText)}</span>` : ''}</div>` : '';
     const cart = state.layout !== 'guided' ? `<button${focusKey('cart')} type="button" class="btn btn-primary btn-buy w-100" data-lm-action="cart" ${canOrder(state) ? '' : 'disabled'}>${esc(ctx.t('cart.add'))}</button>` : '';
-    return `<div class="lm-card card card-body lm-price"><div class="lm-price__head"><h3>${esc(ctx.t('price.title'))}</h3>${toggle}</div>${body}${delivery}${cart}
+    // Warenkorb direkt unter dem Preis (vor Details und Lieferung), sonst – ohne Preis – am Ende
+    const placed = body.includes(CART_SLOT);
+    return `<div class="lm-card card card-body lm-price"><div class="lm-price__head"><h3>${esc(ctx.t('price.title'))}</h3>${toggle}</div>${body.replace(CART_SLOT, cart)}${delivery}${placed ? '' : cart}
       <button${focusKey('share')} type="button" class="lm-link btn btn-link p-0" data-lm-action="share">${esc(ctx.t('share.copy'))}</button>${ctx.fixtureMode ? `<p class="lm-fixture small text-body-secondary">${esc(ctx.t('fixtureMode'))}</p>` : ''}</div>`;
 }
 
@@ -622,7 +630,8 @@ export function renderSummary(ctx, state) {
     ];
     if (dv) rows.push([ctx.t('summary.delivery'), dv.name, link('delivery', 'delivery')]);
     if (config.reference) rows.push([ctx.t('field.reference'), config.reference, link('delivery', 'reference')]);
-    return `<div class="lm-card card card-body lm-summary"><h3>${esc(ctx.t('summary.title'))}</h3><dl>${rows.map(([k, v, l]) => `<dt>${esc(k)}</dt><dd>${esc(v)}${l}</dd>`).join('')}</dl></div>`;
+    // einklappbar (mount.js merkt sich den Zustand über das Neuzeichnen), damit die mitlaufende Spalte niedrig bleiben kann
+    return `<details class="lm-card card card-body lm-summary" data-lm-details="summary" open><summary${focusKey('details:summary')}><h3>${esc(ctx.t('summary.title'))}</h3></summary><dl>${rows.map(([k, v, l]) => `<dt>${esc(k)}</dt><dd>${esc(v)}${l}</dd>`).join('')}</dl></details>`;
 }
 
 /** Radius der Bohrungen in der Skizze (SVG-Einheiten) */

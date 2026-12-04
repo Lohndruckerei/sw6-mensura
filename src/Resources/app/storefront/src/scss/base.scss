@@ -127,6 +127,13 @@
 .lm-summary dt { color: var(--bs-secondary-color); font-weight: 400; }
 .lm-summary dd { margin: 0; }
 .lm-summary .lm-link { margin-left: .25rem; }
+/* „Ihr Produkt“ und Preisdetails einklappbar; die Skizze in der mitlaufenden Spalte in der Höhe begrenzt (kleine Laptops) */
+details.lm-summary { display: block; }
+details.lm-summary > dl { margin-top: .625rem; }
+.lm-summary > summary, .lm-price__details > summary { cursor: pointer; }
+.lm-summary > summary h3 { display: inline; }
+.lm-price__details > dl { margin-top: .375rem; }
+.lm-cfg__aside .lm-pv { max-height: 30vh; }
 
 /* Vorschau mit Schnittmarken */
 .lm-pv { width: 100%; height: auto; display: block; }
@@ -188,6 +195,7 @@
 .lm-cfg--simple :is(.lm-small, .lm-muted, .lm-kv, .lm-delivery, .lm-summary, .lm-link, .lm-limit, .lm-msgs, .lm-notice__keep, .lm-total small, .lm-info, .lm-field .form-label, .lm-tile small) { font-size: 1rem; }
 .lm-cfg--simple :is(h2, h3, h4, .lm-cfg__title, .lm-total__value) { font-size: 1.25rem; line-height: 1.3; }
 .lm-cfg--simple .lm-preview > p { display: none; }
+.lm-cfg--simple .lm-cfg__aside .lm-pv { max-height: 22vh; }
 .lm-simple { display: grid; }
 .lm-s { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; gap: .5rem .75rem; align-items: center; padding: 1rem 1.125rem; border-top: 1px solid var(--bs-border-color); }
 .lm-s:first-child { border-top: 0; }

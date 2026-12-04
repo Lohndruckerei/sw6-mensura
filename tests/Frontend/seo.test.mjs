@@ -50,3 +50,17 @@ test('JSON-LD: nur das Angebot wird ersetzt (AggregateOffer, lowPrice je m² net
     assert.match(block, /{{ parent\(\) }}\s*$/, 'Ausgabe bleibt bei Shopware');
     assert.doesNotMatch(block, /<script/, 'kein zweites Product-JSON-LD');
 });
+
+test('Microdata (ohne JSON_LD_DATA, Shopware 6.7): Offer im Buy-Widget wird AggregateOffer mit lowPrice je m², kein zweites Product', () => {
+    const bw = readSource('src/Resources/views/storefront/component/buy-widget/buy-widget.html.twig');
+    const container = bw.match(/{% block buy_widget_buy_container %}([\s\S]*?){% endblock %}/)[1];
+    assert.match(container, /not feature\('JSON_LD_DATA'\)/);
+    assert.match(container, /<div itemprop="offers" itemscope itemtype="https:\/\/schema\.org\/AggregateOffer">/);
+    for (const b of ['buy_widget_data', 'buy_widget_configurator_include', 'buy_widget_buy_form']) assert.ok(container.includes(`block('${b}')`), b);
+    assert.match(container, /{{ parent\(\) }}/, 'ohne Daten Shopware');
+    const range = bw.match(/{% block buy_widget_data_rich_snippet_price_range %}([\s\S]*?){% endblock %}/)[1];
+    for (const p of ['lowPrice', 'offerCount', 'availability', 'priceSpecification', 'valueAddedTaxIncluded', 'unitCode']) assert.ok(range.includes(`itemprop="${p}"`), p);
+    assert.match(range, /content="MTK"/);
+    assert.doesNotMatch(bw, /itemtype="https:\/\/schema\.org\/Product"/);
+    assert.match(bw, /{% macro lowPrice\(product, lmData\) -%}[\s\S]*fromPricePerSqm[\s\S]*number_format\(2, '\.', ''\)/);
+});

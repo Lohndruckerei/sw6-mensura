@@ -29,3 +29,54 @@
         {{ parent() }}
     {% endif %}
 {% endblock %}
+
+{#
+    SEO (KONZEPT 3c): Microdata des Angebots. Shopware 6.7 gibt ohne Feature JSON_LD_DATA ein Product mit genau einem
+    Offer (itemprop="offers") hier im Buy-Widget aus; bei aktivem Profil steht darin kein Preis. Mensura macht daraus ein
+    AggregateOffer mit lowPrice = kleinster „ab“-Preis netto je m² (materials[].fromPricePerSqm) und einer
+    UnitPriceSpecification je m² (MTK, ohne MwSt.). Kein zweites Product. Mit JSON_LD_DATA übernimmt das
+    layout/structured-data/json-ld-product.html.twig. Ohne Konfigurator-Daten (page.extensions.ldMensuraConfigurator)
+    bleibt alles bei Shopware.
+#}
+{% block buy_widget_buy_container %}
+    {% if not feature('JSON_LD_DATA') and (_self.lowPrice(product, page.extensions.ldMensuraConfigurator ?? null)|trim ~ '') != '' %}
+        <div itemprop="offers" itemscope itemtype="https://schema.org/AggregateOffer">
+            {{ block('buy_widget_data') }}
+            {{ block('buy_widget_configurator_include') }}
+            {{ block('buy_widget_buy_form') }}
+        </div>
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
+
+{% block buy_widget_data_rich_snippet_price_range %}
+    {% set lmData = page.extensions.ldMensuraConfigurator ?? null %}
+    {% set lmLow = _self.lowPrice(product, lmData)|trim ~ '' %}
+    {% if not feature('JSON_LD_DATA') and lmLow != '' %}
+        <meta itemprop="lowPrice" content="{{ lmLow }}">
+        <meta itemprop="offerCount" content="{{ lmData.materials|length }}">
+        <link itemprop="availability" href="https://schema.org/InStock">
+        <div itemprop="priceSpecification" itemscope itemtype="https://schema.org/UnitPriceSpecification">
+            <meta itemprop="price" content="{{ lmLow }}">
+            <meta itemprop="priceCurrency" content="{{ context.currency.isoCode }}">
+            <meta itemprop="valueAddedTaxIncluded" content="false">
+            <meta itemprop="unitCode" content="MTK">
+        </div>
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
+
+{# kleinster „ab“-Preis je m² (Punkt als Dezimaltrenner) oder leer, wenn kein aktives Profil oder keine Daten #}
+{% macro lowPrice(product, lmData) -%}
+    {%- if (product.extensions.ldMensura.active ?? false) and lmData and lmData.materials is defined -%}
+        {%- set prices = [] -%}
+        {%- for material in lmData.materials -%}
+            {%- if material.fromPricePerSqm is defined and material.fromPricePerSqm is not null -%}
+                {%- set prices = prices|merge([material.fromPricePerSqm]) -%}
+            {%- endif -%}
+        {%- endfor -%}
+        {%- if prices|length > 0 -%}{{- min(prices)|number_format(2, '.', '') -}}{%- endif -%}
+    {%- endif -%}
+{%- endmacro %}

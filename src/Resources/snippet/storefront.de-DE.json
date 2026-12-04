@@ -145,7 +145,8 @@
         "pending": "Preis wird berechnet …",
         "none": "Für diese Auswahl liegt noch kein Preis vor.",
         "billedArea": "abgerechnete Fläche",
-        "minimumArea": "Mindestfläche %area% m²"
+        "minimumArea": "Mindestfläche %area% m²",
+        "details": "Preisdetails"
       },
       "cart": {
         "add": "In den Warenkorb",

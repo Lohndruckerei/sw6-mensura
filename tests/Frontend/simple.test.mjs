@@ -170,3 +170,22 @@ test('einfach: Druckdatei-Vorschau, Bohrungen und breite Ansicht gelten auch hie
     assert.match(css, /\.lm-cfg--simple :is\(h2, h3, h4, \.lm-cfg__title, \.lm-total__value\) \{ font-size: 1\.25rem;/);
     assert.match(css, /\.lm-cfg--simple \{ font-size: 1rem; \}/);
 });
+
+test('Preisbox niedrig (Theme, 765 px Fensterhöhe): Preis, dann Warenkorb, Details eingeklappt; „Ihr Produkt“ einklappbar', async () => {
+    const fc = new FixtureClient({ configurators: [alu], cases, now: () => NOW });
+    for (const layout of ['simple', 'compact']) {
+        const c = new MensuraController({ data: alu, client: fc, debounceMs: 0, initial: START, layout });
+        await c.calculateNow();
+        const price = R.renderPrice(ctx, c.state);
+        const at = (n) => price.indexOf(n);
+        assert.ok(at('lm-total__value') < at('data-lm-action="cart"') && at('data-lm-action="cart"') < at('class="lm-kv"'), `${layout}: Warenkorb direkt unter dem Preis`);
+        assert.ok(at('data-lm-action="cart"') < at('class="lm-delivery"'), `${layout}: vor der Lieferung`);
+        assert.equal(/<details class="lm-price__details" data-lm-details="price">/.test(price), layout === 'simple', `${layout}: Details nur bei einfach eingeklappt`);
+    }
+    const guided = R.renderConfigurator(ctx, S.createState(alu, { initial: START, layout: 'guided' }));
+    assert.match(guided, /<details class="lm-card card card-body lm-summary" data-lm-details="summary" open>/);
+    const css = readSource('src/Resources/app/storefront/src/scss/base.scss');
+    assert.match(css, /\.lm-cfg__aside \.lm-pv \{ max-height: 30vh; \}/);
+    assert.match(css, /\.lm-cfg--simple \.lm-cfg__aside \.lm-pv \{ max-height: 22vh; \}/);
+    assert.match(readSource('src/Resources/app/storefront/src/ld-mensura-configurator/mount.js'), /addEventListener\('toggle'[\s\S]*?, true\)/, 'Zustand über das Neuzeichnen');
+});

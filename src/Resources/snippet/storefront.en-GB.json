@@ -145,7 +145,8 @@
         "pending": "Calculating price …",
         "none": "There is no price for this selection yet.",
         "billedArea": "billed area",
-        "minimumArea": "minimum area %area% m²"
+        "minimumArea": "minimum area %area% m²",
+        "details": "Price details"
       },
       "cart": {
         "add": "Add to cart",
