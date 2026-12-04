@@ -7,6 +7,9 @@
  * - a01 (aktives Profil): page.extensions.ldMensuraConfigurator vorhanden, gleich GET /ld-mensura/configurator/{id}, ohne EK
  * - Produkt ohne Profil und a01 mit abgeschaltetem Profil (Transaktion, Rollback): Erweiterung fehlt
  * - Fehler im Aufbau: Erweiterung fehlt, Fehler im Log, Seite lädt trotzdem
+ * - HTTP-Cache (ENTWICKLUNG „Cache“): Seite trägt das Tag ld-mensura-configurator; Kundengruppe nur bei Abweichung im
+ *   Cache-Hash; Schreiben in Mensura-Daten merkt das Tag zum Verwerfen vor (Transaktion, Rollback;
+ *   Ausnahme Bestellungs-Schnappschüsse: ConfiguratorCacheTest)
  * Schreibt nichts dauerhaft.
  */
 use Lohndruckerei\Mensura\Service\Storefront\ConfiguratorData;
@@ -21,6 +24,8 @@ use Symfony\Component\HttpFoundation\Request;
 $classLoader = require '/var/www/html/vendor/autoload.php';
 $src = getenv('MENSURA_SRC') ?: '/var/www/html/custom/plugins/LdMensura';
 require $src . '/src/Service/Storefront/ConfiguratorData.php';
+require $src . '/src/Service/Storefront/ConfiguratorCache.php';
+require $src . '/src/Service/Storefront/ConfiguratorCacheSubscriber.php';
 require $src . '/src/Service/Storefront/ProductPageConfiguratorSubscriber.php';
 (new Symfony\Component\Dotenv\Dotenv())->usePutenv()->bootEnv('/var/www/html/.env');
 $pluginLoader = new Shopware\Core\Framework\Plugin\KernelPluginLoader\DbalKernelPluginLoader($classLoader, null, Shopware\Core\Kernel::getConnection());
@@ -48,7 +53,10 @@ $data = new ConfiguratorData(
     $services[Lohndruckerei\Mensura\Service\Calculation\ContextFactory::class],
 );
 $log = new class extends Psr\Log\AbstractLogger { public array $errors = []; public function log($level, string|Stringable $message, array $context = []): void { if ($level === 'error') { $this->errors[] = (string) $message; } } };
-$subscriber = new ProductPageConfiguratorSubscriber($data, $log);
+$tags = [];
+$dispatcher->addListener(Shopware\Core\Framework\Adapter\Cache\Event\AddCacheTagEvent::class, function ($event) use (&$tags): void { foreach ($event->tags as $tag) { $tags[$tag] = true; } });
+$tagCollector = new Shopware\Core\Framework\Adapter\Cache\CacheTagCollector($c->get('request_stack'), $dispatcher);
+$subscriber = new ProductPageConfiguratorSubscriber($data, $log, $tagCollector);
 $dispatcher->addSubscriber($subscriber);
 
 $salesChannelId = $conn->fetchOne("SELECT LOWER(HEX(id)) FROM sales_channel WHERE type_id = UNHEX('8A243080F92E4C719546314B577CF82B') LIMIT 1");
@@ -74,6 +82,8 @@ check('a01: gleich der Route GET /ld-mensura/configurator/{id}', $normalize($inl
 check('a01: gleich ConfiguratorData (dieselbe Quelle)', $normalize($inline) === $normalize($data->forProduct($a01, $context)));
 check('a01: ohne EK-Felder', !preg_match('/"[^"]*(purchase|marg|contribution)[^"]*"\s*:/i', (string) json_encode($inline)));
 
+check('a01: Cache-Tag ld-mensura-configurator', isset($tags[Lohndruckerei\Mensura\Service\Storefront\ConfiguratorCache::TAG]));
+
 $plain = $conn->fetchOne("SELECT LOWER(HEX(p.id)) FROM product p LEFT JOIN ld_mensura_product_profile m ON m.product_id = p.id WHERE m.id IS NULL AND p.parent_id IS NULL AND p.active = 1 AND p.version_id = UNHEX('0FA91CE3E96A4BC2BE4BD9CE752C3425') LIMIT 1");
 check('Produkt ohne Profil: Erweiterung fehlt', !$page($plain)->hasExtension(ProductPageConfiguratorSubscriber::EXTENSION), $plain);
 
@@ -96,6 +106,40 @@ try {
     check('Fehler im Aufbau: Seite lädt, Erweiterung fehlt', false, $e->getMessage());
 }
 check('Fehler im Aufbau: im Log', count($log->errors) === 1, implode(' | ', $log->errors));
+
+// (a) Kundengruppe im Cache-Hash – echtes HttpCacheCookieEvent mit dem Subscriber aus MENSURA_SRC
+use Lohndruckerei\Mensura\Service\Storefront\ConfiguratorCache;
+use Shopware\Core\Framework\Adapter\Cache\Event\HttpCacheCookieEvent;
+$invalidator = $c->get(Shopware\Core\Framework\Adapter\Cache\CacheInvalidator::class);
+$cacheSubscriber = new Lohndruckerei\Mensura\Service\Storefront\ConfiguratorCacheSubscriber($invalidator);
+$cookie = new HttpCacheCookieEvent(new Request(), $context, []);
+$cacheSubscriber->addCustomerGroup($cookie);
+check('Hash: Standardgruppe des Kanals → kein Mensura-Teil', $cookie->get(ConfiguratorCache::HASH_PART) === null, $context->getCurrentCustomerGroup()->getId());
+$other = $conn->fetchOne('SELECT LOWER(HEX(id)) FROM customer_group WHERE id <> UNHEX(?) LIMIT 1', [$context->getSalesChannel()->getCustomerGroupId()]);
+$otherContext = clone $context;
+$group = clone $context->getCurrentCustomerGroup();
+$group->setId($other);
+$otherContext->assign(['currentCustomerGroup' => $group]);
+$cookie = new HttpCacheCookieEvent(new Request(), $otherContext, []);
+$cacheSubscriber->addCustomerGroup($cookie);
+$hashDefault = (new HttpCacheCookieEvent(new Request(), $context, []))->getHash();
+check('Hash: andere Kundengruppe → eigener Teil, anderer Hash', $cookie->get(ConfiguratorCache::HASH_PART) === $other && $cookie->getHash() !== $hashDefault, (string) $other);
+
+// (b) Invalidierung: Schreiben in Mensura-Daten merkt das Tag vor (verzögert, Tabelle invalidation_tags)
+$dispatcher->addSubscriber($cacheSubscriber);
+$repo = $services[Lohndruckerei\Mensura\Service\Calculation\CatalogLoader::class];
+$registry = (function () { return $this->registry; })->call($repo);
+$pending = fn () => (int) $conn->fetchOne('SELECT COUNT(*) FROM invalidation_tags WHERE tag = ?', [ConfiguratorCache::TAG]);
+$conn->beginTransaction();
+try {
+    $conn->executeStatement('DELETE FROM invalidation_tags WHERE tag = ?', [ConfiguratorCache::TAG]);
+    $calc = $conn->fetchOne('SELECT LOWER(HEX(id)) FROM ld_mensura_calculation LIMIT 1');
+    $active = (bool) $conn->fetchOne('SELECT active FROM ld_mensura_calculation WHERE id = UNHEX(?)', [$calc]);
+    $registry->getRepository('ld_mensura_calculation')->update([['id' => $calc, 'active' => !$active]], $context->getContext());
+    check('Invalidierung: Kalkulation geschrieben → Tag vorgemerkt', $pending() === 1, (string) $pending());
+} finally {
+    $conn->rollBack();
+}
 
 echo $fail === 0 ? "✓ Konfigurator-Daten auf der Produktseite bestanden\n" : "✗ $fail Fehler\n";
 exit($fail === 0 ? 0 : 1);

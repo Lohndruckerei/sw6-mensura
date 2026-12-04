@@ -140,7 +140,10 @@
         <service id="Lohndruckerei\Mensura\Service\Storefront\ProductPageConfiguratorSubscriber">
             <argument type="service" id="Lohndruckerei\Mensura\Service\Storefront\ConfiguratorData"/>
             <argument type="service" id="logger"/>
+            <argument type="service" id="Shopware\Core\Framework\Adapter\Cache\CacheTagCollector"/>
         </service>
+        <!-- HTTP-Cache: Kundengruppe im Cache-Hash (nur abweichend vom Standard), Tag verwerfen bei Mensura-Schreiben -->
+        <service id="Lohndruckerei\Mensura\Service\Storefront\ConfiguratorCacheSubscriber"/>
         <!-- Bestellung: Rechenweg-Schnappschuss mit EK/VK (ld_mensura_order_line_item) -->
         <service id="Lohndruckerei\Mensura\Service\Cart\OrderSnapshotSubscriber"/>
         <!-- LieferLotse (optional): Lieferant und Codes der Materialien lesen, eigene Felder als Rückfall -->
