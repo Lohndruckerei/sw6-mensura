@@ -816,6 +816,34 @@ Gelesen wird ohne Fremdbibliothek, mit ZipArchive und SimpleXML. Shopware bringt
 - Vorhandene Merkmale müssen `enum` oder `multi` sein (bei `multi` mehrere Werte mit „,“), sonst Fehler. Fehlende Auswahlwerte
   werden nur ergänzt, nie entfernt. Der Wert des Materials wird gesetzt bzw. ersetzt.
 
+**Aufräumen** (G18 a, 04.12.2026): `bin/console mensura:import:cleanup [--prefix=<präfix> [--empty-profiles]] [--demo-remnants] [--write]`
+
+*Nach Präfix* (`--prefix`):
+- Entfernt Kalkulationen, Materialien, Optionssets und Optionsgruppen, deren technischer Name mit dem Präfix beginnt (z. B. `ld-`),
+  samt allem, was daran hängt: Werte der Gruppen, Set-Gruppen, Optionspreise, Gruppenstaffeln, Aufschlagsregeln, Logistikregeln,
+  Preistabellen, Zubehörregeln, Einsatzzwecke, Merkmalswerte, Profiloptionen und Profil-Materialien (auch an Datensätzen ohne Präfix,
+  z. B. ein Optionspreis einer Demo-Kalkulation mit einem Wert aus einer `ld-`-Gruppe).
+- Bleiben: Produktprofile (der nächste Import befüllt sie wieder), Merkmale, alles ohne Präfix. `--empty-profiles` löscht zusätzlich
+  Profile ganz ohne Profil-Material (nicht konfigurierbar, z. B. Handelsware aus einem früheren Import).
+- Ohne `--write` nur Zählung je Entität; mit `--write` alles in einer Transaktion über die DAL, danach Gegenprobe (0 übrig).
+  Ein Präfix ist Pflicht (Buchstaben/Ziffern mit `-` oder `_` am Ende).
+
+*Demo-Reste* (`--demo-remnants`, feste Liste in `DemoRemnants`, kein freies Muster): Werte `lieferzeit|standard`,
+`lieferzeit|express`, `farbigkeit|4-0w`, `veredelung|lam-matt`, `veredelung|ag-2`, die Gruppe `kanten` mit ihren Werten und die
+Optionssets `plattenveredelung-alu`/`-acryl` samt Optionspreisen, Logistik-/Zubehörregeln, Merkmalswerten, Set-Gruppen und
+Profiloptionen. Sonst hätten acryl und aluverbund nach dem Import z. B. zwei Standardwerte bei der Lieferzeit.
+- Geschützt: Kalkulation `folie`, Material `folie-a`, alles mit `cd-`/`muster-` (daran hängen Vertrags-Fixtures) und Profile,
+  die nicht zu SW-Artikeln gehören (Demo-Produkte). Nutzt Geschütztes einen Wert, eine Gruppe oder ein Set, bleibt der Datensatz
+  stehen („Bleibt stehen“ im Probelauf), nur die Zuordnungen an Ungeschütztes gehen. Beispiel: `lieferzeit|standard` bleibt für
+  folie und cd-*, verschwindet aber bei acryl und aluverbund.
+- Hinweise im Probelauf: Start-Sets, die bei Materialien/Kalkulationen leer werden, Demo-Produkte, deren Kalkulation Werte verliert.
+- Konflikt (kein `--write`): Regel eines SW-Profils, die einen zu löschenden Wert in `valueIds`/`defaultValueId` nennt.
+- Ein späteres `mensura:demo:seed` legt die Reste wieder an (es legt Fehlendes an) – nach dem Import echter Daten nicht mehr nutzen.
+
+**Demo und echte Daten:** Die Demo-Befehle (`mensura:demo:seed`, `mensura:demo:comdatek`, `mensura:demo:folie`) legen nur an,
+was fehlt: Datensätze mit gleicher ID oder gleichem technischem Namen bleiben unberührt (Hinweis „Schon vorhanden, nicht
+angefasst“). So überschreibt ein erneuter Demo-Lauf nie Daten aus dem Sortiment-Import. Installation und Update legen keine Demo an.
+
 **Noch nicht importiert, nur als Hinweis im Bericht:**
 - Datenblatt-URL am Material (F13)
 - Vorgabe Format am Artikel

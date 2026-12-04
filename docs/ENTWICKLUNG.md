@@ -72,6 +72,8 @@ docker exec shopware bash -c "cd /var/www/html/custom/plugins/LdMensura && bash 
 
 Im laufenden Shop: `bin/console mensura:demo:seed` legt das Demo-Produkt aus den Beispielfällen an
 (Produkt-ID `0194e1a0000070008000000000000a01`); danach liefert die Store-API dieselben Sollwerte wie die Fixtures.
+Die Demo-Befehle legen nur an, was fehlt (gleiche ID oder gleicher technischer Name bleibt unberührt, KONZEPT 3e) –
+geänderte Demo-Daten stellt ein erneuter Lauf also nicht wieder her.
 
 ## Beispielfall anlegen (Ablauf)
 

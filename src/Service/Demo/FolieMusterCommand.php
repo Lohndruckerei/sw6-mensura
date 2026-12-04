@@ -26,6 +26,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 #[AsCommand(name: 'mensura:demo:folie', description: 'Mensura: Musterprodukt „Weiße Folie mit Druck“ (Teilung, Rollenbreiten) anlegen')]
 class FolieMusterCommand extends Command
 {
+    use InsertsMissingOnly;
+
     public function __construct(
         private readonly DefinitionInstanceRegistry $registry,
         private readonly Connection $connection,
@@ -126,6 +128,9 @@ class FolieMusterCommand extends Command
         $profile['options'] = array_map(static fn (array $row) => array_filter($row, static fn ($v) => $v !== null), $profile['options']);
         $this->upsert('ld_mensura_product_profile', [array_filter($profile, static fn ($v) => $v !== null)], $context);
 
+        if (($skipped = $this->skippedLine()) !== null) {
+            $io->note($skipped);
+        }
         $io->success(\sprintf(
             'Musterprodukt angelegt: %s (%s), %d Folien. Preise außer der Standardfolie sind Testwerte.',
             FolieMusterCatalog::PRODUCT_NUMBER,
@@ -175,8 +180,4 @@ class FolieMusterCommand extends Command
     }
 
     /** @param list<array<string, mixed>> $payload */
-    private function upsert(string $entity, array $payload, Context $context): void
-    {
-        $this->registry->getRepository($entity)->upsert($payload, $context);
-    }
 }

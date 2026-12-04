@@ -34,6 +34,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 #[AsCommand(name: 'mensura:demo:comdatek', description: 'Mensura: Demo-Produkte aus der Comdatek-Einkaufspreisliste 2026 anlegen (wiederholbar)')]
 class ComdatekDemoCommand extends Command
 {
+    use InsertsMissingOnly;
+
     public function __construct(
         private readonly DefinitionInstanceRegistry $registry,
         private readonly Connection $connection,
@@ -74,6 +76,9 @@ class ComdatekDemoCommand extends Command
         }
 
         $io->table(['Produkt', 'Nummer', 'Materialien', 'URL'], $rows);
+        if (($skipped = $this->skippedLine()) !== null) {
+            $io->note($skipped);
+        }
         $io->success(\count(ComdatekCatalog::calculations()) . ' Kalkulationen, ' . $materialCount . ' Materialien, ' . \count($rows) . ' Produkte (Kategorie „Mensura-Demo“).');
 
         return self::SUCCESS;
@@ -419,10 +424,4 @@ class ComdatekDemoCommand extends Command
     }
 
     /** @param list<array<string, mixed>> $payload */
-    private function upsert(string $entity, array $payload, Context $context): void
-    {
-        if ($payload !== []) {
-            $this->registry->getRepository($entity)->upsert($payload, $context);
-        }
-    }
 }

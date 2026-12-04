@@ -24,6 +24,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 #[AsCommand(name: 'mensura:demo:seed', description: 'Mensura: Demo-Produkt und Stammdaten passend zu den Vertrags-Beispielfällen anlegen')]
 class DemoSeedCommand extends Command
 {
+    use InsertsMissingOnly;
+
     public function __construct(
         private readonly DefinitionInstanceRegistry $registry,
         private readonly Connection $connection,
@@ -134,6 +136,9 @@ class DemoSeedCommand extends Command
 
         $this->seedAdvisor($context);
 
+        if (($skipped = $this->skippedLine()) !== null) {
+            $io->note($skipped);
+        }
         $io->success('Mensura-Demo angelegt (Aluverbund ' . DemoCatalog::PRODUCT_ID . ', Folie ' . DemoCatalog::PRODUCT_FOLIE . '). Store-API: GET /store-api/ld-mensura/product/{id}/configurator');
 
         return self::SUCCESS;
@@ -209,8 +214,4 @@ class DemoSeedCommand extends Command
     }
 
     /** @param list<array<string, mixed>> $payload */
-    private function upsert(string $entity, array $payload, Context $context): void
-    {
-        $this->registry->getRepository($entity)->upsert($payload, $context);
-    }
 }

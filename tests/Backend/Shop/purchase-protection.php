@@ -3,7 +3,7 @@
  * EK-Schutz (KONZEPT 3b) über die echte Admin-API prüfen – im laufenden Shop, nicht Teil von check-all:
  *   docker exec -i shopware php < tests/Backend/Shop/purchase-protection.php
  * Legt zwei Test-Integrationen an (Rolle ohne/mit ld_mensura.purchase) und entfernt sie danach wieder.
- * Ändert kurz einen Preisanteil und stellt ihn wieder her; danach zur Sicherheit bin/console mensura:demo:seed.
+ * Ändert kurz einen Preisanteil und stellt ihn selbst wieder her (mensura:demo:seed legt nur Fehlendes an, repariert nichts).
  */
 $pdo = new PDO('mysql:host=127.0.0.1;dbname=shopware', 'root', 'root', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $base = 'http://localhost/api';
