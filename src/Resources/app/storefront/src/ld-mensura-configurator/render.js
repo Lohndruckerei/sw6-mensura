@@ -12,6 +12,7 @@ import {
     guidedSteps, isFresh, LAYOUTS, materialById, optionGroups, SIMPLE_STEPS, simpleStep,
 } from './state.js';
 import { cutoffStatus, esc } from './util.js';
+import { materialPictogram, nonePictogram, pictogramFor } from './pictograms.js';
 import { isPanelGroup, maxSizeHint, panelizationFields, panelPreviewSvg, previewToggles } from './render-panelization.js';
 
 /* ---------- kleine Bausteine ---------- */
@@ -251,7 +252,7 @@ function deliveryTiles(ctx, state) {
         const text = [deliveryDaysText(ctx, v), info?.date ? ctx.fmt.date(info.date) : null].filter(Boolean).join(' · ');
         const hint = priceHintOf(state, dg, v);
         const extra = `${hint ? `<span class="lm-tile__price">${esc(hint)}</span>` : ''}${info && info.available === false ? `<small>${esc(info.reason || ctx.t('delivery.unavailable'))}</small>` : ''}`;
-        return tile({ action: 'delivery', attrs: `data-lm-value="${esc(v.technicalName)}"`, pressed: state.config.deliveryValue === v.technicalName, title: v.name, text, extra, disabled: info?.available === false });
+        return tile(ctx, { action: 'delivery', attrs: `data-lm-value="${esc(v.technicalName)}"`, pressed: state.config.deliveryValue === v.technicalName, title: v.name, text, extra, image: v.image, picture: pictogramFor(dg, v).svg, info: v.description, disabled: info?.available === false });
     }).join('')}</div>`;
 }
 
@@ -322,11 +323,11 @@ function materialSelect(ctx, state, helpText) {
           <select class="form-select" id="${fieldId(ctx, 'material')}" data-lm-field="material">${matOptions}</select></div>`;
 }
 
-/** Optionsgruppen als Auswahlfelder (kompakt und einfach) */
-function optionFields(ctx, state) {
+/** Optionsgruppen als Auswahlfelder (kompakt und einfach); `only` filtert die Gruppen (einfach: ohne Kachelgruppen) */
+function optionFields(ctx, state, only = () => true) {
     const { data, config } = state;
     const material = materialById(data, config.materialId);
-    const groups = optionGroups(data, state);
+    const groups = optionGroups(data, state).filter(only);
     const errsOf = (g) => errorsFor(state, `options.${g.technicalName}`);
     return groups.map((g) => {
         const id = fieldId(ctx, `g-${g.technicalName}`);
@@ -364,16 +365,25 @@ export function renderCompact(ctx, state) {
  * für Suchmaschinen und Screenreader lesbar; mount.js klappt auf und zu und merkt sich den Zustand über das Neuzeichnen.
  * Der Knopf steht bewusst außerhalb von <label>, damit er nicht in den Namen des Feldes rutscht.
  */
+const infoButton = (ctx, id, about) => `<button${focusKey(`info:${id}`)} type="button" class="lm-info-btn btn btn-link p-0" data-lm-info="${esc(id)}" aria-expanded="false" aria-controls="${esc(id)}" aria-label="${esc(ctx.t('simple.more'))}${about ? `: ${esc(about)}` : ''}"><span aria-hidden="true">i</span></button>`;
+const infoPanel = (id, text) => `<div class="lm-info" id="${esc(id)}" hidden>${esc(text)}</div>`;
+/** „i“-Knopf mit ausklappbarem Text (mount.js klappt auf/zu); leer ohne Text */
+export function infoToggle(ctx, id, text, about = '') {
+    return text ? `${infoButton(ctx, id, about)}${infoPanel(id, text)}` : '';
+}
+
 export function liftInfos(ctx, html) {
     const infos = ctx.simpleInfos;
     const plain = (h) => h.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
-    const button = (id, about) => `<button${focusKey(`info:${id}`)} type="button" class="lm-info-btn btn btn-link p-0" data-lm-info="${esc(id)}" aria-expanded="false" aria-controls="${esc(id)}" aria-label="${esc(ctx.t('simple.more'))}${about ? `: ${esc(about)}` : ''}"><span aria-hidden="true">i</span></button>`;
-    const panel = (id) => `<div class="lm-info" id="${esc(id)}" hidden>${esc(infos.get(id))}</div>`;
+    const button = (id, about) => infoButton(ctx, id, about);
+    const panel = (id) => infoPanel(id, infos.get(id));
     const marker = /<!--lm-info:([\w-]+)-->/g;
-    const withLabels = html.replace(/<label([^>]*)>([\s\S]*?)<\/label>/g, (all, attrs, inner) => {
+    const withLabels = html.replace(/<(label|legend)([^>]*)>([\s\S]*?)<\/\1>/g, (all, tag, attrs, inner) => {
         const ids = [...inner.matchAll(marker)].map((m) => m[1]);
         if (!ids.length) return all;
         const clean = inner.replace(/\s*<!--lm-info:[\w-]+-->/g, '');
+        // <legend> muss erstes Kind des <fieldset> bleiben: Knopf und Text folgen ihm
+        if (tag === 'legend') return `<legend${attrs}>${clean}</legend>${ids.map((id) => button(id, plain(clean))).join('')}${ids.map(panel).join('')}`;
         return `<div class="lm-label-row"><label${attrs}>${clean}</label>${ids.map((id) => button(id, plain(clean))).join('')}</div>${ids.map(panel).join('')}`;
     });
     // Platzhalter außerhalb eines Labels (z. B. an Überschriften): Knopf und Text an Ort und Stelle
@@ -414,10 +424,19 @@ export function renderSimple(baseCtx, state) {
         format: errs.some((e) => /^(format|motifs|perMotif|quantity)/.test(e.field || e.code || '')),
         options: errs.some((e) => /^(options\.|deliveryValue|panelization|reference)/.test(e.field || '')),
     };
+    // Gruppen, die laut Daten als Kacheln bzw. Radio erscheinen, als Kacheln mit Piktogramm; übrige als Auswahlliste
+    const asTiles = (g) => ['tiles', 'radio'].includes(g?.displayType) && g.mode !== 'fixed';
+    const dg = deliveryGroup(data);
+    const tileGroup = (g, inner, field) => {
+        const id = fieldId(ctx, field);
+        const errs = errorsFor(state, g === dg ? 'deliveryValue' : `options.${g.technicalName}`);
+        return `<fieldset class="lm-tilegroup${errs.length ? ' is-bad' : ''}" id="${id}" tabindex="-1" data-lm-group-field="${esc(g.technicalName)}"><legend class="form-label">${esc(g.name)} ${help(ctx, g.helpText || ctx.t('help.option'), `${id}-h`)}</legend>${inner}${messageList(ctx, state, errs, 'lm-msgs--error', 'field', `${id}-msg`)}</fieldset>`;
+    };
+    const tileGroups = () => optionGroups(data, state).filter(asTiles).map((g) => tileGroup(g, optionTiles(ctx, state, g), `g-${g.technicalName}`)).join('');
     const bodies = {
         material: () => materialSelect(ctx, state, [material?.description, ctx.t('help.material')].filter(Boolean).join(' ')),
         format: () => formatQuantityFields(ctx, state),
-        options: () => `<div class="lm-opts">${optionFields(ctx, state)}${deliverySelect(ctx, state)}</div>${panelFields(ctx, state)}${referenceField(ctx, state)}`,
+        options: () => `<div class="lm-opts">${optionFields(ctx, state, (g) => !asTiles(g))}${asTiles(dg) ? '' : deliverySelect(ctx, state)}</div>${tileGroups()}${asTiles(dg) ? tileGroup(dg, deliveryTiles(ctx, state), 'delivery') : ''}${panelFields(ctx, state)}${referenceField(ctx, state)}`,
     };
     const titles = { material: ctx.t('section.material'), format: ctx.t('section.format'), options: ctx.t('section.options') };
     const keys = SIMPLE_STEPS.filter((k) => k !== 'done');
@@ -437,6 +456,18 @@ export function renderSimple(baseCtx, state) {
           <div class="lm-s__body">${bodies[key]()}</div>${nextBtn}</section>`;
     }).join('');
     return liftInfos(ctx, `<div class="lm-simple${current === 'done' ? ' is-done' : ''}">${sections}</div>`);
+}
+
+/** Kacheln einer Optionsgruppe mit Piktogrammen (geführt; bei „einfach“ für Gruppen mit Kacheln bzw. Radio) */
+function optionTiles(ctx, state, g) {
+    const { config } = state;
+    const material = materialById(state.data, config.materialId);
+    const none = offersNone(state, g, material) ? tile(ctx, { action: 'option', attrs: `data-lm-group="${esc(g.technicalName)}" data-lm-value=""`, pressed: !config.options[g.technicalName], title: ctx.t('option.none'), text: '', picture: nonePictogram(g) }) : '';
+    return `<div class="lm-tiles">${none}${allowedValues(g, material).map((v) => tile(ctx, {
+        action: 'option', attrs: `data-lm-group="${esc(g.technicalName)}" data-lm-value="${esc(v.technicalName)}"`, pressed: config.options[g.technicalName] === v.technicalName,
+        title: v.name, info: v.description, image: v.image, picture: pictogramFor(g, v).svg, disabled: g.mode === 'fixed' && config.options[g.technicalName] !== v.technicalName,
+        extra: `${badges(v.badges)}${priceHintOf(state, g, v) ? `<span class="lm-tile__price">${esc(priceHintOf(state, g, v))}</span>` : ''}`,
+    })).join('')}</div>`;
 }
 
 /* ---------- Variante „geführt“ ---------- */
@@ -476,11 +507,21 @@ function renderMatrix(ctx, state) {
     return `<div class="lm-matrix-wrap"><table class="lm-matrix table table-hover align-middle"><caption class="lm-sr">${esc(ctx.t('guided.matrixTitle'))}</caption><thead><tr><th scope="col">${esc(ctx.t('guided.matrixQty'))}</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
-function tile({ action, attrs, pressed, title, text, extra = '', image = null, disabled = false }) {
+/**
+ * Kachel (geführt, und bei „einfach“ für Gruppen mit Kacheln): Bild oben – gepflegtes `image` vor Piktogramm –, darunter
+ * der Name. Die Beschreibung steckt hinter „i“ neben der Kachel (ein Knopf im Knopf wäre ungültig). Ausgewählt: Rahmen
+ * und Haken, nicht nur Farbe. Bilder sind Schmuck (alt="" bzw. aria-hidden), der Name steht daneben.
+ */
+function tile(ctx, { action, attrs, pressed, title, text, extra = '', image = null, picture = '', info = '', disabled = false }) {
     // Kennung aus Aktion und Werten (Gruppe, Wert, Maße) – eindeutig je Kachel
     const parts = [...String(attrs).matchAll(/data-lm-[\w-]+="([^"]*)"/g)].map((m) => m[1]);
-    return `<button${focusKey(['tile', action, ...parts].join(':'))} type="button" class="lm-tile btn btn-outline-secondary text-start${pressed ? ' active' : ''}" data-lm-action="${action}" ${attrs} aria-pressed="${pressed}" ${disabled ? 'disabled' : ''}>
-      ${image ? `<img class="lm-tile__img" src="${esc(image)}" alt="" loading="lazy">` : ''}<b>${esc(title)}</b>${text ? `<small>${esc(text)}</small>` : ''}${extra}</button>`;
+    const key = ['tile', action, ...parts].join(':');
+    const media = image ? `<img class="lm-tile__img" src="${esc(image)}" alt="" loading="lazy">` : picture;
+    const check = pressed ? '<span class="lm-tile__check" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M3.5 8.5l3 3 6-7"/></svg></span>' : '';
+    const infoId = info ? fieldId(ctx, `ti-${parts.join('-').replace(/[^\w-]/g, '_')}`) : '';
+    const button = `<button${focusKey(key)} type="button" class="lm-tile btn btn-outline-secondary text-start${pressed ? ' active' : ''}" data-lm-action="${action}" ${attrs} aria-pressed="${pressed}" ${disabled ? 'disabled' : ''}>
+      ${media ? `<span class="lm-tile__media">${media}</span>` : ''}<b class="lm-tile__name">${esc(title)}</b>${text ? `<small>${esc(text)}</small>` : ''}${extra}${check}</button>`;
+    return `<div class="lm-tile-wrap${info ? ' has-info' : ''}">${button}${info ? infoToggle(ctx, infoId, info, title) : ''}</div>`;
 }
 
 export function renderGuided(ctx, state) {
@@ -494,30 +535,25 @@ export function renderGuided(ctx, state) {
     const nav = `<nav class="lm-steps" aria-label="${esc(ctx.t('guided.stepsLabel'))}"><ol class="nav nav-tabs">${steps.map((s, i) => `<li class="nav-item"><button${focusKey(`nav:${s.key}`)} type="button" data-lm-action="step" data-lm-value="${esc(s.key)}" class="nav-link${i === idx ? ' active' : ''}${i < idx ? ' is-done' : ''}" ${i === idx ? 'aria-current="step"' : ''}><span class="lm-steps__n" aria-hidden="true">${i < idx ? '✓' : i + 1}</span>${esc(stepLabel(s))}</button></li>`).join('')}</ol></nav>`;
     let body = '';
     if (step.kind === 'material') {
-        body = `<h3 class="lm-g-title">${esc(ctx.t('guided.materialTitle'))} ${help(ctx, ctx.t('help.material'), fieldId(ctx, 'gm-h'))}</h3>` + materialsByCalculation(data).map((c) => `<div class="lm-g-group"><h4>${esc(c.name)}</h4><div class="lm-tiles">${c.items.map((m) => tile({
-            action: 'material', attrs: `data-lm-value="${esc(m.id)}"`, pressed: m.id === config.materialId, title: m.name, text: m.description, image: m.image,
+        body = `<h3 class="lm-g-title">${esc(ctx.t('guided.materialTitle'))} ${help(ctx, ctx.t('help.material'), fieldId(ctx, 'gm-h'))}</h3>` + materialsByCalculation(data).map((c) => `<div class="lm-g-group"><h4>${esc(c.name)}</h4><div class="lm-tiles">${c.items.map((m) => tile(ctx, {
+            action: 'material', attrs: `data-lm-value="${esc(m.id)}"`, pressed: m.id === config.materialId, title: m.name, info: m.description, image: m.image, picture: materialPictogram(m),
             extra: `${badges(m.badges)}${m.fromPricePerSqm != null && shows(state, 'showFromPrice') ? `<span class="lm-tile__price">${esc(ctx.t('guided.fromPrice', { price: ctx.fmt.money(m.fromPricePerSqm) }))}</span>` : ''}`,
         })).join('')}</div></div>`).join('');
     } else if (step.kind === 'format') {
         const l = material?.limits || {};
         const fits = ([w, h]) => (l.widthMin == null || w >= l.widthMin) && (l.widthMax == null || w <= l.widthMax) && (l.heightMin == null || h >= l.heightMin) && (l.heightMax == null || h <= l.heightMax);
         const fg = formatGroup(data, state);
-        const presets = fg ? '' : `<div class="lm-g-group"><h4>${esc(ctx.t('guided.presets'))}</h4><div class="lm-tiles lm-tiles--small">${PRESETS.filter(fits).map(([w, h, n]) => tile({
+        const presets = fg ? '' : `<div class="lm-g-group"><h4>${esc(ctx.t('guided.presets'))}</h4><div class="lm-tiles lm-tiles--small">${PRESETS.filter(fits).map(([w, h, n]) => tile(ctx, {
             action: 'formatValue', attrs: `data-lm-width="${w}" data-lm-height="${h}"`, pressed: config.format.width === w && config.format.height === h,
             title: n || `${ctx.fmt.int(w)} × ${ctx.fmt.int(h)} mm`, text: n ? `${ctx.fmt.int(w)} × ${ctx.fmt.int(h)} mm` : '',
+            picture: pictogramFor({ type: 'format' }, { technicalName: n && /^DIN A\d$/.test(n) ? `a${n.slice(-1)}` : `${w}x${h}` }).svg,
         })).join('')}</div></div>`;
         body = `<h3 class="lm-g-title">${esc(ctx.t('guided.formatTitle', { material: material?.name || '' }))}</h3><div class="lm-g-group">${formatQuantityFields(ctx, state)}</div>${presets}`;
     } else if (step.kind === 'group') {
         const g = getGroup(data, step.group);
-        const values = allowedValues(g, material);
-        const none = offersNone(state, g, material) ? tile({ action: 'option', attrs: `data-lm-group="${esc(g.technicalName)}" data-lm-value=""`, pressed: !config.options[g.technicalName], title: ctx.t('option.none'), text: '' }) : '';
-        body = `<h3 class="lm-g-title">${esc(g.name)} ${help(ctx, g.helpText || ctx.t('help.option'), fieldId(ctx, `gg-${g.technicalName}-h`))}</h3>
-          ${g.helpText ? `<p class="lm-muted">${esc(g.helpText)}</p>` : ''}
-          <div class="lm-tiles">${none}${values.map((v) => tile({
-            action: 'option', attrs: `data-lm-group="${esc(g.technicalName)}" data-lm-value="${esc(v.technicalName)}"`, pressed: config.options[g.technicalName] === v.technicalName,
-            title: v.name, text: v.description, image: v.image, disabled: g.mode === 'fixed' && config.options[g.technicalName] !== v.technicalName,
-            extra: `${badges(v.badges)}${priceHintOf(state, g, v) ? `<span class="lm-tile__price">${esc(priceHintOf(state, g, v))}</span>` : ''}`,
-        })).join('')}</div>${messageList(ctx, state, errorsFor(state, `options.${g.technicalName}`), 'lm-msgs--error')}
+        // Hilfetext hinter „i“ (wie bei „einfach“) statt Tooltip und Zusatzzeile
+        body = `<div class="lm-g-head"><h3 class="lm-g-title">${esc(g.name)}</h3>${infoToggle(ctx, fieldId(ctx, `gg-${g.technicalName}-h`), g.helpText || ctx.t('help.option'), g.name)}</div>
+          ${optionTiles(ctx, state, g)}${messageList(ctx, state, errorsFor(state, `options.${g.technicalName}`), 'lm-msgs--error')}
           ${isPanelGroup(data, g.technicalName) ? panelFields(ctx, state) : ''}`;
     } else {
         // Lieferzeit: Kacheln mit Termin; Staffelpreise (Menge × Lieferzeit) nur noch zum Vergleichen, Klick übernimmt beides
