@@ -24,6 +24,13 @@ Shop Storefront-Routen auf. Sie laufen im Sitzungskontext und haben **dieselben 
 | `POST /ld-mensura/calculate` (`frontend.ld-mensura.calculate`) | `POST /store-api/ld-mensura/calculate` |
 | `POST /ld-mensura/cart/add` (`frontend.ld-mensura.cart.add`) | `POST /store-api/ld-mensura/cart/add` |
 
+**Serverseitig auf der Produktseite (seit 04.12.2026, für SEO und ohne Vorab-Abruf):** Ein Subscriber auf
+`ProductPageLoadedEvent` hängt `page.extensions.ldMensuraConfigurator` an – eine `ArrayStruct` mit **genau dem Body** von
+`GET /ld-mensura/configurator/{productId}` (`configurator.schema.json`), im Sitzungskontext (Kundengruppenpreise, nie EK).
+Nur bei aktivem Produktprofil; sonst fehlt die Erweiterung. Twig rendert daraus die lesbare Zusammenfassung und die
+strukturierten Daten, das JS-Plugin darf die Daten inline übernehmen statt sie abzurufen. Fällt der Aufbau aus (Fehler im
+Katalog), fehlt die Erweiterung und die Seite lädt trotzdem; das JS ruft dann wie bisher ab.
+
 ## Sets je Material (seit 04.12.2026)
 
 Welche Gruppen ein Material zeigt, ergibt sich **je Material** – Materialien eines Produkts können zu verschiedenen
