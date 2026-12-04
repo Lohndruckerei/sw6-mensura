@@ -237,6 +237,28 @@ final class ImportXlsxTest extends TestCase
         self::assertSame(0, $plan->changeCount(), 'Bestand: leere Zelle leert nichts');
     }
 
+    public function testShippingClassAndPickupForVectura(): void
+    {
+        $writes = $this->writes($this->plan($this->state()));
+        self::assertSame('roll', $writes['ld_mensura_calculation'][0]['shippingClass']);
+        [$a, $b] = $writes['ld_mensura_material'];
+        self::assertSame(['roll', true], [$a['shippingClass'], $a['pickupAllowed']]);
+        self::assertArrayNotHasKey('shippingClass', $b, 'leere Zelle setzt das Feld nicht');
+        self::assertFalse($b['pickupAllowed']);
+        $values = array_column($writes['ld_mensura_option_value'], null, 'technicalName');
+        self::assertSame('flat', $values['matt']['shippingClass']);
+        self::assertArrayNotHasKey('shippingClass', $values['kein-laminat']);
+
+        $sheets = $this->sheets();
+        $sheets['Materialien'][2][16] = 'Palette';   // Versandklasse mat-a unbekannt
+        $sheets['Materialien'][3][17] = 'vielleicht'; // Abholung mat-b kein ja/nein
+        $plan = (new SortimentImport($this->state(), $this->ids()))->plan($sheets);
+        self::assertSame([
+            'Material mat-a: Spalte „Versandklasse“ hat unbekannten Wert „Palette“ (erlaubt: plate, flat, roll, parcel)',
+            'Material mat-b: Spalte „Abholung“ erwartet ja/nein, nicht „vielleicht“',
+        ], $plan->sheets()['Materialien']['errors']);
+    }
+
     public function testMissingRequiredFieldsAreErrorsInTheDryRun(): void
     {
         $sheets = $this->sheets();
