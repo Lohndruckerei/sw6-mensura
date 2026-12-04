@@ -1,4 +1,4 @@
-/* GENERIERT aus ld-admin-design 1.3.0 (54f4c8a) – nicht hier ändern, sondern in ~/projekte/sw6-entwicklung-lohndruckerei/ld-admin-design/vorlage und ./sync.sh ausführen. */
+/* GENERIERT aus ld-admin-design 1.4.0 (bc12432) – nicht hier ändern, sondern in ~/projekte/sw6-entwicklung-lohndruckerei/ld-admin-design/vorlage und ./sync.sh ausführen. */
 /**
  * Lohndruckerei Admin-Design (Richtung B · Druckbogen) für LdMensura.
  *
@@ -6,7 +6,7 @@
  * `lmDesignClass` an ihr Wurzelelement. `lmDesign` ist immer 'b'; die Wahl A/B/C über
  * `LdMensura.config.adminDesign` und user_config `ld-mensura.admin-design` gibt es nicht mehr.
  * Bausteine: lm-design-switch (nur noch „Markieren“), lm-status, lm-chip, lm-transport-chip,
- * lm-tabs, lm-info-card, lm-workspace-frame (mit workspace.js); Klassen siehe design.scss und DESIGN.md.
+ * lm-tabs, lm-info-card, lm-tile-board, lm-picker, lm-workspace-frame (mit workspace.js); Klassen siehe design.scss und DESIGN.md.
  */
 import './design.scss';
 import deDE from './snippet/de-DE.json';
@@ -83,5 +83,7 @@ Shopware.Component.register('lm-chip', () => import('./component/chip'));
 Shopware.Component.register('lm-transport-chip', () => import('./component/transport-chip'));
 Shopware.Component.register('lm-tabs', () => import('./component/tabs'));
 Shopware.Component.register('lm-info-card', () => import('./component/info-card'));
+Shopware.Component.register('lm-tile-board', () => import('./component/tile-board'));
+Shopware.Component.register('lm-picker', () => import('./component/picker'));
 // Vollbild-Arbeitsplatz (DESIGN.md 7.12); Routen und Guard: import { registerWorkspace, workspaceRoutes } from './ld-admin-design/workspace'
 Shopware.Component.register('lm-workspace-frame', () => import('./component/workspace-frame'));
