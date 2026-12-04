@@ -69,7 +69,8 @@ final class ImportXlsxTest extends TestCase
         self::assertSame(0.38, $material['weightPerSqm'], 'g/m² → kg/m²');
         self::assertSame(['group' => 'monomer'], $material['properties']);
         self::assertSame(['name' => 'Material A', 'badges' => ['innen', 'außen'], 'description' => 'Text A'], $material['translations']['de-DE']);
-        self::assertSame(['name' => 'Material A EN'], $material['translations']['en-GB']);
+        self::assertSame(['name' => 'Material A EN', 'badges' => ['innen', 'außen'], 'description' => 'Text A'], $material['translations']['en-GB'], 'Systemsprache: englischer Name, sonst deutsche Texte');
+        self::assertSame(['name' => 'Material B', 'badges' => null, 'description' => null], $writes['ld_mensura_material'][1]['translations']['en-GB'], 'ohne Name EN: deutscher Name als Rückfall');
         self::assertSame(['basis' => 'total_area', 'steps' => [['from' => 0.0, 'price' => 10.0], ['from' => 5.0, 'price' => 8.0]]], $material['tiers']['sale'], 'Stufen sortiert');
         self::assertSame(['basis' => 'total_area', 'steps' => [['from' => 0.0, 'price' => 5.0]]], $material['tiers']['purchase']);
 

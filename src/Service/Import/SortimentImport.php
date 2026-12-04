@@ -283,8 +283,9 @@ final class SortimentImport
             $current = $this->state['materials'][$name] ?? null;
             $record = &$this->record('ld_mensura_material', $name, $sheet, $current, ['technicalName' => $name, 'active' => true, 'position' => $position]);
             $this->apply($record, $sheet, $row, self::MATERIAL_COLUMNS);
-            if (trim($row['Name EN'] ?? '') !== '' || isset($record['current']['translations.en-GB.name'])) {
-                $this->set($record, $sheet, 'translations.en-GB.name', self::string($row['Name EN'] ?? ''));
+            // englischer Name nur, wenn gepflegt (die en-GB-Übersetzung ist im Shop die Systemsprache und bleibt sonst stehen)
+            if (trim($row['Name EN'] ?? '') !== '') {
+                $this->set($record, $sheet, 'translations.en-GB.name', self::string($row['Name EN']));
             }
             $this->set($record, $sheet, 'priceComponents', $this->perPiece($current['priceComponents'] ?? null, $row['Stückpreis EK'] ?? '', $row['Stückpreis VK'] ?? '', $sheet, $name));
             $this->set($record, $sheet, 'rawFormats', $this->rawFormats($row['Rollenbreiten mm'] ?? '', $sheet, $name));
@@ -754,6 +755,11 @@ final class SortimentImport
                 continue;
             }
             $payload[$field] = $value;
+        }
+        // Neue Datensätze brauchen eine Übersetzung in der Systemsprache (en-GB): ohne englischen Text die deutschen
+        // Texte übernehmen. Bestehende Datensätze haben sie schon; dort bleibt en-GB unberührt.
+        if ($record['new'] && isset($payload['translations']['de-DE'])) {
+            $payload['translations']['en-GB'] = ($payload['translations']['en-GB'] ?? []) + $payload['translations']['de-DE'];
         }
 
         return $payload;
