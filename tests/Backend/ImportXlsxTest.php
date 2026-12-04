@@ -259,6 +259,21 @@ final class ImportXlsxTest extends TestCase
         ], $plan->sheets()['Materialien']['errors']);
     }
 
+    public function testMaterialLayout(): void
+    {
+        [$a, $b] = $this->writes($this->plan($this->state()))['ld_mensura_material'];
+        self::assertSame('simple', $a['layout']);
+        self::assertArrayNotHasKey('layout', $b, 'leere Zelle setzt das Feld nicht');
+
+        $sheets = $this->sheets();
+        $sheets['Materialien'][2][18] = 'kachel'; // Layout mat-a unbekannt
+        $plan = (new SortimentImport($this->state(), $this->ids()))->plan($sheets);
+        self::assertSame(
+            ['Material mat-a: Spalte „Layout“ hat unbekannten Wert „kachel“ (erlaubt: compact, guided, simple)'],
+            $plan->sheets()['Materialien']['errors'],
+        );
+    }
+
     public function testMissingRequiredFieldsAreErrorsInTheDryRun(): void
     {
         $sheets = $this->sheets();

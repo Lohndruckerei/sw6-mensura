@@ -39,6 +39,7 @@
         "optionSet": "aluverbund"
       },
       "optionSet": "aluverbund",
+      "layout": null,
       "fromPricePerSqm": 46.0,
       "limits": {
         "widthMin": 100,
@@ -83,6 +84,7 @@
         "optionSet": "acryl"
       },
       "optionSet": "acryl",
+      "layout": null,
       "fromPricePerSqm": 110.7,
       "limits": {
         "widthMin": 100,

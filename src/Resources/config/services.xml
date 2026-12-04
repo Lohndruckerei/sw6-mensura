@@ -97,6 +97,10 @@
         <service id="Lohndruckerei\Mensura\Core\Content\Shipping\ShippingClassValidator">
             <tag name="kernel.event_subscriber"/>
         </service>
+        <!-- Darstellung (Produktprofil, Material): compact/guided/simple oder leer -->
+        <service id="Lohndruckerei\Mensura\Core\Content\Layout\LayoutValidator">
+            <tag name="kernel.event_subscriber"/>
+        </service>
 
         <!-- VK-Staffel je Kundengruppe (KONZEPT 2c, Sortiment G12/G13, vorläufig) -->
         <service id="Lohndruckerei\Mensura\Core\Content\CustomerGroupTier\CustomerGroupTierDefinition">

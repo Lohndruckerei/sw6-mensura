@@ -39,6 +39,7 @@
         "optionSet": null
       },
       "optionSet": "",
+      "layout": null,
       "fromPricePerSqm": 12.0,
       "limits": {
         "widthMin": 10,

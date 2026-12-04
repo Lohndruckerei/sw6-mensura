@@ -64,6 +64,8 @@ final class ConfiguratorBuilder
                     'optionSet' => isset($calculation['optionSetId']) ? ($catalog->optionSet($calculation['optionSetId'])['technicalName'] ?? null) : null,
                 ],
                 'optionSet' => (string) ($catalog->optionSet($setId)['technicalName'] ?? ''),
+                // eigene Darstellung des Materials (null = Produktprofil bzw. Plugin-Einstellung)
+                'layout' => Layout::orNull($material['layout'] ?? null),
                 'fromPricePerSqm' => $this->fromPricePerSqm($catalog, $calculation, $material, $entry, $surcharge, $context),
                 'limits' => $limits,
             ];
@@ -199,7 +201,11 @@ final class ConfiguratorBuilder
         $defaults['productId'] = $catalog->productId();
         $normalized = $this->engine->normalize($defaults, $catalog, $messages, $context);
 
-        $layout = \in_array($profile['layout'] ?? null, ['compact', 'guided'], true) ? $profile['layout'] : $context->storefrontLayout;
+        // Darstellung beim Start: Startmaterial vor Produktprofil vor Plugin-Einstellung (Kundenwahl entscheidet der Shop)
+        $layout = Layout::orNull(($catalog->material((string) $normalized->materialId) ?? [])['layout'] ?? null)
+            ?? Layout::orNull($profile['layout'] ?? null)
+            ?? Layout::orNull($context->storefrontLayout)
+            ?? Layout::COMPACT;
         $steps = \is_array($profile['steps'] ?? null) && $profile['steps'] !== [] ? array_values($profile['steps']) : [
             ['key' => 'material', 'label' => $messages->text('step.material')],
             ['key' => 'format', 'label' => $messages->text('step.format')],

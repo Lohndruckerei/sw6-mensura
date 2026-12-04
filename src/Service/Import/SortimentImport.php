@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Mensura\Service\Import;
 
+use Lohndruckerei\Mensura\Service\Calculation\Layout;
 use Lohndruckerei\Mensura\Service\Calculation\ShippingClass;
 
 /**
@@ -66,6 +67,8 @@ final class SortimentImport
         'Kundentext' => ['translations.de-DE.description', 'string'],
         'Versandklasse' => ['shippingClass', 'enum:shippingClass'],
         'Abholung' => ['pickupAllowed', 'bool'],
+        // Darstellung im Shop für dieses Material (KONZEPT 3c, seit 04.12.2026), leer = Produktprofil bzw. Plugin
+        'Layout' => ['layout', 'enum:layout'],
     ];
 
     private const GROUP_COLUMNS = [
@@ -859,7 +862,8 @@ final class SortimentImport
             };
             if (str_starts_with($type, 'enum:') && $value !== null && !$this->allowed(substr($type, 5), (string) $value)) {
                 $this->plan->error($sheet, \sprintf('%s: Spalte „%s“ hat unbekannten Wert „%s“', $record['label'], $column, $value)
-                    . ($type === 'enum:shippingClass' ? ' (erlaubt: ' . implode(', ', ShippingClass::CLASSES) . ')' : ''));
+                    . ($type === 'enum:shippingClass' ? ' (erlaubt: ' . implode(', ', ShippingClass::CLASSES) . ')' : '')
+                    . ($type === 'enum:layout' ? ' (erlaubt: ' . implode(', ', Layout::LAYOUTS) . ')' : ''));
                 continue;
             }
             if ($type === 'bool' && $value === null && trim($raw) !== '') {
@@ -1191,6 +1195,10 @@ final class SortimentImport
         // Versandklassen sind Vertrag mit Vectura (INTEGRATION.md 1): nur die festen Werte, auch ohne Blatt Listen
         if ($list === 'shippingClass' && !ShippingClass::isValid($value)) {
             return false;
+        }
+        // Darstellungen sind Vertrag mit dem Frontend (configurator.schema.json): feste Werte, das Blatt Listen zählt nicht
+        if ($list === 'layout') {
+            return Layout::isValid($value);
         }
 
         return !isset($this->lists[$list]) || \in_array($value, $this->lists[$list], true);

@@ -26,7 +26,7 @@ class ImportStateLoader
     private const MATERIAL_FIELDS = [
         'active', 'position', 'code', 'pricePurchase', 'priceSale', 'minimumPricePurchase', 'minimumPriceSale', 'minArea', 'tierBasis',
         'tiers', 'priceComponents', 'rawFormats', 'panelization', 'panelOverlap', 'widthMax', 'heightMax', 'weightPerSqm',
-        'properties', 'supplierCodes', 'shippingClass', 'pickupAllowed',
+        'properties', 'supplierCodes', 'shippingClass', 'pickupAllowed', 'layout',
     ];
     private const GROUP_FIELDS = ['type', 'displayType', 'required', 'scope', 'visibleWhen', 'position'];
     private const VALUE_FIELDS = ['optionGroupId', 'code', 'deliveryDays', 'width', 'height', 'printMargin', 'minDeliveryDays', 'position', 'shippingClass'];

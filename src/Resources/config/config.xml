@@ -10,8 +10,8 @@
             <name>storefrontLayout</name>
             <label>Default layout</label>
             <label lang="de-DE">Standard-Darstellung</label>
-            <helpText>Used when the product profile does not choose a layout. Example: "Compact" for regular customers who know what they want (one page like Comdatek).</helpText>
-            <helpText lang="de-DE">Gilt, wenn das Produktprofil keine Darstellung festlegt. Beispiel: „Kompakt“ für Stammkunden, die wissen, was sie wollen (eine Seite wie bei Comdatek).</helpText>
+            <helpText>Used when neither the material nor the product profile chooses a layout. Example: "Compact" for regular customers who know what they want (one page like Comdatek); "Simple" for few clear steps.</helpText>
+            <helpText lang="de-DE">Gilt, wenn weder Material noch Produktprofil eine Darstellung festlegen. Beispiel: „Kompakt“ für Stammkunden, die wissen, was sie wollen (eine Seite wie bei Comdatek); „Einfach“ für wenige klare Schritte.</helpText>
             <defaultValue>compact</defaultValue>
             <options>
                 <option>
@@ -23,6 +23,11 @@
                     <id>guided</id>
                     <name>Guided – tabs per step, price matrix</name>
                     <name lang="de-DE">Geführt – Reiter je Schritt, Preismatrix</name>
+                </option>
+                <option>
+                    <id>simple</id>
+                    <name>Simple – few clear steps, help behind "i"</name>
+                    <name lang="de-DE">Einfach – wenige klare Schritte, Hilfe hinter „i“</name>
                 </option>
             </options>
         </input-field>
