@@ -164,6 +164,65 @@ final class PriceEngineTest extends TestCase
         self::assertSame(41.25, $api['price']['total']); // (29 + 8) × 1 + 0,50 = 37,50 × 1,10
     }
 
+    public function testFixedFormatsPreselectTheDefaultFormat(): void
+    {
+        // feste Formate (z. B. Rollup): ohne Wahl den Standard der Kalkulation bzw. der Profilregel vorauswählen
+        $data = DemoCatalog::catalog();
+        $calcId = DemoCatalog::id('calculation.aluverbund');
+        $groupId = 't-format';
+        $data['groups'][$groupId] = ['id' => $groupId, 'technicalName' => 'ld-format', 'name' => 'Format', 'type' => 'format', 'scope' => 'position', 'displayType' => 'tiles', 'required' => true, 'position' => 99];
+        foreach (['a4' => [210, 297, false], 'a3' => [297, 420, true]] as $name => [$width, $height, $isDefault]) {
+            $data['values']['t-' . $name] = ['id' => 't-' . $name, 'optionGroupId' => $groupId, 'technicalName' => $name, 'name' => strtoupper($name), 'position' => 1, 'width' => $width, 'height' => $height];
+            $data['calculations'][$calcId]['optionValues'][] = [
+                'id' => 't-assign-' . $name, 'optionValueId' => 't-' . $name, 'materialId' => null, 'active' => true, 'isDefault' => $isDefault,
+                'position' => 100, 'priceComponents' => null, 'tiers' => null, 'conditions' => null,
+            ];
+        }
+        $data['calculations'][$calcId]['formatMode'] = 'fixed';
+        $input = $this->config([]);
+        unset($input['format']);
+
+        $api = self::plain((new PriceEngine())->calculate($input, new Catalog($data), ContractTest::context())->toStoreApi());
+        self::assertSame([], array_column($api['errors'], 'code'), 'kein format.fixed_required');
+        self::assertSame(['width' => 297, 'height' => 420, 'formatValueId' => 't-a3'], $api['configuration']['format'], 'Standard der Kalkulation (isDefault)');
+        self::assertSame('a3', $api['configuration']['options']['ld-format'], 'gewähltes Format auch unter options');
+
+        // Konfigurator (Vertrag configurator.schema.json): Format-Werte mit id, defaults mit Standard-Format
+        $out = self::plain((new \Lohndruckerei\Mensura\Service\Calculation\ConfiguratorBuilder())->build(new Catalog($data), ContractTest::context()));
+        $format = array_values(array_filter($out['groups'], static fn (array $g) => $g['technicalName'] === 'ld-format'))[0];
+        self::assertEqualsCanonicalizing(['t-a4', 't-a3'], array_column($format['values'], 'id'));
+        self::assertSame(['width' => 297, 'height' => 420, 'formatValueId' => 't-a3'], $out['defaults']['format']);
+        self::assertSame('a3', $out['defaults']['options']['ld-format']);
+        $standard = array_values(array_filter($out['groups'], static fn (array $g) => $g['type'] === 'standard'))[0];
+        self::assertArrayNotHasKey('id', $standard['values'][0], 'id nur an Format-Werten');
+
+        $data['profile']['options'] = [['optionGroupId' => $groupId, 'materialId' => null, 'mode' => 'restrict', 'valueIds' => ['t-a4'], 'defaultValueId' => 't-a4', 'position' => null]];
+        $api = self::plain((new PriceEngine())->calculate($input, new Catalog($data), ContractTest::context())->toStoreApi());
+        self::assertSame(['width' => 210, 'height' => 297, 'formatValueId' => 't-a4'], $api['configuration']['format'], 'Profilregel vor Kalkulation');
+        $out = self::plain((new \Lohndruckerei\Mensura\Service\Calculation\ConfiguratorBuilder())->build(new Catalog($data), ContractTest::context()));
+        self::assertSame('a4', $out['defaults']['options']['ld-format']);
+
+        // Nicht-Standard-Format gewählt (restrict a4,a3, Standard a4): mit id, nur über options, und im Widerspruch
+        $data['profile']['options'][0]['valueIds'] = ['t-a4', 't-a3'];
+        $calc = fn (array $in) => self::plain((new PriceEngine())->calculate($in + $input, new Catalog($data), ContractTest::context())->toStoreApi());
+        $withId = $calc(['format' => ['formatValueId' => 't-a3']]);
+        self::assertTrue($withId['valid'], json_encode($withId['errors']));
+        self::assertSame(['width' => 297, 'height' => 420, 'formatValueId' => 't-a3'], $withId['configuration']['format'], 'mit id');
+
+        $byName = $calc(['format' => ['width' => 297, 'height' => 420], 'options' => ['ld-format' => 'a3']]);
+        self::assertSame(['width' => 297, 'height' => 420, 'formatValueId' => 't-a3'], $byName['configuration']['format'], 'ohne id: options[ld-format] gilt, nicht still der Standard');
+        self::assertNotContains('format.value_reset', array_column($byName['hints'], 'code'));
+
+        $conflict = $calc(['format' => ['formatValueId' => 't-a3'], 'options' => ['ld-format' => 'a4']]);
+        self::assertSame('t-a3', $conflict['configuration']['format']['formatValueId'], 'Widerspruch: formatValueId gewinnt');
+        self::assertSame('a3', $conflict['configuration']['options']['ld-format']);
+        self::assertContains('format.value_reset', array_column($conflict['hints'], 'code'), 'Widerspruch nie still');
+
+        $unknown = $calc(['options' => ['ld-format' => 'a0']]);
+        self::assertSame('t-a4', $unknown['configuration']['format']['formatValueId'], 'unbekannter Name: Standard …');
+        self::assertContains('format.value_reset', array_column($unknown['hints'], 'code'), '… mit Hinweis');
+    }
+
     public function testConditionsExcludeAndRequire(): void
     {
         $data = DemoCatalog::catalog();
