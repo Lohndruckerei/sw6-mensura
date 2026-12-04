@@ -105,6 +105,9 @@ final class SortimentImport
         'Mengenstufen' => ['quantitySteps', 'intlist'],
     ];
 
+    /** Modi einer Optionsregel am Produktprofil (ProductProfileOptionDefinition) */
+    private const OPTION_MODES = ['inherit', 'restrict', 'fixed', 'hidden'];
+
     private const ENTITY_LABELS = [
         'ld_mensura_option_group' => 'Optionsgruppe',
         'ld_mensura_option_value' => 'Optionswert',
@@ -518,13 +521,20 @@ final class SortimentImport
                 $this->plan->collect($sheet, 'Artikel fehlt, Produktprofil nicht angelegt (Artikel kommen über den Shopware-Import)', $number);
                 continue;
             }
-            foreach (['Vorgabe Format', 'Optionsregeln'] as $column) {
-                if (trim($row[$column] ?? '') !== '') {
-                    $this->plan->collect($sheet, \sprintf('Spalte „%s“ noch nicht importiert', $column), $number);
-                }
+            if (trim($row['Vorgabe Format'] ?? '') !== '') {
+                $this->plan->collect($sheet, 'Spalte „Vorgabe Format“ noch nicht importiert', $number);
             }
             $record = &$this->record('ld_mensura_product_profile', $number, $sheet, $product['profile'] ?? null, ['productId' => $product['id'], 'active' => true], 'Produktprofil ' . $number);
             $this->apply($record, $sheet, $row, self::PROFILE_COLUMNS);
+
+            // Optionsregeln: nur ergänzen bzw. die genannte Gruppe (je Material) überschreiben, nie löschen
+            if (\array_key_exists('Optionsregeln', $row)) {
+                $rules = $this->optionRules($row['Optionsregeln'], $sheet, $number);
+                if ($rules !== null && $rules !== []) {
+                    $current = \is_array($record['current']['@options'] ?? null) ? $record['current']['@options'] : [];
+                    $this->set($record, $sheet, '@options', array_merge($current, $rules));
+                }
+            }
 
             // Materialien des Profils: je Material eine Zeile (Kalkulation des Materials), sonst je Kalkulation „alle“
             $calculations = self::list($row['Kalkulationen'] ?? '');
@@ -562,6 +572,54 @@ final class SortimentImport
             $this->set($record, $sheet, '@materials', array_values(array_unique(array_merge($current, $pairs))));
             unset($record);
         }
+    }
+
+    /**
+     * Spalte „Optionsregeln“ lesen: „gruppe[@material]=modus[:wert,wert]“, mehrere Regeln mit „;“.
+     * Bei restrict/fixed/hidden ist der erste Wert der Standard. null = Fehler (im Bericht).
+     *
+     * @return array<string, array{mode: string, values: list<string>, default: string|null}>|null Schlüssel „gruppe|material“
+     */
+    private function optionRules(string $raw, string $sheet, string $number): ?array
+    {
+        $rules = [];
+        $failed = false;
+        foreach (self::list($raw) as $rule) {
+            if (!preg_match('/^([^=@＠]+?)\s*(?:[@＠]\s*([^=]+?))?\s*=\s*([a-z]+)\s*(?::\s*(.*))?$/u', $rule, $match)) {
+                $this->plan->error($sheet, \sprintf('%s: Optionsregel „%s“ (erwartet gruppe=modus:wert,wert oder gruppe@material=modus:wert)', $number, $rule));
+                $failed = true;
+                continue;
+            }
+            $group = $match[1];
+            $material = trim($match[2] ?? '');
+            $mode = $match[3];
+            $values = array_values(array_filter(array_map('trim', explode(',', $match[4] ?? '')), static fn (string $v) => $v !== ''));
+            $error = match (true) {
+                !\in_array($mode, self::OPTION_MODES, true) || !$this->allowed('optionMode', $mode) => \sprintf('unbekannter Modus „%s“', $mode),
+                $this->groupId($group) === null => \sprintf('Optionsgruppe „%s“ fehlt', $group),
+                $material !== '' && $this->materialId($material) === null => \sprintf('Material „%s“ fehlt', $material),
+                $mode === 'inherit' && $values !== [] => 'inherit erwartet keine Werte',
+                $mode !== 'inherit' && $values === [] => \sprintf('%s erwartet mindestens einen Wert', $mode),
+                \in_array($mode, ['fixed', 'hidden'], true) && \count($values) > 1 => \sprintf('%s erwartet genau einen Wert', $mode),
+                default => null,
+            };
+            $missing = $error === null ? array_values(array_filter($values, fn (string $value) => $this->valueId($group, $value) === null)) : [];
+            if ($missing !== []) {
+                $error = \sprintf('Werte fehlen in Gruppe „%s“: %s', $group, implode(', ', $missing));
+            }
+            $key = $group . '|' . $material;
+            if ($error === null && isset($rules[$key])) {
+                $error = 'Gruppe doppelt';
+            }
+            if ($error !== null) {
+                $this->plan->error($sheet, \sprintf('%s: Optionsregel „%s“: %s', $number, $rule, $error));
+                $failed = true;
+                continue;
+            }
+            $rules[$key] = ['mode' => $mode, 'values' => $mode === 'restrict' ? $values : [], 'default' => $values[0] ?? null];
+        }
+
+        return $failed ? null : $rules;
     }
 
     // ------------------------------------------------------------------------------------------------
@@ -749,6 +807,33 @@ final class SortimentImport
                     ];
                 }
                 $payload['materials'] = $rows;
+                continue;
+            }
+            if ($field === '@options') {
+                // nur neue und geänderte Regeln schreiben; bestehende Zeilen behalten ID und Position
+                $existing = $record['current']['@optionRows'] ?? [];
+                $current = $record['current']['@options'] ?? [];
+                $position = \count($current);
+                $rows = [];
+                foreach ($value as $key => $rule) {
+                    if (isset($current[$key]) && self::same($current[$key], $rule)) {
+                        continue;
+                    }
+                    [$group, $material] = explode('|', $key, 2);
+                    $row = [
+                        'id' => $existing[$key] ?? ($this->newId)(),
+                        'optionGroupId' => $this->groupId($group),
+                        'materialId' => $material === '' ? null : $this->materialId($material),
+                        'mode' => $rule['mode'],
+                        'valueIds' => $rule['values'] === [] ? null : array_map(fn (string $v) => $this->valueId($group, $v), $rule['values']),
+                        'defaultValueId' => $rule['default'] === null ? null : $this->valueId($group, $rule['default']),
+                    ];
+                    if (!isset($existing[$key])) {
+                        $row['position'] = ++$position;
+                    }
+                    $rows[] = $row;
+                }
+                $payload['options'] = $rows;
                 continue;
             }
             if (str_starts_with($field, '@')) {

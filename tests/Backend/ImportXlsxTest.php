@@ -91,6 +91,11 @@ final class ImportXlsxTest extends TestCase
         self::assertSame(self::PRODUCT, $profile['productId']);
         self::assertSame('guided', $profile['layout']);
         self::assertSame([$material['id'], $writes['ld_mensura_material'][1]['id']], array_column($profile['materials'], 'materialId'));
+        [$none, $mattValue] = [$writes['ld_mensura_option_value'][0]['id'], $writes['ld_mensura_option_value'][1]['id']];
+        self::assertSame([
+            ['optionGroupId' => $writes['ld_mensura_option_group'][0]['id'], 'materialId' => null, 'mode' => 'restrict', 'valueIds' => [$mattValue, $none], 'defaultValueId' => $mattValue, 'position' => 1],
+            ['optionGroupId' => $writes['ld_mensura_option_group'][0]['id'], 'materialId' => $material['id'], 'mode' => 'fixed', 'valueIds' => null, 'defaultValueId' => $mattValue, 'position' => 2],
+        ], array_map(static fn (array $row) => array_diff_key($row, ['id' => 0]), $profile['options']), 'Optionsregeln: erster Wert = Standard, @material nur für dieses Material');
         self::assertContains('Spalte „Eigenschaften“ noch nicht importiert (Merkmale, F13) (1): mat-a', $sheets['Materialien']['hints']);
     }
 
@@ -118,6 +123,39 @@ final class ImportXlsxTest extends TestCase
         $writes = $this->writes($plan);
         self::assertSame([['id' => $state['materials']['mat-a']['id'], 'priceSale' => 10.9]], $writes['ld_mensura_material']);
         self::assertContains('      priceSale: 10 → 10.9', $plan->lines());
+    }
+
+    public function testOptionRulesOnlyAddOrReplaceTheNamedGroup(): void
+    {
+        $state = $this->apply($this->state(), $this->plan($this->state()));
+        $profile = $state['products']['SW-T1']['profile'];
+        $rowId = $profile['@optionRows']['laminat|'];
+        $sheets = $this->sheets();
+        $sheets['Artikel'][2][11] = 'laminat=fixed:kein-laminat'; // Regel ohne Material ändern, Regel @mat-a fehlt im Template
+        $plan = (new SortimentImport($state, $this->ids()))->plan($sheets);
+
+        self::assertSame(0, $plan->errorCount(), implode("\n", $plan->lines()));
+        $options = $this->writes($plan)['ld_mensura_product_profile'][0]['options'];
+        self::assertSame([[
+            'id' => $rowId, 'optionGroupId' => $state['groups']['laminat']['id'], 'materialId' => null, 'mode' => 'fixed',
+            'valueIds' => null, 'defaultValueId' => $state['values']['laminat']['kein-laminat']['id'],
+        ]], $options, 'bestehende Zeile behält ID, Regel @mat-a bleibt unangetastet');
+    }
+
+    public function testInvalidOptionRulesAreErrors(): void
+    {
+        $sheets = $this->sheets();
+        $sheets['Artikel'][2][11] = 'laminat=restrict:glanz; ld-format=fixed:850x2000; laminat@mat-x=inherit; laminat=zeigen:matt; kaputt';
+        $plan = (new SortimentImport($this->state(), $this->ids()))->plan($sheets);
+        $errors = $plan->sheets()['Artikel']['errors'];
+
+        self::assertCount(5, $errors, implode("\n", $plan->lines()));
+        self::assertStringContainsString('Werte fehlen in Gruppe „laminat“: glanz', $errors[0], 'Entwurf-Wert gilt als unbekannt');
+        self::assertStringContainsString('Optionsgruppe „ld-format“ fehlt', $errors[1]);
+        self::assertStringContainsString('Material „mat-x“ fehlt', $errors[2]);
+        self::assertStringContainsString('unbekannter Modus „zeigen“', $errors[3]);
+        self::assertStringContainsString('Optionsregel „kaputt“ (erwartet', $errors[4]);
+        self::assertArrayNotHasKey('options', $this->writes($plan)['ld_mensura_product_profile'][0] ?? [], 'fehlerhafte Regeln: keine Optionen geplant');
     }
 
     public function testErrorsBlockAndUnknownKeysAreOnlyReported(): void
@@ -231,7 +269,7 @@ final class ImportXlsxTest extends TestCase
                     }
                     continue;
                 }
-                if (\is_array($value) && \in_array($field, ['groups', 'materials'], true)) {
+                if (\is_array($value) && \in_array($field, ['groups', 'materials', 'options'], true)) {
                     continue;
                 }
                 $current[$field] = $value;
@@ -289,6 +327,12 @@ final class ImportXlsxTest extends TestCase
                             $pair = $names[$row['calculationId']] . '|' . ($row['materialId'] !== null ? $names[$row['materialId']] : '');
                             $profile['@materials'][] = $pair;
                             $profile['@materialRows'][$pair] = $row['id'];
+                        }
+                        foreach ($payload['options'] ?? [] as $row) {
+                            $key = $names[$row['optionGroupId']] . '|' . ($row['materialId'] !== null ? $names[$row['materialId']] : '');
+                            $value = static fn (?string $valueId) => $valueId === null ? null : explode('|', $names[$valueId])[1];
+                            $profile['@options'][$key] = ['mode' => $row['mode'], 'values' => array_map($value, $row['valueIds'] ?? []), 'default' => $value($row['defaultValueId'])];
+                            $profile['@optionRows'][$key] = $row['id'];
                         }
                         $state['products']['SW-T1']['profile'] = $profile;
                         break;

@@ -13,7 +13,7 @@ SHEETS = {
     'Artikel': [
         ['Artikelnummer', 'Status', 'Name', 'Profil-Art', 'Darstellung', 'Kalkulationen', 'Materialien', 'Breite min mm', 'Mindestmenge', 'Mengenstufen', 'Vorgabe Format', 'Optionsregeln'],
         ['product.productNumber', '–', 'product.name', 'type', 'layout', 'calculationId', 'materialId', 'widthMin', 'minQuantity', 'quantitySteps', 'defaults', 'options'],
-        ['SW-T1', B, 'Testfolie', 'general', 'guided', 'folie-test', 'mat-a;mat-b', 100, 1, '1;5;10', '', ''],
+        ['SW-T1', B, 'Testfolie', 'general', 'guided', 'folie-test', 'mat-a;mat-b', 100, 1, '1;5;10', '', 'laminat=restrict:matt, kein-laminat; laminat@mat-a=fixed:matt'],
         ['SW-T2', B, 'fehlt im Shop', 'general', 'compact', 'folie-test', '', '', '', '', '', ''],
         ['SW-T3', E, 'Entwurf', 'general', 'compact', 'folie-test', '', '', '', '', '', ''],
     ],

@@ -147,7 +147,7 @@ class ImportStateLoader
                 $productIds[$product->getUniqueIdentifier()] = (string) $product->get('productNumber');
             }
             if ($productIds !== []) {
-                $criteria = (new Criteria())->addFilter(new EqualsAnyFilter('productId', array_keys($productIds)))->addAssociation('materials');
+                $criteria = (new Criteria())->addFilter(new EqualsAnyFilter('productId', array_keys($productIds)))->addAssociation('materials')->addAssociation('options');
                 foreach ($this->registry->getRepository('ld_mensura_product_profile')->search($criteria, $context)->getEntities() as $profile) {
                     $number = $productIds[(string) $profile->get('productId')] ?? null;
                     if ($number === null) {
@@ -163,6 +163,22 @@ class ImportStateLoader
                             . ($row->get('materialId') !== null ? ($materialNames[(string) $row->get('materialId')] ?? '?') : '');
                         $data['@materials'][] = $pair;
                         $data['@materialRows'][$pair] = $row->getUniqueIdentifier();
+                    }
+                    // Optionsregeln: Schlüssel „gruppe|material“, Werte als technische Namen (wie im Template)
+                    $rows = $profile->get('options')?->getElements() ?? [];
+                    usort($rows, static fn (Entity $a, Entity $b) => ($a->get('position') ?? 0) <=> ($b->get('position') ?? 0));
+                    $data['@options'] = [];
+                    $data['@optionRows'] = [];
+                    foreach ($rows as $row) {
+                        $key = ($groupNames[(string) $row->get('optionGroupId')] ?? '?') . '|'
+                            . ($row->get('materialId') !== null ? ($materialNames[(string) $row->get('materialId')] ?? '?') : '');
+                        $name = static fn (?string $id): ?string => $id === null ? null : ($valueKeys[$id][1] ?? '?');
+                        $data['@options'][$key] = [
+                            'mode' => (string) $row->get('mode'),
+                            'values' => array_map(static fn ($id) => $name((string) $id), array_values((array) ($row->get('valueIds') ?? []))),
+                            'default' => $name($row->get('defaultValueId')),
+                        ];
+                        $data['@optionRows'][$key] = $row->getUniqueIdentifier();
                     }
                     $products[$number]['profile'] = $data;
                 }
