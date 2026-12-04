@@ -749,6 +749,54 @@ Schritt 7 braucht die Detailseiten von Material, Kalkulation und Optionswert. An
    Deckungsbeitrag der Ware ohne Logistik-Erlös (= `contributionMargin` − `logisticsSale`). Er steht dort, weil er den
    Logistikanteil verrät.
 
+## 3e. Sortiment-Import aus dem Artikel-Template (04.12.2026, Frage G16)
+
+Befehl `bin/console mensura:import:xlsx <datei.xlsx> [--write]` im Kern (`src/Service/Import`):
+- **Probelauf:** Ohne `--write` schreibt der Befehl nichts, er zeigt nur den Bericht.
+- **Schreiben:** Mit `--write` schreibt er alles in einer Transaktion.
+- **Fehler:** Gibt es Fehler im Bericht, wird nichts geschrieben.
+- **Gegenprobe:** Nach dem Schreiben gleicht der Befehl erneut ab; das muss 0 Änderungen ergeben.
+
+**Quelle:** das Artikel-Template (Sortiment, nicht versioniert).
+- Zeile 1 enthält die Spaltennamen, nach denen der Import liest. Zeile 2 ist das Zielfeld, die Daten stehen ab Zeile 3.
+- Mehrere Werte in einer Zelle werden mit „;“ getrennt.
+- Zahlen dürfen ein Komma haben.
+- `ja`/`nein` sind Wahrheitswerte.
+
+Gelesen wird ohne Fremdbibliothek, mit ZipArchive und SimpleXML. Shopware bringt PhpSpreadsheet nicht mit.
+
+**Regeln:**
+- **Nur bestätigte Zeilen:** Importiert werden nur Zeilen mit Status „bestätigt“; alle anderen werden übersprungen und gezählt. Fehlt die Spalte „Status“, gilt keine Zeile als bestätigt.
+- **Abgleich über stabile Schlüssel, nie über Bezeichnungen:**
+  - technischer Name für Kalkulation, Material und Optionsgruppe
+  - Gruppe + Wert für Optionswerte
+  - Kalkulation + Material + Gruppe + Wert für Optionspreise
+  - Artikelnummer für Produktprofile
+- **Wiederholbar:** Nur geänderte Felder werden geschrieben.
+- **Nichts wird gelöscht:** Was in Mensura, aber nicht im Template steht, nennt der Bericht nur als Hinweis. Zuordnungen (Kalkulation ↔ Material, Profil-Materialien, Set-Gruppen) werden nur ergänzt.
+- **Template ist führend:** Eine leere Zelle leert das Feld. Felder ohne Spalte im Template bleiben unberührt. Bei den Preisanteilen ersetzt der Import nur den Anteil je Stück, andere Preisanteile bleiben.
+- **Nur Mensura-Daten:**
+  - Kategorien und Artikel liest der Import nur; sie kommen über den Shopware-Import.
+  - Ein Produktprofil entsteht nur, wenn der Artikel per Artikelnummer schon existiert, sonst meldet der Bericht „Artikel fehlt“.
+  - Kundengruppen und Lieferanten werden nur nachgeschlagen: „Gewerbe“ per Name, Lieferanten per LieferLotse-Nummer. Ohne LieferLotse bleibt der Lieferant leer und der Bericht gibt einen Hinweis.
+- **EK:** EK-Felder werden normal geschrieben. Der Schutz bleibt, wie er ist: kein EK in der Store-API.
+
+**Zuordnung der Blätter:**
+
+| Blatt | Ziel |
+|---|---|
+| Optionen | `ld_mensura_option_group` (Felder aus der ersten Zeile der Gruppe), `ld_mensura_option_value`; Reihenfolge wie im Blatt |
+| Kalkulationen | `ld_mensura_calculation`. Grundpreis/Stk wird zum Preisanteil `per_piece`. Das Start-Set wird ein eigenes Optionsset mit dem technischen Namen der Kalkulation |
+| Materialien | `ld_mensura_material` mit Übersetzung. Gruppe → `properties.group`, Gewicht g/m² → kg/m², Rollenbreiten `1330` bzw. Platte `1500x3050` → `rawFormats`. Die Kalkulationen werden als Zuordnung ergänzt. VK Gewerbe → Gruppenstaffel (2c) |
+| Optionspreise | `ld_mensura_calculation_option_value`: Preisanteile EK/VK je Spaltenpaar. „setzt voraus“ und „schließt aus“ als `Gruppe:Wert` oder als eindeutiger Wertname |
+| Staffeln | `tiers.purchase` bzw. `tiers.sale` des Besitzers (Kalkulation, Material oder Option `Kalkulation\|Gruppe\|Wert`), Stufen sortiert. „VK Gewerbe“ → `tiers` der Gruppenstaffel |
+| Artikel | Produktprofil (Art, Darstellung, Grenzen, Mengenstufen) und Profil-Materialien, nur für vorhandene Artikel |
+| Kategorien | nur gezählt |
+
+**Noch nicht importiert, nur als Hinweis im Bericht:**
+- Material-Eigenschaften und Datenblatt (F13)
+- Vorgabe Format und Optionsregeln am Artikel
+
 ## 4. Standardformel (Engine)
 
 ```
