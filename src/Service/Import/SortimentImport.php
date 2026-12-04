@@ -13,7 +13,8 @@ namespace Lohndruckerei\Mensura\Service\Import;
  * - nur Zeilen mit Status „bestätigt“; Abgleich über stabile Schlüssel (technischer Name, Artikelnummer), nie über Namen
  * - schreibt nur Mensura-Daten; Kategorien und Artikel werden nur gelesen, ein Produktprofil nur für vorhandene Artikel
  * - wiederholbar: unveränderte Felder werden nicht geschrieben, gelöscht wird nichts (Hinweis „in Mensura, nicht im Template“)
- * - leere Zelle = Feld leeren (das Template ist führend für die Spalten, die es hat); Spalten ohne Zielfeld bleiben außen vor
+ * - leere Zelle = Feld nicht setzen (neu: Standardwert, Bestand bleibt); Spalten ohne Zielfeld bleiben außen vor
+ * - Pflichtfelder werden schon im Probelauf geprüft (REQUIRED)
  */
 final class SortimentImport
 {
@@ -120,6 +121,24 @@ final class SortimentImport
     private const WRITE_ORDER = [
         'ld_mensura_option_group', 'ld_mensura_option_value', 'ld_mensura_option_set', 'ld_mensura_calculation',
         'ld_mensura_material', 'ld_mensura_calculation_option_value', 'ld_mensura_customer_group_tier', 'ld_mensura_product_profile',
+    ];
+
+    /**
+     * Pflichtfelder (Required in der Definition) je Entität: `true` = ohne Standardwert, muss bei neuen Datensätzen
+     * gefüllt sein; `false` = mit Standardwert (getDefaults), darf nur nicht geleert werden. Prüfung schon im Probelauf.
+     */
+    private const REQUIRED = [
+        'ld_mensura_option_group' => ['technicalName' => true, 'translations.de-DE.name' => true, 'type' => false, 'scope' => false, 'displayType' => false],
+        'ld_mensura_option_value' => ['technicalName' => true, 'optionGroupId' => true, 'translations.de-DE.name' => true],
+        'ld_mensura_option_set' => ['technicalName' => true, 'name' => true],
+        'ld_mensura_calculation' => [
+            'technicalName' => true, 'name' => true, 'unit' => false, 'formatMode' => false, 'areaScope' => false, 'motifMode' => false,
+            'tierScope' => false, 'bestPriceMode' => false, 'tierBasis' => false, 'saleRule' => false,
+        ],
+        'ld_mensura_material' => ['technicalName' => true, 'translations.de-DE.name' => true],
+        'ld_mensura_calculation_option_value' => ['calculationId' => true, 'optionValueId' => true],
+        'ld_mensura_customer_group_tier' => ['customerGroupId' => true],
+        'ld_mensura_product_profile' => ['productId' => true, 'type' => false],
     ];
 
     private ImportPlan $plan;
@@ -256,7 +275,7 @@ final class SortimentImport
                     $this->plan->error($sheet, \sprintf('%s: Optionsgruppen fehlen (%s)', $name, implode(', ', $missing)));
                 } else {
                     $set = &$this->record('ld_mensura_option_set', $name, $sheet, $this->state['sets'][$name] ?? null, ['technicalName' => $name]);
-                    $this->set($set, $sheet, 'name', $row['Name'] ?? $name);
+                    $this->set($set, $sheet, 'name', self::string($row['Name'] ?? '') ?? $name);
                     $this->set($set, $sheet, '@groups', $groups);
                     $setId = $set['id'];
                     unset($set);
@@ -631,6 +650,10 @@ final class SortimentImport
                 continue;
             }
             $raw = $row[$column];
+            if (trim($raw) === '') {
+                // leere Zelle: Feld nicht setzen (neu: Standardwert der Definition, Bestand: bleibt, wie er ist)
+                continue;
+            }
             $value = match (true) {
                 $type === 'int' => self::integer($raw),
                 $type === 'float' => self::number($raw),
@@ -667,6 +690,7 @@ final class SortimentImport
         $payloads = [];
         foreach (self::WRITE_ORDER as $entity) {
             foreach ($this->records[$entity] ?? [] as $record) {
+                $this->checkRequired($entity, $record);
                 $changes = [];
                 foreach ($record['desired'] as $field => $value) {
                     $old = $record['current'][$field] ?? null;
@@ -707,6 +731,28 @@ final class SortimentImport
                     array_values($byCalculation),
                 ));
             }
+        }
+    }
+
+    /**
+     * Pflichtfelder prüfen, damit ein Probelauf ohne Fehler auch sicher schreibt: neue Datensätze brauchen die Felder
+     * ohne Standardwert, kein Datensatz darf ein Pflichtfeld leeren.
+     *
+     * @param array<string, mixed> $record
+     */
+    private function checkRequired(string $entity, array $record): void
+    {
+        $missing = [];
+        foreach (self::REQUIRED[$entity] ?? [] as $field => $withoutDefault) {
+            $explicit = \array_key_exists($field, $record['desired']);
+            $value = $record['desired'][$field] ?? null;
+            $blank = $value === null || $value === '';
+            if ($explicit ? $blank : ($record['new'] && $withoutDefault)) {
+                $missing[] = $field;
+            }
+        }
+        if ($missing !== []) {
+            $this->plan->error($record['sheet'], \sprintf('%s: Pflichtfeld fehlt (%s)', $record['label'], implode(', ', $missing)));
         }
     }
 
