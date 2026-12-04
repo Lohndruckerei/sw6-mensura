@@ -544,3 +544,56 @@ test('Folge-Set-Daten: Festformat-Auswahl, split-Menge, optionale Gruppe „kein
     const qty = R.renderGuided(ctx, S.apply(c.state, { type: 'step', key: 'format' }));
     assert.ok(textOf(qty).includes('Gesamtmenge'));
 });
+
+// Testbericht 04.12. F3: keine doppelten Texte. Gruppen und Lieferzeiten aus den Fixtures, nicht fest verdrahtet.
+test('freiwillige Gruppe mit Standardwert (eigener Nein-Wert): kein zusätzliches „keine“ – kompakt und geführt', async () => {
+    const mat = materialOf(alu, START.request.materialId);
+    const c = await controller();
+    const groups = S.optionGroups(alu, c.state).filter((g) => !g.required && g.mode !== 'fixed');
+    const withDefault = groups.filter((g) => S.defaultValue(alu, g.technicalName, mat) && c.state.config.options[g.technicalName]);
+    assert.ok(withDefault.length, 'Fixture: freiwillige Gruppe mit Standardwert');
+    const compact = R.renderConfigurator(ctx, c.state);
+    for (const g of groups) {
+        const select = compact.match(new RegExp(`<select[^>]*data-lm-group="${reEsc(g.technicalName)}"[^>]*>([\\s\\S]*?)</select>`))[1];
+        assert.equal(select.includes('<option value=""'), !withDefault.includes(g), g.technicalName);
+    }
+    const guided = await controller({ layout: 'guided' });
+    for (const g of withDefault) {
+        guided.dispatch({ type: 'step', key: `group:${g.technicalName}` });
+        const html = R.renderConfigurator(ctx, guided.state);
+        assert.doesNotMatch(html, new RegExp(`data-lm-group="${reEsc(g.technicalName)}" data-lm-value=""`), g.technicalName);
+    }
+});
+
+test('freiwillige Gruppe ohne Standardwert oder ohne Wahl (alter Link): „keine“ bleibt', () => {
+    const data = loadTestData('follow-set');
+    const g = data.groups.find((x) => x.technicalName === 'hohlsaum');
+    const state = { data, config: { options: {} } };
+    assert.equal(R.offersNone(state, g, null), true, 'ohne Standardwert');
+    const mat = materialOf(alu, START.request.materialId);
+    const og = alu.groups.find((x) => !x.required && S.defaultValue(alu, x.technicalName, mat));
+    assert.equal(R.offersNone({ data: alu, config: { options: {} } }, og, mat), true, 'nichts gewählt');
+    assert.equal(R.offersNone({ data: alu, config: { options: { [og.technicalName]: S.defaultValue(alu, og.technicalName, mat) } } }, og, mat), false);
+    assert.equal(R.offersNone(state, { ...g, required: true }, null), false, 'Pflicht nie');
+});
+
+test('Lieferzeit: Tage-Zusatz nur, wenn der Name die Tage nicht schon nennt', async () => {
+    const all = configurators.flatMap((d) => d.groups.filter((g) => g.type === 'delivery' || g === S.deliveryGroup(d)).flatMap((g) => g.values));
+    const named = all.find((v) => v.deliveryDays != null && /\d/.test(v.name));
+    assert.ok(named, 'Fixture: Lieferzeit mit Tagen im Namen');
+    assert.equal(R.deliveryDaysText(ctx, named), null, named.name);
+    for (const name of ['5 Arbeitstage', '0,5 Arbeitstage (Expressfertigung)', '1 Arbeitstag', '3 Werktage', '3 working days', '2 WT']) {
+        assert.equal(R.deliveryDaysText(ctx, { name, deliveryDays: 3 }), null, name);
+    }
+    assert.equal(R.deliveryDaysText(ctx, { name: 'Standard', deliveryDays: 5 }), ctx.t('delivery.days', { days: 5 }));
+    assert.equal(R.deliveryDaysText(ctx, { name: 'Express', deliveryDays: 1 }, 'delivery.daysShort'), ctx.t('delivery.daysShort', { days: 1 }));
+    assert.equal(R.deliveryDaysText(ctx, { name: 'Express' }), null, 'ohne Tage');
+    // im gerenderten Konfigurator nie „<n> Arbeitstage · <n> Werktage“
+    for (const layout of ['compact', 'guided']) {
+        const c = await controller({ layout, ...(layout === 'guided' ? { step: 'delivery' } : {}) });
+        const text = textOf(R.renderConfigurator(ctx, c.state));
+        for (const v of S.allowedValues(S.deliveryGroup(alu), materialOf(alu, START.request.materialId))) {
+            if (/\d/.test(v.name)) assert.ok(!text.includes(`${v.name} · ${ctx.t('delivery.days', { days: v.deliveryDays })}`), `${layout}: ${v.name}`);
+        }
+    }
+});

@@ -8,7 +8,7 @@
  */
 
 import {
-    allErrors, allowedValues, canOrder, currentErrors, currentHints, currentStep, deliveryGroup, findValue, formatGroup, getGroup,
+    allErrors, allowedValues, canOrder, currentErrors, currentHints, currentStep, defaultValue, deliveryGroup, findValue, formatGroup, getGroup,
     guidedSteps, isFresh, materialById, optionGroups,
 } from './state.js';
 import { cutoffStatus, esc } from './util.js';
@@ -243,7 +243,7 @@ function deliveryTiles(ctx, state) {
     const material = materialById(state.data, state.config.materialId);
     return `<div class="lm-tiles">${allowedValues(dg, material).map((v) => {
         const info = deliveryInfo(state, v.technicalName);
-        const text = [v.deliveryDays != null ? ctx.t('delivery.days', { days: v.deliveryDays }) : null, info?.date ? ctx.fmt.date(info.date) : null].filter(Boolean).join(' · ');
+        const text = [deliveryDaysText(ctx, v), info?.date ? ctx.fmt.date(info.date) : null].filter(Boolean).join(' · ');
         const hint = priceHintOf(state, dg, v);
         const extra = `${hint ? `<span class="lm-tile__price">${esc(hint)}</span>` : ''}${info && info.available === false ? `<small>${esc(info.reason || ctx.t('delivery.unavailable'))}</small>` : ''}`;
         return tile({ action: 'delivery', attrs: `data-lm-value="${esc(v.technicalName)}"`, pressed: state.config.deliveryValue === v.technicalName, title: v.name, text, extra, disabled: info?.available === false });
@@ -260,10 +260,33 @@ function deliveryInfo(state, value) {
     return (state.result?.delivery || []).find((x) => x.value === value) || null;
 }
 
+/** Nennt der Name schon Tage („5 Arbeitstage“, „0,5 Arbeitstage (Express)“, „3 working days“)? */
+const NAME_HAS_DAYS = /\d\s*(arbeits|werk|liefer)?tag|\d\s*(working |business )?days?\b|\d\s*(WT|AT)\b/i;
+
+/**
+ * Zusatz „%days% Werktage“ zu einer Lieferzeit – nur, wenn der Name die Tage nicht schon nennt (sonst doppelt:
+ * „5 Arbeitstage · 5 Werktage“, Testbericht 04.12. F3). `key` = 'delivery.days' oder 'delivery.daysShort'.
+ */
+export function deliveryDaysText(ctx, v, key = 'delivery.days') {
+    if (v?.deliveryDays == null || NAME_HAS_DAYS.test(v.name || '')) return null;
+    return ctx.t(key, { days: v.deliveryDays });
+}
+
+/**
+ * Freiwillige Gruppe: eigene Wahl „keine“ nur, wenn die Gruppe keinen Standardwert hat. Hat sie einen (z. B. „ohne“,
+ * „keine Bohrung“), ist das ihr Nein-Wert und „keine“ wäre doppelt (Testbericht 04.12. F3). Ist trotzdem nichts gewählt
+ * (alter Link), bleibt „keine“ sichtbar, damit die Anzeige zur Konfiguration passt.
+ */
+export function offersNone(state, g, material) {
+    if (g.required) return false;
+    return !defaultValue(state.data, g.technicalName, material) || !state.config.options[g.technicalName];
+}
+
 function deliveryOptionText(ctx, state, v) {
     const info = deliveryInfo(state, v.technicalName);
     const parts = [v.name];
-    if (v.deliveryDays != null) parts.push(ctx.t('delivery.days', { days: v.deliveryDays }));
+    const days = deliveryDaysText(ctx, v);
+    if (days) parts.push(days);
     if (info?.date) parts.push(ctx.fmt.date(info.date));
     const hint = priceHintOf(state, deliveryGroup(state.data), v);
     if (hint) parts.push(hint);
@@ -295,10 +318,10 @@ export function renderCompact(ctx, state) {
     const options = groups.map((g) => {
         const id = fieldId(ctx, `g-${g.technicalName}`);
         const values = allowedValues(g, material);
-        // freiwillig: „keine“; Pflicht ohne Vorauswahl: Platzhalter „Bitte wählen“, bis der Kunde wählt
-        const empty = !g.required
+        // freiwillig ohne eigenen Nein-Wert: „keine“; Pflicht ohne Vorauswahl: Platzhalter „Bitte wählen“, bis der Kunde wählt
+        const empty = offersNone(state, g, material)
             ? `<option value="" ${!config.options[g.technicalName] ? 'selected' : ''}>${esc(ctx.t('option.none'))}</option>`
-            : (!config.options[g.technicalName] ? `<option value="" selected disabled>${esc(ctx.t('option.choose'))}</option>` : '');
+            : (g.required && !config.options[g.technicalName] ? `<option value="" selected disabled>${esc(ctx.t('option.choose'))}</option>` : '');
         const ctrl = g.mode === 'fixed'
             ? `<div class="lm-fixed" id="${id}">${esc(findValue(g, config.options[g.technicalName])?.name || '')}</div>`
             : `<select class="form-select" id="${id}" data-lm-field="option" data-lm-group="${esc(g.technicalName)}"${errsOf(g).length ? describedBy(`${id}-msg`, true) : ''}>${empty}${values.map((v) => `<option value="${esc(v.technicalName)}" ${config.options[g.technicalName] === v.technicalName ? 'selected' : ''}>${esc(valueLabel(v, priceHintOf(state, g, v)))}</option>`).join('')}</select>`;
@@ -335,7 +358,7 @@ function renderMatrix(ctx, state) {
     const blocked = currentErrors(state).some((e) => (e.field || '').startsWith('format'));
     const head = deliveries.map((d) => {
         const info = deliveryInfo(state, d.technicalName);
-        const sub = [d.deliveryDays != null ? ctx.t('delivery.daysShort', { days: d.deliveryDays }) : null, info?.date ? ctx.fmt.date(info.date) : null, priceHintOf(state, dg, d)].filter(Boolean).join(' · ');
+        const sub = [deliveryDaysText(ctx, d, 'delivery.daysShort'), info?.date ? ctx.fmt.date(info.date) : null, priceHintOf(state, dg, d)].filter(Boolean).join(' · ');
         return `<th scope="col">${esc(d.name)}${sub ? `<small>${esc(sub)}</small>` : ''}</th>`;
     }).join('');
     const rows = steps.map((q) => `<tr><th scope="row">${ctx.fmt.int(q)} ${esc(ctx.t(config.motifs > 1 ? 'guided.piecesPerMotif' : 'guided.pieces'))}</th>${deliveries.map((d) => {
@@ -386,7 +409,7 @@ export function renderGuided(ctx, state) {
     } else if (step.kind === 'group') {
         const g = getGroup(data, step.group);
         const values = allowedValues(g, material);
-        const none = !g.required ? tile({ action: 'option', attrs: `data-lm-group="${esc(g.technicalName)}" data-lm-value=""`, pressed: !config.options[g.technicalName], title: ctx.t('option.none'), text: '' }) : '';
+        const none = offersNone(state, g, material) ? tile({ action: 'option', attrs: `data-lm-group="${esc(g.technicalName)}" data-lm-value=""`, pressed: !config.options[g.technicalName], title: ctx.t('option.none'), text: '' }) : '';
         body = `<h3 class="lm-g-title">${esc(g.name)} ${help(ctx, g.helpText || ctx.t('help.option'), fieldId(ctx, `gg-${g.technicalName}-h`))}</h3>
           ${g.helpText ? `<p class="lm-muted">${esc(g.helpText)}</p>` : ''}
           <div class="lm-tiles">${none}${values.map((v) => tile({
@@ -473,7 +496,7 @@ export function renderPrice(ctx, state) {
     let cutText = '';
     if (cut && weekend) cutText = ctx.t('delivery.cutoff', { time: cut.time });
     else if (cut) cutText = cut.passed ? ctx.t('delivery.cutoffPassed', { time: cut.time }) : `${ctx.t('delivery.cutoff', { time: cut.time })} · ${ctx.t('delivery.cutoffLeft', { hours: Math.floor(cut.minutesLeft / 60), minutes: cut.minutesLeft % 60 })}`;
-    const delivery = dv ? `<div class="lm-delivery"><span><b>${esc(ctx.t('delivery.title'))} ${esc(dv.name)}:</b> ${dInfo?.date ? `<time datetime="${esc(dInfo.date)}">${esc(ctx.fmt.date(dInfo.date))}</time>` : esc(dv.deliveryDays != null ? ctx.t('delivery.days', { days: dv.deliveryDays }) : '')}</span>${cutText ? `<span class="lm-muted">${esc(cutText)}</span>` : ''}</div>` : '';
+    const delivery = dv ? `<div class="lm-delivery"><span><b>${esc(ctx.t('delivery.title'))} ${esc(dv.name)}:</b> ${dInfo?.date ? `<time datetime="${esc(dInfo.date)}">${esc(ctx.fmt.date(dInfo.date))}</time>` : esc(deliveryDaysText(ctx, dv) || '')}</span>${cutText ? `<span class="lm-muted">${esc(cutText)}</span>` : ''}</div>` : '';
     const cart = state.layout === 'compact' ? `<button${focusKey('cart')} type="button" class="btn btn-primary btn-buy w-100" data-lm-action="cart" ${canOrder(state) ? '' : 'disabled'}>${esc(ctx.t('cart.add'))}</button>` : '';
     return `<div class="lm-card card card-body lm-price"><div class="lm-price__head"><h3>${esc(ctx.t('price.title'))}</h3>${toggle}</div>${body}${delivery}${cart}
       <button${focusKey('share')} type="button" class="lm-link btn btn-link p-0" data-lm-action="share">${esc(ctx.t('share.copy'))}</button>${ctx.fixtureMode ? `<p class="lm-fixture small text-body-secondary">${esc(ctx.t('fixtureMode'))}</p>` : ''}</div>`;

@@ -6,7 +6,7 @@
     {% if product.extensions.ldMensura.active ?? false %}
         <div class="d-grid">
             <a href="{{ seoUrl('frontend.detail.page', {productId: product.id}) }}"
-               class="btn btn-primary btn-detail lm-configure">
+               class="btn btn-primary btn-buy btn-detail lm-configure">
                 {{ 'ldMensura.listing.configure'|trans|sw_sanitize }}
             </a>
         </div>
