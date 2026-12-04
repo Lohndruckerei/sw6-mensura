@@ -8,7 +8,6 @@ use Lohndruckerei\Mensura\Service\Calculation\CalculationResult;
 use Lohndruckerei\Mensura\Service\Calculation\Catalog;
 use Lohndruckerei\Mensura\Service\Calculation\OrderMinimum;
 use Lohndruckerei\Mensura\Service\Calculation\PriceEngine;
-use Lohndruckerei\Mensura\Service\Demo\DemoCatalog;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -17,8 +16,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class OrderMinimumTest extends TestCase
 {
-    private const ALU = DemoCatalog::MATERIAL_ALU;
-    private const ACRYL = DemoCatalog::MATERIAL_ACRYL;
+    private const ALU = EngineCatalog::MATERIAL_ALU;
+    private const ACRYL = EngineCatalog::MATERIAL_ACRYL;
 
     public function testSinglePositionKeepsTheFullMinimum(): void
     {
@@ -72,7 +71,7 @@ final class OrderMinimumTest extends TestCase
     public function testSupplierScopeSeparatesSuppliers(): void
     {
         $data = $this->catalogData();
-        $data['groups'][DemoCatalog::id('group.lieferzeit')]['scope'] = 'supplier';
+        $data['groups'][EngineCatalog::id('group.lieferzeit')]['scope'] = 'supplier';
         $data['materials'][self::ALU]['supplierId'] = 'lieferant-a';
         $data['materials'][self::ACRYL]['supplierId'] = 'lieferant-b';
 
@@ -92,12 +91,12 @@ final class OrderMinimumTest extends TestCase
     /** @return array<string, mixed> */
     private function catalogData(): array
     {
-        $data = DemoCatalog::catalog();
+        $data = EngineCatalog::catalog();
         $data['logisticsRules'] = [[
             'id' => 'express',
             'calculationId' => null,
             'materialId' => null,
-            'optionValueId' => DemoCatalog::id('value.lieferzeit.express'),
+            'optionValueId' => EngineCatalog::id('value.lieferzeit.express'),
             'costType' => 'express',
             'form' => 'per_sqm',
             'value' => 4.18,
@@ -127,7 +126,7 @@ final class OrderMinimumTest extends TestCase
         $catalog = new Catalog($data ?? $this->catalogData());
         $results = [];
         foreach ($positions as $key => $position) {
-            $input = $position + ['schema' => 1, 'productId' => DemoCatalog::PRODUCT_ID, 'motifs' => 1, 'options' => [], 'deliveryValue' => 'standard'];
+            $input = $position + ['schema' => 1, 'productId' => EngineCatalog::PRODUCT_ID, 'motifs' => 1, 'options' => [], 'deliveryValue' => 'standard'];
             $results[$key] = (new PriceEngine())->calculate($input, $catalog, ContractTest::context(), false, $overrides[$key] ?? []);
             self::assertTrue($results[$key]->isValid(), "Position $key gültig");
         }

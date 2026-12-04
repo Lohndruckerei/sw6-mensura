@@ -8,7 +8,6 @@ use Lohndruckerei\Mensura\Service\Calculation\Catalog;
 use Lohndruckerei\Mensura\Service\Calculation\PriceEngine;
 use Lohndruckerei\Mensura\Service\Calculation\ShippingClass;
 use Lohndruckerei\Mensura\Service\Cart\LineItemFactory;
-use Lohndruckerei\Mensura\Service\Demo\DemoCatalog;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -18,15 +17,15 @@ final class ShippingClassTest extends TestCase
 {
     public function testDemoPlateFromMaterialWithLongestSideAndPickup(): void
     {
-        $shipping = $this->shipping(DemoCatalog::catalog(), $this->config(['format' => ['width' => 1500, 'height' => 1000]]));
+        $shipping = $this->shipping(EngineCatalog::catalog(), $this->config(['format' => ['width' => 1500, 'height' => 1000]]));
 
         self::assertSame(['shippingClass' => 'plate', 'longestSide' => 1500, 'pickupAllowed' => true], $shipping);
     }
 
     public function testOriginOptionValueBeforeMaterialBeforeCalculation(): void
     {
-        $data = DemoCatalog::catalog();
-        $alu = DemoCatalog::MATERIAL_ALU;
+        $data = EngineCatalog::catalog();
+        $alu = EngineCatalog::MATERIAL_ALU;
         $calculationId = $this->calculationOf($data, $alu);
         $data['materials'][$alu]['shippingClass'] = null;
         $data['calculations'][$calculationId]['shippingClass'] = 'parcel';
@@ -47,8 +46,8 @@ final class ShippingClassTest extends TestCase
 
     public function testNothingMaintainedGivesNull(): void
     {
-        $data = DemoCatalog::catalog();
-        $alu = DemoCatalog::MATERIAL_ALU;
+        $data = EngineCatalog::catalog();
+        $alu = EngineCatalog::MATERIAL_ALU;
         $data['materials'][$alu]['shippingClass'] = null;
         $data['materials'][$alu]['pickupAllowed'] = null;
         $data['calculations'][$this->calculationOf($data, $alu)]['shippingClass'] = null;
@@ -63,8 +62,8 @@ final class ShippingClassTest extends TestCase
 
     public function testRollUsesShorterSideAndFormatAdditionsCount(): void
     {
-        $data = DemoCatalog::catalog();
-        $alu = DemoCatalog::MATERIAL_ALU;
+        $data = EngineCatalog::catalog();
+        $alu = EngineCatalog::MATERIAL_ALU;
         $data['materials'][$alu]['shippingClass'] = 'roll';
         $config = $this->config(['format' => ['width' => 1500, 'height' => 1000]]);
         self::assertSame(1000, $this->shipping($data, $config)['longestSide'], 'roll: kürzere Seite');
@@ -81,7 +80,7 @@ final class ShippingClassTest extends TestCase
     public function testPanelizationUsesLargestPiece(): void
     {
         $request = json_decode((string) file_get_contents(__DIR__ . '/../../docs/contract/fixtures/calculate/folie-muster-teilung-automatisch.request.json'), true);
-        $catalog = new Catalog(DemoCatalog::catalog('de', $request['productId']));
+        $catalog = new Catalog(EngineCatalog::catalog('de', $request['productId']));
         $result = (new PriceEngine())->calculate($request, $catalog, ContractTest::context());
         $pieces = $result->getConfiguration()->panelization['plan']['pieces'] ?? [];
         self::assertCount(2, $pieces, 'Beispielfall wird geteilt (3000 × 1008 und 3000 × 1007)');
@@ -143,8 +142,8 @@ final class ShippingClassTest extends TestCase
     {
         return $overrides + [
             'schema' => 1,
-            'productId' => DemoCatalog::PRODUCT_ID,
-            'materialId' => DemoCatalog::MATERIAL_ALU,
+            'productId' => EngineCatalog::PRODUCT_ID,
+            'materialId' => EngineCatalog::MATERIAL_ALU,
             'format' => ['width' => 600, 'height' => 400],
             'motifs' => 1,
             'perMotif' => 1,

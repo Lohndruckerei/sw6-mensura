@@ -9,7 +9,6 @@ use Lohndruckerei\Mensura\Service\Calculation\CalculationContext;
 use Lohndruckerei\Mensura\Service\Calculation\DeliveryCalendar;
 use Lohndruckerei\Mensura\Service\Calculation\PriceEngine;
 use Lohndruckerei\Mensura\Service\Calculation\Tiers;
-use Lohndruckerei\Mensura\Service\Demo\DemoCatalog;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -17,8 +16,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class PriceEngineTest extends TestCase
 {
-    private const ALU = DemoCatalog::MATERIAL_ALU;
-    private const ACRYL = DemoCatalog::MATERIAL_ACRYL;
+    private const ALU = EngineCatalog::MATERIAL_ALU;
+    private const ACRYL = EngineCatalog::MATERIAL_ACRYL;
 
     public function testComdatekPurchaseSideRunsInParallel(): void
     {
@@ -50,7 +49,7 @@ final class PriceEngineTest extends TestCase
 
     public function testCustomerGroupSurchargeAppliesToSaleOnlyAndToMinimum(): void
     {
-        $data = DemoCatalog::catalog();
+        $data = EngineCatalog::catalog();
         $data['customerGroupRules'][] = ['calculationId' => null, 'customerGroupId' => 'cg-gewerbe', 'surchargePercent' => 12.5, 'priceRounding' => null];
         $catalog = new Catalog($data);
 
@@ -78,7 +77,7 @@ final class PriceEngineTest extends TestCase
     public function testMaterialAreaTierWithSeparatePurchaseBasisAndBestPriceHint(): void
     {
         // Banner-artig: VK Flächenstaffel über die Position, EK nach Stückfläche (Blockout, Lücke 1)
-        $data = DemoCatalog::catalog();
+        $data = EngineCatalog::catalog();
         $data['materials'][self::ALU]['tiers'] = [
             'sale' => ['basis' => 'total_area', 'steps' => [['from' => 0, 'price' => 29.0], ['from' => 10, 'price' => 20.0]]],
             'purchase' => ['basis' => 'piece_area', 'steps' => [['from' => 0, 'price' => 26.0], ['from' => 1, 'price' => 18.0]]],
@@ -92,7 +91,7 @@ final class PriceEngineTest extends TestCase
         self::assertSame(['perMotif' => 10], $api['hints'][0]['fix']);
         self::assertStringContainsString('205,00 €', $api['hints'][0]['message']);
 
-        $data['calculations'][DemoCatalog::id('calculation.aluverbund')]['bestPriceMode'] = 'apply';
+        $data['calculations'][EngineCatalog::id('calculation.aluverbund')]['bestPriceMode'] = 'apply';
         $applied = (new PriceEngine())->calculate($this->config(['format' => ['width' => 1000, 'height' => 1000], 'perMotif' => 9]), new Catalog($data), ContractTest::context());
         self::assertSame(205.0, $applied->getSaleTotal());
         self::assertSame('price.best_price_applied', $applied->toStoreApi()['hints'][0]['code']);
@@ -101,9 +100,9 @@ final class PriceEngineTest extends TestCase
     public function testBaseAreaReplacesMaterialPrice(): void
     {
         // Sticker-Zuschnitt (Lücke 9): Wert „kontur“ ersetzt die Preisbasis durch 40 €/m² fest
-        $data = DemoCatalog::catalog();
-        foreach ($data['calculations'][DemoCatalog::id('calculation.aluverbund')]['optionValues'] as &$row) {
-            if ($row['optionValueId'] === DemoCatalog::id('value.schnitt.kontur')) {
+        $data = EngineCatalog::catalog();
+        foreach ($data['calculations'][EngineCatalog::id('calculation.aluverbund')]['optionValues'] as &$row) {
+            if ($row['optionValueId'] === EngineCatalog::id('value.schnitt.kontur')) {
                 $row['priceComponents'] = [['type' => 'base_area', 'purchase' => 30.0, 'sale' => 40.0]];
             }
         }
@@ -115,10 +114,10 @@ final class PriceEngineTest extends TestCase
     public function testPriceTableWithIntermediateQuantityAndSetupFee(): void
     {
         // Flyer-artig (Lücke 2): Gesamtpreis je Auflage, Zwischenmengen über die Zeile darunter
-        $data = DemoCatalog::catalog();
-        $calcId = DemoCatalog::id('calculation.aluverbund');
+        $data = EngineCatalog::catalog();
+        $calcId = EngineCatalog::id('calculation.aluverbund');
         $data['calculations'][$calcId]['priceTables'] = [[
-            'id' => 't1', 'name' => 'A4 4/0', 'materialId' => null, 'optionValueIds' => [DemoCatalog::id('value.farbigkeit.4-0')],
+            'id' => 't1', 'name' => 'A4 4/0', 'materialId' => null, 'optionValueIds' => [EngineCatalog::id('value.farbigkeit.4-0')],
             'priceType' => 'total', 'active' => true, 'position' => 0,
             'rows' => [
                 ['quantity' => 100, 'pricePurchase' => 8.0, 'priceSale' => 11.0],
@@ -145,12 +144,12 @@ final class PriceEngineTest extends TestCase
     public function testProfileRulesFixedHiddenRestrictAndSurcharge(): void
     {
         // Duschrückwand-artig (KONZEPT 3.6): Veredelung fest, Lochbohrung ausgeblendet = Nein, Schnitt nur rechteckig, +10 %
-        $data = DemoCatalog::catalog();
+        $data = EngineCatalog::catalog();
         $data['profile']['surchargePercent'] = 10.0;
         $data['profile']['options'] = [
-            ['optionGroupId' => DemoCatalog::id('group.veredelung'), 'materialId' => null, 'mode' => 'fixed', 'valueIds' => [], 'defaultValueId' => DemoCatalog::id('value.veredelung.lam-matt'), 'position' => null],
-            ['optionGroupId' => DemoCatalog::id('group.bohrung'), 'materialId' => null, 'mode' => 'hidden', 'valueIds' => [], 'defaultValueId' => DemoCatalog::id('value.bohrung.nein'), 'position' => null],
-            ['optionGroupId' => DemoCatalog::id('group.schnitt'), 'materialId' => null, 'mode' => 'restrict', 'valueIds' => [DemoCatalog::id('value.schnitt.recht')], 'defaultValueId' => null, 'position' => null],
+            ['optionGroupId' => EngineCatalog::id('group.veredelung'), 'materialId' => null, 'mode' => 'fixed', 'valueIds' => [], 'defaultValueId' => EngineCatalog::id('value.veredelung.lam-matt'), 'position' => null],
+            ['optionGroupId' => EngineCatalog::id('group.bohrung'), 'materialId' => null, 'mode' => 'hidden', 'valueIds' => [], 'defaultValueId' => EngineCatalog::id('value.bohrung.nein'), 'position' => null],
+            ['optionGroupId' => EngineCatalog::id('group.schnitt'), 'materialId' => null, 'mode' => 'restrict', 'valueIds' => [EngineCatalog::id('value.schnitt.recht')], 'defaultValueId' => null, 'position' => null],
         ];
         $api = self::plain((new PriceEngine())->calculate(
             $this->config(['format' => ['width' => 1000, 'height' => 1000], 'options' => ['veredelung' => 'ag-2', 'bohrung' => 'ja', 'schnitt' => 'kontur']]),
@@ -167,8 +166,8 @@ final class PriceEngineTest extends TestCase
     public function testFixedFormatsPreselectTheDefaultFormat(): void
     {
         // feste Formate (z. B. Rollup): ohne Wahl den Standard der Kalkulation bzw. der Profilregel vorauswählen
-        $data = DemoCatalog::catalog();
-        $calcId = DemoCatalog::id('calculation.aluverbund');
+        $data = EngineCatalog::catalog();
+        $calcId = EngineCatalog::id('calculation.aluverbund');
         $groupId = 't-format';
         $data['groups'][$groupId] = ['id' => $groupId, 'technicalName' => 'ld-format', 'name' => 'Format', 'type' => 'format', 'scope' => 'position', 'displayType' => 'tiles', 'required' => true, 'position' => 99];
         foreach (['a4' => [210, 297, false], 'a3' => [297, 420, true]] as $name => [$width, $height, $isDefault]) {
@@ -225,15 +224,15 @@ final class PriceEngineTest extends TestCase
 
     public function testConditionsExcludeAndRequire(): void
     {
-        $data = DemoCatalog::catalog();
-        foreach ($data['calculations'][DemoCatalog::id('calculation.aluverbund')]['optionValues'] as &$row) {
-            if ($row['optionValueId'] === DemoCatalog::id('value.veredelung.ag-2')) {
+        $data = EngineCatalog::catalog();
+        foreach ($data['calculations'][EngineCatalog::id('calculation.aluverbund')]['optionValues'] as &$row) {
+            if ($row['optionValueId'] === EngineCatalog::id('value.veredelung.ag-2')) {
                 // Anti-Graffiti nicht mit unbedruckt
-                $row['conditions'] = ['excludes' => [DemoCatalog::id('value.farbigkeit.0-0')]];
+                $row['conditions'] = ['excludes' => [EngineCatalog::id('value.farbigkeit.0-0')]];
             }
-            if ($row['optionValueId'] === DemoCatalog::id('value.schnitt.kontur')) {
+            if ($row['optionValueId'] === EngineCatalog::id('value.schnitt.kontur')) {
                 // Konturschnitt setzt eine Veredelung „Laminat matt“ voraus
-                $row['conditions'] = ['requires' => [DemoCatalog::id('value.veredelung.lam-matt')]];
+                $row['conditions'] = ['requires' => [EngineCatalog::id('value.veredelung.lam-matt')]];
             }
         }
         unset($row);
@@ -250,8 +249,8 @@ final class PriceEngineTest extends TestCase
 
     public function testSplitModeSharesQuantityAndChargesPerMotif(): void
     {
-        $data = DemoCatalog::catalog();
-        $calcId = DemoCatalog::id('calculation.aluverbund');
+        $data = EngineCatalog::catalog();
+        $calcId = EngineCatalog::id('calculation.aluverbund');
         $data['calculations'][$calcId]['motifMode'] = 'split';
         $data['calculations'][$calcId]['priceComponents'][] = ['type' => 'per_motif', 'purchase' => 1.0, 'sale' => 2.0];
         $data['calculations'][$calcId]['minimumPriceSale'] = null;
@@ -263,9 +262,9 @@ final class PriceEngineTest extends TestCase
 
     public function testQuantityAndMotifLimits(): void
     {
-        $data = DemoCatalog::catalog();
+        $data = EngineCatalog::catalog();
         $data['profile']['maxQuantity'] = 20;
-        $data['calculations'][DemoCatalog::id('calculation.aluverbund')]['maxMotifs'] = 3;
+        $data['calculations'][EngineCatalog::id('calculation.aluverbund')]['maxMotifs'] = 3;
         $api = self::plain((new PriceEngine())->calculate($this->config(['motifs' => 4, 'perMotif' => 10]), new Catalog($data), ContractTest::context())->toStoreApi());
         self::assertFalse($api['valid']);
         self::assertSame(['quantity.motifs_max', 'quantity.max'], array_column($api['errors'], 'code'));
@@ -278,14 +277,14 @@ final class PriceEngineTest extends TestCase
         // CHF-Kanal mit Faktor 0,95: 353,00 € → 335,35 CHF (EK ebenso umgerechnet, Deckungsbeitrag in einer Währung)
         $config = $this->config(['format' => ['width' => 1000, 'height' => 500], 'perMotif' => 10, 'options' => ['farbigkeit' => '4-4', 'veredelung' => 'ag-2', 'bohrung' => 'ja', 'schnitt' => 'kontur']]);
         $chf = new CalculationContext(currency: 'CHF', currencyFactor: 0.95);
-        $result = (new PriceEngine())->calculate($config, new Catalog(DemoCatalog::catalog()), $chf);
+        $result = (new PriceEngine())->calculate($config, new Catalog(EngineCatalog::catalog()), $chf);
         self::assertSame(335.35, $result->getSaleTotal());
         self::assertSame(272.18, $result->getPurchaseTotal()); // 286,50 × 0,95 = 272,175
         self::assertSame('CHF', self::plain($result->toStoreApi())['price']['currency']);
 
         // Endpreis-Rundung auf ganze Euro darf den Mindestpreis 13,40 nicht unterschreiten (13,40 → 14, nicht 13)
-        $data = DemoCatalog::catalog();
-        $calcId = DemoCatalog::id('calculation.aluverbund');
+        $data = EngineCatalog::catalog();
+        $calcId = EngineCatalog::id('calculation.aluverbund');
         $data['calculations'][$calcId]['priceRounding'] = 1.0;
         $data['materials'][self::ALU]['minimumPriceSale'] = 13.40;
         $minimum = (new PriceEngine())->calculate($this->config([]), new Catalog($data), ContractTest::context());
@@ -347,8 +346,8 @@ final class PriceEngineTest extends TestCase
     {
         // Folie (Entscheidung 07.11.2026): Fläche = Länge × Breite × Stück der ganzen Position, bis 1 m² gleicher
         // Grundpreis, darüber in Schritten (hier 0,1 m²); Optionen je m² nutzen dieselbe abgerechnete Fläche.
-        $data = DemoCatalog::catalog();
-        $calcId = DemoCatalog::id('calculation.aluverbund');
+        $data = EngineCatalog::catalog();
+        $calcId = EngineCatalog::id('calculation.aluverbund');
         $data['materials'][self::ALU]['priceSale'] = 12.0;
         $data['materials'][self::ALU]['pricePurchase'] = 7.0;
         $data['calculations'][$calcId]['priceComponents'] = [['type' => 'per_piece', 'purchase' => 0.05, 'sale' => 0.10]];
@@ -380,8 +379,8 @@ final class PriceEngineTest extends TestCase
     public function testBasePriceMinimumAreaAndMinimumPricePerMaterial(): void
     {
         // Grundpreise und Mindestflächen je Material variabel: Folie A ab 1 m² (Kalkulation), Folie B ab 0,5 m² (Material)
-        $data = DemoCatalog::catalog();
-        $calcId = DemoCatalog::id('calculation.aluverbund');
+        $data = EngineCatalog::catalog();
+        $calcId = EngineCatalog::id('calculation.aluverbund');
         $data['calculations'][$calcId]['priceComponents'] = [];
         $data['calculations'][$calcId]['minimumPriceSale'] = null;
         $data['calculations'][$calcId]['minArea'] = 1.0;
@@ -413,9 +412,9 @@ final class PriceEngineTest extends TestCase
     {
         // Fokus auf den Gesamtpreis: Plugin blendet Aufpreise aus, Profil zusätzlich den Preis je m²,
         // Optionsgruppe Veredelung ohne Aufpreise
-        $data = DemoCatalog::catalog();
+        $data = EngineCatalog::catalog();
         $data['profile']['display'] = ['showPerSqm' => false];
-        $data['groups'][DemoCatalog::id('group.veredelung')]['showPriceHint'] = false;
+        $data['groups'][EngineCatalog::id('group.veredelung')]['showPriceHint'] = false;
         $context = new CalculationContext(display: ['showPriceHints' => false] + CalculationContext::DISPLAY_DEFAULTS);
         $out = self::plain((new \Lohndruckerei\Mensura\Service\Calculation\ConfiguratorBuilder())->build(new Catalog($data), $context));
 
@@ -429,19 +428,19 @@ final class PriceEngineTest extends TestCase
     {
         $config = $this->config(['format' => ['width' => 1000, 'height' => 500], 'perMotif' => 10, 'options' => ['farbigkeit' => '4-4', 'veredelung' => 'ag-2', 'bohrung' => 'ja', 'schnitt' => 'kontur']]);
         $withTax = new CalculationContext(now: new \DateTimeImmutable('2026-11-06 10:00', new \DateTimeZone('Europe/Berlin')), taxRate: 19.0);
-        $price = self::plain((new PriceEngine())->calculate($config, new Catalog(DemoCatalog::catalog()), $withTax)->toStoreApi())['price'];
+        $price = self::plain((new PriceEngine())->calculate($config, new Catalog(EngineCatalog::catalog()), $withTax)->toStoreApi())['price'];
         self::assertSame(353.0, (float) $price['total']);
         self::assertSame(420.07, $price['totalGross']); // wie im Warenkorb: 353,00 × 1,19
 
         $taxFree = new CalculationContext(taxRate: 0.0);
-        self::assertSame(353.0, (float) self::plain((new PriceEngine())->calculate($config, new Catalog(DemoCatalog::catalog()), $taxFree)->toStoreApi())['price']['totalGross']);
+        self::assertSame(353.0, (float) self::plain((new PriceEngine())->calculate($config, new Catalog(EngineCatalog::catalog()), $taxFree)->toStoreApi())['price']['totalGross']);
         self::assertArrayNotHasKey('totalGross', self::plain($this->calc($config)->toStoreApi())['price']);
     }
 
     public function testFromPriceIncludesProfileSurcharges(): void
     {
         // Spezialprodukt: Profil +10 % und +2,00 €/m², Profil-Material Alu +5 % → (29 + 2) × 1,15 = 35,65 €/m²
-        $data = DemoCatalog::catalog();
+        $data = EngineCatalog::catalog();
         $data['profile']['surchargePercent'] = 10.0;
         $data['profile']['priceComponents'] = [['type' => 'per_area', 'sale' => 2.0]];
         $data['profile']['materials'][0]['surchargePercent'] = 5.0;
@@ -453,10 +452,10 @@ final class PriceEngineTest extends TestCase
     public function testBestPriceUsesDeliveryTiersAndIgnoresInactiveTables(): void
     {
         // Express wird ab 20 Stück günstiger (Staffel am Lieferzeit-Wert ersetzt den Aufschlag +30 % durch −50 %)
-        $data = DemoCatalog::catalog();
-        $calcId = DemoCatalog::id('calculation.aluverbund');
+        $data = EngineCatalog::catalog();
+        $calcId = EngineCatalog::id('calculation.aluverbund');
         foreach ($data['calculations'][$calcId]['optionValues'] as &$row) {
-            if ($row['optionValueId'] === DemoCatalog::id('value.lieferzeit.express')) {
+            if ($row['optionValueId'] === EngineCatalog::id('value.lieferzeit.express')) {
                 $row['tiers'] = ['sale' => ['basis' => 'quantity', 'steps' => [['from' => 20, 'price' => -50.0]]]];
             }
         }
@@ -493,17 +492,17 @@ final class PriceEngineTest extends TestCase
     public function testLayoutTestShareFromSettings(): void
     {
         $builder = new \Lohndruckerei\Mensura\Service\Calculation\ConfiguratorBuilder();
-        self::assertSame(['share' => 20], $builder->build(new Catalog(DemoCatalog::catalog()), new CalculationContext(layoutTestShare: 20))['layoutTest']);
-        self::assertSame(['share' => 100], $builder->build(new Catalog(DemoCatalog::catalog()), new CalculationContext(layoutTestShare: 150))['layoutTest']);
-        self::assertSame(['share' => 0], $builder->build(new Catalog(DemoCatalog::catalog()), ContractTest::context())['layoutTest']);
+        self::assertSame(['share' => 20], $builder->build(new Catalog(EngineCatalog::catalog()), new CalculationContext(layoutTestShare: 20))['layoutTest']);
+        self::assertSame(['share' => 100], $builder->build(new Catalog(EngineCatalog::catalog()), new CalculationContext(layoutTestShare: 150))['layoutTest']);
+        self::assertSame(['share' => 0], $builder->build(new Catalog(EngineCatalog::catalog()), ContractTest::context())['layoutTest']);
     }
 
     public function testNoPreselectionRequiresChoiceBeforePrice(): void
     {
         // Wunsch des Benutzers 08.11.2026: Kalkulation „Veredelung ohne Vorauswahl“ → kein Preis, bis gewählt
-        $data = DemoCatalog::catalog();
-        $calcId = DemoCatalog::id('calculation.aluverbund');
-        $veredelung = DemoCatalog::id('group.veredelung');
+        $data = EngineCatalog::catalog();
+        $calcId = EngineCatalog::id('calculation.aluverbund');
+        $veredelung = EngineCatalog::id('group.veredelung');
         $data['calculations'][$calcId]['preselect'] = [$veredelung => false];
         $engine = new PriceEngine();
 
@@ -545,10 +544,10 @@ final class PriceEngineTest extends TestCase
     {
         // Regel 08.11.2026 „immer den günstigsten Fall vorauswählen“: Standard „Laminat matt“ (+8 €/m²) verliert gegen „keine“;
         // „0/0 unbedruckt“ (−8 €/m², Abschlag) wird nie vorausgewählt
-        $data = DemoCatalog::catalog();
-        foreach ($data['calculations'][DemoCatalog::id('calculation.aluverbund')]['optionValues'] as &$row) {
-            if (\in_array($row['optionValueId'], [DemoCatalog::id('value.veredelung.keine'), DemoCatalog::id('value.veredelung.lam-matt')], true)) {
-                $row['isDefault'] = $row['optionValueId'] === DemoCatalog::id('value.veredelung.lam-matt');
+        $data = EngineCatalog::catalog();
+        foreach ($data['calculations'][EngineCatalog::id('calculation.aluverbund')]['optionValues'] as &$row) {
+            if (\in_array($row['optionValueId'], [EngineCatalog::id('value.veredelung.keine'), EngineCatalog::id('value.veredelung.lam-matt')], true)) {
+                $row['isDefault'] = $row['optionValueId'] === EngineCatalog::id('value.veredelung.lam-matt');
             }
         }
         unset($row);
@@ -561,7 +560,7 @@ final class PriceEngineTest extends TestCase
 
     public function testEnglishTexts(): void
     {
-        $api = self::plain((new PriceEngine())->calculate($this->config([]), new Catalog(DemoCatalog::catalog('en')), ContractTest::context(null, 'en'))->toStoreApi());
+        $api = self::plain((new PriceEngine())->calculate($this->config([]), new Catalog(EngineCatalog::catalog('en')), ContractTest::context(null, 'en'))->toStoreApi());
         self::assertSame('Minimum price 12.50 € per item', $api['hints'][0]['message']);
     }
 
@@ -573,7 +572,7 @@ final class PriceEngineTest extends TestCase
 
     private function calc(array $overrides): \Lohndruckerei\Mensura\Service\Calculation\CalculationResult
     {
-        return (new PriceEngine())->calculate($this->config($overrides), new Catalog(DemoCatalog::catalog()), ContractTest::context(), true);
+        return (new PriceEngine())->calculate($this->config($overrides), new Catalog(EngineCatalog::catalog()), ContractTest::context(), true);
     }
 
     /** @return array<string, mixed> */
@@ -581,7 +580,7 @@ final class PriceEngineTest extends TestCase
     {
         return $overrides + [
             'schema' => 1,
-            'productId' => DemoCatalog::PRODUCT_ID,
+            'productId' => EngineCatalog::PRODUCT_ID,
             'materialId' => self::ALU,
             'format' => ['width' => 600, 'height' => 400],
             'motifs' => 1,

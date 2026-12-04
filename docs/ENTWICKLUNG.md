@@ -52,7 +52,7 @@ nur das Frontend. `ld-admin-design/` kommt per `./sync.sh mensura` aus dem Desig
 |---|---|---|
 | **Vertrag** | Schemas gültig; jeder Beispielfall passt zu seinem Schema; kein Einkaufspreis in Vertrag oder Fixtures; Sollpreise in sich stimmig (Gesamt = je Stück × Menge, außer bei Mindestpreis) | jetzt |
 | **Backend** | PHP-Syntax aller Dateien; Snippets de-DE/en-GB vollständig | jetzt |
-| **Backend gegen Vertrag** | Preis-Engine rechnet alle Beispielfälle aus `fixtures/calculate/` (und baut `fixtures/configurator/`) und muss die Sollwerte exakt treffen (PHPUnit, `tests/Backend/`, Demo-Daten aus `src/Service/Demo/DemoCatalog.php`); die Antworten landen in `build/contract/` und werden gegen die Schemas geprüft | jetzt (v0.4.0) |
+| **Backend gegen Vertrag** | Preis-Engine rechnet alle Beispielfälle aus `fixtures/calculate/` (und baut `fixtures/configurator/`) und muss die Sollwerte exakt treffen (PHPUnit, `tests/Backend/ContractTest.php`, Daten aus `src/Service/Demo/DemoCatalog.php` = Stand des Shops, Kontext Gast der Kundengruppe Gewerbe; die übrigen Engine-Tests rechnen mit dem eingefrorenen `tests/Backend/EngineCatalog.php`); die Antworten landen in `build/contract/` und werden gegen die Schemas geprüft | jetzt (v0.4.0) |
 | **Frontend gegen Vertrag** | Konfigurator-JS wird mit `fixtures/configurator/*.json` und `fixtures/calculate/*.expected.json` getestet (ohne Shop) | jetzt (v0.4.0) |
 
 Damit fällt sofort auf, wenn eine Seite den Vertrag verlässt: Das Backend rechnet anders als im Beispielfall, oder das
@@ -73,7 +73,9 @@ docker exec shopware bash -c "cd /var/www/html/custom/plugins/LdMensura && bash 
 Im laufenden Shop: `bin/console mensura:demo:seed` legt das Demo-Produkt aus den Beispielfällen an
 (Produkt-ID `0194e1a0000070008000000000000a01`); danach liefert die Store-API dieselben Sollwerte wie die Fixtures.
 Die Demo-Befehle legen nur an, was fehlt (gleiche ID oder gleicher technischer Name bleibt unberührt, KONZEPT 3e) –
-geänderte Demo-Daten stellt ein erneuter Lauf also nicht wieder her.
+geänderte Demo-Daten stellt ein erneuter Lauf also nicht wieder her. Seit dem Sortiment-Import (G18 a) ist `DemoCatalog`
+für acryl/aluverbund der importierte Stand (echte IDs); `mensura:demo:seed` legt keine entfernten Demo-Reste mehr an und
+die Gewerbe-Staffeln nur, wenn es die Kundengruppe `CUSTOMER_GROUP_GEWERBE` im Shop gibt.
 
 ## Beispielfall anlegen (Ablauf)
 

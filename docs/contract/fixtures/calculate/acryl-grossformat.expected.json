@@ -7,14 +7,48 @@
     "schema": 1,
     "productId": "0194e1a0000070008000000000000a01",
     "materialId": "0194e1a0000070008000000000000b02",
-    "format": { "width": 1500, "height": 1000 },
+    "format": {
+      "width": 1500,
+      "height": 1000
+    },
     "motifs": 1,
     "perMotif": 1,
-    "options": { "farbigkeit": "4-0", "kanten": "nein", "bohrung": "nein", "schnitt": "recht" },
-    "deliveryValue": "standard"
+    "options": {
+      "farbigkeit": "4-0",
+      "schnitt": "recht",
+      "bohrung": "nein",
+      "datencheck": "kein"
+    },
+    "deliveryValue": "at-6"
   },
-  "activeGroups": ["farbigkeit", "kanten", "bohrung", "schnitt"],
-  "price": { "total": 120.16, "perPiece": 120.16, "perSqm": 80.11, "quantity": 1, "area": 1.5,
-    "areas": { "piece": 1.5, "total": 1.5, "billed": 1.5, "minArea": null, "rounding": null },
-    "minimumApplied": false, "currency": "EUR" }
+  "activeGroups": [
+    "farbigkeit",
+    "schnitt",
+    "bohrung",
+    "datencheck"
+  ],
+  "price": {
+    "total": 193.11,
+    "perPiece": 193.11,
+    "perSqm": 128.74,
+    "quantity": 1,
+    "area": 1.5,
+    "areas": {
+      "piece": 1.5,
+      "total": 1.5,
+      "billed": 1.5,
+      "minArea": null,
+      "rounding": null
+    },
+    "minimumApplied": false,
+    "currency": "EUR"
+  },
+  "panelization": {
+    "required": false,
+    "allowed": false,
+    "maxSize": {
+      "width": 1500,
+      "length": 3050
+    }
+  }
 }

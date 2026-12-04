@@ -8,7 +8,6 @@ use Lohndruckerei\Mensura\Service\Calculation\Catalog;
 use Lohndruckerei\Mensura\Service\Calculation\ConfiguratorBuilder;
 use Lohndruckerei\Mensura\Service\Calculation\PriceEngine;
 use Lohndruckerei\Mensura\Service\Calculation\Tiers;
-use Lohndruckerei\Mensura\Service\Demo\DemoCatalog;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -126,7 +125,7 @@ final class CustomerGroupTierTest extends TestCase
      */
     private function catalog(): array
     {
-        $data = DemoCatalog::catalog();
+        $data = EngineCatalog::catalog();
         $calculationId = $this->acrylCalculationId();
         $data['calculations'][$calculationId]['priceComponents'] = [];
         $data['calculations'][$calculationId]['minimumPriceSale'] = null;
@@ -135,7 +134,7 @@ final class CustomerGroupTierTest extends TestCase
             $data['calculations'][$calculationId]['optionValues'][$index]['tiers'] = null;
         }
         $data['logisticsRules'] = [];
-        $acryl = DemoCatalog::MATERIAL_ACRYL;
+        $acryl = EngineCatalog::MATERIAL_ACRYL;
         $data['materials'][$acryl]['priceSale'] = 49.30;
         $data['materials'][$acryl]['pricePurchase'] = 35.30;
         $data['materials'][$acryl]['priceComponents'] = null;
@@ -158,7 +157,7 @@ final class CustomerGroupTierTest extends TestCase
 
     private function acrylCalculationId(): string
     {
-        foreach (DemoCatalog::catalog()['calculations'] as $id => $calculation) {
+        foreach (EngineCatalog::catalog()['calculations'] as $id => $calculation) {
             if ($calculation['technicalName'] === 'acryl') {
                 return (string) $id;
             }
@@ -171,8 +170,8 @@ final class CustomerGroupTierTest extends TestCase
     {
         return [
             'schema' => 1,
-            'productId' => DemoCatalog::PRODUCT_ID,
-            'materialId' => DemoCatalog::MATERIAL_ACRYL,
+            'productId' => EngineCatalog::PRODUCT_ID,
+            'materialId' => EngineCatalog::MATERIAL_ACRYL,
             'format' => ['width' => $width, 'height' => $height],
             'motifs' => 1,
             'perMotif' => $quantity,
@@ -221,7 +220,7 @@ final class CustomerGroupTierTest extends TestCase
     {
         $out = json_decode((string) json_encode((new ConfiguratorBuilder())->build(new Catalog($data), ContractTest::context($group))), true);
         foreach ($out['materials'] as $material) {
-            if ($material['id'] === DemoCatalog::MATERIAL_ACRYL) {
+            if ($material['id'] === EngineCatalog::MATERIAL_ACRYL) {
                 return isset($material['fromPricePerSqm']) ? (float) $material['fromPricePerSqm'] : null;
             }
         }

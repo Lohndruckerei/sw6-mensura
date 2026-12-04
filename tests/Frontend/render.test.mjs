@@ -17,9 +17,36 @@ const ACRYL = '0194e1a0000070008000000000000b02';
 const ctx = await makeCtx('de-DE');
 const ctxEn = await makeCtx('en-GB');
 
-const client = () => new FixtureClient({ configurators, cases, now: () => NOW });
+const ALU = '0194e1a0000070008000000000000b01';
+// Sollwerte, Namen und Grenzen kommen aus den Fixtures (docs/contract/fixtures) – keine festen Zahlen, damit eine
+// Datenänderung im Sortiment nicht jeden Test bricht. Startzustand der Tests ist der Beispielfall Mindestpreis
+// (die Vorbelegung des Konfigurators ist kein Beispielfall und hätte keinen Preis).
+const START = byName['alu-mindestpreis'];
+const money = (v) => ctx.fmt.money(v).replace(/\u00a0/g, ' ');
+const reEsc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\u00a0| /g, '\\s');
+const groupOf = (data, name) => data.groups.find((g) => g.technicalName === name);
+const valueOf = (data, g, v) => groupOf(data, g).values.find((x) => x.technicalName === v);
+const materialOf = (data, id) => data.materials.find((m) => m.id === id);
+const qtyOf = (cfg) => cfg.motifs * cfg.perMotif;
+const pieceArea = (cfg) => (cfg.format.width * cfg.format.height) / 1e6;
+/** Hinweistext ohne führendes „%group%: “ (die Gruppe steht im HTML fett, textOf trennt sie ab) */
+const afterGroup = (key, params) => ctx.t(key, { ...params, group: '' }).replace(/^:\s*/, '');
+/** Wert einer Gruppe, den es bei `has` gibt, bei `hasNot` aber nicht (availableForMaterials) */
+function exclusiveValue(data, g, has, hasNot) {
+    const v = groupOf(data, g).values.find((x) => S.isAvailable(x, materialOf(data, has)) && !S.isAvailable(x, materialOf(data, hasNot)));
+    assert.ok(v, `Fixture: ${g} braucht einen Wert nur für ${has}`);
+    return v;
+}
+/** Kopie der Daten mit niedrigerer Höchsthöhe für Acryl (im Sortiment haben Alu und Acryl dieselben Grenzen) */
+function withAcrylHeightMax(max) {
+    const d = structuredClone(alu);
+    materialOf(d, ACRYL).limits.heightMax = max;
+    return d;
+}
+
+const client = (configs = configurators) => new FixtureClient({ configurators: configs, cases, now: () => NOW });
 async function controller(opts = {}) {
-    const c = new MensuraController({ data: alu, client: opts.client || client(), debounceMs: 0, ...opts });
+    const c = new MensuraController({ data: alu, client: opts.client || client(), debounceMs: 0, initial: START.request, ...opts });
     await c.calculateNow();
     return c;
 }
@@ -35,13 +62,14 @@ test('Fixture-Client: jeder Beispielfall liefert genau sein Sollergebnis', async
 });
 
 test('Fixture-Client: unbekannte Konfiguration → normalisiert, kein Preis (Frontend rechnet nie)', async () => {
-    const res = await client().calculate({ ...byName['alu-mindestpreis'].request, perMotif: 3 });
+    const res = await client().calculate({ ...START.request, perMotif: START.request.perMotif + 2 });
     assert.equal(res.price, undefined);
     assert.ok(res.hints.some((h) => h.code === 'fixture.no_price'));
-    const bad = await client().calculate({ ...byName['alu-mindestpreis'].request, materialId: ACRYL, format: { width: 1200, height: 2500 } });
+    const lim = materialOf(alu, ACRYL).limits;
+    const bad = await client().calculate({ ...START.request, materialId: ACRYL, format: { width: lim.widthMin, height: lim.heightMax + 20 } });
     assert.equal(bad.valid, false);
     assert.equal(bad.errors[0].code, 'format.height_max');
-    assert.deepEqual(bad.errors[0].fix, { 'format.height': 2000 });
+    assert.deepEqual(bad.errors[0].fix, { 'format.height': lim.heightMax });
 });
 
 test('Liefertermine (Fixture-Client): Werktage ab Samstag, 07.11.2026', () => {
@@ -49,181 +77,234 @@ test('Liefertermine (Fixture-Client): Werktage ab Samstag, 07.11.2026', () => {
     assert.equal(addWorkdays(NOW, 3), '2026-11-11');
 });
 
-test('kompakt: Startzustand zeigt Mindestpreis 12,50 €, nummerierte Abschnitte, Hilfe an jedem Feld', async () => {
+test('kompakt: Startzustand (Beispielfall Mindestpreis) zeigt Sollpreis und Hinweise, nummerierte Abschnitte, Hilfe an jedem Feld', async () => {
     const c = await controller();
-    assert.equal(c.state.result.price.total, 12.5);
+    const exp = START.expected;
+    assert.equal(c.state.result.price.total, exp.price.total);
     const html = R.renderConfigurator(ctx, c.state);
     const text = textOf(html);
     for (const s of ['Material', 'Format & Auflage', 'Druck & Weiterverarbeitung']) assert.ok(text.includes(s), s);
     assert.equal((html.match(/class="lm-sec__no"/g) || []).length, 3, 'drei Abschnitte, Stückzahl beim Format');
-    assert.ok(text.includes('Fläche: 0,24 m² je Stück × 1 Stück = 0,24 m² gesamt'), 'Gesamtfläche beim Format');
-    assert.match(text, /12,50 €/);
-    assert.ok(text.includes('Mindestpreis 12,50 € je Position'));
+    const piece = pieceArea(START.request);
+    const qty = qtyOf(START.request);
+    assert.ok(text.includes(ctx.t('area.summary', { piece: ctx.fmt.num(piece), count: ctx.fmt.int(qty), total: ctx.fmt.num(piece * qty) }).replace(/ /g, ' ')), 'Gesamtfläche beim Format');
+    assert.ok(text.includes(money(exp.price.total)));
+    for (const h of exp.hints) assert.ok(text.includes(h.message), `Hinweis ${h.code}`);
     assert.ok(text.includes('netto zzgl. MwSt.'));
     // jedes Feld (Label) hat ein Hilfe-Symbol
     const labels = html.match(/<label /g).length;
     const helps = (html.match(/class="lm-help"/g) || []).length;
     assert.ok(helps >= labels, `Hilfe ${helps} < Felder ${labels}`);
-    // Materialliste gruppiert nach Kalkulation, Optionen mit Preis-Hinweis
-    assert.match(html, /<optgroup label="Aluverbund">/);
-    assert.match(html, /4\/4 beidseitig bedruckt · \+ 9,00 €\/m²/);
-    // Kein „In den Warenkorb“ ohne gültigen Preis? Hier gültig → aktiv
+    // Materialliste gruppiert nach Kalkulation, Auswahllisten mit Preis-Hinweis
+    for (const name of new Set(alu.materials.map((m) => m.calculation.name))) assert.match(html, new RegExp(`<optgroup label="${reEsc(name)}">`));
+    const mat = materialOf(alu, START.request.materialId);
+    const hinted = S.optionGroups(alu, c.state).filter((g) => g.displayType === 'select')
+        .flatMap((g) => S.allowedValues(g, mat).filter((v) => v.priceHint && v.priceHint !== 'ohne Aufpreis'));
+    assert.ok(hinted.length > 0, 'Fixture: Auswahlliste mit Aufpreis');
+    for (const v of hinted) assert.ok(text.includes(`${v.name} · ${v.priceHint}`), v.technicalName);
+    // gültiger Preis → Warenkorb aktiv
     assert.match(html, /data-lm-action="cart" >/);
     assert.ok(!/data-lm-action="cart" disabled/.test(html));
 });
 
-test('kompakt: Weg zum Comdatek-Fall 353,00 € (je Stück 35,30 €, je m² 70,60 €)', async () => {
+test('kompakt: Weg zum Beispielfall Comdatek – Sollpreis, je Stück, je m², Fläche vom Backend', async () => {
+    const k = byName['alu-comdatek-353'];
+    const req = k.request;
+    const p = k.expected.price;
     const c = await controller();
-    c.dispatch({ type: 'format', width: 1000, height: 500 });
-    c.dispatch({ type: 'perMotif', value: 10 });
-    c.dispatch({ type: 'option', group: 'farbigkeit', value: '4-4' });
-    c.dispatch({ type: 'option', group: 'veredelung', value: 'ag-2' });
-    c.dispatch({ type: 'option', group: 'bohrung', value: 'ja' });
-    c.dispatch({ type: 'option', group: 'schnitt', value: 'kontur' });
+    c.dispatch({ type: 'format', width: req.format.width, height: req.format.height });
+    if (req.motifs !== c.state.config.motifs) c.dispatch({ type: 'motifs', value: req.motifs });
+    c.dispatch({ type: 'perMotif', value: req.perMotif });
+    for (const [g, v] of Object.entries(req.options)) c.dispatch({ type: 'option', group: g, value: v });
+    if (req.deliveryValue) c.dispatch({ type: 'delivery', value: req.deliveryValue });
     await c.idle();
-    assert.equal(c.state.result.price.total, 353);
+    assert.equal(c.state.result.price.total, p.total);
     const text = textOf(R.renderPrice(ctx, c.state));
-    assert.ok(text.includes('353,00 €'));
-    assert.ok(text.includes('35,30 €'));
-    assert.ok(text.includes('70,60 €'));
-    assert.ok(text.includes('5 m²'));
-    assert.ok(textOf(R.renderCompact(ctx, c.state)).includes('= 5 m² gesamt'), 'Fläche vom Backend');
+    for (const v of [p.total, p.perPiece, p.perSqm]) assert.ok(text.includes(money(v)), money(v));
+    assert.ok(text.includes(`${ctx.fmt.num(p.area)} m²`));
+    assert.ok(textOf(R.renderCompact(ctx, c.state)).includes(`= ${ctx.fmt.num(p.area)} m² gesamt`), 'Fläche vom Backend');
     // nur die letzte Anfrage zählt, entprellt: höchstens Start + 1 weitere Berechnung
     assert.ok(c.client.calls.length <= 2, `Aufrufe: ${c.client.calls.length}`);
 });
 
 test('Materialwechsel mit zu großer Höhe: Hinweis-Box, markiertes Feld, fix-Schaltfläche, kein Warenkorb', async () => {
-    const c = await controller({ initial: { ...byName['alu-mindestpreis'].request, format: { width: 1200, height: 2500 }, options: { farbigkeit: '4-4', veredelung: 'lam-matt', bohrung: 'ja', schnitt: 'recht' } } });
+    const aluMax = materialOf(alu, ALU).limits.heightMax;
+    const max = Math.round(aluMax / 2);
+    const height = Math.round((aluMax * 3) / 4);
+    const data = withAcrylHeightMax(max);
+    const only = exclusiveValue(data, 'farbigkeit', ALU, ACRYL);
+    const initial = { ...START.request, format: { width: START.request.format.width, height }, options: { ...START.request.options, farbigkeit: only.technicalName } };
+    // Gruppen, die bei Acryl wegfallen, mit einem Wert ≠ Standard belegen (nur dann gibt es den Hinweis „entfällt“)
+    const aluMat = materialOf(data, ALU);
+    const acrylGroups = S.activeGroupNames(data, { ...initial, materialId: ACRYL });
+    for (const n of S.activeGroupNames(data, initial).filter((x) => !acrylGroups.includes(x))) {
+        const v = S.allowedValues(groupOf(data, n), aluMat).find((x) => x.technicalName !== S.defaultValue(data, n, aluMat));
+        if (v) initial.options[n] = v.technicalName;
+    }
+    const c = await controller({ data, client: client([data]), initial });
+    const before = S.activeGroupNames(data, c.state.config);
     c.dispatch({ type: 'material', id: ACRYL });
     await c.idle();
+    const after = S.activeGroupNames(data, c.state.config);
     const html = R.renderConfigurator(ctx, c.state);
     const text = textOf(html);
-    assert.ok(text.includes('Ihre Auswahl wurde angepasst'));
-    assert.ok(text.includes('Veredelung entfällt bei Acrylglas (war: Laminat matt).'));
-    assert.ok(text.includes('„4/4 beidseitig bedruckt“ gibt es bei Acrylglas nicht – jetzt „4/0 einseitig bedruckt“'));
-    assert.ok(text.includes('Format und Menge bleiben erhalten.'));
-    assert.ok(text.includes('Auf 2.000 mm setzen'));
-    assert.match(html, /data-lm-fix="\{&quot;format.height&quot;:2000\}"/);
+    const mName = materialOf(data, ACRYL).calculation.name;
+    assert.ok(text.includes(ctx.t('notice.title')));
+    for (const g of before.filter((n) => !after.includes(n) && initial.options[n] && initial.options[n] !== S.defaultValue(data, n, aluMat))) {
+        assert.ok(text.includes(ctx.t('notice.removed', { group: groupOf(data, g).name, material: mName, value: valueOf(data, g, initial.options[g]).name })), `entfällt: ${g}`);
+    }
+    const to = valueOf(data, 'farbigkeit', c.state.config.options.farbigkeit);
+    assert.ok(text.includes(afterGroup('notice.reset', { material: mName, from: only.name, to: to.name })), 'Farbigkeit zurückgesetzt');
+    assert.ok(text.includes(ctx.t('notice.keep')));
+    assert.ok(text.includes(ctx.t('fix.format', { value: ctx.fmt.int(max) })));
+    assert.match(html, new RegExp(`data-lm-fix="\\{&quot;format.height&quot;:${max}\\}"`));
     assert.match(html, /aria-invalid="true"/);
     assert.match(html, /data-lm-action="cart" disabled/);
     assert.ok(text.includes('Bitte zuerst die markierten Angaben anpassen'));
     assert.match(html, /lm-pv is-bad/);
     // fix übernehmen → neue Berechnung, Fehler weg
-    c.dispatch({ type: 'fix', fix: { 'format.height': 2000 } });
+    c.dispatch({ type: 'fix', fix: { 'format.height': max } });
     await c.idle();
     assert.deepEqual(S.currentErrors(c.state), []);
-    assert.equal(c.state.config.format.height, 2000);
+    assert.equal(c.state.config.format.height, max);
 });
 
 test('Sollergebnis „Acryl zu hoch“ (Backend-Texte) wird nach code dargestellt', () => {
     const c = byName['acryl-hoehe-zu-gross'];
+    const err = c.expected.errors[0];
     let s = S.createState(alu, { initial: c.request });
     s = S.apply(s, { type: 'result', result: structuredClone(c.expected) });
     const html = R.renderConfigurator(ctx, s);
-    assert.match(html, /data-lm-code="format.height_max"/);
-    assert.ok(textOf(html).includes('Acrylglas 5 mm: Höhe höchstens 2.000 mm'));
-    assert.ok(textOf(html).includes('Veredelung entfällt bei Acrylglas'));
-    assert.ok(textOf(html).includes('Auf 2.000 mm setzen'));
+    const text = textOf(html);
+    assert.match(html, new RegExp(`data-lm-code="${reEsc(err.code)}"`));
+    assert.ok(text.includes(err.message));
+    for (const h of c.expected.hints) assert.ok(text.includes(h.message), h.code);
+    assert.ok(text.includes(ctx.t('fix.format', { value: ctx.fmt.int(err.fix['format.height']) })));
 });
 
-test('Großformat 1.500 × 3.000 mm = 131,00 €', async () => {
-    const c = await controller({ initial: byName['alu-grossformat'].request });
-    assert.equal(c.state.result.price.total, 131);
-    assert.ok(textOf(R.renderPrice(ctx, c.state)).includes('131,00 €'));
+test('Beispielfall Großformat: Sollpreis im Preisblock', async () => {
+    const k = byName['alu-grossformat'];
+    const c = await controller({ initial: k.request });
+    assert.equal(c.state.result.price.total, k.expected.price.total);
+    assert.ok(textOf(R.renderPrice(ctx, c.state)).includes(money(k.expected.price.total)));
 });
 
 test('geführt: Reiter, Kacheln mit Badges/ab-Preis, automatisch weiter, Ihr Produkt mit Ändern-Links', async () => {
     const c = await controller({ layout: 'guided' });
+    const mat = materialOf(alu, START.request.materialId);
+    const groups = S.optionGroups(alu, c.state);
     let html = R.renderConfigurator(ctx, c.state);
     assert.match(html, /aria-current="step"/);
     assert.ok(textOf(html).includes('Welches Material soll es sein?'));
     assert.match(html, /class="lm-tile btn btn-outline-secondary text-start active" data-lm-action="material"/);
     assert.match(html, /class="nav nav-tabs"/, 'Reiter im Theme-Stil (Bootstrap nav-tabs)');
-    assert.ok(textOf(html).includes('Bestseller'));
-    assert.ok(textOf(html).includes('ab 29,00 €/m²'));
-    assert.match(html, /data-lm-action="step" data-lm-value="group:veredelung">ändern</);
+    for (const b of mat.badges) assert.ok(textOf(html).includes(b), `Badge ${b}`);
+    assert.ok(textOf(html).includes(ctx.t('guided.fromPrice', { price: money(mat.fromPricePerSqm) })), 'ab-Preis');
+    assert.match(html, new RegExp(`data-lm-action="step" data-lm-value="group:${reEsc(groups[0].technicalName)}">ändern<`));
     const labels = [...html.matchAll(/<span class="lm-steps__n"[^>]*>[^<]*<\/span>([^<]+)<\/button>/g)].map((m) => m[1].replace(/&amp;/g, '&'));
-    assert.deepEqual(labels, ['Material', 'Format & Stückzahl', 'Farbigkeit', 'Veredelung', 'Lochbohrungen', 'Schneiden', 'Lieferzeit']);
+    assert.deepEqual(labels, ['Material', 'Format & Stückzahl', ...groups.map((g) => g.name), 'Lieferzeit']);
     // Format-Schritt: Schnellwahl nur innerhalb der Grenzen
     c.dispatch({ type: 'step', key: 'format' });
     html = R.renderConfigurator(ctx, c.state);
-    assert.ok(textOf(html).includes('Wie groß soll Aluverbund 3 mm sein – und wie viele?'));
+    assert.ok(textOf(html).includes(`Wie groß soll ${mat.name} sein – und wie viele?`));
     assert.ok(textOf(html).includes('DIN A4'));
     assert.match(html, /data-lm-field="perMotif"/, 'Stückzahl im Format-Schritt');
-    assert.ok(textOf(html).includes('= 0,24 m² gesamt'));
+    assert.ok(textOf(html).includes(`= ${ctx.fmt.num(pieceArea(START.request) * qtyOf(START.request))} m² gesamt`));
     // Optionsschritt: Kacheln mit Preis-Hinweis
-    c.dispatch({ type: 'step', key: 'group:veredelung' });
+    const g = groups.find((x) => S.allowedValues(x, mat).some((v) => v.priceHint && v.priceHint !== 'ohne Aufpreis'));
+    c.dispatch({ type: 'step', key: `group:${g.technicalName}` });
     html = R.renderConfigurator(ctx, c.state);
-    assert.ok(textOf(html).includes('Anti-Graffiti beidseitig'));
-    assert.ok(textOf(html).includes('+ 29,00 €/m²'));
+    for (const v of S.allowedValues(g, mat)) {
+        assert.ok(textOf(html).includes(v.name), v.name);
+        if (v.priceHint) assert.ok(textOf(html).includes(v.priceHint), v.priceHint);
+    }
 });
 
 test('geführt: Preismatrix Menge × Lieferzeit mit Datum; Klick wählt beides', async () => {
     const c = await controller({ layout: 'guided', step: 'delivery' });
     assert.ok(c.client.calls.at(-1).matrix, 'geführt fragt die Matrix an');
+    const mat = materialOf(alu, START.request.materialId);
+    const deliveries = S.allowedValues(S.deliveryGroup(alu), mat);
+    const current = deliveries.find((d) => d.technicalName === START.request.deliveryValue);
+    const other = deliveries.find((d) => d !== current);
+    assert.ok(current && other, 'Fixture: mindestens zwei Lieferzeiten');
     let html = R.renderConfigurator(ctx, c.state);
     assert.match(html, /<table class="lm-matrix table table-hover align-middle">/);
     assert.ok(textOf(html).includes('Wann brauchen Sie die Ware?'));
-    assert.match(html, /data-lm-action="delivery" data-lm-value="express" aria-pressed="false"/, 'Lieferzeit als Kachel');
-    assert.ok(textOf(html).includes('Standard'));
-    assert.ok(textOf(html).includes('Fr., 13.11.'), 'Liefertermin Standard');
-    assert.ok(textOf(html).includes('Mi., 11.11.'), 'Liefertermin Express');
-    assert.match(html, /data-lm-quantity="1" data-lm-delivery="standard" aria-pressed="true" aria-label="1 Stk, Standard: 12,50\s€">12,50\s€</);
-    assert.equal((html.match(/data-lm-action="matrix"/g) || []).length, alu.quantitySteps.length * 2);
-    c.dispatch({ type: 'matrix', quantity: 10, delivery: 'express' });
+    assert.match(html, new RegExp(`data-lm-action="delivery" data-lm-value="${reEsc(other.technicalName)}" aria-pressed="false"`), 'Lieferzeit als Kachel');
+    for (const d of deliveries) {
+        assert.ok(textOf(html).includes(d.name), d.name);
+        assert.ok(textOf(html).includes(ctx.fmt.date(addWorkdays(NOW, d.deliveryDays))), `Liefertermin ${d.name}`);
+    }
+    const q = qtyOf(START.request);
+    const price = money(START.expected.price.total);
+    assert.match(html, new RegExp(`data-lm-quantity="${q}" data-lm-delivery="${reEsc(current.technicalName)}" aria-pressed="true" aria-label="${q} Stk, ${reEsc(current.name)}: ${reEsc(price)}">${reEsc(price)}<`));
+    assert.equal((html.match(/data-lm-action="matrix"/g) || []).length, alu.quantitySteps.length * deliveries.length);
+    const pick = alu.quantitySteps.find((x) => x !== q);
+    c.dispatch({ type: 'matrix', quantity: pick, delivery: other.technicalName });
     await c.idle();
     html = R.renderConfigurator(ctx, c.state);
-    assert.match(html, /data-lm-quantity="10" data-lm-delivery="express" aria-pressed="true"/);
-    assert.equal(c.state.config.perMotif, 10);
-    assert.equal(c.state.config.deliveryValue, 'express');
+    assert.match(html, new RegExp(`data-lm-quantity="${pick}" data-lm-delivery="${reEsc(other.technicalName)}" aria-pressed="true"`));
+    assert.equal(c.state.config.perMotif, pick);
+    assert.equal(c.state.config.deliveryValue, other.technicalName);
     assert.match(html, /data-lm-action="cart"/, 'letzter Schritt bietet den Warenkorb');
 });
 
 test('Umschalten kompakt ↔ geführt ohne Verlust der Auswahl (auch im Rendering)', async () => {
-    const c = await controller({ initial: byName['alu-comdatek-353'].request });
+    const k = byName['alu-comdatek-353'];
+    const req = k.request;
+    const c = await controller({ initial: req });
     c.dispatch({ type: 'layout', value: 'guided' });
     await c.idle();
     const text = textOf(R.renderSummary(ctx, c.state));
-    assert.ok(text.includes('1.000 × 500 mm'));
-    assert.ok(text.includes('Anti-Graffiti beidseitig'));
-    assert.ok(text.includes('1 × 10 = 10 Stk'));
-    assert.equal(c.state.result.price.total, 353);
+    assert.ok(text.includes(`${ctx.fmt.int(req.format.width)} × ${ctx.fmt.int(req.format.height)} mm`));
+    for (const g of S.optionGroups(alu, c.state)) assert.ok(text.includes(valueOf(alu, g.technicalName, req.options[g.technicalName]).name), g.technicalName);
+    assert.ok(text.includes(`${req.motifs} × ${req.perMotif} = ${qtyOf(req)} Stk`));
+    assert.equal(c.state.result.price.total, k.expected.price.total);
 });
 
 test('Annahmeschluss und Liefertermin im Preisblock', async () => {
     const c = await controller();
+    const dv = valueOf(alu, S.deliveryGroup(alu).technicalName, START.request.deliveryValue);
     const text = textOf(R.renderPrice(ctx, c.state));
-    assert.ok(text.includes('Lieferung Standard: Fr., 13.11.'));
+    assert.ok(text.includes(`${ctx.t('delivery.title')} ${dv.name}: ${ctx.fmt.date(addWorkdays(NOW, dv.deliveryDays))}`));
     // NOW ist ein Samstag: kein Countdown und kein „für heute vorbei“, nur die Regel
-    assert.ok(text.includes('bei Bestellung und Druckdaten bis 11:30 Uhr'));
-    assert.ok(!text.includes('noch 2 Std.') && !text.includes('für heute vorbei'));
+    const rule = ctx.t('delivery.cutoff', { time: alu.orderCutoff });
+    assert.ok(text.includes(rule));
+    assert.ok(!text.includes('noch ') && !text.includes('für heute vorbei'));
+    const [h, m] = alu.orderCutoff.split(':').map(Number);
+    const left = h * 60 + m - 9 * 60;
     const weekday = { ...ctx, now: () => new Date(2026, 10, 9, 9, 0) };
-    assert.ok(textOf(R.renderPrice(weekday, c.state)).includes('bei Bestellung und Druckdaten bis 11:30 Uhr · noch 2 Std. 30 Min.'));
-    const late = { ...ctx, now: () => new Date(2026, 10, 9, 12, 0) };
-    assert.ok(textOf(R.renderPrice(late, c.state)).includes('Annahmeschluss 11:30 Uhr ist für heute vorbei'));
+    assert.ok(textOf(R.renderPrice(weekday, c.state)).includes(`${rule} · ${ctx.t('delivery.cutoffLeft', { hours: Math.floor(left / 60), minutes: left % 60 })}`));
+    const late = { ...ctx, now: () => new Date(2026, 10, 9, h + 1, m) };
+    assert.ok(textOf(R.renderPrice(late, c.state)).includes(`Annahmeschluss ${alu.orderCutoff} Uhr ist für heute vorbei`));
 });
 
 test('brutto umschaltbar, wenn das Backend totalGross liefert; sonst kein Schalter', async () => {
     const c = await controller();
+    assert.equal(c.state.result.price.totalGross ?? null, null, 'Fixture ohne Bruttopreis');
     assert.ok(!R.renderPrice(ctx, c.state).includes('data-lm-action="gross"'));
     const r = structuredClone(c.state.result);
-    r.price.totalGross = 14.88;
+    r.price.totalGross = Math.round(r.price.total * 119) / 100;
     let s = S.apply(c.state, { type: 'result', result: r });
     s = S.apply(s, { type: 'gross', value: true });
     const text = textOf(R.renderPrice(ctx, s));
-    assert.ok(text.includes('14,88 €'));
+    assert.ok(text.includes(money(r.price.totalGross)));
     assert.ok(text.includes('inkl. MwSt.'));
 });
 
 test('abgerechnete Fläche (billedArea/minimumArea) im Live-Preis und beim Format, nur wenn größer als die echte Fläche', async () => {
     const c = await controller();
+    const piece = pieceArea(START.request);
+    const total = piece * qtyOf(START.request);
+    const billed = Math.ceil(total) + 1;
     const r = structuredClone(c.state.result);
-    r.price.areas = { piece: 0.24, total: 0.24, billed: 1, minArea: 1, rounding: 0.1 };
+    r.price.areas = { piece, total, billed, minArea: billed, rounding: 0.1 };
     const s = S.apply(c.state, { type: 'result', result: r });
     const price = textOf(R.renderPrice(ctx, s));
-    assert.ok(price.includes('abgerechnete Fläche 1 m² (Mindestfläche 1 m²)'), price);
-    assert.ok(textOf(R.renderCompact(ctx, s)).includes('= 0,24 m² gesamt (abgerechnet 1 m²)'));
-    // ohne Vertragsfeld bzw. gleich der Fläche: keine Zeile
+    assert.ok(price.includes(`abgerechnete Fläche ${ctx.fmt.num(billed)} m² (Mindestfläche ${ctx.fmt.num(billed)} m²)`), price);
+    assert.ok(textOf(R.renderCompact(ctx, s)).includes(`= ${ctx.fmt.num(total)} m² gesamt (abgerechnet ${ctx.fmt.num(billed)} m²)`));
+    // Sollergebnis ohne Mehrfläche bzw. gleich der Fläche: keine Zeile
     assert.ok(!textOf(R.renderPrice(ctx, c.state)).includes('abgerechnete Fläche'));
 });
 
@@ -249,23 +330,34 @@ test('Folie (Vertrags-Beispielfälle): Mindestfläche und Schrittweite – abger
 });
 
 test('Anzeige-Schalter: Aufpreise, Fläche, je m²/je Stück, ab-Preis abschaltbar – Gesamtpreis bleibt', async () => {
+    const mat = materialOf(alu, START.request.materialId);
+    const normal = textOf(R.renderConfigurator(ctx, (await controller()).state));
+    const hints = [...new Set(alu.groups.flatMap((g) => S.allowedValues(g, mat).map((v) => v.priceHint)).filter((h) => h && h !== 'ohne Aufpreis' && normal.includes(h)))];
+    assert.ok(hints.length > 0, 'Fixture: sichtbare Aufpreise');
     const data = structuredClone(alu);
     data.display = { showPriceHints: false, showArea: false, showPerSqm: false, showPerPiece: false, showFromPrice: false };
-    const c = new MensuraController({ data, client: client(), debounceMs: 0 });
-    await c.calculateNow();
+    const c = await controller({ data, client: client([data]) });
     const html = R.renderConfigurator(ctx, c.state);
     const text = textOf(html);
-    assert.ok(text.includes('12,50 €'), 'Gesamtpreis sichtbar');
-    for (const hidden of ['+ 9,00 €/m²', 'je m²', 'je Stück', 'Fläche gesamt', 'Fläche: ']) assert.ok(!text.includes(hidden), `sichtbar: ${hidden}`);
+    assert.ok(text.includes(money(START.expected.price.total)), 'Gesamtpreis sichtbar');
+    for (const hidden of [...hints, 'Fläche gesamt', 'Fläche: ']) assert.ok(!text.includes(hidden), `sichtbar: ${hidden}`);
+    // je m²/je Stück im Preisblock (Hilfetexte aus den Daten dürfen „je m²“ enthalten)
+    const priceText = textOf(R.renderPrice(ctx, c.state));
+    for (const hidden of ['je m²', 'je Stück']) assert.ok(!priceText.includes(hidden), `Preisblock: ${hidden}`);
     const guided = textOf(R.renderGuided(ctx, S.apply(c.state, { type: 'step', key: 'material' })));
-    assert.ok(!guided.includes('ab 29,00 €/m²'));
-    // je Gruppe: nur Veredelung ohne Aufpreis
+    assert.ok(!guided.includes(ctx.t('guided.fromPrice', { price: money(mat.fromPricePerSqm) })));
+    // je Gruppe: eine Gruppe ohne Aufpreis-Hinweis, die anderen weiter mit
+    const hintsOf = (g) => S.allowedValues(groupOf(alu, g), mat).map((v) => v.priceHint).filter((h) => h && h !== 'ohne Aufpreis');
+    const names = S.optionGroups(alu, c.state).map((g) => g.technicalName);
+    const own = (g) => hintsOf(g).filter((h) => names.every((o) => o === g || !hintsOf(o).includes(h)));
+    const off = names.find((g) => own(g).length > 0);
+    const on = names.find((g) => g !== off && own(g).length > 0);
+    assert.ok(off && on, 'Fixture: zwei Gruppen mit eigenen Aufpreisen');
     const perGroup = structuredClone(alu);
-    perGroup.groups.find((g) => g.technicalName === 'veredelung').showPriceHint = false;
-    const s = S.createState(perGroup);
-    const compact = textOf(R.renderCompact(ctx, s));
-    assert.ok(!compact.includes('+ 29,00 €/m²'), 'Veredelung ohne Aufpreis');
-    assert.ok(compact.includes('+ 9,00 €/m²'), 'Farbigkeit weiter mit Aufpreis');
+    groupOf(perGroup, off).showPriceHint = false;
+    const compact = textOf(R.renderCompact(ctx, S.createState(perGroup, { initial: START.request })));
+    for (const h of own(off)) assert.ok(!compact.includes(h), `${off} ohne Aufpreis: ${h}`);
+    for (const h of own(on)) assert.ok(compact.includes(h), `${on} weiter mit Aufpreis: ${h}`);
 });
 
 test('Netzfehler: Hinweis mit „Erneut versuchen“, kein Warenkorb', async () => {
@@ -278,6 +370,8 @@ test('Netzfehler: Hinweis mit „Erneut versuchen“, kein Warenkorb', async () 
 });
 
 test('veraltete Antworten werden verworfen (nur die letzte Anfrage zählt)', async () => {
+    const target = byName['alu-grossformat'];
+    assert.equal(S.configKey({ ...START.request, format: target.request.format }), S.configKey(target.request), 'Fixture: Großformat = Start mit anderem Format');
     const slow = client();
     const orig = slow.calculate.bind(slow);
     let first = true;
@@ -285,19 +379,19 @@ test('veraltete Antworten werden verworfen (nur die letzte Anfrage zählt)', asy
         if (first) { first = false; await new Promise((r) => setTimeout(r, 30)); }
         return orig(cfg, o);
     };
-    const c = new MensuraController({ data: alu, client: slow, debounceMs: 0 });
+    const c = new MensuraController({ data: alu, client: slow, debounceMs: 0, initial: START.request });
     const p1 = c.calculateNow();
-    c.dispatch({ type: 'format', width: 1500, height: 3000 });
+    c.dispatch({ type: 'format', ...target.request.format });
     await c.idle();
     await p1;
-    assert.equal(c.state.result.price.total, 131);
+    assert.equal(c.state.result.price.total, target.expected.price.total);
 });
 
 test('Warenkorb: gültig → ok; ungültig → Ergebnis mit Fehlern übernommen', async () => {
     const c = await controller();
     assert.equal((await c.addToCart()).ok, true);
     c.dispatch({ type: 'material', id: ACRYL });
-    c.dispatch({ type: 'format', height: 2500 });
+    c.dispatch({ type: 'format', height: materialOf(alu, ACRYL).limits.heightMax + 20 });
     const res = await c.addToCart();
     assert.equal(res.ok, false);
     assert.equal(S.currentErrors(c.state)[0].code, 'format.height_max');
@@ -363,48 +457,52 @@ test('geführt ohne Lieferzeit-Gruppe: letzter Schritt heißt „Bestellen“, k
 
 test('Gruppe ohne Vorauswahl (preselect false): „Bitte wählen“, Fehler option.choose am Feld, kein Preis/Warenkorb/Weiter', async () => {
     const data = structuredClone(alu);
-    const ver = data.groups.find((g) => g.technicalName === 'veredelung');
-    ver.preselect = false;
+    // Pflichtgruppe mit mehreren Werten (nicht Farbigkeit, die kommt unten beim Materialwechsel)
+    const name = S.activeGroupNames(data, START.request).find((n) => n !== 'farbigkeit' && groupOf(data, n).required && groupOf(data, n).values.length > 1);
+    assert.ok(name, 'Fixture: Pflichtgruppe mit Auswahl');
+    const grp = groupOf(data, name);
+    grp.preselect = false;
     // laut Vertrag fehlt die Gruppe dann in allen Vorbelegungen
-    delete data.defaults.options.veredelung;
-    for (const m of data.materials) if (m.defaults) delete m.defaults.veredelung;
-    const c = new MensuraController({ data, client: new FixtureClient({ configurators: [data], cases, now: () => NOW }), debounceMs: 0 });
-    await c.calculateNow();
-    assert.equal(c.state.config.options.veredelung, undefined, 'nichts vorausgewählt');
+    delete data.defaults.options[name];
+    for (const m of data.materials) if (m.defaults) delete m.defaults[name];
+    const initial = { ...START.request, options: Object.fromEntries(Object.entries(START.request.options).filter(([g]) => g !== name)) };
+    const c = await controller({ data, client: client([data]), initial });
+    assert.equal(c.state.config.options[name], undefined, 'nichts vorausgewählt');
     // robust: auch wenn eine Vorbelegung die Gruppe doch nennt, wird sie bei preselect false nicht übernommen
     const leaky = structuredClone(data);
-    leaky.defaults.options.veredelung = 'lam-matt';
-    for (const m of leaky.materials) m.defaults = { ...(m.defaults || {}), veredelung: 'lam-matt' };
-    assert.equal(S.createState(leaky).config.options.veredelung, undefined);
+    const some = grp.values.at(-1).technicalName;
+    leaky.defaults.options[name] = some;
+    for (const m of leaky.materials) m.defaults = { ...(m.defaults || {}), [name]: some };
+    assert.equal(S.createState(leaky).config.options[name], undefined);
     const err = S.currentErrors(c.state).find((e) => e.code === 'option.choose');
-    assert.equal(err?.field, 'options.veredelung');
+    assert.equal(err?.field, `options.${name}`);
     assert.equal(S.canOrder(c.state), false);
     const html = R.renderConfigurator(ctx, c.state);
-    assert.match(html, /<option value="" selected disabled>Bitte wählen<\/option>/);
-    assert.ok(textOf(html).includes('Bitte Veredelung wählen'), 'Fehler am Feld');
+    if (grp.displayType === 'select') assert.match(html, /<option value="" selected disabled>Bitte wählen<\/option>/);
+    assert.ok(textOf(html).includes(`Bitte ${grp.name} wählen`), 'Fehler am Feld');
     assert.match(html, /data-lm-action="cart" disabled/);
     assert.ok(!html.includes('lm-total__value'), 'kein Preis');
-    const guided = R.renderGuided(ctx, S.apply(S.apply(c.state, { type: 'layout', value: 'guided' }), { type: 'step', key: 'group:veredelung' }));
+    const guided = R.renderGuided(ctx, S.apply(S.apply(c.state, { type: 'layout', value: 'guided' }), { type: 'step', key: `group:${name}` }));
     assert.match(guided, /data-lm-action="next" disabled/);
-    assert.ok(!/data-lm-group="veredelung" data-lm-value="[^"]+" aria-pressed="true"/.test(guided), 'keine Kachel gewählt');
+    assert.ok(!new RegExp(`data-lm-group="${name}" data-lm-value="[^"]+" aria-pressed="true"`).test(guided), 'keine Kachel gewählt');
     // Backend-Liste activeGroups ohne die zu wählende Gruppe: Feld trotzdem sichtbar (Gruppe mit Fehler)
     const r = structuredClone(c.state.result);
-    r.activeGroups = r.activeGroups.filter((n) => n !== 'veredelung');
-    r.errors = [{ code: 'option.choose', message: 'Bitte Veredelung wählen', field: 'options.veredelung' }];
+    r.activeGroups = r.activeGroups.filter((n) => n !== name);
+    r.errors = [{ code: 'option.choose', message: `Bitte ${grp.name} wählen`, field: `options.${name}` }];
     const withGap = S.apply(c.state, { type: 'result', result: r });
-    assert.ok(S.optionGroups(data, withGap).some((g) => g.technicalName === 'veredelung'));
-    assert.match(R.renderCompact(ctx, withGap), /data-lm-group="veredelung"/);
+    assert.ok(S.optionGroups(data, withGap).some((g) => g.technicalName === name));
+    assert.match(R.renderCompact(ctx, withGap), new RegExp(`data-lm-group="${name}"`));
     // Wahl treffen → Fehler weg
-    c.dispatch({ type: 'option', group: 'veredelung', value: 'keine' });
+    c.dispatch({ type: 'option', group: name, value: START.request.options[name] });
     await c.idle();
     assert.ok(!S.currentErrors(c.state).some((e) => e.code === 'option.choose'));
     // Materialwechsel mit nicht erlaubtem Wert in einer Gruppe ohne Vorauswahl: Hinweis „bitte neu wählen“
-    const far = data.groups.find((g) => g.technicalName === 'farbigkeit');
-    far.preselect = false;
-    let s = S.createState(data, { initial: { ...byName['alu-comdatek-353'].request } });
+    groupOf(data, 'farbigkeit').preselect = false;
+    const only = exclusiveValue(data, 'farbigkeit', ALU, ACRYL);
+    let s = S.createState(data, { initial: { ...START.request, options: { ...START.request.options, farbigkeit: only.technicalName } } });
     s = S.apply(s, { type: 'material', id: ACRYL });
     assert.equal(s.config.options.farbigkeit, undefined);
-    assert.ok(textOf(R.renderNotice(ctx, s)).includes('„4/4 beidseitig bedruckt“ gibt es bei Acrylglas nicht – bitte neu wählen.'));
+    assert.ok(textOf(R.renderNotice(ctx, s)).includes(afterGroup('notice.resetChoose', { material: materialOf(data, ACRYL).calculation.name, from: only.name })));
 });
 
 test('Twig gibt nie den Kontext-Token aus (Shopware 6.7 wirft sonst HTTP 500)', async () => {

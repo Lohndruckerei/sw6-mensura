@@ -3,7 +3,8 @@
  * Logistikanteil (KONZEPT 3d) im laufenden Shop prüfen – nicht Teil von check-all:
  *   bin/console mensura:demo:seed && docker exec -i shopware php < tests/Backend/Shop/logistics.php
  * Legt drei Test-Integrationen an (ohne Recht / ld_mensura.logistics / ld_mensura.logistics_edit), eine Express-Regel
- * (4,18 €/m², mind. 25 € je Bestellung), einen Gast-Kunden und eine Testbestellung mit zwei Express-Positionen.
+ * (Kostenart express an der Lieferzeit at-2 = 2 Arbeitstage: 4,18 €/m², mind. 25 € je Bestellung), einen Gast-Kunden und
+ * eine Testbestellung mit zwei Positionen in 2 Arbeitstagen (Sortiment-Stand: Lieferzeiten at-5 … at-2).
  * Integrationen und Express-Regel werden danach entfernt; Gast und Bestellung bleiben (Testdaten im Entwicklungsshop).
  */
 $pdo = new PDO('mysql:host=127.0.0.1;dbname=shopware', 'root', 'root', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
@@ -51,7 +52,7 @@ $edit = array_merge($read, ['ld_mensura.logistics_edit', 'ld_mensura_logistics_r
 $acryl = '0194e1a0000070008000000000000b02';
 $alu = '0194e1a0000070008000000000000b01';
 $product = '0194e1a0000070008000000000000a01';
-$expressId = $pdo->query("SELECT LOWER(HEX(v.id)) FROM ld_mensura_option_value v JOIN ld_mensura_option_group g ON g.id = v.option_group_id WHERE g.technical_name = 'lieferzeit' AND v.technical_name = 'express'")->fetchColumn();
+$expressId = $pdo->query("SELECT LOWER(HEX(v.id)) FROM ld_mensura_option_value v JOIN ld_mensura_option_group g ON g.id = v.option_group_id WHERE g.technical_name = 'lieferzeit' AND v.technical_name = 'at-2'")->fetchColumn();
 $acrylCalc = $pdo->query("SELECT LOWER(HEX(calculation_id)) FROM ld_mensura_calculation_material WHERE LOWER(HEX(material_id))='$acryl' LIMIT 1")->fetchColumn();
 $aluCalc = $pdo->query("SELECT LOWER(HEX(calculation_id)) FROM ld_mensura_calculation_material WHERE LOWER(HEX(material_id))='$alu' LIMIT 1")->fetchColumn();
 $created = [];
@@ -81,14 +82,14 @@ try {
     [$s] = admin('POST', '/ld-mensura-logistics-rule', $rule, $editor[2]);
     check('Express-Regel anlegen mit Pflegerecht → 204', $s === 204, "status $s");
 
-    // Vorschau-Route
+    // Vorschau-Route (Admin ohne Kundengruppe: Basis-VK acryl-5mm, Sortiment-Stand)
     $preview = ['calculationId' => $acrylCalc, 'samples' => [['materialId' => $acryl, 'format' => ['width' => 1500, 'height' => 1000]]],
         'rules' => [['id' => 'draft', 'materialId' => $acryl, 'costType' => 'bulky', 'form' => 'per_sqm', 'value' => 20, 'rampFrom' => 1000, 'rampTo' => 1400]]];
     [$s] = admin('POST', '/_action/ld-mensura/logistics/preview', $preview, $none[2]);
     check('Vorschau ohne Recht → 403', $s === 403, "status $s");
     [$s, $d] = admin('POST', '/_action/ld-mensura/logistics/preview', $preview, $reader[2]);
     $row = $d['samples'][0] ?? [];
-    check('Vorschau mit Recht: gespeichert 120,16 €, Entwurf ergänzt', $s === 200 && ($row['totalSaved'] ?? null) == 120.16 && ($row['total'] ?? 0) > 120.16, "status $s " . json_encode(array_intersect_key($row, array_flip(['total', 'totalSaved', 'logistics', 'sharePercent', 'warn']))));
+    check('Vorschau mit Recht: gespeichert 133,11 €, Entwurf ergänzt', $s === 200 && ($row['totalSaved'] ?? null) == 133.11 && ($row['total'] ?? 0) > 133.11, "status $s " . json_encode(array_intersect_key($row, array_flip(['total', 'totalSaved', 'logistics', 'sharePercent', 'warn']))));
 
     // Testrechner
     $cfg = ['calculationId' => $acrylCalc, 'configuration' => ['materialId' => $acryl, 'format' => ['width' => 1500, 'height' => 1000], 'perMotif' => 1]];
@@ -96,7 +97,7 @@ try {
     check('Testrechner ohne Recht: kein Logistikanteil, Rechenweg ohne Logistik', $s === 200 && !array_key_exists('logistics', $d ?? []) && !preg_match('/logisti/i', json_encode($d)), "status $s total " . json_encode($d['result']['price']['total'] ?? null));
     [$s, $d] = admin('POST', '/_action/ld-mensura/test-calculate', $cfg, $reader[2]);
     check('Testrechner mit Recht: „davon Logistik“ 26,66 €', $s === 200 && abs(($d['logistics']['sale'] ?? 0) - 26.66) < 0.011, json_encode($d['logistics'] ?? null));
-    // 26,66 / 120,16 = 22,2 % über der Warnschwelle (Standard 15 %)
+    // 26,66 / 133,11 = 20,0 % über der Warnschwelle (Standard 15 %); 133,11 € = acryl 1.500 × 1.000 ohne Kundengruppe, Datencheck und Logistik inkl.
     check('Testrechner mit Recht: Warnung über logisticsWarnPercent', ($d['logistics']['warn'] ?? null) === true && ($d['logistics']['warnPercent'] ?? null) > 0, json_encode($d['logistics'] ?? null));
 
     // Warenkorb und Bestellung (Gast), zwei Express-Positionen Alu 1 m² und 2 m²
@@ -112,7 +113,7 @@ try {
     ], null);
     check('Gast angelegt', $s === 200 && $token !== null, "status $s");
     $position = fn (int $w, int $h) => ['configuration' => ['schema' => 1, 'productId' => $product, 'materialId' => $alu, 'format' => ['width' => $w, 'height' => $h],
-        'motifs' => 1, 'perMotif' => 1, 'options' => ['farbigkeit' => '4-0', 'veredelung' => 'keine', 'bohrung' => 'nein', 'schnitt' => 'recht'], 'deliveryValue' => 'express']];
+        'motifs' => 1, 'perMotif' => 1, 'options' => ['farbigkeit' => '4-0', 'veredelung' => 'keine', 'bohrung' => 'nein', 'schnitt' => 'recht', 'datencheck' => 'kein'], 'deliveryValue' => 'at-2']];
     // Einzelpreise wie auf der Produktseite
     [, $one] = $store('POST', '/ld-mensura/calculate', $position(1000, 1000), $token);
     [, $two] = $store('POST', '/ld-mensura/calculate', $position(2000, 1000), $token);
@@ -149,7 +150,7 @@ try {
     check('Mindestbetrag einmal: Σ Logistik = 25 €', abs($sumLogistics - 25.0) < 0.02, sprintf('%.2f', $sumLogistics));
     check('Produktionszeit-Aufschlag getrennt (> 0)', count($rows) === 2 && min(array_map('floatval', array_column($rows, 'production_time_sale'))) > 0, json_encode(array_column($rows, 'production_time_sale')));
     $lines = json_decode($rows[0]['lines'] ?? '[]', true);
-    check('Zeilen mit deliveryKey statt IDs', ($lines[0]['deliveryKey'] ?? null) === 'express' && !isset($lines[0]['optionValueId']), json_encode($lines[0] ?? null));
+    check('Zeilen mit deliveryKey statt IDs', ($lines[0]['deliveryKey'] ?? null) === 'at-2' && !isset($lines[0]['optionValueId']), json_encode($lines[0] ?? null));
 
     // Schnappschuss über die Admin-API
     [$s, $d] = admin('POST', '/search/ld-mensura-order-line-item-logistics', ['filter' => [['type' => 'equals', 'field' => 'orderLineItem.orderId', 'value' => $orderId]]], $none[2]);

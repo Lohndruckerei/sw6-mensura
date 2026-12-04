@@ -7,7 +7,6 @@ namespace Lohndruckerei\Mensura\Tests\Backend;
 use Lohndruckerei\Mensura\Service\Calculation\Catalog;
 use Lohndruckerei\Mensura\Service\Calculation\LogisticsPreview;
 use Lohndruckerei\Mensura\Service\Calculation\PriceEngine;
-use Lohndruckerei\Mensura\Service\Demo\DemoCatalog;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -17,10 +16,10 @@ final class LogisticsPreviewTest extends TestCase
 {
     public function testDraftChangesTheSampleButNotTheSavedPrice(): void
     {
-        $catalog = new Catalog(DemoCatalog::catalog());
+        $catalog = new Catalog(EngineCatalog::catalog());
         $draft = [[
-            'id' => DemoCatalog::id('logistics.acryl.bulky'),
-            'materialId' => DemoCatalog::MATERIAL_ACRYL,
+            'id' => EngineCatalog::id('logistics.acryl.bulky'),
+            'materialId' => EngineCatalog::MATERIAL_ACRYL,
             'costType' => 'bulky',
             'form' => 'per_sqm',
             'value' => '20',          // aus dem Browser als Text
@@ -29,8 +28,8 @@ final class LogisticsPreviewTest extends TestCase
             'unknownField' => 'x',    // wird verworfen
         ]];
         $samples = [
-            ['materialId' => DemoCatalog::MATERIAL_ACRYL, 'format' => ['width' => 1500, 'height' => 1000]],
-            ['materialId' => DemoCatalog::MATERIAL_ACRYL, 'format' => ['width' => 600, 'height' => 400]],
+            ['materialId' => EngineCatalog::MATERIAL_ACRYL, 'format' => ['width' => 1500, 'height' => 1000]],
+            ['materialId' => EngineCatalog::MATERIAL_ACRYL, 'format' => ['width' => 600, 'height' => 400]],
         ];
 
         $out = (new LogisticsPreview(new PriceEngine()))->preview($catalog, $draft, $samples, ContractTest::context(), 15.0);
@@ -53,9 +52,9 @@ final class LogisticsPreviewTest extends TestCase
     public function testNewDraftReplacesSavedRuleOfTheSameCostType(): void
     {
         // neuer Entwurf (andere ID) für dieselbe Kostenart: gilt in der Vorschau statt der gespeicherten Regel
-        $draft = [['materialId' => DemoCatalog::MATERIAL_ACRYL, 'costType' => 'bulky', 'form' => 'per_sqm', 'value' => 20, 'rampFrom' => 1000, 'rampTo' => 1400]];
-        $samples = [['materialId' => DemoCatalog::MATERIAL_ACRYL, 'format' => ['width' => 1500, 'height' => 1000]]];
-        $out = (new LogisticsPreview(new PriceEngine()))->preview(new Catalog(DemoCatalog::catalog()), $draft, $samples, ContractTest::context(), 15.0);
+        $draft = [['materialId' => EngineCatalog::MATERIAL_ACRYL, 'costType' => 'bulky', 'form' => 'per_sqm', 'value' => 20, 'rampFrom' => 1000, 'rampTo' => 1400]];
+        $samples = [['materialId' => EngineCatalog::MATERIAL_ACRYL, 'format' => ['width' => 1500, 'height' => 1000]]];
+        $out = (new LogisticsPreview(new PriceEngine()))->preview(new Catalog(EngineCatalog::catalog()), $draft, $samples, ContractTest::context(), 15.0);
 
         self::assertSame(123.5, $out['samples'][0]['total']);
         self::assertSame(120.16, $out['samples'][0]['totalSaved']);

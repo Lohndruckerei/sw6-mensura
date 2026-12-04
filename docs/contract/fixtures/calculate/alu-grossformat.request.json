@@ -5,6 +5,6 @@
   "format": { "width": 1500, "height": 3000 },
   "motifs": 1,
   "perMotif": 1,
-  "options": { "farbigkeit": "4-0", "veredelung": "keine", "bohrung": "nein", "schnitt": "recht" },
-  "deliveryValue": "standard"
+  "options": { "farbigkeit": "4-0", "veredelung": "keine", "bohrung": "nein", "schnitt": "recht", "datencheck": "kein" },
+  "deliveryValue": "at-5"
 }

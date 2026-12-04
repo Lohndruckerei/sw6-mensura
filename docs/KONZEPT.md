@@ -842,7 +842,7 @@ Profiloptionen. Sonst hätten acryl und aluverbund nach dem Import z. B. zwei St
   folie und cd-*, verschwindet aber bei acryl und aluverbund.
 - Hinweise im Probelauf: Start-Sets, die bei Materialien/Kalkulationen leer werden, Demo-Produkte, deren Kalkulation Werte verliert.
 - Konflikt (kein `--write`): Regel eines SW-Profils, die einen zu löschenden Wert in `valueIds`/`defaultValueId` nennt.
-- Ein späteres `mensura:demo:seed` legt die Reste wieder an (es legt Fehlendes an) – nach dem Import echter Daten nicht mehr nutzen.
+- `mensura:demo:seed` legt die Reste nicht wieder an: `DemoCatalog` enthält sie seit dem Sortiment-Abgleich nicht mehr.
 
 **Demo und echte Daten:** Die Demo-Befehle (`mensura:demo:seed`, `mensura:demo:comdatek`, `mensura:demo:folie`) legen nur an,
 was fehlt: Datensätze mit gleicher ID oder gleichem technischem Namen bleiben unberührt (Hinweis „Schon vorhanden, nicht

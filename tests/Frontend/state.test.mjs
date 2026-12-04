@@ -11,6 +11,15 @@ const dataFor = (productId) => configurators.find((d) => d.productId === product
 const cases = Object.fromEntries(loadCases().map((c) => [c.name, c]));
 const ACRYL = '0194e1a0000070008000000000000b02';
 const ALU = '0194e1a0000070008000000000000b01';
+// Sollwerte, Namen und Grenzen aus den Fixtures – keine festen Zahlen (Sortimentsdaten ändern sich)
+const START = cases['alu-mindestpreis'];
+const groupOf = (data, name) => data.groups.find((g) => g.technicalName === name);
+/** Wert einer Gruppe, den es bei `has` gibt, bei `hasNot` aber nicht (availableForMaterials) */
+function exclusiveValue(data, g, has, hasNot) {
+    const v = groupOf(data, g).values.find((x) => S.isAvailable(x, S.materialById(data, has)) && !S.isAvailable(x, S.materialById(data, hasNot)));
+    assert.ok(v, `Fixture: ${g} braucht einen Wert nur für ${has}`);
+    return v;
+}
 
 function checkConfigurationShape(cfg) {
     // configuration.schema.json: Pflichtfelder, Typen, keine Zusatzfelder
@@ -34,9 +43,22 @@ test('jede Konfigurator-Fixture: Startzustand ergibt eine gültige Konfiguration
     }
 });
 
-test('Aluverbund-Vorbelegung = Beispielfall Mindestpreis (600 × 400, 1 Stk)', () => {
-    const cfg = S.toConfiguration(S.createState(alu));
-    assert.equal(S.configKey(cfg), S.configKey(cases['alu-mindestpreis'].request));
+test('Vorbelegung: Startzustand aus defaults (Material, Format, Menge, Lieferzeit), jede aktive Gruppe mit ihrem Standardwert', () => {
+    const s = S.createState(alu);
+    const cfg = S.toConfiguration(s);
+    const d = alu.defaults;
+    assert.equal(cfg.materialId, d.materialId);
+    assert.deepEqual(cfg.format, d.format);
+    assert.equal(cfg.motifs, d.motifs);
+    assert.equal(cfg.perMotif, d.perMotif);
+    assert.equal(cfg.deliveryValue, d.deliveryValue);
+    const mat = S.materialById(alu, cfg.materialId);
+    const active = S.activeGroupNames(alu, s.config);
+    for (const name of active) {
+        assert.equal(cfg.options[name] ?? null, S.defaultValue(alu, name, mat), name);
+        if (S.getGroup(alu, name).required) assert.ok(cfg.options[name], `Pflichtgruppe ${name} belegt`);
+    }
+    assert.deepEqual(Object.keys(cfg.options).filter((n) => !active.includes(n)), [], 'keine Optionen inaktiver Gruppen');
 });
 
 test('jeder Beispielfall: lokale Normalisierung trifft die normalisierte Konfiguration des Backends', () => {
@@ -50,67 +72,89 @@ test('jeder Beispielfall: lokale Normalisierung trifft die normalisierte Konfigu
 });
 
 test('Materialwechsel Alu → Acryl: Format/Menge bleiben, Änderungen werden gemeldet, Rückweg stellt frühere Wahl her', () => {
-    let s = S.createState(alu, { initial: cases['alu-comdatek-353'].request });
+    const req = cases['alu-comdatek-353'].request;
+    const acryl = S.materialById(alu, ACRYL);
+    let s = S.createState(alu, { initial: req });
+    const before = S.activeGroupNames(alu, s.config);
     s = S.apply(s, { type: 'material', id: ACRYL });
-    assert.deepEqual(s.config.format, { width: 1000, height: 500 });
-    assert.equal(s.config.perMotif, 10);
-    assert.equal(s.config.motifs, 1);
+    const after = S.activeGroupNames(alu, s.config);
+    assert.deepEqual(s.config.format, req.format);
+    assert.equal(s.config.perMotif, req.perMotif);
+    assert.equal(s.config.motifs, req.motifs);
+    const allowedFor = (name, v) => S.allowedValues(S.getGroup(alu, name), acryl).some((x) => x.technicalName === v);
+    const common = before.filter((n) => after.includes(n));
+    const reset = common.filter((n) => req.options[n] && !allowedFor(n, req.options[n]));
+    // „entfällt“ nur, wenn der bisherige Wert nicht der Standard war; gemerkt wird er immer
+    const aluMat = S.materialById(alu, ALU);
+    const dropped = before.filter((n) => !after.includes(n) && req.options[n]);
+    const removed = dropped.filter((n) => req.options[n] !== S.defaultValue(alu, n, aluMat));
+    const added = after.filter((n) => !before.includes(n) && S.defaultValue(alu, n, acryl));
+    assert.ok(reset.length + removed.length > 0, 'Fixture: Beispielfall mit einer Wahl, die es bei Acryl nicht gibt');
     const codes = s.changes.map((c) => `${c.code}:${c.group || ''}`).sort();
-    assert.deepEqual(codes, ['option.added:kanten', 'option.removed:veredelung', 'option.reset:farbigkeit']);
-    assert.equal(s.config.options.farbigkeit, '4-0');
-    assert.equal(s.config.options.bohrung, 'ja', 'gemeinsame Gruppe behält ihren Wert');
-    assert.equal(s.config.options.schnitt, 'kontur');
-    assert.equal(s.config.options.kanten, 'nein', 'neue Gruppe: Standard, nichts Kostenpflichtiges');
-    assert.equal(s.config.options.veredelung, undefined);
-    assert.deepEqual(Object.keys(S.toConfiguration(s).options).sort(), ['bohrung', 'farbigkeit', 'kanten', 'schnitt']);
+    assert.deepEqual(codes, [...removed.map((n) => `option.removed:${n}`), ...added.map((n) => `option.added:${n}`), ...reset.map((n) => `option.reset:${n}`)].sort());
+    for (const n of common.filter((x) => !reset.includes(x))) assert.equal(s.config.options[n], req.options[n], `gemeinsame Gruppe ${n} behält ihren Wert`);
+    for (const n of reset) assert.equal(s.config.options[n], S.defaultValue(alu, n, acryl), `${n}: Standard von Acryl`);
+    for (const n of added) assert.equal(s.config.options[n], S.defaultValue(alu, n, acryl), `neue Gruppe ${n}: Standard`);
+    for (const n of dropped) assert.equal(s.config.options[n], undefined);
+    assert.deepEqual(Object.keys(S.toConfiguration(s).options).sort(), after.filter((n) => s.config.options[n]).sort());
 
+    const atAcryl = { ...s.config.options };
     s = S.apply(s, { type: 'material', id: ALU });
-    assert.equal(s.config.options.veredelung, 'ag-2', 'Rückkehr stellt Anti-Graffiti wieder her');
-    assert.ok(s.changes.some((c) => c.code === 'option.restored' && c.group === 'veredelung'));
-    assert.equal(s.config.options.farbigkeit, '4-0', 'erlaubter Wert bleibt, kein stilles Zurückspringen');
+    for (const n of dropped) assert.equal(s.config.options[n], req.options[n], `Rückkehr stellt ${n} wieder her`);
+    for (const n of removed) assert.ok(s.changes.some((c) => c.code === 'option.restored' && c.group === n), `Hinweis: ${n} wiederhergestellt`);
+    for (const n of reset) assert.equal(s.config.options[n], atAcryl[n], `${n}: erlaubter Wert bleibt, kein stilles Zurückspringen`);
 });
 
-test('Grenzen des neuen Materials: Wert wird nicht still geändert, Fehler mit fix, fix übernimmt 2.000 mm', () => {
-    let s = S.createState(alu, { initial: { ...cases['alu-mindestpreis'].request, format: { width: 1200, height: 2500 } } });
-    assert.deepEqual(S.localErrors(alu, s.config), []);
+test('Grenzen des neuen Materials: Wert wird nicht still geändert, Fehler mit fix, fix übernimmt die Höchsthöhe', () => {
+    // im Sortiment haben Alu und Acryl dieselben Grenzen → Acryl in einer Kopie niedriger setzen
+    const data = structuredClone(alu);
+    const aluMax = S.materialById(data, ALU).limits.heightMax;
+    const max = Math.round(aluMax / 2);
+    const height = Math.round((aluMax * 3) / 4);
+    S.materialById(data, ACRYL).limits.heightMax = max;
+    let s = S.createState(data, { initial: { ...START.request, format: { width: START.request.format.width, height } } });
+    assert.deepEqual(S.localErrors(data, s.config), []);
     s = S.apply(s, { type: 'material', id: ACRYL });
-    assert.equal(s.config.format.height, 2500, 'nicht still verändert');
+    assert.equal(s.config.format.height, height, 'nicht still verändert');
     const err = S.currentErrors(s);
     assert.equal(err.length, 1);
     assert.equal(err[0].code, 'format.height_max');
-    assert.deepEqual(err[0].fix, { 'format.height': 2000 });
+    assert.deepEqual(err[0].fix, { 'format.height': max });
     assert.ok(s.changes.some((c) => c.code === 'format.check'));
     assert.equal(S.canOrder(s), false);
     s = S.apply(s, { type: 'fix', fix: err[0].fix });
-    assert.equal(s.config.format.height, 2000);
+    assert.equal(s.config.format.height, max);
     assert.deepEqual(S.currentErrors(s), []);
     assert.ok(!s.changes.some((c) => c.code === 'format.check'), 'Format-Hinweis verschwindet nach dem Übernehmen');
 });
 
 test('Ergebnis des Backends: nur frisch zählt; normalisierte Optionen werden übernommen, Format nie', () => {
-    let s = S.createState(alu);
-    const r = structuredClone(cases['alu-mindestpreis'].expected);
-    s = S.apply(s, { type: 'result', result: r });
+    let s = S.createState(alu, { initial: START.request });
+    s = S.apply(s, { type: 'result', result: structuredClone(START.expected) });
     assert.ok(S.isFresh(s));
     assert.ok(S.canOrder(s));
-    s = S.apply(s, { type: 'perMotif', value: 2 });
+    s = S.apply(s, { type: 'perMotif', value: START.request.perMotif + 1 });
     assert.ok(!S.isFresh(s), 'nach Änderung ist der alte Preis nicht mehr gültig');
     assert.equal(S.canOrder(s), false);
-    // Backend ersetzt eine Option → wird übernommen und als Hinweis gezeigt
-    const acryl = structuredClone(cases['acryl-hoehe-zu-gross'].expected);
-    let t = S.createState(alu, { initial: cases['acryl-hoehe-zu-gross'].request });
-    t = S.apply(t, { type: 'result', result: acryl });
+    // Sollergebnis mit Fehler: Format bleibt wie angefragt, Backend-Text wird gezeigt, Options-Hinweise werden übernommen
+    const k = cases['acryl-hoehe-zu-gross'];
+    let t = S.createState(alu, { initial: k.request });
+    t = S.apply(t, { type: 'result', result: structuredClone(k.expected) });
     assert.ok(S.isFresh(t));
-    assert.equal(t.config.format.height, 2500);
-    assert.equal(S.currentErrors(t)[0].message, 'Acrylglas 5 mm: Höhe höchstens 2.000 mm');
-    assert.ok(t.changes.some((c) => c.backend && c.code === 'option.removed'));
+    assert.equal(t.config.format.height, k.request.format.height);
+    assert.equal(S.currentErrors(t)[0].message, k.expected.errors[0].message);
+    for (const h of k.expected.hints.filter((x) => /^option\./.test(x.code))) assert.ok(t.changes.some((c) => c.backend && c.code === h.code), h.code);
+    for (const [g, v] of Object.entries(k.expected.configuration.options)) assert.equal(t.config.options[g], v, `normalisiert: ${g}`);
 });
 
 test('Preismatrix-Klick wählt Menge und Lieferzeit; Lieferzeit nur aus der Gruppe', () => {
     let s = S.createState(alu);
-    s = S.apply(s, { type: 'matrix', quantity: 25, delivery: 'express' });
-    assert.equal(s.config.perMotif, 25);
-    assert.equal(s.config.deliveryValue, 'express');
+    const mat = S.materialById(alu, s.config.materialId);
+    const other = S.allowedValues(S.deliveryGroup(alu), mat).find((v) => v.technicalName !== s.config.deliveryValue);
+    const q = alu.quantitySteps.find((x) => x !== s.config.perMotif);
+    s = S.apply(s, { type: 'matrix', quantity: q, delivery: other.technicalName });
+    assert.equal(s.config.perMotif, q);
+    assert.equal(s.config.deliveryValue, other.technicalName);
     assert.equal(S.apply(s, { type: 'delivery', value: 'gibts-nicht' }), s);
 });
 
@@ -137,7 +181,9 @@ test('URL-Hash: Konfiguration teilen und wiederherstellen', () => {
     s = S.apply(s, { type: 'layout', value: 'guided' });
     s = S.apply(s, { type: 'step', key: 'quantity' });
     const hash = S.encodeHash(s);
-    assert.match(hash, /^#lm\?m=alu-3mm&w=1000&h=500&mo=1&pm=10/);
+    const req = cases['alu-comdatek-353'].request;
+    const m = S.materialById(alu, req.materialId).technicalName;
+    assert.ok(hash.startsWith(`#lm?m=${m}&w=${req.format.width}&h=${req.format.height}&mo=${req.motifs}&pm=${req.perMotif}`), hash);
     const parsed = S.decodeHash(alu, hash);
     const back = S.createState(alu, { initial: parsed.config, layout: parsed.layout, step: parsed.step });
     assert.equal(S.configKey(S.toConfiguration(back)), S.configKey(S.toConfiguration(s)));
@@ -146,20 +192,21 @@ test('URL-Hash: Konfiguration teilen und wiederherstellen', () => {
     assert.equal(S.decodeHash(alu, '#reviews'), null, 'fremde Anker bleiben unberührt');
     const junk = S.decodeHash(alu, '#lm?m=unbekannt&w=abc&o.farbigkeit=xx');
     const junkState = S.createState(alu, { initial: junk.config });
-    assert.equal(junkState.config.materialId, ALU);
-    assert.equal(junkState.config.format.width, 600);
-    assert.equal(junkState.config.options.farbigkeit, '4-0');
+    assert.equal(junkState.config.materialId, alu.defaults.materialId);
+    assert.equal(junkState.config.format.width, alu.defaults.format.width);
+    assert.equal(junkState.config.options.farbigkeit, S.defaultValue(alu, 'farbigkeit', S.materialById(alu, alu.defaults.materialId)));
 });
 
 test('Geführte Schritte folgen den aktiven Gruppen (Optionssets)', () => {
     const keys = (s) => S.guidedSteps(alu, s).map((x) => x.key);
+    const expected = (s) => ['material', 'format', ...S.optionGroups(alu, s).map((g) => `group:${g.technicalName}`), 'delivery'];
     let s = S.createState(alu);
-    assert.deepEqual(keys(s), ['material', 'format', 'group:farbigkeit', 'group:veredelung', 'group:bohrung', 'group:schnitt', 'delivery']);
+    assert.deepEqual(keys(s), expected(s));
     s = S.apply(s, { type: 'material', id: ACRYL });
-    assert.deepEqual(keys(s), ['material', 'format', 'group:farbigkeit', 'group:kanten', 'group:bohrung', 'group:schnitt', 'delivery']);
+    assert.deepEqual(keys(s), expected(s));
     assert.equal(S.nextStepKey(alu, { ...s, step: 'material' }), 'format');
     assert.equal(S.nextStepKey(alu, { ...s, step: 'quantity' }), 'delivery', 'alter Schlüssel quantity = Lieferzeit-Schritt');
-    assert.equal(S.nextStepKey(alu, { ...s, step: 'format' }), 'group:farbigkeit', 'nach Format & Stückzahl kommen die Optionen');
+    assert.equal(S.nextStepKey(alu, { ...s, step: 'format' }), `group:${S.optionGroups(alu, s)[0].technicalName}`, 'nach Format & Stückzahl kommen die Optionen');
 });
 
 test('Folge-Sets von Werten, Start-Set, ausgeblendete und optionale Gruppen, Festformat', () => {
@@ -196,24 +243,37 @@ test('Folge-Sets von Werten, Start-Set, ausgeblendete und optionale Gruppen, Fes
 
 test('Vorbelegung je Material (günstigster Wert, materials[].defaults) gilt beim Materialwechsel vor defaults.options', () => {
     const data = structuredClone(alu);
-    // Annahme für den Test: bei Acryl ist „ja“ (Kanten poliert) nicht günstiger – Backend nennt „nein“; bei Alu sei Laminat matt am günstigsten
-    data.materials.find((m) => m.id === ACRYL).defaults = { kanten: 'nein', farbigkeit: '0-0' };
-    data.materials.find((m) => m.id === ALU).defaults = { veredelung: 'lam-matt' };
-    let s = S.createState(data, { initial: cases['alu-comdatek-353'].request });
+    const acryl = S.materialById(data, ACRYL);
+    const aluM = S.materialById(data, ALU);
+    const far = S.getGroup(data, 'farbigkeit');
+    const only = exclusiveValue(data, 'farbigkeit', ALU, ACRYL);
+    // Acryl: ein erlaubter Wert, der nicht die allgemeine Vorbelegung ist
+    const acrylPick = S.allowedValues(far, acryl).map((v) => v.technicalName).find((v) => v !== data.defaults.options.farbigkeit);
+    acryl.defaults = { ...(acryl.defaults || {}), farbigkeit: acrylPick };
+    // Alu: eine Gruppe, deren Vorbelegung des Materials von der allgemeinen abweicht
+    const aluGroup = S.activeGroupNames(data, { ...START.request, options: {} }).find((n) => n !== 'farbigkeit' && S.allowedValues(S.getGroup(data, n), aluM).length > 1);
+    const aluPick = S.allowedValues(S.getGroup(data, aluGroup), aluM).map((v) => v.technicalName).find((v) => v !== data.defaults.options[aluGroup]);
+    aluM.defaults = { ...(aluM.defaults || {}), [aluGroup]: aluPick };
+    let s = S.createState(data, { initial: { ...START.request, options: { ...START.request.options, farbigkeit: only.technicalName } } });
     s = S.apply(s, { type: 'material', id: ACRYL });
-    assert.equal(s.config.options.farbigkeit, '0-0', '4-4 bei Acryl nicht erlaubt → günstigster Wert des Materials');
-    assert.equal(s.config.options.kanten, 'nein', 'neue Gruppe → Vorbelegung des Materials');
+    assert.equal(s.config.options.farbigkeit, acrylPick, `${only.technicalName} bei Acryl nicht erlaubt → Vorbelegung des Materials`);
+    // neue Gruppen bei Acryl bekommen die Vorbelegung des Materials
+    const added = S.activeGroupNames(data, s.config).filter((n) => !S.activeGroupNames(data, { ...s.config, materialId: ALU }).includes(n));
+    for (const n of added) assert.equal(s.config.options[n] ?? null, S.defaultValue(data, n, acryl), `neue Gruppe ${n}`);
     // ungültiger Eintrag in materials[].defaults wird ignoriert
-    data.materials.find((m) => m.id === ACRYL).defaults = { farbigkeit: '4-4' };
-    assert.equal(S.defaultValue(data, 'farbigkeit', data.materials.find((m) => m.id === ACRYL)), '4-0', 'nicht erlaubter Wert → allgemeine Vorbelegung');
+    acryl.defaults = { farbigkeit: only.technicalName };
+    const general = data.defaults.options.farbigkeit;
+    const fallback = S.allowedValues(far, acryl).some((v) => v.technicalName === general) ? general : S.allowedValues(far, acryl)[0].technicalName;
+    assert.equal(S.defaultValue(data, 'farbigkeit', acryl), fallback, 'nicht erlaubter Wert → allgemeine Vorbelegung');
     // Startzustand: gesetzte Werte bleiben, fehlende bekommen die Vorbelegung des Materials
-    const fresh = S.createState(data, { initial: { ...cases['alu-mindestpreis'].request, options: {} } });
-    assert.equal(fresh.config.options.veredelung, 'lam-matt');
+    const fresh = S.createState(data, { initial: { ...START.request, options: {} } });
+    assert.equal(fresh.config.options[aluGroup], aluPick);
     // Link ohne Angabe einer Gruppe: ebenfalls Vorbelegung des Materials
-    const parsed = S.decodeHash(data, '#lm?m=alu-3mm&w=600&h=400&mo=1&pm=1&o.farbigkeit=4-4');
+    const f = START.request.format;
+    const parsed = S.decodeHash(data, `#lm?m=${aluM.technicalName}&w=${f.width}&h=${f.height}&mo=1&pm=1&o.farbigkeit=${only.technicalName}`);
     const fromLink = S.createState(data, { initial: parsed.config });
-    assert.equal(fromLink.config.options.veredelung, 'lam-matt');
-    assert.equal(fromLink.config.options.farbigkeit, '4-4', 'Angabe im Link bleibt');
+    assert.equal(fromLink.config.options[aluGroup], aluPick);
+    assert.equal(fromLink.config.options.farbigkeit, only.technicalName, 'Angabe im Link bleibt');
 });
 
 test('Standardwerte: optionale Gruppen ohne Vorbelegung bleiben leer; ungültige Eingaben werden zu ganzen Zahlen ≥ 1', () => {
@@ -225,4 +285,25 @@ test('Standardwerte: optionale Gruppen ohne Vorbelegung bleiben leer; ungültige
     assert.deepEqual(s.config.format, { width: 1, height: 1 });
     s = S.apply(s, { type: 'perMotif', value: '12.6' });
     assert.equal(s.config.perMotif, 13);
+});
+
+test('Start-Set je Material: materials[].calculation.optionSet vor startSet; Material mit eigenem Set und Kalkulation mit Set', () => {
+    const data = {
+        productId: '0194e1a00000700080000000000000a9',
+        startSet: 'alt',
+        defaults: { options: {} },
+        sets: { alt: ['a'], kalkX: ['k'], kalkY: ['y'], matSet: ['m'] },
+        groups: ['a', 'k', 'y', 'm'].map((n) => ({ technicalName: n, name: n, type: 'standard', required: true, values: [{ technicalName: `${n}1`, name: `${n}1` }] })),
+        materials: [
+            { id: 'x', technicalName: 'x', calculation: { technicalName: 'X', optionSet: 'kalkX' }, optionSet: 'matSet' },
+            { id: 'y', technicalName: 'y', calculation: { technicalName: 'Y', optionSet: 'kalkY' }, optionSet: null },
+            { id: 'n', technicalName: 'n', calculation: { technicalName: 'N', optionSet: null }, optionSet: 'matSet' },
+            { id: 'o', technicalName: 'o', calculation: { technicalName: 'O' }, optionSet: 'matSet' },
+        ],
+    };
+    const groups = (id) => S.activeGroupNames(data, { materialId: id, options: {} });
+    assert.deepEqual(groups('x'), ['k', 'm'], 'Kalkulations-Set, dann eigenes Set des Materials – nicht das globale startSet');
+    assert.deepEqual(groups('y'), ['y'], 'andere Kalkulation, anderes Start-Set');
+    assert.deepEqual(groups('n'), ['m'], 'ausdrücklich null: kein Start-Set, auch nicht startSet');
+    assert.deepEqual(groups('o'), ['a', 'm'], 'Feld fehlt (ältere Antwort) → startSet');
 });

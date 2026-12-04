@@ -24,6 +24,19 @@ Shop Storefront-Routen auf. Sie laufen im Sitzungskontext und haben **dieselben 
 | `POST /ld-mensura/calculate` (`frontend.ld-mensura.calculate`) | `POST /store-api/ld-mensura/calculate` |
 | `POST /ld-mensura/cart/add` (`frontend.ld-mensura.cart.add`) | `POST /store-api/ld-mensura/cart/add` |
 
+## Sets je Material (seit 04.12.2026)
+
+Welche Gruppen ein Material zeigt, ergibt sich **je Material** – Materialien eines Produkts können zu verschiedenen
+Kalkulationen mit verschiedenen Sets gehören (z. B. a01: Aluverbund mit Veredelung, Acryl ohne):
+
+1. `materials[].calculation.optionSet` – Start-Set der Kalkulation dieses Materials (kann `null` sein),
+2. dann `materials[].optionSet` – Set des Materials (ohne eigenes Set das der Kalkulation),
+3. dazu die Folge-Sets der gewählten Werte (`values[].optionSet`).
+
+`startSet` bleibt nur zur Kompatibilität: gesetzt, wenn alle Materialien dieselbe Kalkulation haben, sonst `null`.
+Neue Clients nutzen es nicht. So rechnet auch die Engine: `activeGroups` der calculate-Antwort sind genau diese Gruppen
+(ohne die Lieferzeit-Gruppe `type: delivery`, die über `deliveryValue` läuft).
+
 ## Vorauswahl (Wunsch des Benutzers, 08.11.2026)
 
 Je Optionsgruppe lässt sich im Backend einstellen, ob ein Wert vorausgewählt wird – in der Kalkulation, im Produktprofil
@@ -72,7 +85,14 @@ Die Store-API selbst bleibt für Headless/Apps (mit `sw-context-token` des Clien
 2. **Nur erweitern, nicht brechen.** Neue Felder sind optional, und nichts wird umbenannt oder entfernt. Ein Bruch erhöht `schema` in der
    Konfiguration bzw. `apiVersion` in den Antworten, und das Backend liest alte Versionen weiter.
 3. **Beispielfälle sind Sollwerte.** Ein Fixture enthält `request` und `expected`. Preise stehen netto mit zwei Nachkommastellen
-   und stammen aus echten Kalkulationen (Aluverbund = Comdatek-VK). Ändert sich ein Sollwert, steht im Commit, warum.
+   und stammen aus echten Kalkulationen. Ändert sich ein Sollwert, steht im Commit, warum.
+   - Seit dem Sortiment-Import (G18 a, 04.12.2026) entsprechen `acryl-*`, `alu-*` und `configurator/aluverbund.json` dem
+     importierten Stand (Kalkulationen `acryl`/`aluverbund`, Materialien `acryl-5mm`/`alu-3mm`, Lieferzeiten `at-*`,
+     Gruppe `datencheck`). Gerechnet wird wie für einen **Gast der Kundengruppe Gewerbe** (Standardgruppe des Shops, mit
+     eigener VK-Staffel). Der Vertragstest rechnet mit `DemoCatalog` und diesem Kontext; der Shop liefert dieselben Werte
+     (zusätzlich `price.totalGross`, weil er den Steuersatz kennt).
+   - `alu-comdatek-353` heißt aus Kompatibilität weiter so (das Frontend nutzt den Namen). Der Fall rechnet nicht mehr
+     353,00 €, sondern 4/4 + Anti-Graffiti (ag-1) + Kontur + Bohrung, 10 × 1.000 × 500 mm im Sortiment-Stand: 480,90 €.
 4. **Keine Einkaufspreise** in irgendeiner Store-API-Antwort und keinem Fixture.
 5. Fehler und Hinweise haben einen festen **`code`** (z. B. `format.height_max`), damit das Frontend sie unabhängig vom
    Text behandeln kann. Den Text liefert das Backend übersetzt mit.

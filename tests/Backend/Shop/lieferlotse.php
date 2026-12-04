@@ -76,10 +76,11 @@ try {
     ], null);
     check('Gast angelegt', $s === 200 && $token !== null, "status $s");
 
-    $position = fn (string $material, array $options) => ['configuration' => ['schema' => 1, 'productId' => $product, 'materialId' => $material,
-        'format' => ['width' => 1000, 'height' => 500], 'motifs' => 1, 'perMotif' => 1, 'options' => $options, 'deliveryValue' => 'standard']];
-    [$s] = $store('POST', '/ld-mensura/cart/add', $position($alu, ['farbigkeit' => '4-0', 'veredelung' => 'keine', 'bohrung' => 'nein', 'schnitt' => 'recht']), $token);
-    [$s2, $cart] = $store('POST', '/ld-mensura/cart/add', $position($acryl, ['farbigkeit' => '4-0', 'kanten' => 'nein', 'bohrung' => 'nein', 'schnitt' => 'recht']), $token);
+    // Sortiment-Stand: Standard-Lieferzeit Alu at-5, Acryl at-6
+    $position = fn (string $material, array $options, string $delivery) => ['configuration' => ['schema' => 1, 'productId' => $product, 'materialId' => $material,
+        'format' => ['width' => 1000, 'height' => 500], 'motifs' => 1, 'perMotif' => 1, 'options' => $options, 'deliveryValue' => $delivery]];
+    [$s] = $store('POST', '/ld-mensura/cart/add', $position($alu, ['farbigkeit' => '4-0', 'veredelung' => 'keine', 'bohrung' => 'nein', 'schnitt' => 'recht', 'datencheck' => 'kein'], 'at-5'), $token);
+    [$s2, $cart] = $store('POST', '/ld-mensura/cart/add', $position($acryl, ['farbigkeit' => '4-0', 'bohrung' => 'nein', 'schnitt' => 'recht', 'datencheck' => 'kein'], 'at-6'), $token);
     $items = array_values(array_filter($cart['lineItems'] ?? [], fn ($i) => $i['referencedId'] === $product));
     check('Warenkorb: Alu und Acryl', $s === 200 && $s2 === 200 && count($items) === 2, "status $s/$s2, " . count($items));
     // LdProba (falls aktiv): „Druckdaten folgen später“, sonst lehnt der Checkout ab; 404 = ohne Proba weiter

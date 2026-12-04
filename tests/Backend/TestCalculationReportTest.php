@@ -7,7 +7,6 @@ namespace Lohndruckerei\Mensura\Tests\Backend;
 use Lohndruckerei\Mensura\Service\Calculation\Catalog;
 use Lohndruckerei\Mensura\Service\Calculation\PriceEngine;
 use Lohndruckerei\Mensura\Service\Calculation\TestCalculationReport;
-use Lohndruckerei\Mensura\Service\Demo\DemoCatalog;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -48,7 +47,7 @@ final class TestCalculationReportTest extends TestCase
     public function testLogisticsWarningAboveThreshold(): void
     {
         // Demo-Regel Acryl: 17,77 €/m² Sperrgut ab 1.000 mm → 1.500 × 1.000 = 120,16 € (Fixture acryl-grossformat)
-        $result = $this->calculate(['materialId' => DemoCatalog::MATERIAL_ACRYL, 'format' => ['width' => 1500, 'height' => 1000]]);
+        $result = $this->calculate(['materialId' => EngineCatalog::MATERIAL_ACRYL, 'format' => ['width' => 1500, 'height' => 1000]]);
 
         $hidden = TestCalculationReport::build($result, true, false, 15.0);
         self::assertArrayNotHasKey('logistics', $hidden, 'ohne Logistik-Recht kein Anteil und keine Warnung');
@@ -69,16 +68,23 @@ final class TestCalculationReportTest extends TestCase
     /** @param array<string, mixed> $configuration */
     private function calculate(array $configuration): \Lohndruckerei\Mensura\Service\Calculation\CalculationResult
     {
-        $configuration += ['schema' => 1, 'productId' => DemoCatalog::PRODUCT_ID];
+        $configuration += ['schema' => 1, 'productId' => EngineCatalog::PRODUCT_ID];
 
-        return (new PriceEngine())->calculate($configuration, new Catalog(DemoCatalog::catalog()), ContractTest::context(), true);
+        return (new PriceEngine())->calculate($configuration, new Catalog(EngineCatalog::catalog()), ContractTest::context(), true);
     }
 
-    /** @return array<string, mixed> */
+    /** Comdatek-Beispiel 353,00 € im eingefrorenen Testkatalog (frühere Anfrage des Vertragsfalls alu-comdatek-353) */
     private static function alu353(): array
     {
-        $file = \dirname(__DIR__, 2) . '/docs/contract/fixtures/calculate/alu-comdatek-353.request.json';
-
-        return json_decode((string) file_get_contents($file), true, 512, \JSON_THROW_ON_ERROR);
+        return [
+            'schema' => 1,
+            'productId' => EngineCatalog::PRODUCT_ID,
+            'materialId' => EngineCatalog::MATERIAL_ALU,
+            'format' => ['width' => 1000, 'height' => 500],
+            'motifs' => 1,
+            'perMotif' => 10,
+            'options' => ['farbigkeit' => '4-4', 'veredelung' => 'ag-2', 'bohrung' => 'ja', 'schnitt' => 'kontur'],
+            'deliveryValue' => 'standard',
+        ];
     }
 }

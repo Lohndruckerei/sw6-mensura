@@ -4,10 +4,22 @@
   "layout": "compact",
   "allowLayoutSwitch": true,
   "steps": [
-    { "key": "material", "label": "Material" },
-    { "key": "format", "label": "Format" },
-    { "key": "options", "label": "Ausführung" },
-    { "key": "quantity", "label": "Menge & Lieferzeit" }
+    {
+      "key": "material",
+      "label": "Material"
+    },
+    {
+      "key": "format",
+      "label": "Format"
+    },
+    {
+      "key": "options",
+      "label": "Ausführung"
+    },
+    {
+      "key": "quantity",
+      "label": "Menge & Lieferzeit"
+    }
   ],
   "materials": [
     {
@@ -16,12 +28,44 @@
       "name": "Aluverbund 3 mm",
       "description": "Der Klassiker für Schilder innen und außen.",
       "image": null,
-      "badges": ["außen", "Bestseller"],
-      "calculation": { "technicalName": "aluverbund", "name": "Aluverbund", "motifMode": "multiply" },
-      "optionSet": "plattenveredelung-alu",
-      "fromPricePerSqm": 29.0,
-      "limits": { "widthMin": 100, "widthMax": 1500, "heightMin": 100, "heightMax": 3000, "allowRotation": true, "maxMotifs": null, "maxQuantity": null },
-      "defaults": { "farbigkeit": "4-0", "veredelung": "keine", "bohrung": "nein", "schnitt": "recht" }
+      "badges": [
+        "außen",
+        "Bestseller"
+      ],
+      "calculation": {
+        "technicalName": "aluverbund",
+        "name": "Aluverbundplatten",
+        "motifMode": "multiply",
+        "optionSet": "aluverbund"
+      },
+      "optionSet": "aluverbund",
+      "fromPricePerSqm": 46.0,
+      "limits": {
+        "widthMin": 100,
+        "widthMax": 1500,
+        "heightMin": 100,
+        "heightMax": 3000,
+        "allowRotation": true,
+        "maxMotifs": null,
+        "maxQuantity": null
+      },
+      "defaults": {
+        "farbigkeit": "4-0",
+        "veredelung": "keine",
+        "schnitt": "recht",
+        "bohrung": "nein",
+        "datencheck": "kein"
+      },
+      "panelization": {
+        "allowed": false,
+        "rawFormats": [
+          {
+            "width": 1500,
+            "length": 3050
+          }
+        ],
+        "overlap": 0
+      }
     },
     {
       "id": "0194e1a0000070008000000000000b02",
@@ -29,84 +73,317 @@
       "name": "Acrylglas 5 mm",
       "description": "Beispielwerte – massiver Glaseffekt.",
       "image": null,
-      "badges": ["innen"],
-      "calculation": { "technicalName": "acryl", "name": "Acrylglas", "motifMode": "multiply" },
-      "optionSet": "plattenveredelung-acryl",
-      "fromPricePerSqm": 62.0,
-      "limits": { "widthMin": 100, "widthMax": 1500, "heightMin": 100, "heightMax": 2000, "allowRotation": true, "maxMotifs": null, "maxQuantity": null },
-      "defaults": { "farbigkeit": "4-0", "kanten": "nein", "bohrung": "nein", "schnitt": "recht" }
+      "badges": [
+        "innen"
+      ],
+      "calculation": {
+        "technicalName": "acryl",
+        "name": "Acrylglasplatten",
+        "motifMode": "multiply",
+        "optionSet": "acryl"
+      },
+      "optionSet": "acryl",
+      "fromPricePerSqm": 110.7,
+      "limits": {
+        "widthMin": 100,
+        "widthMax": 1500,
+        "heightMin": 100,
+        "heightMax": 3000,
+        "allowRotation": true,
+        "maxMotifs": null,
+        "maxQuantity": null
+      },
+      "defaults": {
+        "farbigkeit": "4-0",
+        "schnitt": "recht",
+        "bohrung": "nein",
+        "datencheck": "kein"
+      },
+      "panelization": {
+        "allowed": false,
+        "rawFormats": [
+          {
+            "width": 1500,
+            "length": 3050
+          }
+        ],
+        "overlap": 0
+      }
     }
   ],
   "groups": [
     {
-      "technicalName": "farbigkeit", "name": "Farbigkeit", "helpText": "„4/0“ heißt: vorne vierfarbig, hinten unbedruckt.",
-      "type": "standard", "scope": "position", "displayType": "select", "required": true, "mode": "inherit",
+      "technicalName": "schnitt",
+      "name": "Schneiden",
+      "helpText": "Auf Rolle = ungeschnitten; rechteckig = auf Format; Konturschnitt bis 1.200 × 2.500 mm.",
+      "type": "standard",
+      "scope": "position",
+      "displayType": "select",
+      "required": true,
+      "mode": "inherit",
       "values": [
-        { "technicalName": "4-0", "name": "4/0 einseitig bedruckt", "priceHint": "ohne Aufpreis" },
-        { "technicalName": "4-4", "name": "4/4 beidseitig bedruckt", "priceHint": "+ 9,00 €/m²", "availableForMaterials": ["alu-3mm"] },
-        { "technicalName": "4-0w", "name": "4/0 + weiß hinterdruckt", "priceHint": "+ 8,00 €/m²", "availableForMaterials": ["acryl-5mm"] },
-        { "technicalName": "0-0", "name": "0/0 unbedruckt (blanko)", "priceHint": "− 8,00 €/m²" }
+        {
+          "technicalName": "recht",
+          "name": "rechteckig (auf Format)",
+          "priceHint": "+ 0,47 €/Stk"
+        },
+        {
+          "technicalName": "kontur",
+          "name": "Konturschnitt / Freiform",
+          "priceHint": "+ 9,00 €/m²"
+        }
       ]
     },
     {
-      "technicalName": "veredelung", "name": "Veredelung", "helpText": "Schützt den Druck. Anti-Graffiti lässt sich von Farbe reinigen.",
-      "type": "standard", "scope": "position", "displayType": "select", "required": true, "mode": "inherit",
+      "technicalName": "farbigkeit",
+      "name": "Farbigkeit",
+      "helpText": "4/0 = einseitig farbig, 4/4 = beidseitig, 0/0 = unbedruckt.",
+      "type": "standard",
+      "scope": "position",
+      "displayType": "radio",
+      "required": true,
+      "mode": "inherit",
       "values": [
-        { "technicalName": "keine", "name": "keine", "priceHint": "ohne Aufpreis" },
-        { "technicalName": "lam-matt", "name": "Laminat matt", "priceHint": "+ 8,00 €/m²" },
-        { "technicalName": "ag-2", "name": "Anti-Graffiti beidseitig", "priceHint": "+ 29,00 €/m²" }
+        {
+          "technicalName": "4-0",
+          "name": "4/0 einseitig",
+          "priceHint": "ohne Aufpreis"
+        },
+        {
+          "technicalName": "4-4",
+          "name": "4/4 beidseitig",
+          "priceHint": "+ 10,20 €/m²",
+          "availableForMaterials": [
+            "alu-3mm"
+          ]
+        },
+        {
+          "technicalName": "0-0",
+          "name": "0/0 unbedruckt",
+          "priceHint": "ohne Aufpreis"
+        },
+        {
+          "technicalName": "4-0w-partiell",
+          "name": "4/0 + Weiß partiell",
+          "priceHint": "+ 6,67 €/m²"
+        },
+        {
+          "technicalName": "4-0w-voll",
+          "name": "4/0 + Weiß vollflächig",
+          "priceHint": "+ 13,00 €/m²",
+          "availableForMaterials": [
+            "acryl-5mm"
+          ]
+        },
+        {
+          "technicalName": "5-0-dn",
+          "name": "5/0 Day & Night",
+          "priceHint": "+ 20,00 €/m²",
+          "availableForMaterials": [
+            "acryl-5mm"
+          ]
+        }
       ]
     },
     {
-      "technicalName": "kanten", "name": "Kantenpolitur", "helpText": "Polierte Kanten wirken wie Glas.",
-      "type": "standard", "scope": "position", "displayType": "select", "required": true, "mode": "inherit",
+      "technicalName": "veredelung",
+      "name": "Veredelung",
+      "helpText": "UV-Lack oder Laminat schützt die Platte, z. B. für den Außeneinsatz.",
+      "type": "standard",
+      "scope": "position",
+      "displayType": "select",
+      "required": false,
+      "mode": "inherit",
       "values": [
-        { "technicalName": "nein", "name": "ohne", "priceHint": "ohne Aufpreis" },
-        { "technicalName": "ja", "name": "Kanten poliert", "priceHint": "+ 4,00 €/lfm" }
+        {
+          "technicalName": "keine",
+          "name": "ohne",
+          "priceHint": "ohne Aufpreis"
+        },
+        {
+          "technicalName": "uv-1",
+          "name": "UV-Lack einseitig",
+          "priceHint": "+ 7,50 €/m²"
+        },
+        {
+          "technicalName": "uv-2",
+          "name": "UV-Lack beidseitig",
+          "priceHint": "+ 13,33 €/m²"
+        },
+        {
+          "technicalName": "lam-1",
+          "name": "Laminat einseitig",
+          "priceHint": "+ 22,88 €/m²"
+        },
+        {
+          "technicalName": "ag-1",
+          "name": "Anti-Graffiti einseitig",
+          "priceHint": "+ 30,00 €/m²"
+        }
       ]
     },
     {
-      "technicalName": "bohrung", "name": "Lochbohrungen", "helpText": "Vier Bohrungen in den Ecken.",
-      "type": "standard", "scope": "position", "displayType": "select", "required": true, "mode": "inherit",
+      "technicalName": "bohrung",
+      "name": "Lochbohrungen",
+      "helpText": "Bohrungen nach Markierung in der Datei, z. B. 4 Löcher für Abstandshalter.",
+      "type": "standard",
+      "scope": "position",
+      "displayType": "radio",
+      "required": false,
+      "mode": "inherit",
       "values": [
-        { "technicalName": "nein", "name": "Nein", "priceHint": "ohne Aufpreis" },
-        { "technicalName": "ja", "name": "Ja, 4 Ecken", "priceHint": "+ 0,30 €/Stk" }
+        {
+          "technicalName": "nein",
+          "name": "keine Bohrung",
+          "priceHint": "ohne Aufpreis"
+        },
+        {
+          "technicalName": "ja",
+          "name": "mit Bohrungen",
+          "priceHint": "ohne Aufpreis"
+        }
       ]
     },
     {
-      "technicalName": "schnitt", "name": "Schneiden", "helpText": "Konturschnitt folgt der Schnittlinie in der Druckdatei.",
-      "type": "standard", "scope": "position", "displayType": "select", "required": true, "mode": "inherit",
+      "technicalName": "datencheck",
+      "name": "Daten",
+      "helpText": "Daten-Check: wir prüfen Auflösung, Beschnitt, Farbmodus und Maße vor dem Druck.",
+      "type": "standard",
+      "scope": "position",
+      "displayType": "select",
+      "required": true,
+      "mode": "inherit",
       "values": [
-        { "technicalName": "recht", "name": "rechteckig", "priceHint": "ohne Aufpreis" },
-        { "technicalName": "kontur", "name": "Konturschnitt / Freiform", "priceHint": "+ 2,00 €/m²" }
+        {
+          "technicalName": "kein",
+          "name": "Kein Daten-Check",
+          "priceHint": "ohne Aufpreis"
+        },
+        {
+          "technicalName": "check",
+          "name": "Daten-Check",
+          "priceHint": "+ 4,90 €"
+        },
+        {
+          "technicalName": "offen",
+          "name": "Übernahme offene Daten",
+          "priceHint": "+ 29,00 €"
+        }
       ]
     },
     {
-      "technicalName": "lieferzeit", "name": "Produktion & Lieferung", "helpText": "Bei Bestellung und Druckdaten bis 11:30 Uhr.",
-      "type": "delivery", "scope": "position", "displayType": "radio", "required": true, "mode": "inherit",
+      "technicalName": "lieferzeit",
+      "name": "Produktion & Lieferung",
+      "helpText": "Werktage ab Druckdaten-Freigabe, bei Bestellung bis 11:30 Uhr. Schneller kostet Aufpreis je m².",
+      "type": "delivery",
+      "scope": "position",
+      "displayType": "radio",
+      "required": true,
+      "mode": "inherit",
       "values": [
-        { "technicalName": "standard", "name": "Standard", "deliveryDays": 5, "priceHint": "ohne Aufpreis" },
-        { "technicalName": "express", "name": "Express", "deliveryDays": 3, "priceHint": "+ 30 %" }
+        {
+          "technicalName": "at-6",
+          "name": "6 Arbeitstage",
+          "priceHint": "ohne Aufpreis",
+          "deliveryDays": 6,
+          "availableForMaterials": [
+            "acryl-5mm"
+          ]
+        },
+        {
+          "technicalName": "at-5",
+          "name": "5 Arbeitstage",
+          "priceHint": "ohne Aufpreis",
+          "deliveryDays": 5,
+          "availableForMaterials": [
+            "alu-3mm"
+          ]
+        },
+        {
+          "technicalName": "at-4",
+          "name": "4 Arbeitstage",
+          "priceHint": "+ 4,00 €/m²",
+          "deliveryDays": 4,
+          "availableForMaterials": [
+            "alu-3mm"
+          ]
+        },
+        {
+          "technicalName": "at-3",
+          "name": "3 Arbeitstage",
+          "priceHint": "+ 7,00 €/m²",
+          "deliveryDays": 3,
+          "availableForMaterials": [
+            "alu-3mm"
+          ]
+        },
+        {
+          "technicalName": "at-2",
+          "name": "2 Arbeitstage",
+          "priceHint": "+ 11,00 €/m²",
+          "deliveryDays": 2,
+          "availableForMaterials": [
+            "alu-3mm"
+          ]
+        }
       ]
     }
   ],
   "sets": {
-    "plattenveredelung-alu": ["farbigkeit", "veredelung", "bohrung", "schnitt"],
-    "plattenveredelung-acryl": ["farbigkeit", "kanten", "bohrung", "schnitt"]
+    "aluverbund": [
+      "farbigkeit",
+      "veredelung",
+      "schnitt",
+      "bohrung",
+      "datencheck",
+      "lieferzeit"
+    ],
+    "acryl": [
+      "farbigkeit",
+      "schnitt",
+      "bohrung",
+      "datencheck",
+      "lieferzeit"
+    ]
   },
   "startSet": null,
   "defaults": {
     "schema": 1,
     "productId": "0194e1a0000070008000000000000a01",
     "materialId": "0194e1a0000070008000000000000b01",
-    "format": { "width": 600, "height": 400 },
+    "format": {
+      "width": 600,
+      "height": 400
+    },
     "motifs": 1,
     "perMotif": 1,
-    "options": { "farbigkeit": "4-0", "veredelung": "keine", "bohrung": "nein", "schnitt": "recht" },
-    "deliveryValue": "standard"
+    "options": {
+      "farbigkeit": "4-0",
+      "veredelung": "keine",
+      "schnitt": "recht",
+      "bohrung": "nein",
+      "datencheck": "check"
+    },
+    "deliveryValue": "at-5"
   },
-  "quantitySteps": [1, 2, 5, 10, 25, 50, 100],
+  "quantitySteps": [
+    1,
+    2,
+    5,
+    10,
+    25,
+    50,
+    100
+  ],
   "orderCutoff": "11:30",
-  "display": { "showPriceHints": true, "showArea": true, "showPerSqm": true, "showPerPiece": true, "showFromPrice": true },
-  "layoutTest": { "share": 0 }
+  "display": {
+    "showPriceHints": true,
+    "showArea": true,
+    "showPerSqm": true,
+    "showPerPiece": true,
+    "showFromPrice": true
+  },
+  "layoutTest": {
+    "share": 0
+  }
 }

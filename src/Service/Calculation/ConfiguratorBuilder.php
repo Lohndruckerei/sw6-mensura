@@ -35,15 +35,19 @@ final class ConfiguratorBuilder
         }
 
         $materials = [];
+        // startSet nur zur Kompatibilität: gesetzt, wenn alle Materialien dieselbe Kalkulation haben, sonst null.
+        // Je Material gilt materials[].calculation.optionSet (Start-Set seiner Kalkulation), dann materials[].optionSet.
+        $calculationIds = array_values(array_unique(array_map(static fn (array $entry) => $entry['calculationId'], $entries)));
         $startSet = null;
-        foreach ($entries as $index => $entry) {
+        if (\count($calculationIds) === 1) {
+            $only = $catalog->calculation($calculationIds[0]) ?? [];
+            $startSet = isset($only['optionSetId']) ? ($catalog->optionSet($only['optionSetId'])['technicalName'] ?? null) : null;
+        }
+        foreach ($entries as $entry) {
             $material = $catalog->material($entry['materialId']) ?? [];
             $calculation = $catalog->calculation($entry['calculationId']) ?? [];
             $limits = $this->engine->limits($catalog, $calculation, $material);
             $surcharge = 1 + $catalog->customerGroupRule($entry['calculationId'], $context->customerGroupId)['surchargePercent'] / 100;
-            if ($index === 0 && isset($calculation['optionSetId'])) {
-                $startSet = $catalog->optionSet($calculation['optionSetId'])['technicalName'] ?? null;
-            }
             $setId = $material['optionSetId'] ?? $calculation['optionSetId'] ?? null;
             $materialDefaults = $this->cheapestDefaults($catalog, $entry, $reachable[$entry['materialId']] ?? []);
             $materials[] = [
@@ -57,6 +61,7 @@ final class ConfiguratorBuilder
                     'technicalName' => (string) $calculation['technicalName'],
                     'name' => (string) $calculation['name'],
                     'motifMode' => (string) ($calculation['motifMode'] ?? 'multiply'),
+                    'optionSet' => isset($calculation['optionSetId']) ? ($catalog->optionSet($calculation['optionSetId'])['technicalName'] ?? null) : null,
                 ],
                 'optionSet' => (string) ($catalog->optionSet($setId)['technicalName'] ?? ''),
                 'fromPricePerSqm' => $this->fromPricePerSqm($catalog, $calculation, $material, $entry, $surcharge, $context),
