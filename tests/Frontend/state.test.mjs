@@ -286,3 +286,24 @@ test('Standardwerte: optionale Gruppen ohne Vorbelegung bleiben leer; ungültige
     s = S.apply(s, { type: 'perMotif', value: '12.6' });
     assert.equal(s.config.perMotif, 13);
 });
+
+test('Start-Set je Material: materials[].calculation.optionSet vor startSet; Material mit eigenem Set und Kalkulation mit Set', () => {
+    const data = {
+        productId: '0194e1a00000700080000000000000a9',
+        startSet: 'alt',
+        defaults: { options: {} },
+        sets: { alt: ['a'], kalkX: ['k'], kalkY: ['y'], matSet: ['m'] },
+        groups: ['a', 'k', 'y', 'm'].map((n) => ({ technicalName: n, name: n, type: 'standard', required: true, values: [{ technicalName: `${n}1`, name: `${n}1` }] })),
+        materials: [
+            { id: 'x', technicalName: 'x', calculation: { technicalName: 'X', optionSet: 'kalkX' }, optionSet: 'matSet' },
+            { id: 'y', technicalName: 'y', calculation: { technicalName: 'Y', optionSet: 'kalkY' }, optionSet: null },
+            { id: 'n', technicalName: 'n', calculation: { technicalName: 'N', optionSet: null }, optionSet: 'matSet' },
+            { id: 'o', technicalName: 'o', calculation: { technicalName: 'O' }, optionSet: 'matSet' },
+        ],
+    };
+    const groups = (id) => S.activeGroupNames(data, { materialId: id, options: {} });
+    assert.deepEqual(groups('x'), ['k', 'm'], 'Kalkulations-Set, dann eigenes Set des Materials – nicht das globale startSet');
+    assert.deepEqual(groups('y'), ['y'], 'andere Kalkulation, anderes Start-Set');
+    assert.deepEqual(groups('n'), ['m'], 'ausdrücklich null: kein Start-Set, auch nicht startSet');
+    assert.deepEqual(groups('o'), ['a', 'm'], 'Feld fehlt (ältere Antwort) → startSet');
+});

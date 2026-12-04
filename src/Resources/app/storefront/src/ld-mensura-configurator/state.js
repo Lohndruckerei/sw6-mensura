@@ -67,13 +67,25 @@ function conditionalActive(config, name) {
 }
 
 /**
- * Aktive Gruppen in Reihenfolge: Start-Set → Folge-Set des Materials → Folge-Sets der gewählten Werte (rekursiv).
- * Enthält auch Gruppen mit mode=hidden (deren Wert gehört in die Konfiguration), nicht aber die Lieferzeit-Gruppe.
+ * Start-Set eines Materials: das Set seiner Kalkulation (`materials[].calculation.optionSet`, wie die Engine). Fehlt das
+ * Feld (ältere Antworten), gilt `startSet` des Konfigurators; ein ausdrückliches null heißt: kein Start-Set.
+ */
+export function startSetOf(data, material) {
+    const calc = material?.calculation;
+    if (calc && Object.prototype.hasOwnProperty.call(calc, 'optionSet')) return calc.optionSet || null;
+    return data.startSet || null;
+}
+
+/**
+ * Aktive Gruppen in Reihenfolge: Set der Kalkulation des Materials → Set des Materials → Folge-Sets der gewählten
+ * Werte (rekursiv). Enthält auch Gruppen mit mode=hidden (deren Wert gehört in die Konfiguration), nicht aber die
+ * Lieferzeit-Gruppe.
  */
 export function activeGroupNames(data, config) {
     const material = materialById(data, config.materialId);
     const queue = [];
-    if (data.startSet) queue.push(data.startSet);
+    const start = startSetOf(data, material);
+    if (start) queue.push(start);
     if (material?.optionSet) queue.push(material.optionSet);
     const seenSets = new Set();
     const names = [];
