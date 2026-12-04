@@ -13,7 +13,7 @@ SHEETS = {
     'Artikel': [
         ['Artikelnummer', 'Status', 'Name', 'Profil-Art', 'Darstellung', 'Kalkulationen', 'Materialien', 'Breite min mm', 'Mindestmenge', 'Mengenstufen', 'Vorgabe Format', 'Optionsregeln'],
         ['product.productNumber', '–', 'product.name', 'type', 'layout', 'calculationId', 'materialId', 'widthMin', 'minQuantity', 'quantitySteps', 'defaults', 'options'],
-        ['SW-T1', B, 'Testfolie', 'general', 'guided', 'folie-test', 'mat-a;mat-b', 100, 1, '1;5;10', '', ''],
+        ['SW-T1', B, 'Testfolie', 'general', 'guided', 'folie-test', 'mat-a;mat-b', 100, 1, '1;5;10', '', 'laminat=restrict:matt, kein-laminat; laminat@mat-a=fixed:matt'],
         ['SW-T2', B, 'fehlt im Shop', 'general', 'compact', 'folie-test', '', '', '', '', '', ''],
         ['SW-T3', E, 'Entwurf', 'general', 'compact', 'folie-test', '', '', '', '', '', ''],
     ],
@@ -26,8 +26,8 @@ SHEETS = {
     'Materialien': [
         ['Technischer Name', 'Kalkulationen', 'Name', 'Name EN', 'Kürzel', 'Gruppe', 'EK je Einheit', 'VK je Einheit', 'VK Gewerbe je Einheit', 'Mindestfläche m²', 'Rollenbreiten mm', 'Teilung erlaubt', 'Gewicht g/m²', 'Eigenschaften', 'Badges', 'Kundentext', 'Status'],
         ['technicalName', 'calculation_material', 'name', 'name en', 'code', 'properties.group', 'pricePurchase', 'priceSale', 'priceSale[Gewerbe]', 'minArea', 'rawFormats', 'panelization', 'weightPerSqm', 'feature', 'badges', 'description', '–'],
-        ['mat-a', 'folie-test', 'Material A', 'Material A EN', 'MA', 'monomer', 5, 10, 12, 1, '1330;1500x3050', 'ja', 380, 'Haltbarkeit: 3 J', 'innen;außen', 'Text A', B],
-        ['mat-b', 'folie-test', 'Material B', '', '', '', 6, 11, '', '', '', 'nein', '', '', '', '', B],
+        ['mat-a', 'folie-test', 'Material A', 'Material A EN', 'MA', 'monomer', 5, 10, 12, 1, '1330;1500x3050', 'ja', 380, 'Haltbarkeit: 3J', 'innen;außen', 'Text A', B],
+        ['mat-b', 'folie-test', 'Material B', '', '', '', 6, 11, '', '', '', 'nein', '', 'Haltbarkeit: 1 - 3 J; Einsatz: außen, innen', '', '', B],
         ['mat-c', 'folie-test', 'Material C', '', '', '', 7, 12, '', '', '', '', '', '', '', '', E],
     ],
     'Staffeln': [

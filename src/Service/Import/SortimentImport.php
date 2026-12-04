@@ -106,6 +106,9 @@ final class SortimentImport
         'Mengenstufen' => ['quantitySteps', 'intlist'],
     ];
 
+    /** Modi einer Optionsregel am Produktprofil (ProductProfileOptionDefinition) */
+    private const OPTION_MODES = ['inherit', 'restrict', 'fixed', 'hidden'];
+
     private const ENTITY_LABELS = [
         'ld_mensura_option_group' => 'Optionsgruppe',
         'ld_mensura_option_value' => 'Optionswert',
@@ -115,12 +118,14 @@ final class SortimentImport
         'ld_mensura_calculation_option_value' => 'Optionspreis',
         'ld_mensura_customer_group_tier' => 'Gruppenstaffel Gewerbe',
         'ld_mensura_product_profile' => 'Produktprofil',
+        'ld_mensura_feature' => 'Merkmal',
+        'ld_mensura_feature_value' => 'Merkmalswert',
     ];
 
     /** Schreibreihenfolge (Fremdschlüssel zuerst) */
     private const WRITE_ORDER = [
-        'ld_mensura_option_group', 'ld_mensura_option_value', 'ld_mensura_option_set', 'ld_mensura_calculation',
-        'ld_mensura_material', 'ld_mensura_calculation_option_value', 'ld_mensura_customer_group_tier', 'ld_mensura_product_profile',
+        'ld_mensura_option_group', 'ld_mensura_option_value', 'ld_mensura_option_set', 'ld_mensura_calculation', 'ld_mensura_feature',
+        'ld_mensura_material', 'ld_mensura_feature_value', 'ld_mensura_calculation_option_value', 'ld_mensura_customer_group_tier', 'ld_mensura_product_profile',
     ];
 
     /**
@@ -183,6 +188,7 @@ final class SortimentImport
         $this->optionPrices($this->table($sheets, 'Optionspreise'));
         $this->tiers($this->table($sheets, 'Staffeln'));
         $this->articles($this->table($sheets, 'Artikel'));
+        $this->requiredGroups();
         $this->notInTemplate($sheets);
         $this->finish();
 
@@ -332,11 +338,10 @@ final class SortimentImport
                     $this->set($record, $sheet, 'supplierCodes', [['supplierId' => $supplierId, 'code' => $code]]);
                 }
             }
-            foreach (['Eigenschaften' => 'Merkmale, F13', 'Datenblatt-URL' => 'Datenblatt, F13'] as $column => $what) {
-                if (trim($row[$column] ?? '') !== '') {
-                    $this->plan->collect($sheet, \sprintf('Spalte „%s“ noch nicht importiert (%s)', $column, $what), $name);
-                }
+            if (trim($row['Datenblatt-URL'] ?? '') !== '') {
+                $this->plan->collect($sheet, 'Spalte „Datenblatt-URL“ noch nicht importiert (Datenblatt, F13)', $name);
             }
+            $this->features($row['Eigenschaften'] ?? '', $record['id'], $name, $sheet);
 
             // Kalkulationen: Zuordnungen nur ergänzen
             $calculations = self::list($row['Kalkulationen'] ?? '');
@@ -367,6 +372,56 @@ final class SortimentImport
                 unset($tier);
             }
             unset($record);
+        }
+    }
+
+    /**
+     * Spalte „Eigenschaften“ eines Materials: „Merkmal: Wert; Merkmal: Wert“ → Merkmal (technischer Name aus dem Namen,
+     * fehlt es: neu als enum) und Merkmalswert des Materials. Auswahlwerte werden nur ergänzt, nie entfernt.
+     */
+    private function features(string $raw, string $materialId, string $material, string $sheet): void
+    {
+        $seen = [];
+        foreach (self::list($raw) as $entry) {
+            $parts = array_map('trim', explode(':', $entry, 2));
+            $technicalName = self::slug($parts[0]);
+            if (\count($parts) !== 2 || $technicalName === '' || $parts[1] === '') {
+                $this->plan->error($sheet, \sprintf('%s: Eigenschaft „%s“ (erwartet Merkmal: Wert)', $material, $entry));
+                continue;
+            }
+            if (isset($seen[$technicalName])) {
+                $this->plan->error($sheet, \sprintf('%s: Eigenschaft „%s“ doppelt', $material, $parts[0]));
+                continue;
+            }
+            $seen[$technicalName] = true;
+            $current = $this->state['features'][$technicalName] ?? null;
+            $type = $current['type'] ?? 'enum';
+            if (!\in_array($type, ['enum', 'multi'], true)) {
+                $this->plan->error($sheet, \sprintf('%s: Merkmal „%s“ hat Typ %s, der Import füllt nur enum/multi', $material, $technicalName, $type));
+                continue;
+            }
+            $values = $type === 'multi' ? array_map('trim', explode(',', $parts[1])) : [$parts[1]];
+            $values = array_values(array_unique(array_filter(array_map([self::class, 'featureValue'], $values), static fn (string $v) => $v !== '')));
+
+            $feature = &$this->record('ld_mensura_feature', $technicalName, $sheet, $current, [
+                'technicalName' => $technicalName,
+                'type' => 'enum',
+                'position' => \count($this->state['features'] ?? []) + \count($this->records['ld_mensura_feature'] ?? []) + 1,
+                'translations.de-DE.name' => $parts[0],
+            ], 'Merkmal ' . $technicalName);
+            if ($feature['new']) {
+                $this->plan->collect($sheet, 'Merkmal neu angelegt (Typ enum, Auswahl aus den Werten)', $technicalName);
+            }
+            $choices = $feature['desired']['choices'] ?? (\is_array($feature['current']['choices'] ?? null) ? $feature['current']['choices'] : []);
+            $this->set($feature, $sheet, 'choices', array_values(array_unique(array_merge($choices, $values))));
+            $featureId = $feature['id'];
+            unset($feature);
+
+            $value = &$this->record('ld_mensura_feature_value', $technicalName . '|' . $material, $sheet, $this->state['featureValues'][$technicalName . '|' . $material] ?? null, [
+                'featureId' => $featureId, 'materialId' => $materialId,
+            ], 'Merkmalswert ' . $technicalName . ' ' . $material);
+            $this->set($value, $sheet, 'value', ['value' => $type === 'multi' ? $values : $values[0]]);
+            unset($value);
         }
     }
 
@@ -537,13 +592,27 @@ final class SortimentImport
                 $this->plan->collect($sheet, 'Artikel fehlt, Produktprofil nicht angelegt (Artikel kommen über den Shopware-Import)', $number);
                 continue;
             }
-            foreach (['Vorgabe Format', 'Optionsregeln'] as $column) {
-                if (trim($row[$column] ?? '') !== '') {
-                    $this->plan->collect($sheet, \sprintf('Spalte „%s“ noch nicht importiert', $column), $number);
-                }
+            // ohne Kalkulation (z. B. Handelsware/Zubehör) kein Profil: ein leeres Profil wäre nicht konfigurierbar (404)
+            if (self::list($row['Kalkulationen'] ?? '') === []) {
+                $product['profile'] !== null && $product['profile'] !== []
+                    ? $this->plan->collect($sheet, 'Produktprofil vorhanden, aber im Template keine Kalkulation (nicht konfigurierbar, im Admin löschen oder Kalkulation eintragen)', $number)
+                    : $this->plan->collect($sheet, 'ohne Kalkulation, kein Produktprofil angelegt (Shopware-Preis)', $number);
+                continue;
+            }
+            if (trim($row['Vorgabe Format'] ?? '') !== '') {
+                $this->plan->collect($sheet, 'Spalte „Vorgabe Format“ noch nicht importiert', $number);
             }
             $record = &$this->record('ld_mensura_product_profile', $number, $sheet, $product['profile'] ?? null, ['productId' => $product['id'], 'active' => true], 'Produktprofil ' . $number);
             $this->apply($record, $sheet, $row, self::PROFILE_COLUMNS);
+
+            // Optionsregeln: nur ergänzen bzw. die genannte Gruppe (je Material) überschreiben, nie löschen
+            if (\array_key_exists('Optionsregeln', $row)) {
+                $rules = $this->optionRules($row['Optionsregeln'], $sheet, $number);
+                if ($rules !== null && $rules !== []) {
+                    $current = \is_array($record['current']['@options'] ?? null) ? $record['current']['@options'] : [];
+                    $this->set($record, $sheet, '@options', array_merge($current, $rules));
+                }
+            }
 
             // Materialien des Profils: je Material eine Zeile (Kalkulation des Materials), sonst je Kalkulation „alle“
             $calculations = self::list($row['Kalkulationen'] ?? '');
@@ -581,6 +650,126 @@ final class SortimentImport
             $this->set($record, $sheet, '@materials', array_values(array_unique(array_merge($current, $pairs))));
             unset($record);
         }
+    }
+
+    /**
+     * Rechenbarkeit (nach dem Plan, Bestand + Template): Jede Pflichtgruppe im Optionsset einer Kalkulation braucht je
+     * Material mindestens einen aktiven zugeordneten Wert (Zuordnung ohne Material oder für dieses Material), sonst
+     * meldet die Engine `option.unavailable`. Bei Formatmodus `fixed` braucht es zusätzlich einen Wert einer Format-Gruppe
+     * (sonst `format.fixed_required`). Geprüft werden die Kalkulationen aus dem Template; Fehler im Blatt Optionspreise.
+     */
+    private function requiredGroups(): void
+    {
+        $merged = function (string $entity, string $stateKey): array {
+            $rows = [];
+            foreach ($this->state[$stateKey] ?? [] as $key => $current) {
+                $rows[(string) $key] = $current;
+            }
+            foreach ($this->records[$entity] ?? [] as $key => $record) {
+                $rows[(string) $key] = array_merge($record['current'], $record['desired'], ['id' => $record['id']]);
+            }
+
+            return $rows;
+        };
+        $groups = $merged('ld_mensura_option_group', 'groups');
+        $sets = [];
+        foreach ($merged('ld_mensura_option_set', 'sets') as $set) {
+            $sets[(string) $set['id']] = $set['@groups'] ?? [];
+        }
+        $materials = $merged('ld_mensura_material', 'materials');
+        // aktive Zuordnungen: Kalkulation → Material ('' = alle) → Gruppe → true
+        $assigned = [];
+        $assignments = $this->state['assignments'] ?? [];
+        foreach ($this->records['ld_mensura_calculation_option_value'] ?? [] as $key => $record) {
+            $assignments[$key] = array_merge($record['current'], $record['desired']);
+        }
+        foreach ($assignments as $key => $assignment) {
+            [$calculation, $material, $group] = explode('|', (string) $key);
+            if (($assignment['active'] ?? true) !== false) {
+                $assigned[$calculation][$material][$group] = true;
+            }
+        }
+
+        foreach ($this->records['ld_mensura_calculation'] ?? [] as $calculation => $record) {
+            $data = array_merge($record['current'], $record['desired']);
+            $needed = [];
+            foreach ($sets[(string) ($data['optionSetId'] ?? '')] ?? [] as $group) {
+                if (($groups[$group]['type'] ?? 'standard') === 'standard' && ($groups[$group]['required'] ?? true) !== false) {
+                    $needed[$group] = $group;
+                }
+            }
+            $fixed = ($data['formatMode'] ?? 'free') === 'fixed';
+            $formats = array_keys(array_filter($groups, static fn (array $g) => ($g['type'] ?? null) === 'format'));
+            $own = array_keys(array_filter($materials, static fn (array $m) => \in_array($calculation, $m['@calculations'] ?? [], true)));
+            $missing = [];
+            foreach ($own === [] ? [''] : $own as $material) {
+                $available = ($assigned[$calculation][''] ?? []) + ($material === '' ? [] : ($assigned[$calculation][$material] ?? []));
+                foreach ($needed as $group) {
+                    if (!isset($available[$group])) {
+                        $missing[$group][] = $material;
+                    }
+                }
+                if ($fixed && array_intersect_key($available, array_flip($formats)) === []) {
+                    $missing['Format (formatMode fixed)'][] = $material;
+                }
+            }
+            foreach ($missing as $group => $without) {
+                $this->plan->error('Optionspreise', \sprintf(
+                    '%s: Pflichtgruppe „%s“ ohne zugeordneten Wert (%s) – nicht rechenbar',
+                    $calculation,
+                    $group,
+                    \count($without) === \count($own === [] ? [''] : $own) ? 'alle Materialien' : 'Material ' . self::short($without),
+                ));
+            }
+        }
+    }
+
+    /**
+     * Spalte „Optionsregeln“ lesen: „gruppe[@material]=modus[:wert,wert]“, mehrere Regeln mit „;“.
+     * Bei restrict/fixed/hidden ist der erste Wert der Standard. null = Fehler (im Bericht).
+     *
+     * @return array<string, array{mode: string, values: list<string>, default: string|null}>|null Schlüssel „gruppe|material“
+     */
+    private function optionRules(string $raw, string $sheet, string $number): ?array
+    {
+        $rules = [];
+        $failed = false;
+        foreach (self::list($raw) as $rule) {
+            if (!preg_match('/^([^=@＠]+?)\s*(?:[@＠]\s*([^=]+?))?\s*=\s*([a-z]+)\s*(?::\s*(.*))?$/u', $rule, $match)) {
+                $this->plan->error($sheet, \sprintf('%s: Optionsregel „%s“ (erwartet gruppe=modus:wert,wert oder gruppe@material=modus:wert)', $number, $rule));
+                $failed = true;
+                continue;
+            }
+            $group = $match[1];
+            $material = trim($match[2] ?? '');
+            $mode = $match[3];
+            $values = array_values(array_filter(array_map('trim', explode(',', $match[4] ?? '')), static fn (string $v) => $v !== ''));
+            $error = match (true) {
+                !\in_array($mode, self::OPTION_MODES, true) || !$this->allowed('optionMode', $mode) => \sprintf('unbekannter Modus „%s“', $mode),
+                $this->groupId($group) === null => \sprintf('Optionsgruppe „%s“ fehlt', $group),
+                $material !== '' && $this->materialId($material) === null => \sprintf('Material „%s“ fehlt', $material),
+                $mode === 'inherit' && $values !== [] => 'inherit erwartet keine Werte',
+                $mode !== 'inherit' && $values === [] => \sprintf('%s erwartet mindestens einen Wert', $mode),
+                \in_array($mode, ['fixed', 'hidden'], true) && \count($values) > 1 => \sprintf('%s erwartet genau einen Wert', $mode),
+                default => null,
+            };
+            $missing = $error === null ? array_values(array_filter($values, fn (string $value) => $this->valueId($group, $value) === null)) : [];
+            if ($missing !== []) {
+                $error = \sprintf('Werte fehlen in Gruppe „%s“: %s', $group, implode(', ', $missing));
+            }
+            $key = $group . '|' . $material;
+            if ($error === null && isset($rules[$key])) {
+                $error = 'Gruppe doppelt';
+            }
+            if ($error !== null) {
+                $this->plan->error($sheet, \sprintf('%s: Optionsregel „%s“: %s', $number, $rule, $error));
+                $failed = true;
+                continue;
+            }
+            $rules[$key] = ['mode' => $mode, 'values' => $mode === 'restrict' ? $values : [], 'default' => $values[0] ?? null];
+        }
+
+        return $failed ? null : $rules;
     }
 
     // ------------------------------------------------------------------------------------------------
@@ -797,6 +986,33 @@ final class SortimentImport
                 $payload['materials'] = $rows;
                 continue;
             }
+            if ($field === '@options') {
+                // nur neue und geänderte Regeln schreiben; bestehende Zeilen behalten ID und Position
+                $existing = $record['current']['@optionRows'] ?? [];
+                $current = $record['current']['@options'] ?? [];
+                $position = \count($current);
+                $rows = [];
+                foreach ($value as $key => $rule) {
+                    if (isset($current[$key]) && self::same($current[$key], $rule)) {
+                        continue;
+                    }
+                    [$group, $material] = explode('|', $key, 2);
+                    $row = [
+                        'id' => $existing[$key] ?? ($this->newId)(),
+                        'optionGroupId' => $this->groupId($group),
+                        'materialId' => $material === '' ? null : $this->materialId($material),
+                        'mode' => $rule['mode'],
+                        'valueIds' => $rule['values'] === [] ? null : array_map(fn (string $v) => $this->valueId($group, $v), $rule['values']),
+                        'defaultValueId' => $rule['default'] === null ? null : $this->valueId($group, $rule['default']),
+                    ];
+                    if (!isset($existing[$key])) {
+                        $row['position'] = ++$position;
+                    }
+                    $rows[] = $row;
+                }
+                $payload['options'] = $rows;
+                continue;
+            }
             if (str_starts_with($field, '@')) {
                 continue;
             }
@@ -1011,6 +1227,23 @@ final class SortimentImport
         }
 
         return $formats === [] ? null : $formats;
+    }
+
+    /** Technischer Name aus einem Merkmalsnamen: „Haltbarkeit außen“ → haltbarkeit_aussen */
+    public static function slug(string $name): string
+    {
+        $name = strtr(mb_strtolower(trim($name)), ['ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'ß' => 'ss']);
+
+        return trim((string) preg_replace('/[^a-z0-9]+/', '_', $name), '_');
+    }
+
+    /** Merkmalswert vereinheitlichen: „7J“ und „7 J“ → „7 J“, „1 - 3 J“ → „1-3 J“ */
+    public static function featureValue(string $raw): string
+    {
+        $value = (string) preg_replace('/\s+/u', ' ', trim($raw));
+        $value = (string) preg_replace('/(\d)\s*[-–]\s*(\d)/u', '$1-$2', $value);
+
+        return (string) preg_replace('/(\d)\s*(\p{L})/u', '$1 $2', $value);
     }
 
     public static function string(string $raw): ?string

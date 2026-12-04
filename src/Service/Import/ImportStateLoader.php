@@ -109,6 +109,21 @@ class ImportStateLoader
             $materials[$name]['@calculations'] = $materialCalculations[$material->getUniqueIdentifier()] ?? [];
         }
 
+        $features = [];
+        $featureNames = [];
+        foreach ($this->search('ld_mensura_feature', $context, ['translations']) as $feature) {
+            $featureNames[$feature->getUniqueIdentifier()] = (string) $feature->get('technicalName');
+            $features[(string) $feature->get('technicalName')] = $this->flat($feature, ['type', 'featureGroup', 'unit', 'choices', 'position'], ['name', 'helpText']);
+        }
+        $featureValues = [];
+        foreach ($this->search('ld_mensura_feature_value', $context, []) as $featureValue) {
+            $feature = $featureNames[(string) $featureValue->get('featureId')] ?? null;
+            $material = $featureValue->get('materialId') !== null ? ($materialNames[(string) $featureValue->get('materialId')] ?? null) : null;
+            if ($feature !== null && $material !== null) {
+                $featureValues[$feature . '|' . $material] = $this->flat($featureValue, ['featureId', 'materialId', 'value'], []);
+            }
+        }
+
         $assignments = [];
         foreach ($this->search('ld_mensura_calculation_option_value', $context, []) as $assignment) {
             $calculation = $calculationNames[(string) $assignment->get('calculationId')] ?? null;
@@ -147,7 +162,7 @@ class ImportStateLoader
                 $productIds[$product->getUniqueIdentifier()] = (string) $product->get('productNumber');
             }
             if ($productIds !== []) {
-                $criteria = (new Criteria())->addFilter(new EqualsAnyFilter('productId', array_keys($productIds)))->addAssociation('materials');
+                $criteria = (new Criteria())->addFilter(new EqualsAnyFilter('productId', array_keys($productIds)))->addAssociation('materials')->addAssociation('options');
                 foreach ($this->registry->getRepository('ld_mensura_product_profile')->search($criteria, $context)->getEntities() as $profile) {
                     $number = $productIds[(string) $profile->get('productId')] ?? null;
                     if ($number === null) {
@@ -164,6 +179,22 @@ class ImportStateLoader
                         $data['@materials'][] = $pair;
                         $data['@materialRows'][$pair] = $row->getUniqueIdentifier();
                     }
+                    // Optionsregeln: Schlüssel „gruppe|material“, Werte als technische Namen (wie im Template)
+                    $rows = $profile->get('options')?->getElements() ?? [];
+                    usort($rows, static fn (Entity $a, Entity $b) => ($a->get('position') ?? 0) <=> ($b->get('position') ?? 0));
+                    $data['@options'] = [];
+                    $data['@optionRows'] = [];
+                    foreach ($rows as $row) {
+                        $key = ($groupNames[(string) $row->get('optionGroupId')] ?? '?') . '|'
+                            . ($row->get('materialId') !== null ? ($materialNames[(string) $row->get('materialId')] ?? '?') : '');
+                        $name = static fn (?string $id): ?string => $id === null ? null : ($valueKeys[$id][1] ?? '?');
+                        $data['@options'][$key] = [
+                            'mode' => (string) $row->get('mode'),
+                            'values' => array_map(static fn ($id) => $name((string) $id), array_values((array) ($row->get('valueIds') ?? []))),
+                            'default' => $name($row->get('defaultValueId')),
+                        ];
+                        $data['@optionRows'][$key] = $row->getUniqueIdentifier();
+                    }
                     $products[$number]['profile'] = $data;
                 }
             }
@@ -176,6 +207,8 @@ class ImportStateLoader
             'calculations' => $calculations,
             'materials' => $materials,
             'assignments' => $assignments,
+            'features' => $features,
+            'featureValues' => $featureValues,
             'businessGroupId' => $businessGroupId,
             'groupTiers' => $groupTiers,
             'suppliers' => $suppliers,

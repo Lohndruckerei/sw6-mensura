@@ -19,6 +19,7 @@ final class ImportXlsxTest extends TestCase
     private const BUSINESS = 'd1b7cd1014c3482b93d50cef59cfe1de';
     private const SUPPLIER = 'aa00000000000000000000000000000a';
     private const PRODUCT = 'bb00000000000000000000000000000b';
+    private const FEATURE = 'fa00000000000000000000000000000f';
 
     public function testReaderReadsSheetsAndCells(): void
     {
@@ -41,13 +42,14 @@ final class ImportXlsxTest extends TestCase
         self::assertSame(['rows' => 3, 'confirmed' => 2, 'skipped' => 1], array_intersect_key($sheets['Materialien'], ['rows' => 0, 'confirmed' => 0, 'skipped' => 0]));
         self::assertSame(['Optionsgruppe laminat', 'Optionswert laminat|kein-laminat', 'Optionswert laminat|matt'], $sheets['Optionen']['new'], 'Entwurf (glanz, entwurf-gruppe) übersprungen');
         self::assertSame(['Optionsset folie-test', 'Kalkulation folie-test'], $sheets['Kalkulationen']['new']);
-        self::assertSame(['Material mat-a', 'Material mat-b', 'Gruppenstaffel Gewerbe material mat-a'], $sheets['Materialien']['new']);
+        self::assertSame(['Merkmal haltbarkeit', 'Material mat-a', 'Material mat-b', 'Merkmalswert haltbarkeit mat-a', 'Merkmalswert haltbarkeit mat-b', 'Merkmalswert einsatz mat-b', 'Gruppenstaffel Gewerbe material mat-a'], $sheets['Materialien']['new']);
+        self::assertSame(['Merkmal einsatz' => [['field' => 'choices', 'old' => ['innen'], 'new' => ['innen', 'außen']]]], $sheets['Materialien']['changed'], 'vorhandenes Merkmal: Auswahl nur ergänzt');
         self::assertContains('Artikel fehlt, Produktprofil nicht angelegt (Artikel kommen über den Shopware-Import) (1): SW-T2', $sheets['Artikel']['hints']);
         self::assertContains('Kategorien legt der Mensura-Import nicht an (Shopware Import/Export).', $sheets['Kategorien']['hints']);
 
         $writes = $this->writes($plan);
         self::assertSame(
-            ['ld_mensura_option_group', 'ld_mensura_option_value', 'ld_mensura_option_set', 'ld_mensura_calculation', 'ld_mensura_material', 'ld_mensura_calculation#2', 'ld_mensura_calculation_option_value', 'ld_mensura_customer_group_tier', 'ld_mensura_product_profile'],
+            ['ld_mensura_option_group', 'ld_mensura_option_value', 'ld_mensura_option_set', 'ld_mensura_calculation', 'ld_mensura_feature', 'ld_mensura_material', 'ld_mensura_calculation#2', 'ld_mensura_feature_value', 'ld_mensura_calculation_option_value', 'ld_mensura_customer_group_tier', 'ld_mensura_product_profile'],
             array_keys($writes),
             'Schreibreihenfolge: Fremdschlüssel zuerst, Zuordnung Kalkulation ↔ Material nach den Materialien',
         );
@@ -91,7 +93,20 @@ final class ImportXlsxTest extends TestCase
         self::assertSame(self::PRODUCT, $profile['productId']);
         self::assertSame('guided', $profile['layout']);
         self::assertSame([$material['id'], $writes['ld_mensura_material'][1]['id']], array_column($profile['materials'], 'materialId'));
-        self::assertContains('Spalte „Eigenschaften“ noch nicht importiert (Merkmale, F13) (1): mat-a', $sheets['Materialien']['hints']);
+        [$none, $mattValue] = [$writes['ld_mensura_option_value'][0]['id'], $writes['ld_mensura_option_value'][1]['id']];
+        self::assertSame([
+            ['optionGroupId' => $writes['ld_mensura_option_group'][0]['id'], 'materialId' => null, 'mode' => 'restrict', 'valueIds' => [$mattValue, $none], 'defaultValueId' => $mattValue, 'position' => 1],
+            ['optionGroupId' => $writes['ld_mensura_option_group'][0]['id'], 'materialId' => $material['id'], 'mode' => 'fixed', 'valueIds' => null, 'defaultValueId' => $mattValue, 'position' => 2],
+        ], array_map(static fn (array $row) => array_diff_key($row, ['id' => 0]), $profile['options']), 'Optionsregeln: erster Wert = Standard, @material nur für dieses Material');
+        self::assertContains('Merkmal neu angelegt (Typ enum, Auswahl aus den Werten) (1): haltbarkeit', $sheets['Materialien']['hints']);
+        $feature = $writes['ld_mensura_feature'][0];
+        self::assertSame(['haltbarkeit', 'enum', ['3 J', '1-3 J']], [$feature['technicalName'], $feature['type'], $feature['choices']], '„3J“ → „3 J“, „1 - 3 J“ → „1-3 J“');
+        self::assertSame('Haltbarkeit', $feature['translations']['en-GB']['name'], 'neues Merkmal: Systemsprache aus dem deutschen Namen');
+        self::assertSame([['id' => self::FEATURE, 'choices' => ['innen', 'außen']]], [$writes['ld_mensura_feature'][1]]);
+        self::assertSame(
+            [[$feature['id'], $material['id'], ['value' => '3 J']], [$feature['id'], $writes['ld_mensura_material'][1]['id'], ['value' => '1-3 J']], [self::FEATURE, $writes['ld_mensura_material'][1]['id'], ['value' => ['außen', 'innen']]]],
+            array_map(static fn (array $row) => [$row['featureId'], $row['materialId'], $row['value']], $writes['ld_mensura_feature_value']),
+        );
     }
 
     public function testSecondRunOnWrittenStateChangesNothing(): void
@@ -101,7 +116,7 @@ final class ImportXlsxTest extends TestCase
 
         self::assertSame(0, $again->changeCount(), implode("\n", $again->lines()));
         self::assertSame([], $again->writes());
-        self::assertSame(3, $again->sheets()['Materialien']['unchanged'], 'mat-a, mat-b und die Gruppenstaffel');
+        self::assertSame(8, $again->sheets()['Materialien']['unchanged'], 'mat-a, mat-b, Gruppenstaffel, 2 Merkmale, 3 Merkmalswerte');
         self::assertSame(0, $again->errorCount());
     }
 
@@ -118,6 +133,89 @@ final class ImportXlsxTest extends TestCase
         $writes = $this->writes($plan);
         self::assertSame([['id' => $state['materials']['mat-a']['id'], 'priceSale' => 10.9]], $writes['ld_mensura_material']);
         self::assertContains('      priceSale: 10 → 10.9', $plan->lines());
+    }
+
+    public function testOptionRulesOnlyAddOrReplaceTheNamedGroup(): void
+    {
+        $state = $this->apply($this->state(), $this->plan($this->state()));
+        $profile = $state['products']['SW-T1']['profile'];
+        $rowId = $profile['@optionRows']['laminat|'];
+        $sheets = $this->sheets();
+        $sheets['Artikel'][2][11] = 'laminat=fixed:kein-laminat'; // Regel ohne Material ändern, Regel @mat-a fehlt im Template
+        $plan = (new SortimentImport($state, $this->ids()))->plan($sheets);
+
+        self::assertSame(0, $plan->errorCount(), implode("\n", $plan->lines()));
+        $options = $this->writes($plan)['ld_mensura_product_profile'][0]['options'];
+        self::assertSame([[
+            'id' => $rowId, 'optionGroupId' => $state['groups']['laminat']['id'], 'materialId' => null, 'mode' => 'fixed',
+            'valueIds' => null, 'defaultValueId' => $state['values']['laminat']['kein-laminat']['id'],
+        ]], $options, 'bestehende Zeile behält ID, Regel @mat-a bleibt unangetastet');
+    }
+
+    public function testFeatureErrors(): void
+    {
+        $state = $this->state();
+        $state['features']['wasserfest'] = ['id' => 'fe00000000000000000000000000000e', 'type' => 'bool', 'choices' => null];
+        $sheets = $this->sheets();
+        $sheets['Materialien'][2][13] = 'Wasserfest: ja; ohne Doppelpunkt; Haltbarkeit: 3 J; Haltbarkeit: 4 J';
+        $plan = (new SortimentImport($state, $this->ids()))->plan($sheets);
+        $errors = $plan->sheets()['Materialien']['errors'];
+
+        self::assertCount(3, $errors, implode("\n", $plan->lines()));
+        self::assertStringContainsString('„wasserfest“ hat Typ bool', $errors[0]);
+        self::assertStringContainsString('„ohne Doppelpunkt“ (erwartet Merkmal: Wert)', $errors[1]);
+        self::assertStringContainsString('„Haltbarkeit“ doppelt', $errors[2]);
+        self::assertSame('haltbarkeit_aussen_uv', SortimentImport::slug(' Haltbarkeit außen (UV) '));
+        self::assertSame('7 J', SortimentImport::featureValue('7J'));
+        self::assertSame('3-4 J', SortimentImport::featureValue('3 – 4  J'));
+    }
+
+    public function testInvalidOptionRulesAreErrors(): void
+    {
+        $sheets = $this->sheets();
+        $sheets['Artikel'][2][11] = 'laminat=restrict:glanz; ld-format=fixed:850x2000; laminat@mat-x=inherit; laminat=zeigen:matt; kaputt';
+        $plan = (new SortimentImport($this->state(), $this->ids()))->plan($sheets);
+        $errors = $plan->sheets()['Artikel']['errors'];
+
+        self::assertCount(5, $errors, implode("\n", $plan->lines()));
+        self::assertStringContainsString('Werte fehlen in Gruppe „laminat“: glanz', $errors[0], 'Entwurf-Wert gilt als unbekannt');
+        self::assertStringContainsString('Optionsgruppe „ld-format“ fehlt', $errors[1]);
+        self::assertStringContainsString('Material „mat-x“ fehlt', $errors[2]);
+        self::assertStringContainsString('unbekannter Modus „zeigen“', $errors[3]);
+        self::assertStringContainsString('Optionsregel „kaputt“ (erwartet', $errors[4]);
+        self::assertArrayNotHasKey('options', $this->writes($plan)['ld_mensura_product_profile'][0] ?? [], 'fehlerhafte Regeln: keine Optionen geplant');
+    }
+
+    public function testRequiredGroupWithoutValueIsAnErrorPerMaterial(): void
+    {
+        $sheets = $this->sheets();
+        $sheets['Optionspreise'][2][12] = 'Entwurf';   // kein-laminat (alle Materialien) fehlt
+        $sheets['Optionspreise'][3][12] = 'Entwurf';   // matt (alle Materialien) fehlt
+        $sheets['Optionspreise'][4][12] = 'bestätigt'; // nur mat-a: matt
+        $sheets['Kalkulationen'][2][5] = 'fixed';      // feste Formate verlangt, keine Format-Gruppe zugeordnet
+        $plan = (new SortimentImport($this->state(), $this->ids()))->plan($sheets);
+
+        self::assertSame([
+            'folie-test: Pflichtgruppe „Format (formatMode fixed)“ ohne zugeordneten Wert (alle Materialien) – nicht rechenbar',
+            'folie-test: Pflichtgruppe „laminat“ ohne zugeordneten Wert (Material mat-b) – nicht rechenbar',
+        ], $plan->sheets()['Optionspreise']['errors'], implode("\n", $plan->lines()));
+
+        $sheets['Optionen'][2][4] = 'nein'; // laminat keine Pflicht mehr
+        $sheets['Kalkulationen'][2][5] = 'free';
+        $plan = (new SortimentImport($this->state(), $this->ids()))->plan($sheets);
+        self::assertSame(0, $plan->errorCount(), implode("\n", $plan->lines()));
+    }
+
+    public function testArticleWithoutCalculationGetsNoProfile(): void
+    {
+        $sheets = $this->sheets();
+        $sheets['Artikel'][2][5] = '';  // SW-T1 ohne Kalkulation (Handelsware)
+        $sheets['Artikel'][2][6] = '';
+        $plan = (new SortimentImport($this->state(), $this->ids()))->plan($sheets);
+
+        self::assertSame(0, $plan->errorCount(), implode("\n", $plan->lines()));
+        self::assertArrayNotHasKey('ld_mensura_product_profile', $this->writes($plan));
+        self::assertContains('ohne Kalkulation, kein Produktprofil angelegt (Shopware-Preis) (1): SW-T1', $plan->sheets()['Artikel']['hints']);
     }
 
     public function testEmptyCellsKeepDefaultsAndExistingValues(): void
@@ -213,6 +311,7 @@ final class ImportXlsxTest extends TestCase
             'businessGroupId' => self::BUSINESS,
             'suppliers' => ['TESTLIEF' => self::SUPPLIER],
             'products' => ['SW-T1' => ['id' => self::PRODUCT, 'profile' => null]],
+            'features' => ['einsatz' => ['id' => self::FEATURE, 'type' => 'multi', 'choices' => ['innen'], 'position' => 1, 'translations.de-DE.name' => 'Einsatz']],
         ];
     }
 
@@ -261,7 +360,7 @@ final class ImportXlsxTest extends TestCase
                     }
                     continue;
                 }
-                if (\is_array($value) && \in_array($field, ['groups', 'materials'], true)) {
+                if (\is_array($value) && \in_array($field, ['groups', 'materials', 'options'], true)) {
                     continue;
                 }
                 $current[$field] = $value;
@@ -309,6 +408,16 @@ final class ImportXlsxTest extends TestCase
                         $key = $names[$payload['calculationId']] . '|' . ($payload['materialId'] !== null ? $names[$payload['materialId']] : '') . '|' . $group . '|' . $value;
                         $state['assignments'][$key] = $flat([], $payload);
                         break;
+                    case 'ld_mensura_feature':
+                        $key = $find($state['features'] ?? [], $id) ?? $payload['technicalName'];
+                        $names[$id] = $key;
+                        $state['features'][$key] = $flat($state['features'][$key] ?? [], $payload);
+                        break;
+                    case 'ld_mensura_feature_value':
+                        $key = $names[$payload['featureId'] ?? ''] ?? null;
+                        $key ??= $find($state['features'], $payload['featureId']);
+                        $state['featureValues'][$key . '|' . $names[$payload['materialId']]] = $flat([], $payload);
+                        break;
                     case 'ld_mensura_customer_group_tier':
                         $level = isset($payload['materialId']) ? 'material:' . $payload['materialId'] : 'calculation:' . $payload['calculationId'];
                         $state['groupTiers'][$level] = $flat([], $payload);
@@ -319,6 +428,12 @@ final class ImportXlsxTest extends TestCase
                             $pair = $names[$row['calculationId']] . '|' . ($row['materialId'] !== null ? $names[$row['materialId']] : '');
                             $profile['@materials'][] = $pair;
                             $profile['@materialRows'][$pair] = $row['id'];
+                        }
+                        foreach ($payload['options'] ?? [] as $row) {
+                            $key = $names[$row['optionGroupId']] . '|' . ($row['materialId'] !== null ? $names[$row['materialId']] : '');
+                            $value = static fn (?string $valueId) => $valueId === null ? null : explode('|', $names[$valueId])[1];
+                            $profile['@options'][$key] = ['mode' => $row['mode'], 'values' => array_map($value, $row['valueIds'] ?? []), 'default' => $value($row['defaultValueId'])];
+                            $profile['@optionRows'][$key] = $row['id'];
                         }
                         $state['products']['SW-T1']['profile'] = $profile;
                         break;

@@ -788,15 +788,37 @@ Gelesen wird ohne Fremdbibliothek, mit ZipArchive und SimpleXML. Shopware bringt
 |---|---|
 | Optionen | `ld_mensura_option_group` (Felder aus der ersten Zeile der Gruppe), `ld_mensura_option_value`; Reihenfolge wie im Blatt |
 | Kalkulationen | `ld_mensura_calculation`. Grundpreis/Stk wird zum Preisanteil `per_piece`. Das Start-Set wird ein eigenes Optionsset mit dem technischen Namen der Kalkulation |
-| Materialien | `ld_mensura_material` mit Übersetzung. Gruppe → `properties.group`, Gewicht g/m² → kg/m², Rollenbreiten `1330` bzw. Platte `1500x3050` → `rawFormats`. Die Kalkulationen werden als Zuordnung ergänzt. VK Gewerbe → Gruppenstaffel (2c) |
+| Materialien | `ld_mensura_material` mit Übersetzung. Gruppe → `properties.group`, Gewicht g/m² → kg/m², Rollenbreiten `1330` bzw. Platte `1500x3050` → `rawFormats`. Die Kalkulationen werden als Zuordnung ergänzt. VK Gewerbe → Gruppenstaffel (2c). Eigenschaften → Merkmale (siehe unten) |
 | Optionspreise | `ld_mensura_calculation_option_value`: Preisanteile EK/VK je Spaltenpaar. „setzt voraus“ und „schließt aus“ als `Gruppe:Wert` oder als eindeutiger Wertname |
 | Staffeln | `tiers.purchase` bzw. `tiers.sale` des Besitzers (Kalkulation, Material oder Option `Kalkulation\|Gruppe\|Wert`), Stufen sortiert. „VK Gewerbe“ → `tiers` der Gruppenstaffel |
-| Artikel | Produktprofil (Art, Darstellung, Grenzen, Mengenstufen) und Profil-Materialien, nur für vorhandene Artikel |
+| Artikel | Produktprofil (Art, Darstellung, Grenzen, Mengenstufen), Profil-Materialien und Optionsregeln (siehe unten), nur für vorhandene Artikel |
 | Kategorien | nur gezählt |
 
+**Rechenbarkeit schon im Probelauf:**
+- Jede Pflichtgruppe (Typ `standard`) im Optionsset einer Kalkulation aus dem Template braucht je Material mindestens einen aktiven zugeordneten Wert (Optionspreis ohne Material oder für dieses Material). Sonst ist das ein Fehler im Blatt Optionspreise („nicht rechenbar“). Werte ohne Aufpreis brauchen deshalb trotzdem eine Zeile.
+- Verlangt die Kalkulation feste Formate (`formatMode = fixed`), braucht es ebenso einen zugeordneten Wert einer Format-Gruppe.
+- Ein Artikel ohne Kalkulation (z. B. Handelsware, Zubehör) bekommt kein Produktprofil. Ein vorhandenes Profil ohne Kalkulation meldet der Bericht als Hinweis; es ist nicht konfigurierbar und gehört im Admin gelöscht.
+
+**Optionsregeln am Artikel** → `ld_mensura_product_profile_option` (3.6):
+- Schreibweise `gruppe=modus:wert,wert` bzw. `gruppe@material=modus:wert`; mehrere Regeln mit „;“, Werte mit „,“.
+  Beispiel: `format=fixed:850x2000; laminat@mat-a=restrict:matt,kein-laminat`.
+- Modi `inherit` (ohne Werte), `restrict` (ein oder mehr Werte), `fixed` und `hidden` (genau ein Wert); der erste Wert ist der Standard (`defaultValueId`).
+- Gruppen, Werte und Materialien werden über ihren technischen Namen gesucht, ohne Annahme über ein Präfix.
+  Unbekannte Gruppen, Werte (auch nicht bestätigte), Materialien oder Modi sind **Fehler** im Bericht.
+- Schlüssel ist Gruppe + Material: Eine genannte Regel wird ergänzt bzw. ersetzt (bestehende Zeile behält ID und Position).
+  Regeln am Profil, die das Template nicht nennt, bleiben. Eine leere Zelle ändert nichts.
+
+**Eigenschaften am Material** → `ld_mensura_feature` und `ld_mensura_feature_value`:
+- Schreibweise `Merkmal: Wert; Merkmal: Wert`, z. B. `Haltbarkeit: 7 J`. Der technische Name kommt aus dem Merkmalsnamen
+  (`Haltbarkeit außen` → `haltbarkeit_aussen`); vorhandene Merkmale werden über ihn gefunden.
+- Werte werden vereinheitlicht: „7J“ und „7 J“ → „7 J“, „1 - 3 J“ → „1-3 J“. Ein Bereich bleibt ein eigener Auswahlwert.
+- Fehlt ein Merkmal, legt der Import es als `enum` an (Name deutsch, en-GB als Rückfall), die Auswahl aus den Werten; der Bericht nennt es als Hinweis.
+- Vorhandene Merkmale müssen `enum` oder `multi` sein (bei `multi` mehrere Werte mit „,“), sonst Fehler. Fehlende Auswahlwerte
+  werden nur ergänzt, nie entfernt. Der Wert des Materials wird gesetzt bzw. ersetzt.
+
 **Noch nicht importiert, nur als Hinweis im Bericht:**
-- Material-Eigenschaften und Datenblatt (F13)
-- Vorgabe Format und Optionsregeln am Artikel
+- Datenblatt-URL am Material (F13)
+- Vorgabe Format am Artikel
 
 ## 4. Standardformel (Engine)
 
