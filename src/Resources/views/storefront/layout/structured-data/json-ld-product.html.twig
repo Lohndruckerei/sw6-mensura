@@ -1,0 +1,43 @@
+{% sw_extends '@Storefront/storefront/layout/structured-data/json-ld-product.html.twig' %}
+
+{#
+    Mensura (KONZEPT 3c, SEO): Für Produkte mit aktivem Profil ist der Shopware-Preis nur ein Platzhalter; der echte Preis
+    entsteht erst in der Konfiguration. Deshalb ersetzt Mensura nur das Angebot: AggregateOffer mit lowPrice = kleinster
+    „ab“-Preis netto je m² (materials[].fromPricePerSqm), als Preis je Quadratmeter (unitCode MTK), B2B netto.
+    Alles andere (Name, Bilder, Marke, Kategorie …) bleibt von Shopware. Ohne Konfigurator-Daten oder „ab“-Preis
+    bleibt das Shopware-Angebot unverändert.
+#}
+{% block page_product_detail_json_ld_script %}
+    {% set lmData = page.extensions.ldMensuraConfigurator ?? null %}
+    {% if (page.product.extensions.ldMensura.active ?? false) and lmData and lmData.materials is defined %}
+        {% set lmPrices = [] %}
+        {% for material in lmData.materials %}
+            {% if material.fromPricePerSqm is defined and material.fromPricePerSqm is not null %}
+                {% set lmPrices = lmPrices|merge([material.fromPricePerSqm]) %}
+            {% endif %}
+        {% endfor %}
+        {% if lmPrices|length > 0 %}
+            {% set productData = productData|merge({
+                offers: {
+                    '@type': 'AggregateOffer',
+                    url: productData.url,
+                    priceCurrency: context.currency.isoCode,
+                    lowPrice: min(lmPrices),
+                    offerCount: lmData.materials|length,
+                    availability: 'https://schema.org/InStock',
+                    itemCondition: 'https://schema.org/NewCondition',
+                    seller: productData.offers.seller ?? null,
+                    priceSpecification: {
+                        '@type': 'UnitPriceSpecification',
+                        price: min(lmPrices),
+                        priceCurrency: context.currency.isoCode,
+                        valueAddedTaxIncluded: false,
+                        unitCode: 'MTK',
+                        referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'MTK' }
+                    }
+                }
+            }) %}
+        {% endif %}
+    {% endif %}
+    {{ parent() }}
+{% endblock %}

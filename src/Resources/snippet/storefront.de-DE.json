@@ -31,7 +31,8 @@
       "layout": {
         "label": "Darstellung",
         "compact": "Kompakt",
-        "guided": "Geführt"
+        "guided": "Geführt",
+        "simple": "Einfach"
       },
       "section": {
         "material": "Material",
@@ -144,7 +145,8 @@
         "pending": "Preis wird berechnet …",
         "none": "Für diese Auswahl liegt noch kein Preis vor.",
         "billedArea": "abgerechnete Fläche",
-        "minimumArea": "Mindestfläche %area% m²"
+        "minimumArea": "Mindestfläche %area% m²",
+        "details": "Preisdetails"
       },
       "cart": {
         "add": "In den Warenkorb",
@@ -203,6 +205,11 @@
         "seamsVertical": "senkrechte Nähte",
         "seamsHorizontal": "waagerechte Nähte",
         "review": "Ein Mitarbeiter prüft Ihre Teilung vor dem Druck und meldet sich bei Rückfragen."
+      },
+      "simple": {
+        "more": "Mehr erfahren",
+        "next": "Weiter",
+        "done": "Fertig – zum Preis"
       }
     },
     "lineItem": {
@@ -217,6 +224,13 @@
       "area": "Fläche:",
       "areaBilled": "abgerechnet %area% m²",
       "duplicate": "Diese Konfiguration liegt %count%-mal im Warenkorb – bitte prüfen, ob das so gewollt ist."
+    },
+    "seo": {
+      "title": "Materialien, Formate und Optionen für %product%",
+      "materials": "Materialien",
+      "format": "Format: Breite %width% mm, Höhe %height% mm.",
+      "fromPrice": "Ab %price% je m² (netto).",
+      "net": "Alle Preise netto zzgl. MwSt., nur für Geschäftskunden. Den genauen Preis berechnet der Konfigurator aus Ihrer Auswahl."
     }
   },
   "checkout": {

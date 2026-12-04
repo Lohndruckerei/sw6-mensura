@@ -31,7 +31,8 @@
       "layout": {
         "label": "View",
         "compact": "Compact",
-        "guided": "Guided"
+        "guided": "Guided",
+        "simple": "Simple"
       },
       "section": {
         "material": "Material",
@@ -144,7 +145,8 @@
         "pending": "Calculating price …",
         "none": "There is no price for this selection yet.",
         "billedArea": "billed area",
-        "minimumArea": "minimum area %area% m²"
+        "minimumArea": "minimum area %area% m²",
+        "details": "Price details"
       },
       "cart": {
         "add": "Add to cart",
@@ -203,6 +205,11 @@
         "seamsVertical": "vertical seams",
         "seamsHorizontal": "horizontal seams",
         "review": "A colleague checks your splitting before printing and gets in touch if anything is unclear."
+      },
+      "simple": {
+        "more": "Learn more",
+        "next": "Next",
+        "done": "Done – go to price"
       }
     },
     "lineItem": {
@@ -217,6 +224,13 @@
       "area": "Area:",
       "areaBilled": "billed %area% m²",
       "duplicate": "This configuration is in the cart %count% times – please check that this is intended."
+    },
+    "seo": {
+      "title": "Materials, sizes and options for %product%",
+      "materials": "Materials",
+      "format": "Size: width %width% mm, height %height% mm.",
+      "fromPrice": "From %price% per m² (net).",
+      "net": "All prices net plus VAT, business customers only. The configurator calculates the exact price from your selection."
     }
   },
   "checkout": {

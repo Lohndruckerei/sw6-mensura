@@ -110,6 +110,8 @@ export async function mountConfigurator(el, options = {}) {
         initial: fromHash?.config || null,
         layout: chosen.layout,
         layoutForced: chosen.forced,
+        // Standard (keine eigene Wahl): Darstellung folgt dem Material (materials[].layout)
+        layoutChosen: chosen.source !== 'default',
         step: fromHash?.step || null,
         onChange: (state, action) => {
             if (action?.type === 'result') watchConfiguration(state);
@@ -131,6 +133,7 @@ export async function mountConfigurator(el, options = {}) {
 
     let redrawing = false;
     let pendingStepTitle = false;
+    let pendingCart = false;
     // Hilfesymbole: Hilfetext erscheint bei Hover/Fokus; Enter/Leertaste/Klick hält ihn offen bzw. schließt ihn,
     // Escape blendet ihn aus, solange der Fokus bleibt. Zustand je Kennung, damit er das Neuzeichnen übersteht.
     const helpState = { open: null, dismissed: null };
@@ -169,6 +172,40 @@ export async function mountConfigurator(el, options = {}) {
         applyHelpState();
     });
 
+    // Darstellung „einfach“: Erklärungen hinter „i“ (render.js liftInfos). Offen bleibt, was der Kunde geöffnet hat –
+    // auch über das Neuzeichnen hinweg; der Text steht immer im HTML.
+    const openInfos = new Set();
+    function applyInfoState() {
+        for (const btn of app.querySelectorAll('[data-lm-info]')) {
+            const id = btn.getAttribute('data-lm-info');
+            const open = openInfos.has(id);
+            btn.setAttribute('aria-expanded', String(open));
+            const panel = document.getElementById(id);
+            if (panel) panel.hidden = !open;
+        }
+    }
+    app.addEventListener('click', (event) => {
+        const btn = event.target.closest?.('[data-lm-info]');
+        if (!btn || !app.contains(btn)) return;
+        const id = btn.getAttribute('data-lm-info');
+        if (openInfos.has(id)) openInfos.delete(id); else openInfos.add(id);
+        applyInfoState();
+    });
+
+    // aufgeklappt/eingeklappt (Preisdetails, „Ihr Produkt“) bleibt über das Neuzeichnen so, wie der Kunde es gesetzt hat
+    const detailsOpen = new Map();
+    function applyDetailsState() {
+        for (const d of app.querySelectorAll('details[data-lm-details]')) {
+            const key = d.getAttribute('data-lm-details');
+            if (detailsOpen.has(key)) d.open = detailsOpen.get(key);
+        }
+    }
+    app.addEventListener('toggle', (event) => {
+        const d = event.target;
+        if (redrawing || !d?.matches?.('details[data-lm-details]')) return;
+        detailsOpen.set(d.getAttribute('data-lm-details'), d.open);
+    }, true);
+
     /** Ansage nur, wenn sich der Text ändert, und nicht während des Tippens (erst nach dem Verlassen des Feldes) */
     function announce() {
         if (controller.state.editing) return;
@@ -196,8 +233,11 @@ export async function mountConfigurator(el, options = {}) {
             redrawKeepingFocus(app, renderConfigurator(ctx, controller.state), { doc: document, keepValue: Boolean(controller.state.editing) });
             // automatisch weiter (Kachel gewählt): im neuen Schritt bei der Überschrift beginnen
             if (pendingStepTitle) { pendingStepTitle = false; focusStepTitle(app, document); }
+            if (pendingCart) { pendingCart = false; app.querySelector('[data-lm-action="cart"]')?.focus({ preventScroll: false }); }
         } finally { redrawing = false; }
         applyHelpState();
+        applyInfoState();
+        applyDetailsState();
         announce();
         keepActiveStepVisible();
         const hash = encodeHash(controller.state);
@@ -269,6 +309,11 @@ export async function mountConfigurator(el, options = {}) {
                 break;
             case 'rotate': controller.dispatch({ type: 'rotate' }); break;
             case 'step': controller.dispatch({ type: 'step', key: value }); break;
+            case 'simpleStep':
+                // einfach: Weiter/ändern → Fokus auf die Überschrift des geöffneten Schritts; „fertig“ → auf den Warenkorb
+                if (value === 'done') pendingCart = true; else pendingStepTitle = true;
+                controller.dispatch({ type: 'step', key: value });
+                break;
             case 'next': goNext(); break;
             case 'back': {
                 // beim ersten Schritt ist „Zurück“ gesperrt → Fokus auf die Überschrift statt auf einen alten Nachbarn

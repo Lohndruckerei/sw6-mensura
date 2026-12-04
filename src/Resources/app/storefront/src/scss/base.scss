@@ -99,6 +99,29 @@
 .lm-tile { display: grid; gap: .25rem; align-content: start; white-space: normal; }
 .lm-tile small { opacity: .8; line-height: 1.35; }
 .lm-tile__img { width: 100%; height: 80px; object-fit: cover; border-radius: var(--bs-border-radius-sm); }
+/* Kacheln mit Bild bzw. Piktogramm oben, Name darunter; ausgewählt = Rahmen und Haken (nicht nur Farbe) */
+.lm-tile-wrap { position: relative; display: grid; align-content: start; gap: .375rem; min-width: 0; }
+.lm-tile { position: relative; }
+.lm-tile.active { border-width: 2px; }
+.lm-tile__media { display: grid; place-items: center; height: 72px; border-radius: var(--bs-border-radius-sm); background: var(--bs-tertiary-bg, transparent); color: var(--bs-body-color); }
+.lm-tile__media .lm-tile__img { height: 72px; }
+.lm-tile-wrap.has-info .lm-tile { padding-right: 2.25rem; }
+.lm-tile-wrap > .lm-info-btn { position: absolute; top: .5rem; right: .5rem; background: var(--bs-body-bg); }
+.lm-tile__check { position: absolute; top: .375rem; left: .375rem; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--bs-primary); display: grid; place-items: center; }
+.lm-tile__check svg { width: 1rem; height: 1rem; fill: none; stroke: var(--bs-white, #fff); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.lm-pic { width: 56px; height: 56px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.lm-pic .a { stroke: var(--bs-primary); }
+.lm-pic .f { fill: var(--bs-primary); stroke: none; opacity: .85; }
+.lm-pic .w { fill: var(--bs-body-bg); }
+.lm-pic .t { fill: currentColor; stroke: none; font-family: inherit; font-weight: 700; }
+.lm-g-head { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.lm-g-head > .lm-info { flex-basis: 100%; }
+/* einfach: Kachelgruppen (Gruppen mit Anzeige Kacheln/Radio) */
+.lm-tilegroup { border: 0; padding: 0; margin: 0; min-width: 0; }
+.lm-tilegroup > legend { float: left; width: auto; margin: 0 .375rem 0 0; font-weight: 700; }
+.lm-tilegroup > legend + .lm-info-btn { float: left; }
+.lm-tilegroup > .lm-tiles, .lm-tilegroup > .lm-info, .lm-tilegroup > .lm-msgs { clear: both; }
+.lm-tilegroup > .lm-tiles { padding-top: .5rem; }
 .lm-tile__price { font-size: .8125rem; font-weight: 700; }
 .lm-badges { display: flex; flex-wrap: wrap; gap: .25rem; }
 .lm-more summary { cursor: pointer; margin-bottom: .625rem; }
@@ -127,6 +150,13 @@
 .lm-summary dt { color: var(--bs-secondary-color); font-weight: 400; }
 .lm-summary dd { margin: 0; }
 .lm-summary .lm-link { margin-left: .25rem; }
+/* „Ihr Produkt“ und Preisdetails einklappbar; die Skizze in der mitlaufenden Spalte in der Höhe begrenzt (kleine Laptops) */
+details.lm-summary { display: block; }
+details.lm-summary > dl { margin-top: .625rem; }
+.lm-summary > summary, .lm-price__details > summary { cursor: pointer; }
+.lm-summary > summary h3 { display: inline; }
+.lm-price__details > dl { margin-top: .375rem; }
+.lm-cfg__aside .lm-pv { max-height: 30vh; }
 
 /* Vorschau mit Schnittmarken */
 .lm-pv { width: 100%; height: auto; display: block; }
@@ -169,4 +199,46 @@
 .lm-line-qty__value { font-weight: 700; }
 .lm-line-qty__hint { color: var(--bs-secondary-color); font-size: .75rem; text-align: right; }
 
+/* SEO-Zusammenfassung unter dem Konfigurator (serverseitig, eingeklappt) */
+.lm-seo { margin: 0 0 1.5rem; }
+.lm-seo__summary { cursor: pointer; }
+.lm-seo__title { display: inline; font-size: 1.25rem; margin: 0; }
+.lm-seo h3 { font-size: 1.05rem; margin: 1rem 0 .375rem; }
+.lm-seo__list dt { margin-top: .5rem; }
+.lm-seo__list dd p, .lm-seo p { margin: 0 0 .25rem; }
+
 .lm-loading, .lm-load-error { padding: 1.5rem 0; color: var(--bs-secondary-color); }
+
+/*
+ * Darstellung „einfach“ (KONZEPT 3c): eine Schriftgröße für Inhalte (1rem), eine für Überschriften (1.25rem), Grau nur
+ * für erledigte Zusammenfassungen. Keine Zusatzzeilen (Bildunterschrift der Skizze entfällt, Erklärungen hinter „i“).
+ * Steht am Ende, damit diese Regeln die allgemeinen Schriftgrößen überschreiben.
+ */
+.lm-cfg--simple { font-size: 1rem; }
+.lm-cfg--simple :is(.lm-small, .lm-muted, .lm-kv, .lm-delivery, .lm-summary, .lm-link, .lm-limit, .lm-msgs, .lm-notice__keep, .lm-total small, .lm-info, .lm-field .form-label, .lm-tile small) { font-size: 1rem; }
+.lm-cfg--simple :is(h2, h3, h4, .lm-cfg__title, .lm-total__value) { font-size: 1.25rem; line-height: 1.3; }
+.lm-cfg--simple .lm-preview > p { display: none; }
+.lm-cfg--simple .lm-cfg__aside .lm-pv { max-height: 22vh; }
+.lm-simple { display: grid; }
+.lm-s { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; gap: .5rem .75rem; align-items: center; padding: 1rem 1.125rem; border-top: 1px solid var(--bs-border-color); }
+.lm-s:first-child { border-top: 0; }
+.lm-s__title { grid-column: 1 / 3; display: flex; align-items: center; gap: .75rem; margin: 0; }
+.lm-s__title:focus { outline: none; }
+.lm-s__title:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 2px; border-radius: var(--bs-border-radius-sm); }
+.lm-s__no { flex: none; width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--bs-border-color); font-size: 1rem; }
+.lm-s.is-current { box-shadow: inset 3px 0 0 var(--bs-primary); }
+.lm-s.is-current .lm-s__no { background: var(--bs-primary); border-color: var(--bs-primary); color: var(--bs-white, #fff); }
+.lm-s.is-bad .lm-s__no { border-color: var(--bs-danger); }
+.lm-s__sum { grid-column: 2 / 3; margin: 0; color: var(--bs-secondary-color); min-width: 0; overflow-wrap: anywhere; }
+.lm-s__change { grid-column: 3; grid-row: 1 / span 2; justify-self: end; }
+.lm-s.is-open .lm-s__title { grid-column: 1 / -1; }
+.lm-s__body, .lm-s__nav { grid-column: 2 / -1; display: grid; gap: .75rem; min-width: 0; }
+.lm-s__nav { display: flex; justify-content: flex-end; }
+.lm-label-row { display: flex; align-items: center; gap: .375rem; }
+.lm-info-btn { width: 1.5rem; height: 1.5rem; border: 1px solid var(--bs-border-color); border-radius: 50%; line-height: 1; font-weight: 700; text-decoration: none; display: inline-grid; place-items: center; flex: none; }
+.lm-info-btn[aria-expanded="true"] { background: var(--bs-primary); border-color: var(--bs-primary); color: var(--bs-white, #fff); }
+.lm-info { padding: .5rem .75rem; border-left: 3px solid var(--bs-primary); background: var(--bs-tertiary-bg, transparent); }
+@container (max-width: 480px) {
+    .lm-s { padding: .875rem .5rem; grid-template-columns: 2rem minmax(0, 1fr); }
+    .lm-s__change { grid-column: 2; grid-row: auto; justify-self: start; }
+}

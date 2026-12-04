@@ -24,7 +24,8 @@ export class MensuraController {
     dispatch(action, { render = true, typing = false } = {}) {
         const before = this.state;
         this.state = apply(this.state, action);
-        const layoutNeedsMatrix = action.type === 'layout' && before.layout !== this.state.layout && this.state.layout === 'guided';
+        // auch beim Materialwechsel, wenn das Material geführt darstellt (materials[].layout)
+        const layoutNeedsMatrix = before.layout !== this.state.layout && this.state.layout === 'guided';
         if (CONFIG_ACTIONS.has(action.type) || layoutNeedsMatrix) {
             if (typing) { this.scheduled.cancel(); this.scheduledTyping(); } else { this.scheduledTyping.cancel(); this.scheduled(); }
         }
