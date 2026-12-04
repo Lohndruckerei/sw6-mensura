@@ -1,7 +1,8 @@
 {
   "ldMensura": {
     "listing": {
-      "configure": "Konfigurieren"
+      "configure": "Konfigurieren",
+      "fromPrice": "ab"
     },
     "configurator": {
       "title": "Ihr Produkt konfigurieren",

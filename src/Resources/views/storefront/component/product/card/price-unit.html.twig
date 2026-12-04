@@ -1,0 +1,26 @@
+{% sw_extends '@Storefront/storefront/component/product/card/price-unit.html.twig' %}
+
+{#
+    Mensura (KONZEPT 3g, Runde 12 F2): Der Shopware-Preis eines Produkts mit aktivem Profil ist der Preis der
+    Startkonfiguration (vom Kern geschrieben). Gilt in Listen, Slidern, Cross-Selling und Suche (alle laden ldMensura).
+    - „ab“ vor den Preis, außer Shopware zeigt schon „ab“ (Staffelpreise oder Varianten) – dann nicht doppeln.
+    - Grundpreis-Zeile ausblenden: sie bezöge sich auf die Startkonfiguration und wäre irreführend. Die leere
+      Zeile bleibt, damit die Kacheln gleich hoch bleiben.
+    Ohne aktives Profil bleibt alles von Shopware.
+#}
+{% block component_product_box_price_unit %}
+    {% if product.extensions.ldMensura.active ?? false %}
+        <p class="product-price-unit lm-price-unit"></p>
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
+
+{% block component_product_box_from_price %}
+    {# gleiche Bedingung wie Shopware für sein „ab“ #}
+    {% set lmShopwareFrom = displayFrom or (displayParent and hasDifferentPrice and hasRange and totalVariants|length > 1) %}
+    {% if (product.extensions.ldMensura.active ?? false) and not lmShopwareFrom %}
+        <span class="lm-price-from">{{ 'ldMensura.listing.fromPrice'|trans|sw_sanitize }}</span>
+    {% endif %}
+    {{ parent() }}
+{% endblock %}
