@@ -164,6 +164,33 @@ final class PriceEngineTest extends TestCase
         self::assertSame(41.25, $api['price']['total']); // (29 + 8) × 1 + 0,50 = 37,50 × 1,10
     }
 
+    public function testFixedFormatsPreselectTheDefaultFormat(): void
+    {
+        // feste Formate (z. B. Rollup): ohne Wahl den Standard der Kalkulation bzw. der Profilregel vorauswählen
+        $data = DemoCatalog::catalog();
+        $calcId = DemoCatalog::id('calculation.aluverbund');
+        $groupId = 't-format';
+        $data['groups'][$groupId] = ['id' => $groupId, 'technicalName' => 'ld-format', 'name' => 'Format', 'type' => 'format', 'scope' => 'position', 'displayType' => 'tiles', 'required' => true, 'position' => 99];
+        foreach (['a4' => [210, 297, false], 'a3' => [297, 420, true]] as $name => [$width, $height, $isDefault]) {
+            $data['values']['t-' . $name] = ['id' => 't-' . $name, 'optionGroupId' => $groupId, 'technicalName' => $name, 'name' => strtoupper($name), 'position' => 1, 'width' => $width, 'height' => $height];
+            $data['calculations'][$calcId]['optionValues'][] = [
+                'id' => 't-assign-' . $name, 'optionValueId' => 't-' . $name, 'materialId' => null, 'active' => true, 'isDefault' => $isDefault,
+                'position' => 100, 'priceComponents' => null, 'tiers' => null, 'conditions' => null,
+            ];
+        }
+        $data['calculations'][$calcId]['formatMode'] = 'fixed';
+        $input = $this->config([]);
+        unset($input['format']);
+
+        $api = self::plain((new PriceEngine())->calculate($input, new Catalog($data), ContractTest::context())->toStoreApi());
+        self::assertSame([], array_column($api['errors'], 'code'), 'kein format.fixed_required');
+        self::assertSame(['width' => 297, 'height' => 420, 'formatValueId' => 't-a3'], $api['configuration']['format'], 'Standard der Kalkulation (isDefault)');
+
+        $data['profile']['options'] = [['optionGroupId' => $groupId, 'materialId' => null, 'mode' => 'restrict', 'valueIds' => ['t-a4'], 'defaultValueId' => 't-a4', 'position' => null]];
+        $api = self::plain((new PriceEngine())->calculate($input, new Catalog($data), ContractTest::context())->toStoreApi());
+        self::assertSame(['width' => 210, 'height' => 297, 'formatValueId' => 't-a4'], $api['configuration']['format'], 'Profilregel vor Kalkulation');
+    }
+
     public function testConditionsExcludeAndRequire(): void
     {
         $data = DemoCatalog::catalog();

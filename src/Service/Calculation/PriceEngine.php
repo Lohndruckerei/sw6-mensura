@@ -145,7 +145,16 @@ final class PriceEngine
             }
         }
         if (($calculation['formatMode'] ?? 'free') === 'fixed' && $config->formatValueId === null) {
-            $config->errors[] = $messages->message('format.fixed_required', [], 'format.formatValueId');
+            // Vorauswahl wie bei den Optionsgruppen (Vertrag „Vorauswahl“): Standard der Profilregel bzw. der Kalkulation
+            $preset = $this->defaultFormat($catalog, $config);
+            if ($preset !== null) {
+                $formatValue = $catalog->value($preset);
+                $config->formatValueId = $preset;
+                $config->width = (int) ($formatValue['width'] ?? $config->width);
+                $config->height = (int) ($formatValue['height'] ?? $config->height);
+            } else {
+                $config->errors[] = $messages->message('format.fixed_required', [], 'format.formatValueId');
+            }
         }
 
         // Menge
@@ -407,6 +416,33 @@ final class PriceEngine
         });
 
         return $values;
+    }
+
+    /**
+     * Standard-Format bei festen Formaten ohne Wahl: erste Format-Gruppe mit erlaubten Werten (Zuordnung der Kalkulation,
+     * Profilregel), dort der Standard (Profilregel → isDefault der Zuordnung → Reihenfolge). null = keine Vorauswahl
+     * (keine Werte oder Vorauswahl abgeschaltet) – dann bleibt `format.fixed_required`.
+     */
+    private function defaultFormat(Catalog $catalog, NormalizedConfiguration $config): ?string
+    {
+        foreach ($catalog->groups() as $groupId => $group) {
+            if (($group['type'] ?? null) !== 'format') {
+                continue;
+            }
+            $rule = $catalog->profileRule((string) $groupId, $config->materialId);
+            $allowed = $this->allowedValues($catalog, (string) $config->calculationId, (string) $config->materialId, (string) $groupId, $rule);
+            if ($allowed === []) {
+                continue;
+            }
+            $mode = $rule['mode'] ?? 'inherit';
+            if ($mode !== 'fixed' && $mode !== 'hidden' && !$this->preselects($catalog, (string) $config->calculationId, (string) $groupId, $config->materialId)) {
+                return null;
+            }
+
+            return $this->defaultValue($catalog, (string) $config->calculationId, (string) $config->materialId, $allowed, $rule);
+        }
+
+        return null;
     }
 
     /**
