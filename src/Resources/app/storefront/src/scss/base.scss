@@ -25,6 +25,21 @@
     .lm-cfg__aside { position: static; }
 }
 .lm-price, .lm-summary, .lm-preview { gap: .625rem; display: grid; }
+/*
+ * Breit (ab 900 px Platz, z. B. Theme-Kaufbox über die volle Breite, Vorbild Druckshops): Konfiguration links breit,
+ * Optionen in bis zu drei Spalten, rechts Preis mit „In den Warenkorb“ und Skizze als mitlaufende Spalte. Die Spalte
+ * scrollt in sich, wenn sie höher als das Fenster ist, damit der Warenkorb-Knopf nie unerreichbar wird. „Ihr Produkt“
+ * entfällt in der kompakten Variante, weil dort alle Felder ohnehin sichtbar sind (geführt bleibt sie: Sprungziele).
+ * Reihenfolge im DOM und damit Tab-Reihenfolge bleibt: Hinweise → Felder → Preis/Warenkorb → Skizze.
+ * Abstand oben für feste Kopfleisten des Themes: --lm-sticky-top.
+ */
+@container (min-width: 900px) {
+    .lm-cfg__grid { grid-template-columns: minmax(0, 1fr) 340px; gap: 1.5rem; }
+    .lm-cfg__aside { top: var(--lm-sticky-top, .75rem); max-height: calc(100vh - var(--lm-sticky-top, .75rem) - .75rem); overflow-y: auto; overscroll-behavior: contain; }
+    .lm-cfg--compact .lm-cfg__aside .lm-summary { display: none; }
+    .lm-opts { grid-template-columns: repeat(auto-fill, minmax(max(220px, calc((100% - 2rem) / 3)), 1fr)); }
+    .lm-field .form-select { max-width: none; }
+}
 
 /* Hinweis-Box beim Wechsel (alert-warning des Themes) */
 .lm-notice__head { display: flex; justify-content: space-between; align-items: start; gap: .75rem; }

@@ -524,6 +524,20 @@ export function renderSummary(ctx, state) {
     return `<div class="lm-card card card-body lm-summary"><h3>${esc(ctx.t('summary.title'))}</h3><dl>${rows.map(([k, v, l]) => `<dt>${esc(k)}</dt><dd>${esc(v)}${l}</dd>`).join('')}</dl></div>`;
 }
 
+/** Radius der Bohrungen in der Skizze (SVG-Einheiten) */
+const HOLE_R = 2.6;
+
+/**
+ * Mittelpunkte der vier Eckbohrungen in einem Blatt (x, y, w, h) mit Eckradius `r`, Abstand `d` zum Rand.
+ * Ist die Ecke stärker gerundet als `d` (abgerundet, Freiform), liegt die Bohrung auf der Winkelhalbierenden im Abstand
+ * `d` zur Rundung – nie in der weggeschnittenen Ecke (Wunsch 04.12.). Sonst wie bisher `d` von beiden Kanten.
+ */
+export function holePositions(x, y, w, h, r, d) {
+    const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+    const off = radius > d ? radius - (radius - d) / Math.SQRT2 : d;
+    return [[x + off, y + off], [x + w - off, y + off], [x + off, y + h - off], [x + w - off, y + h - off]];
+}
+
 /** Vorschau des Endformats mit Schnittmarken; Bohrungen/Kontur nur als Andeutung (reine Anzeige). */
 export function renderPreview(ctx, state) {
     const { config } = state;
@@ -538,8 +552,9 @@ export function renderPreview(ctx, state) {
     const holes = opts.some(([g, v]) => /bohr|loch|hole|oese|öse/i.test(g) && !/^(nein|no|none|keine|ohne)$/i.test(v));
     const r = contour ? Math.min(w, h) * 0.18 : 1.5;
     const crop = (cx, cy, dx, dy) => `<path d="M${cx + dx * 4} ${cy} h${dx * 12} M${cx} ${cy + dy * 4} v${dy * 12}" class="lm-pv__crop"/>`;
-    const inset = Math.min(8, w / 6, h / 6);
-    const holeMarks = holes ? [[x + inset, y + inset], [x + w - inset, y + inset], [x + inset, y + h - inset], [x + w - inset, y + h - inset]].map(([hx, hy]) => `<circle cx="${hx}" cy="${hy}" r="2.6" class="lm-pv__hole"/>`).join('') : '';
+    // Abstand Rand → Bohrungsmitte: mindestens Lochradius + 2, damit das Loch ganz im Blatt liegt
+    const inset = Math.max(HOLE_R + 2, Math.min(8, w / 6, h / 6));
+    const holeMarks = holes ? holePositions(x, y, w, h, r, inset).map(([hx, hy]) => `<circle cx="${hx}" cy="${hy}" r="${HOLE_R}" class="lm-pv__hole"/>`).join('') : '';
     const label = `${ctx.fmt.int(width)} × ${ctx.fmt.int(height)} mm${bad ? ` – ${ctx.t('preview.outside')}` : ''}`;
     // Teilung: maßstäbliche Skizze mit Bahnen, Überlappung und Lineal (F17)
     const panelSvg = panelPreviewSvg(ctx, state, { bad });
