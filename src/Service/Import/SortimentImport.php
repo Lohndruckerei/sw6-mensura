@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Mensura\Service\Import;
 
+use Lohndruckerei\Mensura\Service\Calculation\ShippingClass;
+
 /**
  * Sortiment-Import aus dem Artikel-Template (KONZEPT 3e, Frage G16): vergleicht die Blätter mit dem Bestand und plant
  * die Schreibaufträge. Ohne Shopware-Abhängigkeit (Bestand kommt als Array, siehe ImportState), damit der Abgleich
@@ -44,6 +46,7 @@ final class SortimentImport
         'Marge min %' => ['marginMin', 'float'],
         'Marge max %' => ['marginMax', 'float'],
         'Mengenstufen' => ['quantitySteps', 'intlist'],
+        'Versandklasse' => ['shippingClass', 'enum:shippingClass'],
     ];
 
     private const MATERIAL_COLUMNS = [
@@ -61,6 +64,8 @@ final class SortimentImport
         'Höhe max' => ['heightMax', 'int'],
         'Badges' => ['translations.de-DE.badges', 'list'],
         'Kundentext' => ['translations.de-DE.description', 'string'],
+        'Versandklasse' => ['shippingClass', 'enum:shippingClass'],
+        'Abholung' => ['pickupAllowed', 'bool'],
     ];
 
     private const GROUP_COLUMNS = [
@@ -81,6 +86,7 @@ final class SortimentImport
         'Höhe mm' => ['height', 'int'],
         'Rand mm' => ['printMargin', 'int'],
         'Mind. Prod.-Tage' => ['minDeliveryDays', 'int'],
+        'Versandklasse' => ['shippingClass', 'enum:shippingClass'],
     ];
 
     /** Spalten „€/… EK/VK“ im Blatt Optionspreise → Typ des Preisanteils */
@@ -852,7 +858,8 @@ final class SortimentImport
                 default => self::string($raw),
             };
             if (str_starts_with($type, 'enum:') && $value !== null && !$this->allowed(substr($type, 5), (string) $value)) {
-                $this->plan->error($sheet, \sprintf('%s: Spalte „%s“ hat unbekannten Wert „%s“', $record['label'], $column, $value));
+                $this->plan->error($sheet, \sprintf('%s: Spalte „%s“ hat unbekannten Wert „%s“', $record['label'], $column, $value)
+                    . ($type === 'enum:shippingClass' ? ' (erlaubt: ' . implode(', ', ShippingClass::CLASSES) . ')' : ''));
                 continue;
             }
             if ($type === 'bool' && $value === null && trim($raw) !== '') {
@@ -1181,6 +1188,11 @@ final class SortimentImport
 
     private function allowed(string $list, string $value): bool
     {
+        // Versandklassen sind Vertrag mit Vectura (INTEGRATION.md 1): nur die festen Werte, auch ohne Blatt Listen
+        if ($list === 'shippingClass' && !ShippingClass::isValid($value)) {
+            return false;
+        }
+
         return !isset($this->lists[$list]) || \in_array($value, $this->lists[$list], true);
     }
 

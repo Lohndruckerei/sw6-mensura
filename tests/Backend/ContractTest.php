@@ -80,6 +80,69 @@ final class ContractTest extends TestCase
         LogisticsTest::assertNoLogistics($actual, "configurator/$name");
     }
 
+    /**
+     * Sets je Material (README „Sets je Material“): Die Gruppen, die ein Client laut Konfigurator-Daten zeigt
+     * (materials[].calculation.optionSet, dann materials[].optionSet, dazu Folge-Sets der gewählten Werte), sind
+     * genau die activeGroups der Engine – auch wenn die Materialien eines Produkts zu verschiedenen Kalkulationen gehören.
+     */
+    public function testActiveGroupsPerMaterialMatchEngine(): void
+    {
+        $productId = DemoCatalog::PRODUCT_ID;
+        $context = self::context(DemoCatalog::CUSTOMER_GROUP_GEWERBE);
+        $data = self::roundTrip((new ConfiguratorBuilder())->build(new Catalog(DemoCatalog::catalog('de', $productId)), $context));
+        $followSets = [];
+        $order = [];
+        $delivery = [];
+        foreach ($data['groups'] as $position => $group) {
+            $order[$group['technicalName']] = $position;
+            if (($group['type'] ?? '') === 'delivery') {
+                $delivery[] = $group['technicalName'];
+            }
+            foreach ($group['values'] as $value) {
+                if (!empty($value['optionSet'])) {
+                    $followSets[$group['technicalName']][$value['technicalName']] = $value['optionSet'];
+                }
+            }
+        }
+        self::assertNull($data['startSet'], 'a01 hat Materialien zweier Kalkulationen – startSet nur zur Kompatibilität');
+
+        $seen = [];
+        foreach ($data['materials'] as $material) {
+            $options = $material['defaults'] ?? $data['defaults']['options'];
+            $queue = array_values(array_filter([$material['calculation']['optionSet'] ?? null, $material['optionSet'] ?: null]));
+            $groups = [];
+            for ($i = 0; $i < \count($queue); ++$i) {
+                foreach ($data['sets'][$queue[$i]] ?? [] as $group) {
+                    $groups[$group] = true;
+                    $follow = $followSets[$group][$options[$group] ?? ''] ?? null;
+                    if ($follow !== null && !\in_array($follow, $queue, true)) {
+                        $queue[] = $follow;
+                    }
+                }
+            }
+            // Lieferzeit-Gruppe (type delivery) läuft über deliveryValue, nicht über activeGroups
+            $groups = array_values(array_diff(array_keys($groups), $delivery));
+            usort($groups, static fn (string $a, string $b) => ($order[$a] ?? \PHP_INT_MAX) <=> ($order[$b] ?? \PHP_INT_MAX));
+
+            $request = [
+                'schema' => 1,
+                'productId' => $productId,
+                'materialId' => $material['id'],
+                'format' => ['width' => 600, 'height' => 400],
+                'motifs' => 1,
+                'perMotif' => 1,
+                'options' => array_intersect_key($options, array_flip($groups)),
+            ];
+            $engine = (new PriceEngine())->calculate($request, new Catalog(DemoCatalog::catalog('de', $productId)), $context, true)->toStoreApi();
+            $active = $engine['activeGroups'];
+            usort($active, static fn (string $a, string $b) => ($order[$a] ?? \PHP_INT_MAX) <=> ($order[$b] ?? \PHP_INT_MAX));
+            self::assertSame($active, $groups, 'aktive Gruppen ' . $material['technicalName']);
+            $seen[$material['technicalName']] = $groups;
+        }
+        self::assertContains('veredelung', $seen['alu-3mm'] ?? []);
+        self::assertNotContains('veredelung', $seen['acryl-5mm'] ?? ['veredelung'], 'Acryl zeigt keine Veredelung');
+    }
+
     public static function context(?string $customerGroupId = null, string $language = 'de'): CalculationContext
     {
         return new CalculationContext(

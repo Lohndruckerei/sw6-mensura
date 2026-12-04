@@ -35,7 +35,8 @@
       "calculation": {
         "technicalName": "aluverbund",
         "name": "Aluverbundplatten",
-        "motifMode": "multiply"
+        "motifMode": "multiply",
+        "optionSet": "aluverbund"
       },
       "optionSet": "aluverbund",
       "fromPricePerSqm": 46.0,
@@ -51,7 +52,7 @@
       "defaults": {
         "farbigkeit": "4-0",
         "veredelung": "keine",
-        "schnitt": "auf-rolle",
+        "schnitt": "recht",
         "bohrung": "nein",
         "datencheck": "kein"
       },
@@ -78,7 +79,8 @@
       "calculation": {
         "technicalName": "acryl",
         "name": "Acrylglasplatten",
-        "motifMode": "multiply"
+        "motifMode": "multiply",
+        "optionSet": "acryl"
       },
       "optionSet": "acryl",
       "fromPricePerSqm": 110.7,
@@ -93,7 +95,7 @@
       },
       "defaults": {
         "farbigkeit": "4-0",
-        "schnitt": "auf-rolle",
+        "schnitt": "recht",
         "bohrung": "nein",
         "datencheck": "kein"
       },
@@ -120,11 +122,6 @@
       "required": true,
       "mode": "inherit",
       "values": [
-        {
-          "technicalName": "auf-rolle",
-          "name": "Nicht schneiden (auf Rolle)",
-          "priceHint": "ohne Aufpreis"
-        },
         {
           "technicalName": "recht",
           "name": "rechteckig (auf Format)",
@@ -349,7 +346,7 @@
       "lieferzeit"
     ]
   },
-  "startSet": "aluverbund",
+  "startSet": null,
   "defaults": {
     "schema": 1,
     "productId": "0194e1a0000070008000000000000a01",
@@ -363,7 +360,7 @@
     "options": {
       "farbigkeit": "4-0",
       "veredelung": "keine",
-      "schnitt": "auf-rolle",
+      "schnitt": "recht",
       "bohrung": "nein",
       "datencheck": "check"
     },

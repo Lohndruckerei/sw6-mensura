@@ -34,7 +34,8 @@
       "calculation": {
         "technicalName": "folie-druck-muster",
         "name": "Folie mit Digitaldruck (Muster)",
-        "motifMode": "multiply"
+        "motifMode": "multiply",
+        "optionSet": "folie-druck-muster"
       },
       "optionSet": "folie-druck-muster",
       "fromPricePerSqm": 15.7,
@@ -80,7 +81,8 @@
       "calculation": {
         "technicalName": "folie-druck-muster",
         "name": "Folie mit Digitaldruck (Muster)",
-        "motifMode": "multiply"
+        "motifMode": "multiply",
+        "optionSet": "folie-druck-muster"
       },
       "optionSet": "folie-druck-muster",
       "fromPricePerSqm": 16.9,
@@ -126,7 +128,8 @@
       "calculation": {
         "technicalName": "folie-druck-muster",
         "name": "Folie mit Digitaldruck (Muster)",
-        "motifMode": "multiply"
+        "motifMode": "multiply",
+        "optionSet": "folie-druck-muster"
       },
       "optionSet": "folie-druck-muster",
       "fromPricePerSqm": 16.9,
@@ -172,7 +175,8 @@
       "calculation": {
         "technicalName": "folie-druck-muster",
         "name": "Folie mit Digitaldruck (Muster)",
-        "motifMode": "multiply"
+        "motifMode": "multiply",
+        "optionSet": "folie-druck-muster"
       },
       "optionSet": "folie-druck-muster",
       "fromPricePerSqm": 17.9,
@@ -222,7 +226,8 @@
       "calculation": {
         "technicalName": "folie-druck-muster",
         "name": "Folie mit Digitaldruck (Muster)",
-        "motifMode": "multiply"
+        "motifMode": "multiply",
+        "optionSet": "folie-druck-muster"
       },
       "optionSet": "folie-druck-muster",
       "fromPricePerSqm": 21.9,
@@ -268,7 +273,8 @@
       "calculation": {
         "technicalName": "folie-druck-muster",
         "name": "Folie mit Digitaldruck (Muster)",
-        "motifMode": "multiply"
+        "motifMode": "multiply",
+        "optionSet": "folie-druck-muster"
       },
       "optionSet": "folie-druck-muster",
       "fromPricePerSqm": 19.9,
@@ -314,7 +320,8 @@
       "calculation": {
         "technicalName": "folie-druck-muster",
         "name": "Folie mit Digitaldruck (Muster)",
-        "motifMode": "multiply"
+        "motifMode": "multiply",
+        "optionSet": "folie-druck-muster"
       },
       "optionSet": "folie-druck-muster",
       "fromPricePerSqm": 29.9,
@@ -356,7 +363,8 @@
       "calculation": {
         "technicalName": "folie-druck-muster",
         "name": "Folie mit Digitaldruck (Muster)",
-        "motifMode": "multiply"
+        "motifMode": "multiply",
+        "optionSet": "folie-druck-muster"
       },
       "optionSet": "folie-druck-muster",
       "fromPricePerSqm": 24.9,
@@ -398,7 +406,8 @@
       "calculation": {
         "technicalName": "folie-druck-muster",
         "name": "Folie mit Digitaldruck (Muster)",
-        "motifMode": "multiply"
+        "motifMode": "multiply",
+        "optionSet": "folie-druck-muster"
       },
       "optionSet": "folie-druck-muster",
       "fromPricePerSqm": 22.9,
@@ -440,7 +449,8 @@
       "calculation": {
         "technicalName": "folie-druck-muster",
         "name": "Folie mit Digitaldruck (Muster)",
-        "motifMode": "multiply"
+        "motifMode": "multiply",
+        "optionSet": "folie-druck-muster"
       },
       "optionSet": "folie-druck-muster",
       "fromPricePerSqm": 24.9,

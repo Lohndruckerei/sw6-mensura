@@ -128,9 +128,6 @@ final class DemoCatalog
                 'lam-1' => [4, 'Laminat einseitig', 'Laminate one side (matt/gloss)', null, null],
                 'ag-1' => [5, 'Anti-Graffiti einseitig', 'Anti-graffiti laminate one side', null, null],
             ],
-            'schnitt' => [
-                'auf-rolle' => [1, 'Nicht schneiden (auf Rolle)', 'Do not cut (on roll)', null, 30],
-            ],
             'datencheck' => [
                 'kein' => [1, 'Kein Daten-Check', 'No artwork check', null, null],
                 'check' => [2, 'Daten-Check', 'Artwork check', null, null],
@@ -178,11 +175,10 @@ final class DemoCatalog
                 ['veredelung', 'uv-2', false, [$area(13.33, 10.0)]],
                 ['veredelung', 'lam-1', false, [$area(22.88, 8.0)]],
                 ['veredelung', 'ag-1', false, [$area(30.0, 15.0)]],
-                ['schnitt', 'recht', false, [$piece(0.47, 0.35)]],
+                ['schnitt', 'recht', true, [$piece(0.47, 0.35)]],
                 ['schnitt', 'kontur', false, [$area(9.0, 3.0), $piece(null, 0.5)]],
                 ['bohrung', 'nein', true, []],
                 ['bohrung', 'ja', false, [$piece(null, 0.2)]],
-                ['schnitt', 'auf-rolle', true, null],
             ]),
             'acryl' => array_merge($datencheck, [
                 ['lieferzeit', 'at-6', true, null],
@@ -191,11 +187,10 @@ final class DemoCatalog
                 ['farbigkeit', '4-0w-partiell', false, [$area(11.9, 6.0)]],
                 ['farbigkeit', '4-0w-voll', false, [$area(13.0, 8.0)]],
                 ['farbigkeit', '5-0-dn', false, [$area(20.0, 15.0)]],
-                ['schnitt', 'recht', false, [$piece(0.4, 0.3)]],
+                ['schnitt', 'recht', true, [$piece(0.4, 0.3)]],
                 ['schnitt', 'kontur', false, [$area(6.67, 5.0), $piece(0.4, 0.3)]],
                 ['bohrung', 'nein', true, []],
                 ['bohrung', 'ja', false, [$piece(null, 0.2)]],
-                ['schnitt', 'auf-rolle', true, null],
             ]),
             'folie' => [
                 ['lieferzeit', 'standard', true, []],

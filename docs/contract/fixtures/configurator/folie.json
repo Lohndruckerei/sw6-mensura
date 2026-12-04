@@ -35,7 +35,8 @@
       "calculation": {
         "technicalName": "folie",
         "name": "Folie",
-        "motifMode": "multiply"
+        "motifMode": "multiply",
+        "optionSet": null
       },
       "optionSet": "",
       "fromPricePerSqm": 12.0,
