@@ -173,7 +173,9 @@
         "showPanels": "Bahnen anzeigen",
         "showRuler": "Lineal anzeigen",
         "panelsLabel": "Vorschau %width% × %height% mm in %panels% Bahnen mit %overlap% mm Überlappung",
-        "panelsCaption": "Maßstäbliche Skizze: gestrichelt die Bahnen, schraffiert die Überlappung, Maße in mm."
+        "panelsCaption": "Maßstäbliche Skizze: gestrichelt die Bahnen, schraffiert die Überlappung, Maße in mm.",
+        "artworkLabel": "Vorschau Ihrer Druckdatei, Endformat %width% × %height% mm",
+        "artworkCaption": "Ihre Druckdatei im Endformat: abgeblendet der Beschnitt, gestrichelt der Sicherheitsabstand. Bohrungen und Kontur nur angedeutet."
       },
       "buybox": {
         "hint": "Der Preis hängt von Material, Format und Ausführung ab.",

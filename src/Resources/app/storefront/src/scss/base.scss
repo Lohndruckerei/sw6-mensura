@@ -25,6 +25,21 @@
     .lm-cfg__aside { position: static; }
 }
 .lm-price, .lm-summary, .lm-preview { gap: .625rem; display: grid; }
+/*
+ * Breit (ab 900 px Platz, z. B. Theme-Kaufbox über die volle Breite, Vorbild Druckshops): Konfiguration links breit,
+ * Optionen in bis zu drei Spalten, rechts Preis mit „In den Warenkorb“ und Skizze als mitlaufende Spalte. Die Spalte
+ * scrollt in sich, wenn sie höher als das Fenster ist, damit der Warenkorb-Knopf nie unerreichbar wird. „Ihr Produkt“
+ * entfällt in der kompakten Variante, weil dort alle Felder ohnehin sichtbar sind (geführt bleibt sie: Sprungziele).
+ * Reihenfolge im DOM und damit Tab-Reihenfolge bleibt: Hinweise → Felder → Preis/Warenkorb → Skizze.
+ * Abstand oben für feste Kopfleisten des Themes: --lm-sticky-top.
+ */
+@container (min-width: 900px) {
+    .lm-cfg__grid { grid-template-columns: minmax(0, 1fr) 340px; gap: 1.5rem; }
+    .lm-cfg__aside { top: var(--lm-sticky-top, .75rem); max-height: calc(100vh - var(--lm-sticky-top, .75rem) - .75rem); overflow-y: auto; overscroll-behavior: contain; }
+    .lm-cfg--compact .lm-cfg__aside .lm-summary { display: none; }
+    .lm-opts { grid-template-columns: repeat(auto-fill, minmax(max(220px, calc((100% - 2rem) / 3)), 1fr)); }
+    .lm-field .form-select { max-width: none; }
+}
 
 /* Hinweis-Box beim Wechsel (alert-warning des Themes) */
 .lm-notice__head { display: flex; justify-content: space-between; align-items: start; gap: .75rem; }
@@ -122,6 +137,11 @@
 .lm-pv__art2 { fill: var(--bs-secondary-color); opacity: .4; }
 .lm-pv__hole { fill: var(--bs-tertiary-bg, #eee); stroke: var(--bs-secondary-color); }
 .lm-pv__text { font-size: 12px; fill: var(--bs-secondary-color); font-variant-numeric: tabular-nums; }
+/* Druckdatei statt Skizze (LdProba): Beschnitt abgeblendet, Endformat-Rahmen, Sicherheitsabstand gestrichelt */
+.lm-pv__bleed { fill: var(--bs-body-bg); opacity: .6; }
+.lm-pv__trim { fill: none; stroke: var(--bs-primary); stroke-width: 1.5; }
+.lm-pv--artwork.is-bad .lm-pv__trim { stroke: var(--bs-danger); stroke-dasharray: 5 4; }
+.lm-pv__safe { fill: none; stroke: var(--bs-secondary-color); stroke-width: 1; stroke-dasharray: 3 3; }
 
 /* Modul Teilung: Eingaben und Vorschau mit Bahnen (Farben aus dem Theme) */
 .lm-panel { border: 1px solid var(--bs-border-color); border-radius: var(--bs-border-radius); padding: .75rem 1rem 1rem; margin-top: .75rem; display: grid; gap: .625rem; }
