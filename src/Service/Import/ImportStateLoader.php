@@ -1,0 +1,235 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Lohndruckerei\Mensura\Service\Import;
+
+use Doctrine\DBAL\Connection;
+use Shopware\Core\Framework\Context;
+use Shopware\Core\Framework\DataAbstractionLayer\DefinitionInstanceRegistry;
+use Shopware\Core\Framework\DataAbstractionLayer\Entity;
+use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
+use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\EqualsAnyFilter;
+
+/**
+ * Liest den Bestand für den Sortiment-Import (SortimentImport) in flache Arrays: Schlüssel = technischer Name bzw.
+ * Artikelnummer, Felder wie in der DAL, Übersetzungen als `translations.<locale>.<feld>`. Nur lesen.
+ */
+class ImportStateLoader
+{
+    private const CALCULATION_FIELDS = [
+        'name', 'active', 'unit', 'formatMode', 'widthMin', 'widthMax', 'heightMin', 'heightMax', 'allowRotation', 'minArea',
+        'areaScope', 'tierBasis', 'motifMode', 'tierScope', 'bestPriceMode', 'minimumPricePurchase', 'minimumPriceSale',
+        'setupPricePurchase', 'setupPriceSale', 'saleRule', 'saleRuleValue', 'marginMin', 'marginMax', 'quantitySteps',
+        'priceComponents', 'tiers', 'supplierId', 'supplierCodes', 'optionSetId',
+    ];
+    private const MATERIAL_FIELDS = [
+        'active', 'position', 'code', 'pricePurchase', 'priceSale', 'minimumPricePurchase', 'minimumPriceSale', 'minArea', 'tierBasis',
+        'tiers', 'priceComponents', 'rawFormats', 'panelization', 'panelOverlap', 'widthMax', 'heightMax', 'weightPerSqm',
+        'properties', 'supplierCodes',
+    ];
+    private const GROUP_FIELDS = ['type', 'displayType', 'required', 'scope', 'visibleWhen', 'position'];
+    private const VALUE_FIELDS = ['optionGroupId', 'code', 'deliveryDays', 'width', 'height', 'printMargin', 'minDeliveryDays', 'position'];
+    private const ASSIGNMENT_FIELDS = ['calculationId', 'materialId', 'optionValueId', 'active', 'isDefault', 'position', 'priceComponents', 'conditions', 'tiers'];
+    private const PROFILE_FIELDS = [
+        'productId', 'active', 'type', 'layout', 'widthMin', 'widthMax', 'heightMin', 'heightMax', 'minQuantity', 'minimumPriceSale',
+        'surchargePercent', 'quantitySteps',
+    ];
+
+    /** @var array<string, string> languageId → Locale */
+    private array $locales = [];
+
+    public function __construct(
+        private readonly DefinitionInstanceRegistry $registry,
+        private readonly Connection $connection,
+    ) {
+    }
+
+    /**
+     * @param list<string> $productNumbers Artikelnummern aus dem Template (nur diese Produkte werden gelesen)
+     *
+     * @return array<string, mixed>
+     */
+    public function load(array $productNumbers, Context $context): array
+    {
+        $this->locales = [];
+        foreach ($this->connection->fetchAllAssociative('SELECT LOWER(HEX(l.id)) AS id, lo.code FROM language l JOIN locale lo ON lo.id = l.locale_id') as $row) {
+            $this->locales[(string) $row['id']] = (string) $row['code'];
+        }
+
+        $groups = [];
+        $groupNames = [];
+        foreach ($this->search('ld_mensura_option_group', $context, ['translations']) as $group) {
+            $groupNames[$group->getUniqueIdentifier()] = (string) $group->get('technicalName');
+            $groups[(string) $group->get('technicalName')] = $this->flat($group, self::GROUP_FIELDS, ['name', 'helpText']);
+        }
+        $values = [];
+        $valueKeys = [];
+        foreach ($this->search('ld_mensura_option_value', $context, ['translations']) as $value) {
+            $group = $groupNames[(string) $value->get('optionGroupId')] ?? null;
+            if ($group === null) {
+                continue;
+            }
+            $valueKeys[$value->getUniqueIdentifier()] = [$group, (string) $value->get('technicalName')];
+            $values[$group][(string) $value->get('technicalName')] = $this->flat($value, self::VALUE_FIELDS, ['name']);
+        }
+
+        $sets = [];
+        foreach ($this->search('ld_mensura_option_set', $context, ['groups']) as $set) {
+            $rows = $set->get('groups')?->getElements() ?? [];
+            usort($rows, static fn (Entity $a, Entity $b) => ($a->get('position') ?? 0) <=> ($b->get('position') ?? 0));
+            $data = ['id' => $set->getUniqueIdentifier(), 'name' => $set->get('name'), '@groups' => [], '@groupRows' => []];
+            foreach ($rows as $row) {
+                $name = $groupNames[(string) $row->get('optionGroupId')] ?? null;
+                if ($name !== null) {
+                    $data['@groups'][] = $name;
+                    $data['@groupRows'][$name] = $row->getUniqueIdentifier();
+                }
+            }
+            $sets[(string) $set->get('technicalName')] = $data;
+        }
+
+        $calculations = [];
+        $calculationNames = [];
+        $materialCalculations = [];
+        foreach ($this->search('ld_mensura_calculation', $context, ['materials']) as $calculation) {
+            $name = (string) $calculation->get('technicalName');
+            $calculationNames[$calculation->getUniqueIdentifier()] = $name;
+            $calculations[$name] = $this->flat($calculation, self::CALCULATION_FIELDS, []);
+            foreach ($calculation->get('materials')?->getIds() ?? [] as $materialId) {
+                $materialCalculations[(string) $materialId][] = $name;
+            }
+        }
+        $materials = [];
+        $materialNames = [];
+        foreach ($this->search('ld_mensura_material', $context, ['translations']) as $material) {
+            $name = (string) $material->get('technicalName');
+            $materialNames[$material->getUniqueIdentifier()] = $name;
+            $materials[$name] = $this->flat($material, self::MATERIAL_FIELDS, ['name', 'description', 'badges']);
+            $materials[$name]['@calculations'] = $materialCalculations[$material->getUniqueIdentifier()] ?? [];
+        }
+
+        $assignments = [];
+        foreach ($this->search('ld_mensura_calculation_option_value', $context, []) as $assignment) {
+            $calculation = $calculationNames[(string) $assignment->get('calculationId')] ?? null;
+            $value = $valueKeys[(string) $assignment->get('optionValueId')] ?? null;
+            if ($calculation === null || $value === null) {
+                continue;
+            }
+            $material = $assignment->get('materialId') !== null ? ($materialNames[(string) $assignment->get('materialId')] ?? '?') : '';
+            $assignments[$calculation . '|' . $material . '|' . $value[0] . '|' . $value[1]] = $this->flat($assignment, self::ASSIGNMENT_FIELDS, []);
+        }
+
+        $businessGroupId = $this->businessGroupId();
+        $groupTiers = [];
+        if ($businessGroupId !== null) {
+            $criteria = (new Criteria())->addFilter(new EqualsAnyFilter('customerGroupId', [$businessGroupId]));
+            foreach ($this->registry->getRepository('ld_mensura_customer_group_tier')->search($criteria, $context)->getEntities() as $tier) {
+                $level = $tier->get('materialId') !== null ? 'material:' . $tier->get('materialId') : 'calculation:' . $tier->get('calculationId');
+                $groupTiers[$level] = $this->flat($tier, ['customerGroupId', 'materialId', 'calculationId', 'priceSale', 'tiers'], []);
+            }
+        }
+
+        $suppliers = [];
+        if ($this->registry->has('ld_supplier')) {
+            foreach ($this->connection->fetchAllAssociative('SELECT LOWER(HEX(id)) AS id, supplier_number FROM ld_supplier WHERE supplier_number IS NOT NULL') as $row) {
+                $suppliers[(string) $row['supplier_number']] = (string) $row['id'];
+            }
+        }
+
+        $products = [];
+        $productNumbers = array_values(array_filter(array_unique($productNumbers), static fn (string $n) => $n !== ''));
+        if ($productNumbers !== []) {
+            $criteria = (new Criteria())->addFilter(new EqualsAnyFilter('productNumber', $productNumbers));
+            $productIds = [];
+            foreach ($this->registry->getRepository('product')->search($criteria, $context)->getEntities() as $product) {
+                $products[(string) $product->get('productNumber')] = ['id' => $product->getUniqueIdentifier(), 'profile' => null];
+                $productIds[$product->getUniqueIdentifier()] = (string) $product->get('productNumber');
+            }
+            if ($productIds !== []) {
+                $criteria = (new Criteria())->addFilter(new EqualsAnyFilter('productId', array_keys($productIds)))->addAssociation('materials');
+                foreach ($this->registry->getRepository('ld_mensura_product_profile')->search($criteria, $context)->getEntities() as $profile) {
+                    $number = $productIds[(string) $profile->get('productId')] ?? null;
+                    if ($number === null) {
+                        continue;
+                    }
+                    $data = $this->flat($profile, self::PROFILE_FIELDS, []);
+                    $rows = $profile->get('materials')?->getElements() ?? [];
+                    usort($rows, static fn (Entity $a, Entity $b) => ($a->get('position') ?? 0) <=> ($b->get('position') ?? 0));
+                    $data['@materials'] = [];
+                    $data['@materialRows'] = [];
+                    foreach ($rows as $row) {
+                        $pair = ($calculationNames[(string) $row->get('calculationId')] ?? '?') . '|'
+                            . ($row->get('materialId') !== null ? ($materialNames[(string) $row->get('materialId')] ?? '?') : '');
+                        $data['@materials'][] = $pair;
+                        $data['@materialRows'][$pair] = $row->getUniqueIdentifier();
+                    }
+                    $products[$number]['profile'] = $data;
+                }
+            }
+        }
+
+        return [
+            'groups' => $groups,
+            'values' => $values,
+            'sets' => $sets,
+            'calculations' => $calculations,
+            'materials' => $materials,
+            'assignments' => $assignments,
+            'businessGroupId' => $businessGroupId,
+            'groupTiers' => $groupTiers,
+            'suppliers' => $suppliers,
+            'products' => $products,
+        ];
+    }
+
+    /** Kundengruppe „Gewerbe“ (Name in irgendeiner Sprache), nur lesen. */
+    private function businessGroupId(): ?string
+    {
+        $id = $this->connection->fetchOne("SELECT LOWER(HEX(customer_group_id)) FROM customer_group_translation WHERE name = 'Gewerbe' LIMIT 1");
+
+        return \is_string($id) && $id !== '' ? $id : null;
+    }
+
+    /**
+     * @param list<string> $associations
+     *
+     * @return iterable<Entity>
+     */
+    private function search(string $entity, Context $context, array $associations): iterable
+    {
+        $criteria = new Criteria();
+        foreach ($associations as $association) {
+            $criteria->addAssociation($association);
+        }
+
+        return $this->registry->getRepository($entity)->search($criteria, $context)->getEntities();
+    }
+
+    /**
+     * @param list<string> $fields
+     * @param list<string> $translated
+     *
+     * @return array<string, mixed>
+     */
+    private function flat(Entity $entity, array $fields, array $translated): array
+    {
+        $data = ['id' => $entity->getUniqueIdentifier()];
+        foreach ($fields as $field) {
+            $data[$field] = $entity->has($field) ? $entity->get($field) : null;
+        }
+        if ($translated !== [] && $entity->has('translations')) {
+            foreach ($entity->get('translations') ?? [] as $translation) {
+                $locale = $this->locales[(string) $translation->get('languageId')] ?? null;
+                if ($locale === null) {
+                    continue;
+                }
+                foreach ($translated as $field) {
+                    $data['translations.' . $locale . '.' . $field] = $translation->has($field) ? $translation->get($field) : null;
+                }
+            }
+        }
+
+        return $data;
+    }
+}

@@ -1,0 +1,300 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Lohndruckerei\Mensura\Tests\Backend;
+
+use Lohndruckerei\Mensura\Service\Import\ImportPlan;
+use Lohndruckerei\Mensura\Service\Import\SortimentImport;
+use Lohndruckerei\Mensura\Service\Import\XlsxReader;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Sortiment-Import (`mensura:import:xlsx`, KONZEPT 3e) gegen die Mini-Fixture tests/Backend/fixtures/import/sortiment-mini.xlsx
+ * (erzeugt von erzeugen.py). Der Bestand wird hier aus den Schreibaufträgen nachgebildet, so prüft der Test auch die
+ * Wiederholbarkeit: ein zweiter Lauf auf den geschriebenen Stand plant nichts mehr.
+ */
+final class ImportXlsxTest extends TestCase
+{
+    private const BUSINESS = 'd1b7cd1014c3482b93d50cef59cfe1de';
+    private const SUPPLIER = 'aa00000000000000000000000000000a';
+    private const PRODUCT = 'bb00000000000000000000000000000b';
+
+    public function testReaderReadsSheetsAndCells(): void
+    {
+        $sheets = $this->sheets();
+
+        self::assertSame(['Anleitung', 'Kategorien', 'Artikel', 'Kalkulationen', 'Materialien', 'Staffeln', 'Optionen', 'Optionspreise', 'Listen'], array_keys($sheets));
+        self::assertSame('Technischer Name', $sheets['Materialien'][0][0]);
+        self::assertSame('mat-a', $sheets['Materialien'][2][0]);
+        self::assertSame('1,25', $sheets['Kalkulationen'][2][13], 'Text mit Komma bleibt Text');
+        self::assertSame('0.5', $sheets['Kalkulationen'][2][12], 'Zahl als Text in Punktschreibweise');
+        self::assertSame('', $sheets['Kalkulationen'][2][11] ?? '', 'leere Zelle');
+    }
+
+    public function testFirstRunPlansOnlyConfirmedRows(): void
+    {
+        $plan = $this->plan($this->state());
+        $sheets = $plan->sheets();
+
+        self::assertSame(0, $plan->errorCount(), implode("\n", $plan->lines()));
+        self::assertSame(['rows' => 3, 'confirmed' => 2, 'skipped' => 1], array_intersect_key($sheets['Materialien'], ['rows' => 0, 'confirmed' => 0, 'skipped' => 0]));
+        self::assertSame(['Optionsgruppe laminat', 'Optionswert laminat|kein-laminat', 'Optionswert laminat|matt'], $sheets['Optionen']['new'], 'Entwurf (glanz, entwurf-gruppe) übersprungen');
+        self::assertSame(['Optionsset folie-test', 'Kalkulation folie-test'], $sheets['Kalkulationen']['new']);
+        self::assertSame(['Material mat-a', 'Material mat-b', 'Gruppenstaffel Gewerbe material mat-a'], $sheets['Materialien']['new']);
+        self::assertContains('Artikel fehlt, Produktprofil nicht angelegt (Artikel kommen über den Shopware-Import) (1): SW-T2', $sheets['Artikel']['hints']);
+        self::assertContains('Kategorien legt der Mensura-Import nicht an (Shopware Import/Export).', $sheets['Kategorien']['hints']);
+
+        $writes = $this->writes($plan);
+        self::assertSame(
+            ['ld_mensura_option_group', 'ld_mensura_option_value', 'ld_mensura_option_set', 'ld_mensura_calculation', 'ld_mensura_material', 'ld_mensura_calculation#2', 'ld_mensura_calculation_option_value', 'ld_mensura_customer_group_tier', 'ld_mensura_product_profile'],
+            array_keys($writes),
+            'Schreibreihenfolge: Fremdschlüssel zuerst, Zuordnung Kalkulation ↔ Material nach den Materialien',
+        );
+
+        $calculation = $writes['ld_mensura_calculation'][0];
+        self::assertSame('folie-test', $calculation['technicalName']);
+        self::assertSame([['type' => 'per_piece', 'purchase' => 0.5, 'sale' => 1.25]], $calculation['priceComponents'], 'Komma-Zahl aus Textzelle');
+        self::assertSame([1, 2, 5], $calculation['quantitySteps']);
+        self::assertTrue($calculation['allowRotation']);
+        self::assertSame(self::SUPPLIER, $calculation['supplierId']);
+        self::assertSame([['supplierId' => self::SUPPLIER, 'code' => 'K-7']], $calculation['supplierCodes']);
+        self::assertSame($writes['ld_mensura_option_set'][0]['id'], $calculation['optionSetId']);
+        self::assertSame(['purchase' => null, 'sale' => ['basis' => 'quantity', 'steps' => [['from' => 10.0, 'discount' => 5.0]]]], ['purchase' => $calculation['tiers']['purchase'] ?? null, 'sale' => $calculation['tiers']['sale']]);
+
+        $material = $writes['ld_mensura_material'][0];
+        self::assertSame(5.0, $material['pricePurchase'], 'EK wird geschrieben (Store-API-Schutz bleibt unverändert)');
+        self::assertSame(10.0, $material['priceSale']);
+        self::assertSame([['width' => 1330, 'length' => null], ['width' => 1500, 'length' => 3050]], $material['rawFormats']);
+        self::assertSame(0.38, $material['weightPerSqm'], 'g/m² → kg/m²');
+        self::assertSame(['group' => 'monomer'], $material['properties']);
+        self::assertSame(['name' => 'Material A', 'badges' => ['innen', 'außen'], 'description' => 'Text A'], $material['translations']['de-DE']);
+        self::assertSame(['name' => 'Material A EN'], $material['translations']['en-GB']);
+        self::assertSame(['basis' => 'total_area', 'steps' => [['from' => 0.0, 'price' => 10.0], ['from' => 5.0, 'price' => 8.0]]], $material['tiers']['sale'], 'Stufen sortiert');
+        self::assertSame(['basis' => 'total_area', 'steps' => [['from' => 0.0, 'price' => 5.0]]], $material['tiers']['purchase']);
+
+        self::assertCount(2, $writes['ld_mensura_calculation#2'][0]['materials'], 'mat-a und mat-b der Kalkulation zugeordnet');
+
+        $tier = $writes['ld_mensura_customer_group_tier'][0];
+        self::assertSame(self::BUSINESS, $tier['customerGroupId']);
+        self::assertSame($material['id'], $tier['materialId']);
+        self::assertSame(12.0, $tier['priceSale']);
+        self::assertSame(['basis' => 'total_area', 'steps' => [['from' => 0.0, 'price' => 12.0], ['from' => 5.0, 'price' => 9.5]]], $tier['tiers']);
+
+        $matt = $writes['ld_mensura_calculation_option_value'][1];
+        self::assertSame([['type' => 'per_area', 'purchase' => 2.5, 'sale' => 5.0]], $matt['priceComponents']);
+        self::assertSame(['excludes' => [$writes['ld_mensura_option_value'][0]['id']]], $matt['conditions']);
+        self::assertFalse($matt['isDefault']);
+
+        $profile = $writes['ld_mensura_product_profile'][0];
+        self::assertSame(self::PRODUCT, $profile['productId']);
+        self::assertSame('guided', $profile['layout']);
+        self::assertSame([$material['id'], $writes['ld_mensura_material'][1]['id']], array_column($profile['materials'], 'materialId'));
+        self::assertContains('Spalte „Eigenschaften“ noch nicht importiert (Merkmale, F13) (1): mat-a', $sheets['Materialien']['hints']);
+    }
+
+    public function testSecondRunOnWrittenStateChangesNothing(): void
+    {
+        $state = $this->apply($this->state(), $this->plan($this->state()));
+        $again = $this->plan($state);
+
+        self::assertSame(0, $again->changeCount(), implode("\n", $again->lines()));
+        self::assertSame([], $again->writes());
+        self::assertSame(3, $again->sheets()['Materialien']['unchanged'], 'mat-a, mat-b und die Gruppenstaffel');
+        self::assertSame(0, $again->errorCount());
+    }
+
+    public function testChangedFieldsShowOldAndNewAndWriteOnlyThem(): void
+    {
+        $state = $this->apply($this->state(), $this->plan($this->state()));
+        $sheets = $this->sheets();
+        $sheets['Materialien'][2][7] = '10,90'; // VK je Einheit mat-a 10 → 10,90
+        $sheets['Optionen'][2][1] = 'Laminat (neu)';
+        $plan = (new SortimentImport($state, $this->ids()))->plan($sheets);
+
+        self::assertSame(['Material mat-a' => [['field' => 'priceSale', 'old' => 10.0, 'new' => 10.9]]], $plan->sheets()['Materialien']['changed']);
+        self::assertSame([['field' => 'translations.de-DE.name', 'old' => 'Laminat', 'new' => 'Laminat (neu)']], $plan->sheets()['Optionen']['changed']['Optionsgruppe laminat']);
+        $writes = $this->writes($plan);
+        self::assertSame([['id' => $state['materials']['mat-a']['id'], 'priceSale' => 10.9]], $writes['ld_mensura_material']);
+        self::assertContains('      priceSale: 10 → 10.9', $plan->lines());
+    }
+
+    public function testErrorsBlockAndUnknownKeysAreOnlyReported(): void
+    {
+        $state = $this->state();
+        $state['calculations']['alt-kalk'] = ['id' => 'cc00000000000000000000000000000c', 'name' => 'Alt'];
+        $sheets = $this->sheets();
+        $sheets['Materialien'][3][6] = 'sechs';        // EK mat-b keine Zahl
+        $sheets['Kalkulationen'][2][4] = 'quadrat';    // Einheit unbekannt (Blatt Listen)
+        $sheets['Staffeln'][2][1] = 'gibt-es-nicht';   // Besitzer fehlt
+        $plan = (new SortimentImport($state, $this->ids()))->plan($sheets);
+
+        self::assertSame(3, $plan->errorCount(), implode("\n", $plan->lines()));
+        self::assertStringContainsString('erwartet eine Zahl, nicht „sechs“', $plan->sheets()['Materialien']['errors'][0]);
+        self::assertStringContainsString('unbekannten Wert „quadrat“', $plan->sheets()['Kalkulationen']['errors'][0]);
+        self::assertStringContainsString('gibt-es-nicht: Besitzer fehlt', $plan->sheets()['Staffeln']['errors'][0]);
+        self::assertContains('in Mensura, nicht im Template (1 Kalkulation): alt-kalk', $plan->sheets()['Kalkulationen']['hints']);
+    }
+
+    public function testValueParsing(): void
+    {
+        self::assertSame(1.25, SortimentImport::number('1,25'));
+        self::assertSame(1500.0, SortimentImport::number('1500'));
+        self::assertNull(SortimentImport::number('1.500,00 €'));
+        self::assertNull(SortimentImport::integer('0.5'));
+        self::assertTrue(SortimentImport::bool('Ja'));
+        self::assertFalse(SortimentImport::bool('nein'));
+        self::assertNull(SortimentImport::bool('vielleicht'));
+        self::assertSame(['a', 'b'], SortimentImport::list(' a ; ;b'));
+        self::assertTrue(SortimentImport::same([['from' => 0, 'price' => 1]], [['price' => 1.0, 'from' => 0.0]]));
+        self::assertFalse(SortimentImport::same([1, 2], [2, 1]));
+        self::assertTrue(SortimentImport::same([], null));
+    }
+
+    // ------------------------------------------------------------------------------------------------
+
+    /** @return array<string, list<array<int, string>>> */
+    private function sheets(): array
+    {
+        return XlsxReader::read(__DIR__ . '/fixtures/import/sortiment-mini.xlsx');
+    }
+
+    /** @param array<string, mixed> $state */
+    private function plan(array $state): ImportPlan
+    {
+        return (new SortimentImport($state, $this->ids()))->plan($this->sheets());
+    }
+
+    /** Feste ID-Folge, damit beide Läufe vergleichbar sind. */
+    private function ids(): \Closure
+    {
+        $counter = 0;
+
+        return static function () use (&$counter): string {
+            return \sprintf('%032x', ++$counter + 0xf0000);
+        };
+    }
+
+    /** @return array<string, mixed> */
+    private function state(): array
+    {
+        return [
+            'businessGroupId' => self::BUSINESS,
+            'suppliers' => ['TESTLIEF' => self::SUPPLIER],
+            'products' => ['SW-T1' => ['id' => self::PRODUCT, 'profile' => null]],
+        ];
+    }
+
+    /**
+     * Schreibaufträge je Entität (eine zweite Liste derselben Entität als `<entity>#2`).
+     *
+     * @return array<string, list<array<string, mixed>>>
+     */
+    private function writes(ImportPlan $plan): array
+    {
+        $writes = [];
+        foreach ($plan->writes() as $write) {
+            $key = isset($writes[$write['entity']]) ? $write['entity'] . '#2' : $write['entity'];
+            $writes[$key] = $write['payload'];
+        }
+
+        return $writes;
+    }
+
+    /**
+     * Schreibaufträge auf den Bestand anwenden (wie die Datenbank, nur flach) – Gegenprobe für die Wiederholbarkeit.
+     *
+     * @param array<string, mixed> $state
+     *
+     * @return array<string, mixed>
+     */
+    private function apply(array $state, ImportPlan $plan): array
+    {
+        $names = [];
+        $find = static function (array $list, string $id): ?string {
+            foreach ($list as $key => $row) {
+                if (($row['id'] ?? null) === $id) {
+                    return (string) $key;
+                }
+            }
+
+            return null;
+        };
+        $flat = static function (array $current, array $payload): array {
+            foreach ($payload as $field => $value) {
+                if ($field === 'translations') {
+                    foreach ($value as $locale => $fields) {
+                        foreach ($fields as $name => $text) {
+                            $current['translations.' . $locale . '.' . $name] = $text;
+                        }
+                    }
+                    continue;
+                }
+                if (\is_array($value) && \in_array($field, ['groups', 'materials'], true)) {
+                    continue;
+                }
+                $current[$field] = $value;
+            }
+
+            return $current;
+        };
+        foreach ($plan->writes() as $write) {
+            foreach ($write['payload'] as $payload) {
+                $id = $payload['id'];
+                switch ($write['entity']) {
+                    case 'ld_mensura_option_group':
+                        $key = $find($state['groups'] ?? [], $id) ?? $payload['technicalName'];
+                        $state['groups'][$key] = $flat($state['groups'][$key] ?? [], $payload);
+                        $names[$id] = $key;
+                        break;
+                    case 'ld_mensura_option_value':
+                        $group = $names[$payload['optionGroupId']];
+                        $state['values'][$group][$payload['technicalName']] = $flat([], $payload);
+                        $names[$id] = $group . '|' . $payload['technicalName'];
+                        break;
+                    case 'ld_mensura_option_set':
+                        $set = $flat($state['sets'][$payload['technicalName']] ?? [], $payload);
+                        foreach ($payload['groups'] as $row) {
+                            $set['@groups'][] = $names[$row['optionGroupId']];
+                            $set['@groupRows'][$names[$row['optionGroupId']]] = $row['id'];
+                        }
+                        $state['sets'][$payload['technicalName']] = $set;
+                        break;
+                    case 'ld_mensura_calculation':
+                        $key = $find($state['calculations'] ?? [], $id) ?? $payload['technicalName'];
+                        $names[$id] = $key;
+                        $state['calculations'][$key] = $flat($state['calculations'][$key] ?? [], $payload);
+                        foreach ($payload['materials'] ?? [] as $material) {
+                            $state['materials'][$names[$material['id']]]['@calculations'][] = $key;
+                        }
+                        break;
+                    case 'ld_mensura_material':
+                        $key = $find($state['materials'] ?? [], $id) ?? $payload['technicalName'];
+                        $names[$id] = $key;
+                        $state['materials'][$key] = $flat($state['materials'][$key] ?? ['@calculations' => []], $payload);
+                        break;
+                    case 'ld_mensura_calculation_option_value':
+                        [$group, $value] = explode('|', $names[$payload['optionValueId']]);
+                        $key = $names[$payload['calculationId']] . '|' . ($payload['materialId'] !== null ? $names[$payload['materialId']] : '') . '|' . $group . '|' . $value;
+                        $state['assignments'][$key] = $flat([], $payload);
+                        break;
+                    case 'ld_mensura_customer_group_tier':
+                        $level = isset($payload['materialId']) ? 'material:' . $payload['materialId'] : 'calculation:' . $payload['calculationId'];
+                        $state['groupTiers'][$level] = $flat([], $payload);
+                        break;
+                    case 'ld_mensura_product_profile':
+                        $profile = $flat([], $payload);
+                        foreach ($payload['materials'] as $row) {
+                            $pair = $names[$row['calculationId']] . '|' . ($row['materialId'] !== null ? $names[$row['materialId']] : '');
+                            $profile['@materials'][] = $pair;
+                            $profile['@materialRows'][$pair] = $row['id'];
+                        }
+                        $state['products']['SW-T1']['profile'] = $profile;
+                        break;
+                }
+            }
+        }
+
+        return $state;
+    }
+}

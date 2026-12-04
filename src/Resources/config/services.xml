@@ -122,6 +122,9 @@
         <service id="Lohndruckerei\Mensura\Service\Demo\ComdatekDemoCommand">
             <argument key="$productIndexer" type="service" id="Shopware\Core\Content\Product\DataAbstractionLayer\ProductIndexer"/>
         </service>
+        <!-- Sortiment-Import aus dem Artikel-Template (KONZEPT 3e, G16) -->
+        <service id="Lohndruckerei\Mensura\Service\Import\ImportStateLoader"/>
+        <service id="Lohndruckerei\Mensura\Service\Import\ImportXlsxCommand"/>
         <!-- Warenkorb: nach dem ProductCartProcessor (5000) neu rechnen -->
         <service id="Lohndruckerei\Mensura\Service\Cart\MensuraCartProcessor">
             <tag name="shopware.cart.processor" priority="4900"/>
