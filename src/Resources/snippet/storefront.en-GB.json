@@ -173,7 +173,9 @@
         "showPanels": "Show panels",
         "showRuler": "Show ruler",
         "panelsLabel": "Preview %width% × %height% mm in %panels% panels with %overlap% mm overlap",
-        "panelsCaption": "Sketch to scale: dashed panels, hatched overlap, dimensions in mm."
+        "panelsCaption": "Sketch to scale: dashed panels, hatched overlap, dimensions in mm.",
+        "artworkLabel": "Preview of your print file, final size %width% × %height% mm",
+        "artworkCaption": "Your print file in final size: bleed dimmed, safety margin dashed. Holes and contour only indicated."
       },
       "buybox": {
         "hint": "The price depends on material, size and finish.",

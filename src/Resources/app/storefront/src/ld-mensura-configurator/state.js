@@ -487,10 +487,13 @@ export function apply(state, action) {
         case 'preview':
             // Vorschau-Schalter „Bahnen anzeigen“ / „Lineal anzeigen“ (nur Anzeige)
             return { ...state, preview: { ...(state.preview || {}), [action.key]: Boolean(action.value) } };
+        case 'artwork':
+            // Vorschau der Druckdatei von LdProba (artwork.js); null = entfernt → Skizze. Nur Anzeige, rechnet nicht.
+            return { ...state, artwork: action.value || null };
         case 'restore': {
             // komplette Auswahl übernehmen (URL-Hash, Wiederbestellen); unbekannte Werte normalisiert das Backend
             const fresh = createState(data, { initial: action.config, layout: action.layout || state.layout, step: action.step || state.step });
-            return { ...fresh, gross: state.gross };
+            return { ...fresh, gross: state.gross, artwork: state.artwork || null };
         }
         case 'layout': {
             if (action.value !== 'compact' && action.value !== 'guided') return state;

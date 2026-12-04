@@ -538,6 +538,42 @@ export function holePositions(x, y, w, h, r, d) {
     return [[x + off, y + off], [x + w - off, y + off], [x + off, y + h - off], [x + w - off, y + h - off]];
 }
 
+/**
+ * Druckdatei statt Skizze (LdProba, artwork.js): Bild deckt mediaMm ab, das Endformat liegt um bleedMm eingerückt.
+ * Außerhalb des Endformats (Beschnitt) abgeblendet, Sicherheitsabstand gestrichelt; Schnittmarken, Kontur und Bohrungen
+ * bleiben als Overlay. Maßstäblich zur Datei (anders als die Skizze).
+ */
+function artworkPreview(ctx, state, art, { contour, holes, bad }) {
+    const { trim, bleed, media, safety } = art;
+    const maxW = 250; const maxH = 160;
+    const s = Math.min(maxW / media.width, maxH / media.height);
+    const mw = media.width * s; const mh = media.height * s;
+    const mx = (320 - mw) / 2; const my = 20 + (maxH - mh) / 2;
+    const x = mx + bleed.left * s; const y = my + bleed.top * s; const w = trim.width * s; const h = trim.height * s;
+    const r = contour ? Math.min(w, h) * 0.18 : 1.5;
+    const n = (v) => Math.round(v * 100) / 100;
+    const crop = (cx, cy, dx, dy) => `<path d="M${n(cx + dx * 4)} ${n(cy)} h${dx * 12} M${n(cx)} ${n(cy + dy * 4)} v${dy * 12}" class="lm-pv__crop"/>`;
+    const inset = Math.max(HOLE_R + 2, Math.min(8, w / 6, h / 6));
+    const holeMarks = holes ? holePositions(x, y, w, h, r, inset).map(([hx, hy]) => `<circle cx="${n(hx)}" cy="${n(hy)}" r="${HOLE_R}" class="lm-pv__hole"/>`).join('') : '';
+    const sx = safety.left * s; const sy = safety.top * s;
+    const sw = w - (safety.left + safety.right) * s; const sh = h - (safety.top + safety.bottom) * s;
+    const safe = (safety.top || safety.right || safety.bottom || safety.left) && sw > 0 && sh > 0
+        ? `<rect x="${n(x + sx)}" y="${n(y + sy)}" width="${n(sw)}" height="${n(sh)}" rx="${n(Math.max(0, r - Math.max(sx, sy)))}" class="lm-pv__safe"/>` : '';
+    const mask = `${ctx.uid}-pv-bleed`;
+    const size = { width: ctx.fmt.int(trim.width), height: ctx.fmt.int(trim.height) };
+    const label = `${size.width} × ${size.height} mm${bad ? ` – ${ctx.t('preview.outside')}` : ''}`;
+    return `<div class="lm-card card card-body lm-preview lm-preview--artwork"><h3>${esc(ctx.t('preview.title'))}</h3>
+      <svg viewBox="0 0 320 ${maxH + 64}" role="img" aria-label="${esc(ctx.t('preview.artworkLabel', size))}" class="lm-pv lm-pv--artwork ${bad ? 'is-bad' : ''}">
+        <defs><mask id="${esc(mask)}"><rect x="${n(mx)}" y="${n(my)}" width="${n(mw)}" height="${n(mh)}" fill="#fff"/><rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="${n(r)}" fill="#000"/></mask></defs>
+        <image href="${esc(art.imageUrl)}" x="${n(mx)}" y="${n(my)}" width="${n(mw)}" height="${n(mh)}" preserveAspectRatio="none"/>
+        <rect x="${n(mx)}" y="${n(my)}" width="${n(mw)}" height="${n(mh)}" mask="url(#${esc(mask)})" class="lm-pv__bleed"/>
+        ${crop(x, y, -1, -1)}${crop(x + w, y, 1, -1)}${crop(x, y + h, -1, 1)}${crop(x + w, y + h, 1, 1)}
+        <rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="${n(r)}" class="lm-pv__trim"/>
+        ${safe}${holeMarks}
+        <text x="160" y="${n(my + mh + 26)}" text-anchor="middle" class="lm-pv__text">${esc(label)}</text>
+      </svg><p class="lm-muted lm-small">${esc(ctx.t('preview.artworkCaption'))}</p></div>`;
+}
+
 /** Vorschau des Endformats mit Schnittmarken; Bohrungen/Kontur nur als Andeutung (reine Anzeige). */
 export function renderPreview(ctx, state) {
     const { config } = state;
@@ -550,6 +586,8 @@ export function renderPreview(ctx, state) {
     const opts = Object.entries(config.options || {});
     const contour = opts.some(([, v]) => /kontur|contour|freiform/i.test(v));
     const holes = opts.some(([g, v]) => /bohr|loch|hole|oese|öse/i.test(g) && !/^(nein|no|none|keine|ohne)$/i.test(v));
+    // Teilung: maßstäbliche Skizze mit Bahnen hat Vorrang; sonst die Druckdatei, wenn LdProba eine meldet
+    if (state.artwork && !panelPreviewSvg(ctx, state, { bad })) return artworkPreview(ctx, state, state.artwork, { contour, holes, bad });
     const r = contour ? Math.min(w, h) * 0.18 : 1.5;
     const crop = (cx, cy, dx, dy) => `<path d="M${cx + dx * 4} ${cy} h${dx * 12} M${cx} ${cy + dy * 4} v${dy * 12}" class="lm-pv__crop"/>`;
     // Abstand Rand → Bohrungsmitte: mindestens Lochradius + 2, damit das Loch ganz im Blatt liegt

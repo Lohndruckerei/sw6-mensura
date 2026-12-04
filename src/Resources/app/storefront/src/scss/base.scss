@@ -137,6 +137,11 @@
 .lm-pv__art2 { fill: var(--bs-secondary-color); opacity: .4; }
 .lm-pv__hole { fill: var(--bs-tertiary-bg, #eee); stroke: var(--bs-secondary-color); }
 .lm-pv__text { font-size: 12px; fill: var(--bs-secondary-color); font-variant-numeric: tabular-nums; }
+/* Druckdatei statt Skizze (LdProba): Beschnitt abgeblendet, Endformat-Rahmen, Sicherheitsabstand gestrichelt */
+.lm-pv__bleed { fill: var(--bs-body-bg); opacity: .6; }
+.lm-pv__trim { fill: none; stroke: var(--bs-primary); stroke-width: 1.5; }
+.lm-pv--artwork.is-bad .lm-pv__trim { stroke: var(--bs-danger); stroke-dasharray: 5 4; }
+.lm-pv__safe { fill: none; stroke: var(--bs-secondary-color); stroke-width: 1; stroke-dasharray: 3 3; }
 
 /* Modul Teilung: Eingaben und Vorschau mit Bahnen (Farben aus dem Theme) */
 .lm-panel { border: 1px solid var(--bs-border-color); border-radius: var(--bs-border-radius); padding: .75rem 1rem 1rem; margin-top: .75rem; display: grid; gap: .625rem; }

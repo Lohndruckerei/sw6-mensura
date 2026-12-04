@@ -3,6 +3,7 @@
  * Klicks/Eingaben in Aktionen. Wird vom Shopware-JS-Plugin und von der statischen Testseite genutzt.
  */
 
+import { listenForArtwork } from './artwork.js';
 import { MensuraController } from './controller.js';
 import { FixtureClient, loadFixturesFromUrl, StoreApiClient, StorefrontClient } from './api-client.js';
 import { announcementFor, renderConfigurator } from './render.js';
@@ -124,6 +125,9 @@ export async function mountConfigurator(el, options = {}) {
             frame = { raf: requestAnimationFrame(run), timer: setTimeout(run, 100) };
         },
     });
+
+    // Vorschau der Druckdatei (LdProba, docs/INTEGRATION.md 8): zuhören, gefragt wird nach dem ersten Zeichnen
+    const artworkProductId = options.productId ?? data.productId;
 
     let redrawing = false;
     let pendingStepTitle = false;
@@ -361,6 +365,7 @@ export async function mountConfigurator(el, options = {}) {
     });
 
     draw();
+    const stopArtwork = listenForArtwork(document, artworkProductId, (value) => controller.dispatch({ type: 'artwork', value }));
     controller.calculateNow();
-    return { controller, ctx, el };
+    return { controller, ctx, el, stopArtwork };
 }
