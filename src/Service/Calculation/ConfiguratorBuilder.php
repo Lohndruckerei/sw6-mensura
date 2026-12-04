@@ -199,6 +199,9 @@ final class ConfiguratorBuilder
         // Vorbelegung: Profil-Vorgaben, durch die Engine geprüft und vervollständigt
         $defaults = \is_array($profile['defaults'] ?? null) ? $profile['defaults'] : [];
         $defaults['productId'] = $catalog->productId();
+        // Format nicht als Eingabe übergeben: so gilt die Startformat-Regel der Engine (Profil, Kalkulation, 500 × 500,
+        // auf die Grenzen des Startmaterials beschränkt)
+        unset($defaults['format']);
         $normalized = $this->engine->normalize($defaults, $catalog, $messages, $context);
 
         // Darstellung ohne Material (profileLayout): Produktprofil vor Plugin-Einstellung – gilt beim Materialwechsel für

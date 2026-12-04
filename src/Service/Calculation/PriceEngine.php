@@ -33,6 +33,8 @@ final class PriceEngine
     public const HARD_MAX_MOTIFS = 1000;
     public const HARD_MAX_QUANTITY = 1000000;
     private const HARD_MAX_SIDE = 1000000;
+    /** Startformat ohne Vorgabe von Profil und Kalkulation (I9): 500 × 500 mm */
+    public const START_SIDE = 500;
 
     /** @var array<string, float> Logistikregel-ID → verteilter Betrag (Mindestbetrag je Bestellung, nur im Warenkorb) */
     private array $logisticsOverrides = [];
@@ -127,9 +129,20 @@ final class PriceEngine
         $limits = $this->limits($catalog, $calculation, $material);
 
         // Format
-        $format = \is_array($input['format'] ?? null) ? $input['format'] : (\is_array($defaults['format'] ?? null) ? $defaults['format'] : []);
-        $config->width = self::count($format['width'] ?? $limits['widthMin'] ?? 100, self::HARD_MAX_SIDE);
-        $config->height = self::count($format['height'] ?? $limits['heightMin'] ?? 100, self::HARD_MAX_SIDE);
+        // Startformat (I9), wenn die Anfrage kein Format nennt: Produktprofil, dann Kalkulation, dann 500 × 500 – auf die
+        // Grenzen des Materials beschränkt. Eine Eingabe des Kunden wird nie still geändert (Prüfung unten).
+        $fromInput = \is_array($input['format'] ?? null);
+        $format = $fromInput ? $input['format'] : (\is_array($defaults['format'] ?? null) ? $defaults['format'] : []);
+        $side = fn (string $key, string $start) => self::count(
+            $format[$key] ?? (is_numeric($calculation[$start] ?? null) ? $calculation[$start] : self::START_SIDE),
+            self::HARD_MAX_SIDE,
+        );
+        $config->width = $side('width', 'startWidth');
+        $config->height = $side('height', 'startHeight');
+        if (!$fromInput) {
+            $config->width = self::clamp($config->width, $limits['widthMin'], $limits['widthMax']);
+            $config->height = self::clamp($config->height, $limits['heightMin'], $limits['heightMax']);
+        }
         $formatValueId = $format['formatValueId'] ?? null;
         // Format auch über options[<Format-Gruppe>] (technischer Name): gilt, wenn formatValueId fehlt; widersprechen
         // sich beide, gewinnt formatValueId – nie still, sondern mit Hinweis format.value_reset
@@ -369,6 +382,15 @@ final class PriceEngine
      * Ganzzahl ≥ 1 aus einer Eingabe (Zahl oder numerischer Text, Nachkommastellen abgeschnitten), höchstens `$cap` –
      * ohne Überlauf bei sehr großen Werten (z. B. 1e20 oder PHP_INT_MAX); Nicht-Zahlen ergeben 1.
      */
+    private static function clamp(int $value, ?int $min, ?int $max): int
+    {
+        if ($max !== null) {
+            $value = min($value, $max);
+        }
+
+        return $min !== null ? max($value, $min) : $value;
+    }
+
     private static function count(mixed $value, int $cap): int
     {
         if (!is_numeric($value)) {

@@ -18,10 +18,10 @@ SHEETS = {
         ['SW-T3', E, 'Entwurf', 'general', 'compact', 'folie-test', '', '', '', '', '', ''],
     ],
     'Kalkulationen': [
-        ['Technischer Name', 'Name', 'Lieferant', 'Lieferantencode', 'Einheit', 'Formatmodus', 'Breite min', 'Breite max', 'Drehen erlaubt', 'Mindestfläche m²', 'Staffelbasis', 'Einrichten VK', 'Grundpreis/Stk EK', 'Grundpreis/Stk VK', 'Mengenstufen', 'Optionsgruppen (Start-Set)', 'Bemerkung', 'Versandklasse', 'Status'],
-        ['technicalName', 'name', 'supplierId', 'supplierCodes', 'unit', 'formatMode', 'widthMin', 'widthMax', 'allowRotation', 'minArea', 'tierBasis', 'setupPriceSale', 'per_piece EK', 'per_piece VK', 'quantitySteps', 'optionSetId', '–', 'shippingClass', '–'],
-        ['folie-test', 'Testfolie', 'TESTLIEF', 'K-7', 'area', 'free', 20, 1370, 'ja', 1, 'total_area', '', 0.5, '1,25', '1;2;5', 'laminat', 'nur Test', 'roll', B],
-        ['folie-entwurf', 'Entwurf', '', '', 'area', 'free', 20, 1370, 'ja', 1, 'none', '', '', '', '', '', '', '', E],
+        ['Technischer Name', 'Name', 'Lieferant', 'Lieferantencode', 'Einheit', 'Formatmodus', 'Breite min', 'Breite max', 'Drehen erlaubt', 'Mindestfläche m²', 'Staffelbasis', 'Einrichten VK', 'Grundpreis/Stk EK', 'Grundpreis/Stk VK', 'Mengenstufen', 'Optionsgruppen (Start-Set)', 'Bemerkung', 'Versandklasse', 'Startbreite', 'Starthöhe', 'Status'],
+        ['technicalName', 'name', 'supplierId', 'supplierCodes', 'unit', 'formatMode', 'widthMin', 'widthMax', 'allowRotation', 'minArea', 'tierBasis', 'setupPriceSale', 'per_piece EK', 'per_piece VK', 'quantitySteps', 'optionSetId', '–', 'shippingClass', 'startWidth', 'startHeight', '–'],
+        ['folie-test', 'Testfolie', 'TESTLIEF', 'K-7', 'area', 'free', 20, 1370, 'ja', 1, 'total_area', '', 0.5, '1,25', '1;2;5', 'laminat', 'nur Test', 'roll', 1000, 700, B],
+        ['folie-entwurf', 'Entwurf', '', '', 'area', 'free', 20, 1370, 'ja', 1, 'none', '', '', '', '', '', '', '', '', '', E],
     ],
     'Materialien': [
         ['Technischer Name', 'Kalkulationen', 'Name', 'Name EN', 'Kürzel', 'Gruppe', 'EK je Einheit', 'VK je Einheit', 'VK Gewerbe je Einheit', 'Mindestfläche m²', 'Rollenbreiten mm', 'Teilung erlaubt', 'Gewicht g/m²', 'Eigenschaften', 'Badges', 'Kundentext', 'Versandklasse', 'Abholung', 'Layout', 'Status'],

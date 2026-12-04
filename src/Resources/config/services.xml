@@ -142,6 +142,20 @@
             <argument type="service" id="logger"/>
             <argument type="service" id="Shopware\Core\Framework\Adapter\Cache\CacheTagCollector"/>
         </service>
+        <!-- Listenpreis „ab“ als Shopware-Preis (F2): Sync, Auslöser (verzögert, gebündelt), Queue-Handler, Befehl -->
+        <service id="Lohndruckerei\Mensura\Service\ListPrice\ListPriceSync">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <argument type="service" id="Shopware\Core\Framework\DataAbstractionLayer\DefinitionInstanceRegistry"/>
+            <argument type="service" id="Lohndruckerei\Mensura\Service\Calculation\CatalogLoader"/>
+            <argument type="service" id="Lohndruckerei\Mensura\Service\Calculation\PriceEngine"/>
+            <argument type="service" id="Lohndruckerei\Mensura\Service\Calculation\ContextFactory"/>
+            <argument type="service" id="Shopware\Core\System\SalesChannel\Context\SalesChannelContextFactory"/>
+        </service>
+        <service id="Lohndruckerei\Mensura\Service\ListPrice\ListPriceSyncTrigger">
+            <argument type="service" id="messenger.default_bus"/>
+        </service>
+        <service id="Lohndruckerei\Mensura\Service\ListPrice\ListPriceSyncHandler"/>
+        <service id="Lohndruckerei\Mensura\Service\ListPrice\ListPriceSyncCommand"/>
         <!-- HTTP-Cache: Kundengruppe im Cache-Hash (nur abweichend vom Standard), Tag verwerfen bei Mensura-Schreiben -->
         <service id="Lohndruckerei\Mensura\Service\Storefront\ConfiguratorCacheSubscriber"/>
         <!-- Bestellung: Rechenweg-Schnappschuss mit EK/VK (ld_mensura_order_line_item) -->

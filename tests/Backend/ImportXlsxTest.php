@@ -274,6 +274,12 @@ final class ImportXlsxTest extends TestCase
         );
     }
 
+    public function testCalculationStartFormat(): void
+    {
+        $calculation = $this->writes($this->plan($this->state()))['ld_mensura_calculation'][0];
+        self::assertSame([1000, 700], [$calculation['startWidth'], $calculation['startHeight']], 'Startbreite/Starthöhe (I9)');
+    }
+
     public function testMissingRequiredFieldsAreErrorsInTheDryRun(): void
     {
         $sheets = $this->sheets();
