@@ -11,6 +11,7 @@ use Shopware\Core\Content\Product\Events\ProductSearchCriteriaEvent;
 use Shopware\Core\Content\Product\Events\ProductSliderStaticCriteriaEvent;
 use Shopware\Core\Content\Product\Events\ProductSliderStreamCriteriaEvent;
 use Shopware\Core\Content\Product\Events\ProductSuggestCriteriaEvent;
+use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
 use Shopware\Storefront\Page\Product\ProductPageCriteriaEvent;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
@@ -37,8 +38,14 @@ class ProductPageSubscriber implements EventSubscriberInterface
 
     public function addProfile(object $event): void
     {
-        if (method_exists($event, 'getCriteria')) {
-            $event->getCriteria()->addAssociation('ldMensura');
+        $criteria = match (true) {
+            // Shopware 6.7: Slider-Events haben kein getCriteria(), nur `public readonly Criteria $criteria`
+            $event instanceof ProductSliderStaticCriteriaEvent, $event instanceof ProductSliderStreamCriteriaEvent => $event->criteria,
+            method_exists($event, 'getCriteria') => $event->getCriteria(),
+            default => null,
+        };
+        if ($criteria instanceof Criteria) {
+            $criteria->addAssociation('ldMensura');
         }
     }
 }
