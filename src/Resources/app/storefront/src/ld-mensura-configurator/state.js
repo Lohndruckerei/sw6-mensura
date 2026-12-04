@@ -329,14 +329,15 @@ function initialConfig(data, partial) {
 export const LAYOUTS = ['compact', 'guided', 'simple'];
 export const normalizeLayout = (value) => (LAYOUTS.includes(value) ? value : 'compact');
 
-/** eigene Darstellung des Materials oder null (= Produktprofil bzw. Plugin-Einstellung, also data.layout) */
+/** eigene Darstellung des Materials oder null (= Produktprofil bzw. Plugin-Einstellung: data.profileLayout, fehlt es, data.layout) */
 export function materialLayout(data, materialId) {
     const value = materialById(data, materialId)?.layout;
     return value == null || value === '' ? null : normalizeLayout(value);
 }
 
 /** Standard-Darstellung für ein Material: Material vor Produktprofil vor Plugin-Einstellung */
-export const standardLayout = (data, materialId) => materialLayout(data, materialId) ?? normalizeLayout(data.layout);
+// data.layout enthält schon das Startmaterial; für Materialien ohne eigene Darstellung gilt profileLayout (Vertrag 04.12.2026)
+export const standardLayout = (data, materialId) => materialLayout(data, materialId) ?? normalizeLayout(data.profileLayout ?? data.layout);
 
 /**
  * Neuer Zustand aus den Konfigurator-Daten (GET …/configurator), optional mit einer Teil-Konfiguration
