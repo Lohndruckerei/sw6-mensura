@@ -186,6 +186,38 @@ final class ImportXlsxTest extends TestCase
         self::assertArrayNotHasKey('options', $this->writes($plan)['ld_mensura_product_profile'][0] ?? [], 'fehlerhafte Regeln: keine Optionen geplant');
     }
 
+    public function testRequiredGroupWithoutValueIsAnErrorPerMaterial(): void
+    {
+        $sheets = $this->sheets();
+        $sheets['Optionspreise'][2][12] = 'Entwurf';   // kein-laminat (alle Materialien) fehlt
+        $sheets['Optionspreise'][3][12] = 'Entwurf';   // matt (alle Materialien) fehlt
+        $sheets['Optionspreise'][4][12] = 'bestätigt'; // nur mat-a: matt
+        $sheets['Kalkulationen'][2][5] = 'fixed';      // feste Formate verlangt, keine Format-Gruppe zugeordnet
+        $plan = (new SortimentImport($this->state(), $this->ids()))->plan($sheets);
+
+        self::assertSame([
+            'folie-test: Pflichtgruppe „Format (formatMode fixed)“ ohne zugeordneten Wert (alle Materialien) – nicht rechenbar',
+            'folie-test: Pflichtgruppe „laminat“ ohne zugeordneten Wert (Material mat-b) – nicht rechenbar',
+        ], $plan->sheets()['Optionspreise']['errors'], implode("\n", $plan->lines()));
+
+        $sheets['Optionen'][2][4] = 'nein'; // laminat keine Pflicht mehr
+        $sheets['Kalkulationen'][2][5] = 'free';
+        $plan = (new SortimentImport($this->state(), $this->ids()))->plan($sheets);
+        self::assertSame(0, $plan->errorCount(), implode("\n", $plan->lines()));
+    }
+
+    public function testArticleWithoutCalculationGetsNoProfile(): void
+    {
+        $sheets = $this->sheets();
+        $sheets['Artikel'][2][5] = '';  // SW-T1 ohne Kalkulation (Handelsware)
+        $sheets['Artikel'][2][6] = '';
+        $plan = (new SortimentImport($this->state(), $this->ids()))->plan($sheets);
+
+        self::assertSame(0, $plan->errorCount(), implode("\n", $plan->lines()));
+        self::assertArrayNotHasKey('ld_mensura_product_profile', $this->writes($plan));
+        self::assertContains('ohne Kalkulation, kein Produktprofil angelegt (Shopware-Preis) (1): SW-T1', $plan->sheets()['Artikel']['hints']);
+    }
+
     public function testEmptyCellsKeepDefaultsAndExistingValues(): void
     {
         $sheets = $this->sheets();

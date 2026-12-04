@@ -188,6 +188,7 @@ final class SortimentImport
         $this->optionPrices($this->table($sheets, 'Optionspreise'));
         $this->tiers($this->table($sheets, 'Staffeln'));
         $this->articles($this->table($sheets, 'Artikel'));
+        $this->requiredGroups();
         $this->notInTemplate($sheets);
         $this->finish();
 
@@ -591,6 +592,13 @@ final class SortimentImport
                 $this->plan->collect($sheet, 'Artikel fehlt, Produktprofil nicht angelegt (Artikel kommen über den Shopware-Import)', $number);
                 continue;
             }
+            // ohne Kalkulation (z. B. Handelsware/Zubehör) kein Profil: ein leeres Profil wäre nicht konfigurierbar (404)
+            if (self::list($row['Kalkulationen'] ?? '') === []) {
+                $product['profile'] !== null && $product['profile'] !== []
+                    ? $this->plan->collect($sheet, 'Produktprofil vorhanden, aber im Template keine Kalkulation (nicht konfigurierbar, im Admin löschen oder Kalkulation eintragen)', $number)
+                    : $this->plan->collect($sheet, 'ohne Kalkulation, kein Produktprofil angelegt (Shopware-Preis)', $number);
+                continue;
+            }
             if (trim($row['Vorgabe Format'] ?? '') !== '') {
                 $this->plan->collect($sheet, 'Spalte „Vorgabe Format“ noch nicht importiert', $number);
             }
@@ -641,6 +649,78 @@ final class SortimentImport
             }
             $this->set($record, $sheet, '@materials', array_values(array_unique(array_merge($current, $pairs))));
             unset($record);
+        }
+    }
+
+    /**
+     * Rechenbarkeit (nach dem Plan, Bestand + Template): Jede Pflichtgruppe im Optionsset einer Kalkulation braucht je
+     * Material mindestens einen aktiven zugeordneten Wert (Zuordnung ohne Material oder für dieses Material), sonst
+     * meldet die Engine `option.unavailable`. Bei Formatmodus `fixed` braucht es zusätzlich einen Wert einer Format-Gruppe
+     * (sonst `format.fixed_required`). Geprüft werden die Kalkulationen aus dem Template; Fehler im Blatt Optionspreise.
+     */
+    private function requiredGroups(): void
+    {
+        $merged = function (string $entity, string $stateKey): array {
+            $rows = [];
+            foreach ($this->state[$stateKey] ?? [] as $key => $current) {
+                $rows[(string) $key] = $current;
+            }
+            foreach ($this->records[$entity] ?? [] as $key => $record) {
+                $rows[(string) $key] = array_merge($record['current'], $record['desired'], ['id' => $record['id']]);
+            }
+
+            return $rows;
+        };
+        $groups = $merged('ld_mensura_option_group', 'groups');
+        $sets = [];
+        foreach ($merged('ld_mensura_option_set', 'sets') as $set) {
+            $sets[(string) $set['id']] = $set['@groups'] ?? [];
+        }
+        $materials = $merged('ld_mensura_material', 'materials');
+        // aktive Zuordnungen: Kalkulation → Material ('' = alle) → Gruppe → true
+        $assigned = [];
+        $assignments = $this->state['assignments'] ?? [];
+        foreach ($this->records['ld_mensura_calculation_option_value'] ?? [] as $key => $record) {
+            $assignments[$key] = array_merge($record['current'], $record['desired']);
+        }
+        foreach ($assignments as $key => $assignment) {
+            [$calculation, $material, $group] = explode('|', (string) $key);
+            if (($assignment['active'] ?? true) !== false) {
+                $assigned[$calculation][$material][$group] = true;
+            }
+        }
+
+        foreach ($this->records['ld_mensura_calculation'] ?? [] as $calculation => $record) {
+            $data = array_merge($record['current'], $record['desired']);
+            $needed = [];
+            foreach ($sets[(string) ($data['optionSetId'] ?? '')] ?? [] as $group) {
+                if (($groups[$group]['type'] ?? 'standard') === 'standard' && ($groups[$group]['required'] ?? true) !== false) {
+                    $needed[$group] = $group;
+                }
+            }
+            $fixed = ($data['formatMode'] ?? 'free') === 'fixed';
+            $formats = array_keys(array_filter($groups, static fn (array $g) => ($g['type'] ?? null) === 'format'));
+            $own = array_keys(array_filter($materials, static fn (array $m) => \in_array($calculation, $m['@calculations'] ?? [], true)));
+            $missing = [];
+            foreach ($own === [] ? [''] : $own as $material) {
+                $available = ($assigned[$calculation][''] ?? []) + ($material === '' ? [] : ($assigned[$calculation][$material] ?? []));
+                foreach ($needed as $group) {
+                    if (!isset($available[$group])) {
+                        $missing[$group][] = $material;
+                    }
+                }
+                if ($fixed && array_intersect_key($available, array_flip($formats)) === []) {
+                    $missing['Format (formatMode fixed)'][] = $material;
+                }
+            }
+            foreach ($missing as $group => $without) {
+                $this->plan->error('Optionspreise', \sprintf(
+                    '%s: Pflichtgruppe „%s“ ohne zugeordneten Wert (%s) – nicht rechenbar',
+                    $calculation,
+                    $group,
+                    \count($without) === \count($own === [] ? [''] : $own) ? 'alle Materialien' : 'Material ' . self::short($without),
+                ));
+            }
         }
     }
 
