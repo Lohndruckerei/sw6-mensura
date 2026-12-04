@@ -2,6 +2,7 @@
   "apiVersion": 1,
   "productId": "0194e1a0000070008000000000000a10",
   "layout": "compact",
+  "profileLayout": "compact",
   "allowLayoutSwitch": true,
   "steps": [
     {
@@ -38,6 +39,7 @@
         "optionSet": "folie-druck-muster"
       },
       "optionSet": "folie-druck-muster",
+      "layout": null,
       "fromPricePerSqm": 15.7,
       "limits": {
         "widthMin": 20,
@@ -85,6 +87,7 @@
         "optionSet": "folie-druck-muster"
       },
       "optionSet": "folie-druck-muster",
+      "layout": null,
       "fromPricePerSqm": 16.9,
       "limits": {
         "widthMin": 20,
@@ -132,6 +135,7 @@
         "optionSet": "folie-druck-muster"
       },
       "optionSet": "folie-druck-muster",
+      "layout": null,
       "fromPricePerSqm": 16.9,
       "limits": {
         "widthMin": 20,
@@ -179,6 +183,7 @@
         "optionSet": "folie-druck-muster"
       },
       "optionSet": "folie-druck-muster",
+      "layout": null,
       "fromPricePerSqm": 17.9,
       "limits": {
         "widthMin": 20,
@@ -230,6 +235,7 @@
         "optionSet": "folie-druck-muster"
       },
       "optionSet": "folie-druck-muster",
+      "layout": null,
       "fromPricePerSqm": 21.9,
       "limits": {
         "widthMin": 20,
@@ -277,6 +283,7 @@
         "optionSet": "folie-druck-muster"
       },
       "optionSet": "folie-druck-muster",
+      "layout": null,
       "fromPricePerSqm": 19.9,
       "limits": {
         "widthMin": 20,
@@ -324,6 +331,7 @@
         "optionSet": "folie-druck-muster"
       },
       "optionSet": "folie-druck-muster",
+      "layout": null,
       "fromPricePerSqm": 29.9,
       "limits": {
         "widthMin": 20,
@@ -367,6 +375,7 @@
         "optionSet": "folie-druck-muster"
       },
       "optionSet": "folie-druck-muster",
+      "layout": null,
       "fromPricePerSqm": 24.9,
       "limits": {
         "widthMin": 20,
@@ -410,6 +419,7 @@
         "optionSet": "folie-druck-muster"
       },
       "optionSet": "folie-druck-muster",
+      "layout": null,
       "fromPricePerSqm": 22.9,
       "limits": {
         "widthMin": 20,
@@ -453,6 +463,7 @@
         "optionSet": "folie-druck-muster"
       },
       "optionSet": "folie-druck-muster",
+      "layout": null,
       "fromPricePerSqm": 24.9,
       "limits": {
         "widthMin": 20,

@@ -31,7 +31,7 @@ class CatalogLoader
         'id', 'technicalName', 'code', 'active', 'position', 'pricePurchase', 'priceSale', 'minimumPricePurchase',
         'minimumPriceSale', 'minArea', 'areaRounding', 'tierBasis', 'tiers', 'priceComponents', 'optionSetId', 'widthMax', 'heightMax',
         'name', 'description', 'badges', 'supplierId', 'weightPerSqm', 'supplierCodes', 'rawFormats', 'panelization', 'panelOverlap',
-        'shippingClass', 'pickupAllowed',
+        'shippingClass', 'pickupAllowed', 'layout',
     ];
     private const GROUP_FIELDS = ['id', 'technicalName', 'name', 'helpText', 'type', 'scope', 'displayType', 'required', 'showPriceHint', 'position', 'visibleWhen'];
     private const VALUE_FIELDS = [

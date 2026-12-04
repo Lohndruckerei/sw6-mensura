@@ -66,7 +66,7 @@ class ContextFactory
             orderCutoff: \is_string($cutoff) && preg_match('/^[0-2]\d:[0-5]\d$/', $cutoff) === 1 ? $cutoff : null,
             workingDays: $workingDays,
             holidays: $holidays,
-            storefrontLayout: \in_array($layout, ['compact', 'guided'], true) ? $layout : 'compact',
+            storefrontLayout: Layout::orNull($layout) ?? Layout::COMPACT,
             allowLayoutSwitch: (bool) ($get('allowLayoutSwitch') ?? true),
             layoutTestShare: (int) ($get('layoutTestShare') ?? 0),
             display: $display,

@@ -478,6 +478,19 @@ class MaterialEntity extends Entity
         $this->panelOverlap = $panelOverlap;
     }
 
+    // Darstellung im Shop (Migration1794200400MaterialLayout, Layout::LAYOUTS, leer = Produktprofil bzw. Plugin)
+    protected ?string $layout = null;
+
+    public function getLayout(): ?string
+    {
+        return $this->layout;
+    }
+
+    public function setLayout(?string $layout): void
+    {
+        $this->layout = $layout;
+    }
+
     // Versandklasse (Migration1794200200ShippingClass, INTEGRATION.md 1)
     protected ?string $shippingClass = null;
 
