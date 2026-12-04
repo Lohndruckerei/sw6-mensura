@@ -2,6 +2,7 @@ import template from './lm-material-detail.html.twig';
 import { marginInfo, ruleOf, formatNumber } from '../../service/margin';
 import { ensureTechnicalName } from '../../service/technical-name';
 import saveErrorMessage from '../../service/save-error';
+import { LAYOUTS } from '../../constants';
 
 const { Mixin } = Shopware;
 const { Criteria } = Shopware.Data;
@@ -73,6 +74,14 @@ export default {
         /** Gruppenstaffel (KONZEPT 2c): gleiche Rechte wie der Kundengruppen-Aufschlag */
         canSeeCustomerGroups() {
             return this.acl.can('ld_mensura.customer_groups');
+        },
+
+        /** Konfigurator-Darstellung je Material (KONZEPT 3c): geht vor Produktprofil und Plugin-Einstellung; leer = erben. */
+        layoutOptions() {
+            return [
+                { value: '', label: this.$tc('ld-mensura.material.detail.layoutInherit') },
+                ...LAYOUTS.map((value) => ({ value, label: this.$tc(`ld-mensura.profile.layouts.${value}`) })),
+            ];
         },
 
         hasLieferLotse() {

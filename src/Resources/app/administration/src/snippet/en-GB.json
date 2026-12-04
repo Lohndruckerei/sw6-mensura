@@ -789,6 +789,9 @@
                 "helpWeight": "For shipping and packaging, e.g. 3.8 kg for aluminium composite 3 mm. Mensura calculates the weight of every item from it.",
                 "cardSupplier": "Supplier",
                 "introSupplier": "Optional suggestion who produces the material. The suggestion on the material wins over the calculation.",
+                "labelLayout": "Configurator layout",
+                "helpLayout": "How the configurator looks when this material is selected; wins over product profile and plugin setting. E.g. panels in “Simple”, films in “Compact”. Empty = as product or default.",
+                "layoutInherit": "As product or default",
                 "labelPickupAllowed": "Pickup allowed",
                 "helpPickupAllowed": "Customers may collect this material themselves, e.g. large panels. Pickup only applies if the line item is produced in-house; LieferLotse or Ordo decide that, not Mensura.",
                 "lieferLotseTitle": "Supplier comes from LieferLotse",
@@ -821,7 +824,7 @@
             "labelType": "Kind",
             "helpType": "For overview only: general (e.g. direct board printing, all materials) or special (e.g. shower panels with fixed presets).",
             "labelLayout": "Layout in the shop",
-            "helpLayout": "Compact (one page, for professionals) or guided (step by step, for new customers). Default = plugin setting, e.g. shower panels guided.",
+            "helpLayout": "Layout in the shop: compact (one page, for professionals), guided (step by step, for new customers) or simple (few clear steps). Default = plugin setting, e.g. shower panels guided. A layout on the material wins.",
             "types": {
                 "general": "General",
                 "special": "Special"
@@ -829,7 +832,8 @@
             "layouts": {
                 "default": "Default (setting)",
                 "compact": "Compact",
-                "guided": "Guided"
+                "guided": "Guided",
+                "simple": "Simple"
             },
             "modes": {
                 "inherit": "Inherit",

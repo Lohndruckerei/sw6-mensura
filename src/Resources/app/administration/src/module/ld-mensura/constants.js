@@ -15,3 +15,6 @@ export const AREAS = [
 export const OVERVIEW = { name: 'overview', route: 'ld.mensura.overview', icon: 'regular-dashboard' };
 
 export const NAV_ITEMS = [OVERVIEW, ...AREAS];
+
+/** Konfigurator-Layouts (configurator.schema.json, KONZEPT 3c); leer/null = erben */
+export const LAYOUTS = ['compact', 'guided', 'simple'];
