@@ -21,15 +21,15 @@ class ImportStateLoader
         'name', 'active', 'unit', 'formatMode', 'widthMin', 'widthMax', 'heightMin', 'heightMax', 'allowRotation', 'minArea',
         'areaScope', 'tierBasis', 'motifMode', 'tierScope', 'bestPriceMode', 'minimumPricePurchase', 'minimumPriceSale',
         'setupPricePurchase', 'setupPriceSale', 'saleRule', 'saleRuleValue', 'marginMin', 'marginMax', 'quantitySteps',
-        'priceComponents', 'tiers', 'supplierId', 'supplierCodes', 'optionSetId',
+        'priceComponents', 'tiers', 'supplierId', 'supplierCodes', 'optionSetId', 'shippingClass',
     ];
     private const MATERIAL_FIELDS = [
         'active', 'position', 'code', 'pricePurchase', 'priceSale', 'minimumPricePurchase', 'minimumPriceSale', 'minArea', 'tierBasis',
         'tiers', 'priceComponents', 'rawFormats', 'panelization', 'panelOverlap', 'widthMax', 'heightMax', 'weightPerSqm',
-        'properties', 'supplierCodes',
+        'properties', 'supplierCodes', 'shippingClass', 'pickupAllowed',
     ];
     private const GROUP_FIELDS = ['type', 'displayType', 'required', 'scope', 'visibleWhen', 'position'];
-    private const VALUE_FIELDS = ['optionGroupId', 'code', 'deliveryDays', 'width', 'height', 'printMargin', 'minDeliveryDays', 'position'];
+    private const VALUE_FIELDS = ['optionGroupId', 'code', 'deliveryDays', 'width', 'height', 'printMargin', 'minDeliveryDays', 'position', 'shippingClass'];
     private const ASSIGNMENT_FIELDS = ['calculationId', 'materialId', 'optionValueId', 'active', 'isDefault', 'position', 'priceComponents', 'conditions', 'tiers'];
     private const PROFILE_FIELDS = [
         'productId', 'active', 'type', 'layout', 'widthMin', 'widthMax', 'heightMin', 'heightMax', 'minQuantity', 'minimumPriceSale',

@@ -794,6 +794,10 @@ Gelesen wird ohne Fremdbibliothek, mit ZipArchive und SimpleXML. Shopware bringt
 | Artikel | Produktprofil (Art, Darstellung, Grenzen, Mengenstufen), Profil-Materialien und Optionsregeln (siehe unten), nur für vorhandene Artikel |
 | Kategorien | nur gezählt |
 
+**Versand (Vectura, INTEGRATION.md 1):** Spalte „Versandklasse“ in Kalkulationen, Materialien und Optionen → `shippingClass`,
+nur `plate`, `flat`, `roll` oder `parcel` (sonst Fehler im Probelauf); es gewinnt der gewählte Optionswert, dann das Material,
+dann die Kalkulation. Spalte „Abholung“ (ja/nein) in Materialien → `pickupAllowed`. Leere Zelle: Feld wird nicht gesetzt.
+
 **Rechenbarkeit schon im Probelauf:**
 - Jede Pflichtgruppe (Typ `standard`) im Optionsset einer Kalkulation aus dem Template braucht je Material mindestens einen aktiven zugeordneten Wert (Optionspreis ohne Material oder für dieses Material). Sonst ist das ein Fehler im Blatt Optionspreise („nicht rechenbar“). Werte ohne Aufpreis brauchen deshalb trotzdem eine Zeile.
 - Verlangt die Kalkulation feste Formate (`formatMode = fixed`), braucht es ebenso einen zugeordneten Wert einer Format-Gruppe.
