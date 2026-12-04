@@ -86,6 +86,12 @@ final class NormalizedConfiguration
         $format = ['width' => $this->width, 'height' => $this->height];
         if ($this->formatValueId !== null) {
             $format['formatValueId'] = $this->formatValueId;
+            // gewähltes Format auch unter options (Format-Gruppe), damit das Frontend die Vorbelegung der Gruppe findet
+            $formatValue = $catalog->value($this->formatValueId);
+            $formatGroup = $catalog->group($formatValue['optionGroupId'] ?? null);
+            if ($formatValue !== null && $formatGroup !== null) {
+                $options[$formatGroup['technicalName']] = $formatValue['technicalName'];
+            }
         }
 
         $result = [

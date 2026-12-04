@@ -131,6 +131,19 @@ final class PriceEngine
         $config->width = self::count($format['width'] ?? $limits['widthMin'] ?? 100, self::HARD_MAX_SIDE);
         $config->height = self::count($format['height'] ?? $limits['heightMin'] ?? 100, self::HARD_MAX_SIDE);
         $formatValueId = $format['formatValueId'] ?? null;
+        // Format auch über options[<Format-Gruppe>] (technischer Name): gilt, wenn formatValueId fehlt; widersprechen
+        // sich beide, gewinnt formatValueId – nie still, sondern mit Hinweis format.value_reset
+        $byOption = $this->formatByOption($catalog, \is_array($input['options'] ?? null) ? $input['options'] : []);
+        if (!\is_string($formatValueId) || $formatValueId === '') {
+            if ($byOption !== null) {
+                $formatValueId = $byOption === '' ? null : $byOption;
+                if ($byOption === '') {
+                    $otherHints[] = $messages->message('format.value_reset', [], 'format.formatValueId');
+                }
+            }
+        } elseif ($byOption !== null && $byOption !== $formatValueId) {
+            $otherHints[] = $messages->message('format.value_reset', [], 'format.formatValueId');
+        }
         if (\is_string($formatValueId) && $formatValueId !== '') {
             $formatValue = $catalog->value($formatValueId);
             $formatGroup = $catalog->group($formatValue['optionGroupId'] ?? null);
@@ -416,6 +429,24 @@ final class PriceEngine
         });
 
         return $values;
+    }
+
+    /**
+     * Format-Wahl aus options: Wert der ersten Format-Gruppe, die in options steht. null = keine Angabe,
+     * '' = Name unbekannt.
+     *
+     * @param array<mixed> $options
+     */
+    private function formatByOption(Catalog $catalog, array $options): ?string
+    {
+        foreach ($catalog->groups() as $groupId => $group) {
+            $name = $options[$group['technicalName'] ?? ''] ?? null;
+            if (($group['type'] ?? null) === 'format' && \is_string($name) && $name !== '') {
+                return $catalog->valueIdByName((string) $groupId, $name) ?? '';
+            }
+        }
+
+        return null;
     }
 
     /**

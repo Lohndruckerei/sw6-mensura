@@ -109,7 +109,8 @@ final class ConfiguratorBuilder
                 $value = $catalog->value($valueId) ?? [];
                 $assignment = $catalog->assignment($hintSource['calculationId'], $valueId, $hintSource['materialId']);
                 $surcharge = 1 + $catalog->customerGroupRule($hintSource['calculationId'], $context->customerGroupId)['surchargePercent'] / 100;
-                $out = [
+                // Format-Werte mit id: das Frontend sendet sie als format.formatValueId (configurator.schema.json)
+                $out = ($type === 'format' ? ['id' => $valueId] : []) + [
                     'technicalName' => (string) $value['technicalName'],
                     'name' => (string) ($value['name'] ?? $value['technicalName']),
                 ];
