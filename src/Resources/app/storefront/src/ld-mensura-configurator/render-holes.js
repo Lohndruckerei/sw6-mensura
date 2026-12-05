@@ -20,6 +20,19 @@ function helpIcon(ctx, text, id) {
 const mmText = (ctx, v) => `${ctx.fmt.num(v, 1)} mm`;
 
 /**
+ * Bohrungen je Motiv, wenn die Motive verschieden viele haben (I8-10 a): „Motiv 1: 4, Motiv 2: 2 Bohrungen“.
+ * Aus der frischen calculate-Antwort (holes.perMotif, maßgeblich) bzw. vorher aus der Zählung der Datei (Proba);
+ * leer, wenn alle gleich sind oder nichts bekannt ist.
+ */
+export function perMotifText(ctx, state) {
+    const fromServer = state.result?.holes?.perMotif;
+    const list = Array.isArray(fromServer) && fromServer.length ? fromServer : state.holeAnalysis?.perMotif || [];
+    if (list.length < 2 || new Set(list).size < 2) return '';
+    const items = list.map((count, i) => ctx.t('holes.motif', { n: ctx.fmt.int(i + 1), count: count == null ? '?' : ctx.fmt.int(count) }));
+    return ctx.t('holes.fromFilePerMotif', { list: items.join(', ') });
+}
+
+/**
  * Felder zur gewählten Lage – nur, was die Lage braucht. Leer bei „keine“, alten Werten ohne holePattern und ohne
  * Gruppe vom Typ holes. `errorText`/`fixButton` kommen aus render.js (gleiche Meldungen wie überall).
  */
@@ -63,7 +76,7 @@ export function holesFields(ctx, state, { errorText, fixButton }) {
             const analysed = Boolean(state.holeAnalysis);
             const status = count != null ? 'file' : analysed ? 'uncertain' : 'pending';
             const text = {
-                file: ctx.t(state.holeAnalysis?.differs ? 'holes.fromFileDiffers' : 'holes.fromFile', { count: ctx.fmt.int(count ?? 0) }),
+                file: perMotifText(ctx, state) || ctx.t('holes.fromFile', { count: ctx.fmt.int(count ?? 0) }),
                 uncertain: ctx.t('holes.uncertain'),
                 pending: ctx.t('holes.pending'),
             }[status];
@@ -78,7 +91,7 @@ export function holesFields(ctx, state, { errorText, fixButton }) {
     const custom = settings.freeDiameter && (raw.customDiameter || !listed);
     const options = settings.diameters.map((d) => `<option value="${esc(d.mm)}" ${!custom && d.mm === input.diameterMm ? 'selected' : ''}>${esc(d.label || mmText(ctx, d.mm))}</option>`).join('')
         + (settings.freeDiameter ? `<option value="custom" ${custom ? 'selected' : ''}>${esc(ctx.t('holes.diameterOther'))}</option>` : '');
-    const free = custom ? `<input id="${fid(ctx, 'hdiafree')}" type="number" inputmode="decimal" step="0.5" min="${settings.minDiameterMm}" value="${esc(raw.diameterMm ?? '')}" placeholder="${esc(ctx.fmt.num(settings.defaultDiameterMm, 1))}" data-lm-field="holeDiameterFree" class="form-control lm-holes__free${bad('holes.diameterMm')}" aria-label="${esc(ctx.t('holes.diameterFree'))}"${aria('holes.diameterMm', `${did}-msg`)}>` : '';
+    const free = custom ? `<input id="${fid(ctx, 'hdiafree')}" type="number" inputmode="decimal" step="0.1" min="${settings.minDiameterMm}" value="${esc(raw.diameterMm ?? '')}" placeholder="${esc(ctx.fmt.num(settings.defaultDiameterMm, 1))}" data-lm-field="holeDiameterFree" class="form-control lm-holes__free${bad('holes.diameterMm')}" aria-label="${esc(ctx.t('holes.diameterFree'))}"${aria('holes.diameterMm', `${did}-msg`)}>` : '';
     parts.push(`<div class="lm-field lm-field--hdia"><label class="form-label" for="${did}">${esc(ctx.t('holes.diameter'))} ${helpIcon(ctx, ctx.t('help.holeDiameter', { min: ctx.fmt.num(settings.minDiameterMm, 1) }), `${did}-h`)}</label>
       <div class="lm-holes__dia"><select class="form-select${custom ? '' : bad('holes.diameterMm')}" id="${did}" data-lm-field="holeDiameter"${custom ? '' : aria('holes.diameterMm', `${did}-msg`)}>${options}</select>${free}</div>${msgs('holes.diameterMm', `${did}-msg`)}</div>`);
 

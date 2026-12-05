@@ -92,11 +92,12 @@ export const ANALYSIS_EVENT = 'ldProba:analysis';
 export const ANALYSIS_REQUEST_EVENT = 'ldMensura:analysisRequest';
 
 /**
- * Ereignis-Detail → `{ uploadId, count, differs }`, `null` = Datei entfernt, `undefined` = nicht für uns bzw. unbrauchbar.
+ * Ereignis-Detail → `{ uploadId, count, perMotif }`, `null` = Datei entfernt, `undefined` = nicht für uns bzw. unbrauchbar.
  * Positionen im Warenkorb (lineItemId gesetzt) zählen hier nicht.
  * `count`: Bohrungen je Stück (contours.hole.count); null = Proba hat nicht sicher gezählt → Kunde gibt selbst ein.
  * Fehlt count ganz, gilt die höchste Zahl aus `contours.hole.pages[]` (verschiedene Motive, vorläufig, Proba 05.12.).
- * `differs`: Die Seiten haben verschiedene Zahlen (Proba-Hinweis hole.count_differs).
+ * `perMotif`: Bohrungen je Stück je Seite (= Motiv) in Seitenreihenfolge, null = Seite nicht sicher gezählt; [] ohne
+ * Seitenangaben. Maßgeblich rechnet der Server je Motiv (I8-10 a, Runde 14); count bleibt die höchste Zahl.
  */
 export function analysisFromEvent(detail, productId) {
     if (!detail || typeof detail !== 'object' || !productId) return undefined;
@@ -104,13 +105,16 @@ export function analysisFromEvent(detail, productId) {
     if (detail.lineItemId) return undefined;
     if (detail.uploadId == null) return null;
     const hole = detail.contours?.hole || {};
-    const pages = (Array.isArray(hole.pages) ? hole.pages : []).map((p) => p?.count).filter((c) => Number.isInteger(c) && c > 0);
+    const list = (Array.isArray(hole.pages) ? hole.pages : []).filter((p) => p && typeof p === 'object')
+        .map((p, i) => ({ page: Number.isInteger(p.page) ? p.page : i + 1, count: Number.isInteger(p.count) && p.count > 0 ? p.count : null }))
+        .sort((a, b) => a.page - b.page);
+    const pages = list.map((p) => p.count).filter((c) => c != null);
     let count = hole.count;
     if (count === undefined && pages.length) count = Math.max(...pages);
     return {
         uploadId: String(detail.uploadId),
         count: Number.isInteger(count) && count > 0 ? count : null,
-        differs: new Set(pages).size > 1,
+        perMotif: list.map((p) => p.count),
     };
 }
 

@@ -233,9 +233,10 @@
         "diameterOther": "other diameter …",
         "diameterFree": "Diameter in mm",
         "edge": "Edge distance in mm",
-        "fromFileDiffers": "%count% holes from your print file – the motifs differ, for now we use the highest number.",
         "uncertain": "We could not reliably count the holes in your file.",
-        "enterManually": "Enter the number myself"
+        "enterManually": "Enter the number myself",
+        "motif": "motif %n%: %count%",
+        "fromFilePerMotif": "From your print file – %list% holes per piece"
       }
     },
     "lineItem": {

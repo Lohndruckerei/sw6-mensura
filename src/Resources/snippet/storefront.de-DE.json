@@ -233,9 +233,10 @@
         "diameterOther": "anderer Durchmesser …",
         "diameterFree": "Durchmesser in mm",
         "edge": "Randabstand in mm",
-        "fromFileDiffers": "%count% Bohrungen aus Ihrer Druckdatei – die Motive haben verschieden viele, wir rechnen vorläufig mit der höchsten Zahl.",
         "uncertain": "Wir konnten die Bohrungen in Ihrer Datei nicht sicher zählen.",
-        "enterManually": "Anzahl selbst eingeben"
+        "enterManually": "Anzahl selbst eingeben",
+        "motif": "Motiv %n%: %count%",
+        "fromFilePerMotif": "Aus Ihrer Druckdatei – %list% Bohrungen je Stück"
       }
     },
     "lineItem": {
