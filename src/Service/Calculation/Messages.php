@@ -51,6 +51,7 @@ final class Messages
             'hole.count_pending' => 'Die Bohrungen werden aus der Druckdatei gezählt – der Preis enthält sie noch nicht',
             'hole.file_required' => 'Für „Bohrungen automatisch ermitteln“ bitte die Druckdatei hochladen',
             'hole.count_from_file' => 'In der Druckdatei sind {count} Bohrungen je Stück markiert – diese Zahl gilt',
+            'hole.per_motif_unknown' => 'Die Bohrungen der Druckdatei ließen sich nicht je Motiv zuordnen – gerechnet wird mit {count} Bohrungen je Stück',
             'panelization.direction_vertical' => 'senkrechte Nähte',
             'panelization.direction_horizontal' => 'waagerechte Nähte',
             'price.minimum_applied' => 'Mindestpreis {price} je Position',
@@ -107,6 +108,7 @@ final class Messages
             'hole.count_pending' => 'The holes are counted from the print file – the price does not include them yet',
             'hole.file_required' => 'Please upload the print file for “detect holes automatically”',
             'hole.count_from_file' => 'The print file marks {count} holes per piece – this number applies',
+            'hole.per_motif_unknown' => 'The holes in the print file could not be assigned per motif – calculated with {count} holes per piece',
             'panelization.direction_vertical' => 'vertical seams',
             'panelization.direction_horizontal' => 'horizontal seams',
             'price.minimum_applied' => 'Minimum price {price} per item',
@@ -127,6 +129,11 @@ final class Messages
 
     public function __construct(private readonly string $language = 'de')
     {
+    }
+
+    public function language(): string
+    {
+        return $this->language;
     }
 
     /**

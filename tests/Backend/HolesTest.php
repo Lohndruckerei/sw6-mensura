@@ -23,7 +23,7 @@ final class HolesTest extends TestCase
         $without = $this->calculate(['bohrung' => 'nein']);
 
         self::assertTrue($with->isValid());
-        self::assertSame(['pattern' => 'corners', 'perPiece' => 4, 'total' => 40, 'countSource' => 'fixed', 'diameterMm' => 5, 'edgeMm' => 10], $with->toStoreApi()['holes']);
+        self::assertSame(['pattern' => 'corners', 'perPiece' => 4, 'total' => 40, 'countSource' => 'fixed', 'diameterMm' => 5.5, 'edgeMm' => 11], $with->toStoreApi()['holes']);
         self::assertEqualsWithDelta(10.0, $with->getSaleTotal() - $without->getSaleTotal(), 0.001, '4 × 0,25 € × 10 Stück');
         self::assertEqualsWithDelta(3.2, $with->getPurchaseTotal() - $without->getPurchaseTotal(), 0.001, 'EK 4 × 0,08 € × 10 Stück');
         self::assertArrayNotHasKey('holes', $without->toStoreApi(), 'keine Bohrung: kein Block');
@@ -52,7 +52,7 @@ final class HolesTest extends TestCase
         $six = $this->calculate(['bohrung' => 'gleichmaessig'], ['count' => 6]);
         self::assertTrue($six->isValid());
         self::assertSame(['perPiece' => 6, 'total' => 60, 'countSource' => 'manual'], array_intersect_key($six->toStoreApi()['holes'], ['perPiece' => 1, 'total' => 1, 'countSource' => 1]));
-        self::assertSame(['count' => 6, 'diameterMm' => 5], $six->toStoreApi()['configuration']['holes'], 'wie gesendet, Rand nur bei Eingabe');
+        self::assertSame(['count' => 6, 'diameterMm' => 5.5], $six->toStoreApi()['configuration']['holes'], 'wie gesendet, Rand nur bei Eingabe');
     }
 
     public function testDiameterAndEdgeChecks(): void
@@ -63,15 +63,16 @@ final class HolesTest extends TestCase
         $catalog = DemoCatalog::catalog('de', DemoCatalog::PRODUCT_ID);
         $catalog['materials'][self::MATERIAL]['holeSettings'] = ['freeDiameter' => false];
         self::assertSame(['hole.diameter_min'], $this->codes($this->calculate(['bohrung' => 'ecken-4'], ['diameterMm' => 7, 'edgeMm' => 14], $catalog), 'errors'));
-        self::assertTrue($this->calculate(['bohrung' => 'ecken-4'], ['diameterMm' => 8, 'edgeMm' => 16], $catalog)->isValid());
+        self::assertTrue($this->calculate(['bohrung' => 'ecken-4'], ['diameterMm' => 9, 'edgeMm' => 18], $catalog)->isValid(), 'M8 aus der Liste');
 
-        self::assertSame(['hole.edge_min'], $this->codes($this->calculate(['bohrung' => 'ecken-4'], ['edgeMm' => 8]), 'errors'), '< 2 × 5 mm');
+        self::assertSame(['hole.edge_min'], $this->codes($this->calculate(['bohrung' => 'ecken-4'], ['edgeMm' => 8]), 'errors'), '< 2 × 5,5 mm');
         self::assertSame(['hole.edge_min'], $this->codes($this->calculate(['bohrung' => 'ecken-4'], ['diameterMm' => 6, 'edgeMm' => 10]), 'errors'), 'eingegebener Rand wird geprüft');
         // ohne Randeingabe wächst der Rand mit: max(10, 2 × Durchmesser)
         $grown = $this->calculate(['bohrung' => 'ecken-4'], ['diameterMm' => 8]);
         self::assertTrue($grown->isValid());
         self::assertSame(16, $grown->toStoreApi()['holes']['edgeMm']);
         self::assertSame(['diameterMm' => 8], $grown->toStoreApi()['configuration']['holes']);
+        self::assertSame(22, $this->calculate(['bohrung' => 'ecken-4'], ['diameterMm' => 11])->toStoreApi()['holes']['edgeMm'], 'M10: Ø 11 → 22 mm');
         self::assertSame(10, $this->calculate(['bohrung' => 'ecken-4'], ['diameterMm' => 4])->toStoreApi()['holes']['edgeMm'], 'Vorgabe bleibt Mindestwert');
         self::assertSame(['hole.edge_too_large'], $this->codes($this->calculate(['bohrung' => 'ecken-4'], ['edgeMm' => 250]), 'errors'), '2 × 250 mm ≥ 500 mm Höhe');
         self::assertTrue($this->calculate(['bohrung' => 'oben-2'], ['edgeMm' => 300])->isValid(), 'top: 2 × 300 < 1000 Breite, 300 < 500 Höhe');
@@ -85,13 +86,13 @@ final class HolesTest extends TestCase
         $pending = $this->calculate(['bohrung' => 'kontur'], ['source' => 'auto']);
         self::assertTrue($pending->isValid());
         self::assertContains('hole.count_pending', $this->codes($pending, 'hints'));
-        self::assertSame(['pattern' => 'contour', 'perPiece' => null, 'total' => null, 'countSource' => 'pending', 'diameterMm' => 5, 'edgeMm' => null], $pending->toStoreApi()['holes']);
+        self::assertSame(['pattern' => 'contour', 'perPiece' => null, 'total' => null, 'countSource' => 'pending', 'diameterMm' => 5.5, 'edgeMm' => null], $pending->toStoreApi()['holes']);
         self::assertEqualsWithDelta($this->calculate(['bohrung' => 'nein'])->getSaleTotal(), $pending->getSaleTotal(), 0.001, 'Preis ohne Bohrungen');
 
         $fromEvent = $this->calculate(['bohrung' => 'kontur'], ['source' => 'auto', 'count' => 7]);
         self::assertSame(['perPiece' => 7, 'countSource' => 'file'], array_intersect_key($fromEvent->toStoreApi()['holes'], ['perPiece' => 1, 'countSource' => 1]));
         self::assertSame([], $fromEvent->getConfiguration()->blockers, 'außerhalb des Warenkorbs nie gesperrt');
-        self::assertSame(['count' => 7, 'source' => 'auto', 'diameterMm' => 5], $fromEvent->toStoreApi()['configuration']['holes'], 'kein Rand bei contour');
+        self::assertSame(['count' => 7, 'source' => 'auto', 'diameterMm' => 5.5], $fromEvent->toStoreApi()['configuration']['holes'], 'kein Rand bei contour');
     }
 
     public function testCartUsesFileCountAndBlocksWithoutFile(): void
@@ -125,6 +126,54 @@ final class HolesTest extends TestCase
         self::assertSame([], $this->calculate(['bohrung' => 'kontur'], ['source' => 'auto'], $catalog, $context->forCart(null))->getConfiguration()->blockers);
     }
 
+    public function testCartCountsPerMotif(): void
+    {
+        $context = ContractTest::context(DemoCatalog::CUSTOMER_GROUP_GEWERBE);
+        $pages = [['page' => 1, 'count' => 4], ['page' => 2, 'count' => 2]];
+        $without = $this->calculate(['bohrung' => 'nein'], null, null, null, ['motifs' => 2, 'perMotif' => 5]);
+
+        // 2 Motive (4 und 2 Bohrungen) je 5 Stück → 30 Bohrungen, perPiece zeigt die höchste Zahl
+        $result = $this->calculate(['bohrung' => 'kontur'], ['source' => 'auto', 'count' => 4], null, $context->forCart(4, true, $pages), ['motifs' => 2, 'perMotif' => 5]);
+        self::assertTrue($result->isValid());
+        self::assertSame(['pattern' => 'contour', 'perPiece' => 4, 'perMotif' => [4, 2], 'total' => 30, 'countSource' => 'file', 'diameterMm' => 5.5, 'edgeMm' => null], $result->toStoreApi()['holes']);
+        self::assertSame($result->toStoreApi()['holes'], $result->toSnapshot()['holes']);
+        self::assertEqualsWithDelta(7.5, $result->getSaleTotal() - $without->getSaleTotal(), 0.001, '30 × 0,25 €');
+        self::assertNotContains('hole.per_motif_unknown', $this->codes($result, 'hints'));
+
+        // mit Aufteilung von Proba: Stück je Motiv aus distribution (3 + 7), Seiten 1 und 3 (4/4: Rückseite 2 zählt nicht)
+        $fourFour = [['page' => 1, 'count' => 4], ['page' => 2, 'count' => 4], ['page' => 3, 'count' => 2], ['page' => 4, 'count' => 2]];
+        $split = $this->calculate(['bohrung' => 'kontur'], ['source' => 'auto'], null, $context->forCart(4, true, $fourFour, [['page' => 1, 'quantity' => 3], ['page' => 3, 'quantity' => 7]]), ['motifs' => 2, 'perMotif' => 5]);
+        self::assertSame(['perPiece' => 4, 'perMotif' => [4, 2], 'total' => 26], array_intersect_key($split->toStoreApi()['holes'], ['perPiece' => 1, 'perMotif' => 1, 'total' => 1]));
+        self::assertEqualsWithDelta(6.5, $split->getSaleTotal() - $without->getSaleTotal(), 0.001, '26 × 0,25 €');
+
+        // gleiche Zahl auf allen Motiven: wie bisher, ohne perMotif
+        $equal = $this->calculate(['bohrung' => 'kontur'], ['source' => 'auto'], null, $context->forCart(4, true, [['page' => 1, 'count' => 4], ['page' => 2, 'count' => 4]]), ['motifs' => 2, 'perMotif' => 5]);
+        self::assertSame(40, $equal->toStoreApi()['holes']['total']);
+        self::assertArrayNotHasKey('perMotif', $equal->toStoreApi()['holes']);
+
+        // weniger Seiten als Motive: höchste Zahl × Stück, mit Hinweis
+        $short = $this->calculate(['bohrung' => 'kontur'], ['source' => 'auto'], null, $context->forCart(4, true, [['page' => 1, 'count' => 4]]), ['motifs' => 2, 'perMotif' => 5]);
+        self::assertSame(['perPiece' => 4, 'total' => 40], array_intersect_key($short->toStoreApi()['holes'], ['perPiece' => 1, 'total' => 1]));
+        self::assertContains('hole.per_motif_unknown', $this->codes($short, 'hints'));
+
+        // null je Seite: Proba zählt nicht sicher (count null) → pending wie bisher
+        $unsure = $this->calculate(['bohrung' => 'kontur'], ['source' => 'auto'], null, $context->forCart(null, true, [['page' => 1, 'count' => null], ['page' => 2, 'count' => 2]]), ['motifs' => 2, 'perMotif' => 5]);
+        self::assertSame('pending', $unsure->toStoreApi()['holes']['countSource']);
+    }
+
+    public function testMotifPlan(): void
+    {
+        $pages = [['page' => 2, 'count' => 2], ['page' => 1, 'count' => 4]];
+        self::assertSame(['perMotif' => [4, 2], 'quantities' => [5, 5]], Holes::motifPlan($pages, [], 2, 5, 10, 'multiply'), 'Seiten sortiert');
+        self::assertSame(['unknown' => true], Holes::motifPlan($pages, [], 2, 5, 10, 'split'), 'Sorten ohne Aufteilung: Stück je Motiv unbekannt');
+        self::assertSame(['unknown' => true], Holes::motifPlan($pages, [], 1, 10, 10, 'multiply'), '1 Motiv, Seiten verschieden (z. B. Rückseite)');
+        self::assertNull(Holes::motifPlan([['page' => 1, 'count' => 4], ['page' => 2, 'count' => 4]], [], 1, 10, 10, 'multiply'), '4/4, Rückseite gleich');
+        self::assertNull(Holes::motifPlan($pages, [['page' => 1, 'quantity' => 10]], 1, 10, 10, 'multiply'), 'nur Vorderseite 1 zählt');
+        self::assertSame(['unknown' => true], Holes::motifPlan($pages, [['page' => 1, 'quantity' => 4], ['page' => 2, 'quantity' => 4]], 2, 5, 10, 'multiply'), 'Aufteilung passt nicht zur Stückzahl');
+        self::assertSame(['unknown' => true], Holes::motifPlan($pages, [['page' => 1, 'quantity' => 5], ['page' => 3, 'quantity' => 5]], 2, 5, 10, 'multiply'), 'Seite 3 fehlt');
+        self::assertNull(Holes::motifPlan([], [], 2, 5, 10, 'multiply'));
+    }
+
     public function testSettingsMergeAndLabels(): void
     {
         $settings = Holes::settings(['edgeMm' => 12, 'diameters' => [5, ['mm' => 6.5, 'label' => 'M6']]], null, ['evenCount' => ['max' => 20], 'edgeMm' => null]);
@@ -132,7 +181,16 @@ final class HolesTest extends TestCase
         self::assertSame([['mm' => 5, 'label' => 'Ø 5 mm'], ['mm' => 6.5, 'label' => 'M6']], $settings['diameters']);
         self::assertSame(12, $settings['edgeMm'], 'null überschreibt nicht');
         self::assertSame(['min' => 2, 'max' => 20], $settings['evenCount']);
-        self::assertSame('Ø 5,5 mm', Holes::label(5.5));
+        self::assertSame('für M5 (Ø 5,5 mm)', Holes::label(5.5));
+        self::assertSame('for M6 (Ø 6.6 mm)', Holes::label(6.6, 'en'));
+        self::assertSame('Ø 7,5 mm', Holes::label(7.5), 'kein Lochmaß nach ISO 273: nur Ø');
+
+        // Grundwerte nach ISO 273 mittel (I8-12 a), Standard M5, Labels je Sprache
+        $defaults = Holes::settings(null, null, null, 'en');
+        self::assertSame([4.5, 5.5, 6.6, 9, 11], array_column($defaults['diameters'], 'mm'));
+        self::assertSame(['for M4 (Ø 4.5 mm)', 'for M5 (Ø 5.5 mm)', 'for M6 (Ø 6.6 mm)', 'for M8 (Ø 9 mm)', 'for M10 (Ø 11 mm)'], array_column($defaults['diameters'], 'label'));
+        self::assertSame(['für M4 (Ø 4,5 mm)', 'für M5 (Ø 5,5 mm)', 'für M6 (Ø 6,6 mm)', 'für M8 (Ø 9 mm)', 'für M10 (Ø 11 mm)'], array_column(Holes::settings()['diameters'], 'label'));
+        self::assertSame([5.5, 4], [$defaults['defaultDiameterMm'], $defaults['minDiameterMm']]);
         self::assertTrue(Holes::isPattern('contour'));
         self::assertFalse(Holes::isPattern('ja'));
     }
@@ -141,8 +199,9 @@ final class HolesTest extends TestCase
      * @param array<string, string>     $options
      * @param array<string, mixed>|null $holes
      * @param array<string, mixed>|null $catalog
+     * @param array<string, mixed>      $extra   weitere Felder der Anfrage (z. B. motifs/perMotif)
      */
-    private function calculate(array $options, ?array $holes = null, ?array $catalog = null, ?CalculationContext $context = null): CalculationResult
+    private function calculate(array $options, ?array $holes = null, ?array $catalog = null, ?CalculationContext $context = null, array $extra = []): CalculationResult
     {
         $request = [
             'schema' => 1,
@@ -153,7 +212,8 @@ final class HolesTest extends TestCase
             'perMotif' => 10,
             'options' => $options + ['farbigkeit' => '4-0', 'veredelung' => 'keine', 'schnitt' => 'recht', 'datencheck' => 'kein'],
             'deliveryValue' => 'at-5',
-        ];
+        ] + $extra;
+        $request = $extra + $request;
         if ($holes !== null) {
             $request['holes'] = $holes;
         }

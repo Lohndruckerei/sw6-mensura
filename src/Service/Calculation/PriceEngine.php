@@ -19,7 +19,7 @@ use Lohndruckerei\Mensura\Service\Panelization\Panelizer;
  *                   (areaScope `total`, Standard; bei `piece` Mindestfläche/Rundung je Stück, siehe billedArea())
  *   Umfang        = 2 × (B + H) / 1000
  *   Satz/m²       = (Materialpreis[Staffel] bzw. base_area + Σ per_area) × Π factor
- *   Stückpreis    = Satz/m² × Fläche (bzw. Preistabelle) + Σ per_piece + Umfang × Σ per_perimeter + Bohrungen/Stk × Σ per_hole
+ *   Stückpreis    = Satz/m² × Fläche (bzw. Preistabelle) + Σ per_piece + Umfang × Σ per_perimeter + Bohrungen/Stk × Σ per_hole (je Motiv: total / Stück)
  *   Zwischensumme = Stückpreis × Menge + Motive × Σ per_motif + Einrichtepauschale + Σ per_order
  *                   × (1 − Staffelrabatt) × (1 + Σ percent) × (1 + Aufschlag Produktprofil)    [Aufschlag nur VK]
  *   Logistik      = Σ Logistikanteile der wirksamen Regeln (KONZEPT 3d, nur VK, unsichtbar)
@@ -373,8 +373,12 @@ final class PriceEngine
             if (($group['type'] ?? null) !== 'holes') {
                 continue;
             }
-            $settings = Holes::settings($group['holeSettings'] ?? null, $calculation['holeSettings'] ?? null, $material['holeSettings'] ?? null);
-            $result = Holes::evaluate($catalog->value($valueId) ?? [], $settings, $input, $config->width, $config->height, $quantity, $context->inCart, $context->fileHoleCount, $messages, $context->holeFileAnalysed);
+            $settings = Holes::settings($group['holeSettings'] ?? null, $calculation['holeSettings'] ?? null, $material['holeSettings'] ?? null, $context->language);
+            // Zählung je Motiv aus der Datei (I8-10 a), nur im Warenkorb
+            $motifPlan = $context->inCart && $context->fileHolePages !== []
+                ? Holes::motifPlan($context->fileHolePages, $context->fileDistribution, $config->motifs, $config->perMotif, $quantity, (string) ($calculation['motifMode'] ?? 'multiply'))
+                : null;
+            $result = Holes::evaluate($catalog->value($valueId) ?? [], $settings, $input, $config->width, $config->height, $quantity, $context->inCart, $context->fileHoleCount, $messages, $context->holeFileAnalysed, $motifPlan);
             if ($result['holes'] === null) {
                 continue;
             }

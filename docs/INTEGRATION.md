@@ -48,7 +48,8 @@ Kunde ─► Mensura-Konfigurator ─► Warenkorb (Produktposition + Konfigurat
 - **Währung:** Preise sind in der Basiswährung (EUR) gepflegt; Endbeträge (VK und EK, Mindestpreis) werden mit dem
   Währungsfaktor des Verkaufskanals umgerechnet, danach gerundet. Eine Endpreis-Rundung führt nie unter den Mindestpreis.
 - **Bohrungen (I8, 05.12.2026):** Bei einem Wert einer Gruppe vom Typ `holes` mit Bohrbild steht im Payload
-  `holes` = `{pattern, perPiece, total, countSource, diameterMm, edgeMm}` (wie in calculate, Beispiel
+  `holes` = `{pattern, perPiece, total, countSource, diameterMm, edgeMm}`, bei verschiedener Zählung je Motiv zusätzlich
+  `perMotif` (Liste je Motiv, I8-10 a; `total` = Σ je Motiv × Stück) (wie in calculate, Beispiel
   `docs/contract/fixtures/payload/holes.example.json`), die Eingaben in `configuration.holes`; sonst fehlt der Schlüssel.
   Proba schreibt `ldProba.contours.hole.count` in den Payload der Position und rechnet den Warenkorb neu; der
   `MensuraCartProcessor` nimmt dann diese Zahl (`countSource: file`). Fehlt sie bei „automatisch“, sperrt

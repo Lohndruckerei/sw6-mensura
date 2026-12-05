@@ -180,6 +180,7 @@ final class ConfiguratorBuilder
                     $group['holeSettings'] ?? null,
                     $catalog->calculation($holesEntry['calculationId'])['holeSettings'] ?? null,
                     $catalog->material($holesEntry['materialId'])['holeSettings'] ?? null,
+                    $context->language,
                 );
             }
             // Aufpreise dieser Gruppe ausblenden (Fokus auf den Gesamtpreis); fehlt = anzeigen

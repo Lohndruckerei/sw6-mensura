@@ -10,7 +10,11 @@ namespace Lohndruckerei\Mensura\Service\Calculation;
  *
  * Einstellungen: Grundwerte ⊕ Optionsgruppe ⊕ Kalkulation ⊕ Material (je `holeSettings`, gesetzte Schlüssel gewinnen).
  * Anzahl je Stück: corners 4, top/bottom 2 (bzw. holeCount des Werts), even und contour/manual vom Kunden,
- * contour/auto aus der Datei (Proba, im Warenkorb mit Vorrang). Gesamt = je Stück × Stück (Zählung je Motiv offen, I8-10).
+ * contour/auto aus der Datei (Proba, im Warenkorb mit Vorrang). Gesamt = je Stück × Stück; zählt die Datei je Motiv
+ * verschieden, Σ (Bohrungen des Motivs × Stück je Motiv) (I8-10 a, motifPlan).
+ *
+ * Durchmesser (I8-12 a): Grundwerte nach ISO 273 mittel, angezeigt als Schraubengröße mit Lochmaß („für M5 (Ø 5,5 mm)“);
+ * gebohrt wird das Lochmaß `mm`.
  */
 final class Holes
 {
@@ -18,8 +22,8 @@ final class Holes
     public const SOURCES = ['auto', 'manual'];
 
     public const DEFAULTS = [
-        'diameters' => [4, 5, 6, 8, 10],
-        'defaultDiameterMm' => 5,
+        'diameters' => [4.5, 5.5, 6.6, 9, 11],
+        'defaultDiameterMm' => 5.5,
         'minDiameterMm' => 4,
         'freeDiameter' => true,
         'edgeMm' => 10,
@@ -27,6 +31,9 @@ final class Holes
         'evenCount' => ['min' => 2, 'max' => 40],
         'autoRequiresFile' => true,
     ];
+
+    /** Durchgangsloch nach ISO 273 mittel (Lochmaß in mm → Schraube) für die Anzeige */
+    private const ISO_273 = ['3.4' => 'M3', '4.5' => 'M4', '5.5' => 'M5', '6.6' => 'M6', '9' => 'M8', '11' => 'M10', '13.5' => 'M12'];
 
     /** feste Anzahl je Stück, wenn der Wert keine eigene `holeCount` hat */
     private const FIXED_COUNT = ['corners' => 4, 'top' => 2, 'bottom' => 2];
@@ -39,14 +46,15 @@ final class Holes
     /**
      * Wirksame Einstellungen in Vertragsform (configurator.schema.json `groups[].holes`).
      *
-     * @param array<string, mixed>|null ...$layers Gruppe, Kalkulation, Material (null = nichts überschrieben)
+     * @param array<string, mixed>|null $group, $calculation, $material je `holeSettings` (null = nichts überschrieben)
+     * @param string                    $language Sprache der erzeugten Labels (de/en)
      *
      * @return array{diameters: list<array{mm: float|int, label: string}>, defaultDiameterMm: float|int, minDiameterMm: float|int, freeDiameter: bool, edgeMm: float|int, edgeMinFactor: float|int, evenCount: array{min: int, max: int}, autoRequiresFile: bool}
      */
-    public static function settings(?array ...$layers): array
+    public static function settings(?array $group = null, ?array $calculation = null, ?array $material = null, string $language = 'de'): array
     {
         $merged = self::DEFAULTS;
-        foreach ($layers as $layer) {
+        foreach ([$group, $calculation, $material] as $layer) {
             foreach ($layer ?? [] as $key => $value) {
                 if ($value === null || !\array_key_exists($key, self::DEFAULTS)) {
                     continue;
@@ -66,7 +74,7 @@ final class Holes
                 continue;
             }
             $mm = self::number($mm);
-            $label = \is_array($entry) && \is_string($entry['label'] ?? null) && $entry['label'] !== '' ? $entry['label'] : self::label($mm);
+            $label = \is_array($entry) && \is_string($entry['label'] ?? null) && $entry['label'] !== '' ? $entry['label'] : self::label($mm, $language);
             $diameters[] = ['mm' => $mm, 'label' => $label];
         }
 
@@ -85,10 +93,80 @@ final class Holes
         ];
     }
 
-    /** Anzeige des Durchmessers (I8-12 offen: nur Lochmaß), z. B. „Ø 5 mm“, „Ø 5,5 mm“. */
-    public static function label(float|int $mm): string
+    /**
+     * Anzeige des Durchmessers (I8-12 a): Lochmaß nach ISO 273 mittel mit Schraubengröße, z. B. „für M5 (Ø 5,5 mm)“ bzw.
+     * „for M5 (Ø 5.5 mm)“; andere Maße nur als Lochmaß („Ø 5 mm“).
+     */
+    public static function label(float|int $mm, string $language = 'de'): string
     {
-        return 'Ø ' . str_replace('.', ',', (string) self::number($mm)) . ' mm';
+        $number = (string) self::number($mm);
+        $hole = 'Ø ' . ($language === 'en' ? $number : str_replace('.', ',', $number)) . ' mm';
+        $screw = self::ISO_273[$number] ?? null;
+
+        return $screw === null ? $hole : ($language === 'en' ? 'for ' : 'für ') . $screw . ' (' . $hole . ')';
+    }
+
+    /**
+     * Bohrungen je Motiv aus der Datei (I8-10 a): die Zählung je Seite (`ldProba.contours.hole.pages`, Seite = Motiv)
+     * den Motiven zuordnen. Motive und Stück je Motiv aus `ldProba.distribution` (bei 4/4 nur Vorderseiten, so zählen
+     * Rückseiten nie doppelt); ohne Aufteilung die Seiten in Reihenfolge, wenn ihre Zahl den Motiven entspricht
+     * (Stück je Motiv = perMotif, nur `multiply`).
+     *
+     * @param list<array<string, mixed>> $pages        [{page, count}]
+     * @param list<array<string, mixed>> $distribution [{page, quantity}]
+     *
+     * @return array{perMotif: list<int>, quantities: list<int>}|array{unknown: true}|null null = eine Zahl für alle
+     *                                                                                      (wie bisher); unknown = verschieden bzw. unvollständig, nicht zuzuordnen
+     */
+    public static function motifPlan(array $pages, array $distribution, int $motifs, int $perMotif, int $quantity, string $motifMode): ?array
+    {
+        $byPage = [];
+        foreach ($pages as $entry) {
+            if (\is_array($entry) && \is_int($entry['page'] ?? null)) {
+                $byPage[$entry['page']] = \is_int($entry['count'] ?? null) && $entry['count'] >= 0 ? $entry['count'] : null;
+            }
+        }
+        if ($byPage === []) {
+            return null;
+        }
+        ksort($byPage);
+
+        $motifPages = [];
+        $quantities = [];
+        foreach ($distribution as $entry) {
+            if (\is_array($entry) && \is_int($entry['page'] ?? null) && \is_int($entry['quantity'] ?? null) && $entry['quantity'] >= 0) {
+                $motifPages[] = $entry['page'];
+                $quantities[] = $entry['quantity'];
+            }
+        }
+        if ($motifPages === []) {
+            // ohne Aufteilung: Seiten in Reihenfolge, je Motiv perMotif Stück
+            $distinct = array_unique(array_values($byPage));
+            if (!\in_array(null, $byPage, true) && \count($distinct) === 1 && \count($byPage) >= $motifs) {
+                return null;
+            }
+            if ($motifMode !== 'multiply' || \count($byPage) !== $motifs || $motifs < 2 || \in_array(null, $byPage, true)) {
+                return ['unknown' => true];
+            }
+            $motifPages = array_keys($byPage);
+            $quantities = array_fill(0, $motifs, $perMotif);
+        }
+
+        $perMotifCounts = [];
+        foreach ($motifPages as $page) {
+            if (($byPage[$page] ?? null) === null) {
+                return \count($motifPages) > 1 ? ['unknown' => true] : null;
+            }
+            $perMotifCounts[] = $byPage[$page];
+        }
+        if (\count(array_unique($perMotifCounts)) === 1) {
+            return null;
+        }
+        if (array_sum($quantities) !== $quantity) {
+            return ['unknown' => true];
+        }
+
+        return ['perMotif' => $perMotifCounts, 'quantities' => $quantities];
     }
 
     /**
@@ -99,10 +177,13 @@ final class Holes
      * @param array<string, mixed> $input    configuration.holes
      * @param int|null             $fileCount Zählung aus der Datei (Payload ldProba.contours.hole.count, nur Warenkorb)
      * @param bool                 $fileAnalysed Proba hat die Datei ausgewertet (count kann trotzdem null sein: nicht sicher gezählt)
+     * @param array<string, mixed>|null $motifPlan Holes::motifPlan() (nur Warenkorb mit Datei)
      *
-     * @return array{holes: array<string, mixed>|null, input: array<string, mixed>|null, perPiece: int, errors: list<array<string, mixed>>, hints: list<array<string, mixed>>, blockers: list<array<string, mixed>>}
+     * `perPiece` der Rückgabe rechnet den Preis: Bohrungen je Stück, bei Zählung je Motiv der Schnitt total / Stück.
+     *
+     * @return array{holes: array<string, mixed>|null, input: array<string, mixed>|null, perPiece: int|float, errors: list<array<string, mixed>>, hints: list<array<string, mixed>>, blockers: list<array<string, mixed>>}
      */
-    public static function evaluate(array $value, array $settings, array $input, int $width, int $height, int $quantity, bool $inCart, ?int $fileCount, Messages $messages, bool $fileAnalysed = false): array
+    public static function evaluate(array $value, array $settings, array $input, int $width, int $height, int $quantity, bool $inCart, ?int $fileCount, Messages $messages, bool $fileAnalysed = false, ?array $motifPlan = null): array
     {
         $out = ['holes' => null, 'input' => null, 'perPiece' => 0, 'errors' => [], 'hints' => [], 'blockers' => []];
         $pattern = $value['holePattern'] ?? null;
@@ -133,6 +214,7 @@ final class Holes
         ], static fn ($v) => $v !== null);
 
         $perPiece = null;
+        $perMotif = null;
         $countSource = 'fixed';
         switch ($pattern) {
             case 'corners':
@@ -169,6 +251,13 @@ final class Holes
                 if ($inCart && $fileCount !== null && $fileCount > 0) {
                     $perPiece = $fileCount;
                     $countSource = 'file';
+                    if (isset($motifPlan['perMotif'])) {
+                        // je Motiv verschieden (I8-10 a): perPiece zeigt nur die höchste Zahl, total rechnet je Motiv
+                        $perMotif = $motifPlan;
+                        $perPiece = max($motifPlan['perMotif']);
+                    } elseif (isset($motifPlan['unknown'])) {
+                        $out['hints'][] = $messages->message('hole.per_motif_unknown', ['count' => $fileCount], 'holes.count');
+                    }
                     if ($count !== null && $count !== $fileCount) {
                         $out['hints'][] = $messages->message('hole.count_from_file', ['count' => $fileCount], 'holes.count', ['count' => $fileCount]);
                     }
@@ -205,7 +294,7 @@ final class Holes
         if ($diameter < $settings['minDiameterMm'] || (!$listed && !$settings['freeDiameter'])) {
             $out['errors'][] = $messages->message(
                 'hole.diameter_min',
-                ['min' => self::label($settings['minDiameterMm'])],
+                ['min' => self::label($settings['minDiameterMm'], $messages->language())],
                 'holes.diameterMm',
                 ['diameterMm' => $settings['defaultDiameterMm']],
             );
@@ -221,16 +310,27 @@ final class Holes
             }
         }
 
-        $out['input'] = $normalizedInput;
+        $total = $perPiece !== null ? $perPiece * max(1, $quantity) : null;
         $out['perPiece'] = $perPiece ?? 0;
+        if ($perMotif !== null) {
+            $total = 0;
+            foreach ($perMotif['perMotif'] as $i => $count) {
+                $total += $count * $perMotif['quantities'][$i];
+            }
+            $out['perPiece'] = self::number6($total / max(1, $quantity));
+        }
+        $out['input'] = $normalizedInput;
         $out['holes'] = [
             'pattern' => $pattern,
             'perPiece' => $perPiece,
-            'total' => $perPiece !== null ? $perPiece * max(1, $quantity) : null,
+            'total' => $total,
             'countSource' => $countSource,
             'diameterMm' => $diameter,
             'edgeMm' => $edge,
         ];
+        if ($perMotif !== null) {
+            $out['holes'] = array_slice($out['holes'], 0, 2, true) + ['perMotif' => $perMotif['perMotif']] + array_slice($out['holes'], 2, null, true);
+        }
 
         return $out;
     }
@@ -242,6 +342,14 @@ final class Holes
         }
 
         return null;
+    }
+
+    /** Wie number(), auf 6 Stellen (Schnitt je Stück für den Preis). */
+    private static function number6(float $value): float|int
+    {
+        $float = round($value, 6);
+
+        return floor($float) === $float ? (int) $float : $float;
     }
 
     /** Ganze Zahl als int, sonst float (JSON „5“ statt „5.0“). */

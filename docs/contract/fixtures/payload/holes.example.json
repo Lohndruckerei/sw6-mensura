@@ -9,6 +9,6 @@
       { "group": "bohrung", "groupName": "Bohrungen", "value": "ecken-4", "valueName": "4 Ecken" }
     ],
     "delivery": "at-5",
-    "holes": { "pattern": "corners", "perPiece": 4, "total": 40, "countSource": "fixed", "diameterMm": 5, "edgeMm": 10 }
+    "holes": { "pattern": "corners", "perPiece": 4, "total": 40, "countSource": "fixed", "diameterMm": 5.5, "edgeMm": 11 }
   }
 }
