@@ -98,6 +98,10 @@ final class LineItemFactory
             'shippingClass' => $shipping['shippingClass'],
             'longestSide' => $shipping['longestSide'],
             'pickupAllowed' => $shipping['pickupAllowed'],
+        ] + ($config->holes !== null ? [
+            // Bohrungen (I8), derselbe Block wie in calculate
+            'holes' => $config->holes,
+        ] : []) + [
             'configuration' => json_decode((string) json_encode($api['configuration']), true),
         ];
     }

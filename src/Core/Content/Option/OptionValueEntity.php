@@ -353,4 +353,28 @@ class OptionValueEntity extends Entity
     {
         $this->shippingClass = $shippingClass;
     }
+
+    // Bohrungen (Migration1794200600Holes): Bohrbild und feste Anzahl je Stück
+    protected ?string $holePattern = null;
+    protected ?int $holeCount = null;
+
+    public function getHolePattern(): ?string
+    {
+        return $this->holePattern;
+    }
+
+    public function setHolePattern(?string $holePattern): void
+    {
+        $this->holePattern = $holePattern;
+    }
+
+    public function getHoleCount(): ?int
+    {
+        return $this->holeCount;
+    }
+
+    public function setHoleCount(?int $holeCount): void
+    {
+        $this->holeCount = $holeCount;
+    }
 }

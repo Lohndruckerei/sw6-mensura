@@ -230,6 +230,10 @@ final class CalculationResult
             // Modul Teilung: ob geteilt wird und wie (Plan in mm für die Vorschau), ohne Preise
             $response['panelization'] = $config->panelization;
         }
+        if ($config->holes !== null) {
+            // Bohrungen (I8): Lage, Anzahl je Stück und gesamt, Herkunft der Zahl; ohne Preise
+            $response['holes'] = $config->holes;
+        }
         if ($this->delivery !== []) {
             $response['delivery'] = $this->delivery;
         }
@@ -269,6 +273,8 @@ final class CalculationResult
             'configuration' => json_decode((string) json_encode($this->configuration->toArray($this->catalog)), true),
             // Teilung für Produktion, Lieferant, Proba und Ordo (Plan, Prüfung bei individueller Teilung)
             'panelization' => $this->configuration->panelization,
+            // Bohrungen für Produktion, Proba und Ordo (Lage, Anzahl, Durchmesser, Randabstand)
+            'holes' => $this->configuration->holes,
             // Logistikanteil nicht im allgemeinen Rechenweg (KONZEPT 3d.4 Nr. 4): Zwischensumme enthält ihn bereits
             'breakdown' => ['sale' => self::withoutLogistics($this->sale), 'purchase' => self::withoutLogistics($this->purchase)],
             'saleTotal' => $sale,

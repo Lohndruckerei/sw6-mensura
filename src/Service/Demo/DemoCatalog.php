@@ -71,16 +71,17 @@ final class DemoCatalog
             'schnitt' => [3, 'standard', 'select', 'Schneiden', 'Cutting', 'Auf Rolle = ungeschnitten; rechteckig = auf Format; Konturschnitt bis 1.200 × 2.500 mm.', 'Contour cut follows the cut line in the print file.', null, true],
             'farbigkeit' => [4, 'standard', 'radio', 'Farbigkeit', 'Colours', '4/0 = einseitig farbig, 4/4 = beidseitig, 0/0 = unbedruckt.', '“4/0” means: full colour front, blank back.', null, true],
             'veredelung' => [5, 'standard', 'select', 'Veredelung', 'Finishing', 'UV-Lack oder Laminat schützt die Platte, z. B. für den Außeneinsatz.', 'Protects the print. Anti-graffiti can be cleaned of paint.', null, false],
-            'bohrung' => [6, 'standard', 'radio', 'Lochbohrungen', 'Drill holes', 'Bohrungen nach Markierung in der Datei, z. B. 4 Löcher für Abstandshalter.', 'Four holes in the corners.', null, false],
+            'bohrung' => [6, 'holes', 'radio', 'Lochbohrungen', 'Drill holes', 'Bohrungen nach Markierung in der Datei, z. B. 4 Löcher für Abstandshalter.', 'Four holes in the corners.', null, false],
             'datencheck' => [8, 'standard', 'select', 'Daten', 'Artwork', 'Daten-Check: wir prüfen Auflösung, Beschnitt, Farbmodus und Maße vor dem Druck.', 'Artwork check: we check the print data before printing, e.g. resolution and bleed.', null, true],
             'lieferzeit' => [13, 'delivery', 'radio', 'Produktion & Lieferung', 'Production & delivery', 'Werktage ab Druckdaten-Freigabe, bei Bestellung bis 11:30 Uhr. Schneller kostet Aufpreis je m².', 'For orders with artwork until 11:30.', null, true],
         ];
     }
 
     /**
-     * Optionswerte mit Demo-ID (id('value.group.name')): group → technicalName → [position, de-Name, en-Name, deliveryDays|null, availability|null]
+     * Optionswerte mit Demo-ID (id('value.group.name')): group → technicalName → [position, de-Name, en-Name, deliveryDays|null,
+     * availability|null, printMargin|null, [holePattern, holeCount] (nur Gruppe vom Typ holes)]
      *
-     * @return array<string, array<string, array{0: int, 1: string, 2: string, 3: int|null, 4: array<string, mixed>|null}>>
+     * @return array<string, array<string, array{0: int, 1: string, 2: string, 3: int|null, 4: array<string, mixed>|null, 5?: int|null, 6?: array{0: string, 1: int|null}}>>
      */
     public static function valueDefinitions(): array
     {
@@ -94,8 +95,14 @@ final class DemoCatalog
                 'keine' => [1, 'ohne', 'none', null, null],
             ],
             'bohrung' => [
-                'nein' => [1, 'keine Bohrung', 'No', null, null],
+                'nein' => [1, 'keine Bohrung', 'No', null, null, null, ['none', 0]],
+                // alter Wert ohne Bohrbild (rechnet wie bisher mit 0,20 €/Stück)
                 'ja' => [2, 'mit Bohrungen', 'Yes, 4 corners', null, null],
+                // Bohrungen I8: Lage über holePattern, Preis per_hole je Bohrung
+                'ecken-4' => [3, '4 Ecken', '4 corners', null, null, null, ['corners', 4]],
+                'oben-2' => [4, '2 oben', '2 at the top', null, null, null, ['top', 2]],
+                'gleichmaessig' => [5, 'gleichmäßig verteilt', 'evenly spaced', null, null, null, ['even', null]],
+                'kontur' => [6, 'nach Bohrkontur in der Datei', 'as marked in the file', null, null, null, ['contour', null]],
             ],
             'schnitt' => [
                 'recht' => [2, 'rechteckig (auf Format)', 'rectangular', null, null],
@@ -154,6 +161,7 @@ final class DemoCatalog
         $area = static fn (?float $sale, ?float $purchase) => ['type' => 'per_area', 'purchase' => $purchase, 'sale' => $sale];
         $piece = static fn (?float $sale, ?float $purchase) => ['type' => 'per_piece', 'purchase' => $purchase, 'sale' => $sale];
         $order = static fn (float $sale) => ['type' => 'per_order', 'purchase' => 0.0, 'sale' => $sale];
+        $hole = static fn (float $sale, float $purchase) => ['type' => 'per_hole', 'purchase' => $purchase, 'sale' => $sale];
         $datencheck = [
             ['datencheck', 'kein', false, null],
             ['datencheck', 'check', true, [$order(4.9)]],
@@ -179,6 +187,10 @@ final class DemoCatalog
                 ['schnitt', 'kontur', false, [$area(9.0, 3.0), $piece(null, 0.5)]],
                 ['bohrung', 'nein', true, []],
                 ['bohrung', 'ja', false, [$piece(null, 0.2)]],
+                ['bohrung', 'ecken-4', false, [$hole(0.25, 0.08)]],
+                ['bohrung', 'oben-2', false, [$hole(0.25, 0.08)]],
+                ['bohrung', 'gleichmaessig', false, [$hole(0.25, 0.08)]],
+                ['bohrung', 'kontur', false, [$hole(0.25, 0.08)]],
             ]),
             'acryl' => array_merge($datencheck, [
                 ['lieferzeit', 'at-6', true, null],
@@ -524,7 +536,7 @@ final class DemoCatalog
                     'exclusions' => null,
                     'availability' => $availability,
                     'printMargin' => $definition[5] ?? null,
-                ];
+                ] + (isset($definition[6]) ? ['holePattern' => $definition[6][0], 'holeCount' => $definition[6][1]] : []);
             }
         }
 

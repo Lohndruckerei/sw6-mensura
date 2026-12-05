@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "productId": "0194e1a0000070008000000000000a01",
+  "materialId": "0194e1a0000070008000000000000b01",
+  "format": { "width": 1000, "height": 500 },
+  "motifs": 1,
+  "perMotif": 10,
+  "options": { "farbigkeit": "4-0", "veredelung": "keine", "bohrung": "ecken-4", "schnitt": "recht", "datencheck": "kein" },
+  "holes": { "diameterMm": 5 },
+  "deliveryValue": "at-5"
+}

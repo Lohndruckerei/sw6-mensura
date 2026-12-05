@@ -83,6 +83,9 @@ class OptionValueDefinition extends EntityDefinition
             // Versandklasse des Werts (z. B. „gerollt“/„flach“ bei Folie), technische Eigenschaft wie Formatzugabe
             // und Teilungsart; Werte siehe ShippingClass::CLASSES (INTEGRATION.md 1)
             new StringField('shipping_class', 'shippingClass', 16),
+            // Bohrungen (Gruppe vom Typ `holes`): Bohrbild (Holes::PATTERNS) und feste Anzahl je Stück (corners/top/bottom)
+            new StringField('hole_pattern', 'holePattern', 16),
+            new IntField('hole_count', 'holeCount', 0),
 
             new JsonField('supplier_codes', 'supplierCodes'),
             new FkField('media_id', 'mediaId', MediaDefinition::class),

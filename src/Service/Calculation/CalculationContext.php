@@ -40,7 +40,23 @@ final class CalculationContext
         public readonly ?float $taxRate = null,
         /** Umrechnungsfaktor Basiswährung (EUR, in der alle Preise gepflegt sind) → `currency` */
         public readonly float $currencyFactor = 1.0,
+        /** Rechnung für eine Warenkorb-Position (Prüfungen nur dort, z. B. hole.file_required) */
+        public readonly bool $inCart = false,
+        /** Bohrungen je Stück aus der Datei (Payload ldProba.contours.hole.count der Position), null = nicht gezählt */
+        public readonly ?int $fileHoleCount = null,
+        /** Proba hat die Datei der Position ausgewertet (ldProba.contours.hole vorhanden), auch wenn count null ist */
+        public readonly bool $holeFileAnalysed = false,
     ) {
+    }
+
+    /** Derselbe Rahmen für eine Warenkorb-Position mit den Fakten aus ihrem Payload. */
+    public function forCart(?int $fileHoleCount, bool $holeFileAnalysed = false): self
+    {
+        return new self(
+            $this->customerGroupId, $this->language, $this->now, $this->currency, $this->orderCutoff, $this->workingDays,
+            $this->holidays, $this->storefrontLayout, $this->allowLayoutSwitch, $this->layoutTestShare, $this->display,
+            $this->taxRate, $this->currencyFactor, true, $fileHoleCount, $holeFileAnalysed || $fileHoleCount !== null,
+        );
     }
 
     public static function languageFromLocale(?string $locale): string

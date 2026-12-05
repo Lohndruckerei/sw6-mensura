@@ -78,7 +78,9 @@ class MensuraCartProcessor implements CartProcessorInterface
 
             $configuration = $payload['configuration'];
             $configuration['productId'] = $productId;
-            $result = $catalog instanceof Catalog ? $this->engine->calculate($configuration, $catalog, $calculationContext) : null;
+            // Fakten der Position: Bohrungen aus der Druckdatei (Proba schreibt ldProba.contours und rechnet neu, I8-5)
+            $positionContext = $calculationContext->forCart(self::fileHoleCount($lineItem), self::holeFileAnalysed($lineItem));
+            $result = $catalog instanceof Catalog ? $this->engine->calculate($configuration, $catalog, $positionContext) : null;
             if ($result === null || !$result->isValid()) {
                 $reason = $result !== null ? implode(' · ', array_column($result->toStoreApi()['errors'], 'message')) : 'product.not_configurable';
                 $toCalculate->getLineItems()->removeElement($lineItem);
@@ -86,18 +88,22 @@ class MensuraCartProcessor implements CartProcessorInterface
                 $toCalculate->addErrors(new MensuraCartError($lineItem->getId(), (string) $lineItem->getLabel(), $reason));
                 continue;
             }
-            $positions[$lineItem->getId()] = ['lineItem' => $lineItem, 'catalog' => $catalog, 'configuration' => $configuration, 'result' => $result];
+            $positions[$lineItem->getId()] = ['lineItem' => $lineItem, 'catalog' => $catalog, 'configuration' => $configuration, 'result' => $result, 'context' => $positionContext];
         }
 
         // Mindestbetrag je Bestellung (KONZEPT 3d.3): auf alle Positionen mit derselben Option verteilen, dann neu rechnen
         $overrides = OrderMinimum::overrides(array_map(static fn (array $p) => $p['result'], $positions));
         foreach ($overrides as $id => $ruleAmounts) {
             $position = $positions[$id];
-            $positions[$id]['result'] = $this->engine->calculate($position['configuration'], $position['catalog'], $calculationContext, false, $ruleAmounts);
+            $positions[$id]['result'] = $this->engine->calculate($position['configuration'], $position['catalog'], $position['context'], false, $ruleAmounts);
         }
 
         foreach ($positions as ['lineItem' => $lineItem, 'catalog' => $catalog, 'result' => $result]) {
             LineItemFactory::applyResult($lineItem, $result, $catalog);
+            // bleibt im Warenkorb, sperrt aber die Bestellung (z. B. hole.file_required)
+            foreach ($result->getConfiguration()->blockers as $blocker) {
+                $toCalculate->addErrors(new MensuraCartBlockedError($lineItem->getId(), (string) $lineItem->getLabel(), (string) $blocker['code'], (string) $blocker['message']));
+            }
             // Lieferinformation je Stück: Gewicht (kg) und Format (mm) der Konfiguration statt der Produkt-Stammdaten,
             // damit Versandregeln (Warenkorbgewicht) und Versand-Plugins mit den echten Werten rechnen
             $delivery = $lineItem->getDeliveryInformation();
@@ -132,6 +138,26 @@ class MensuraCartProcessor implements CartProcessorInterface
                 $quantity,
             ));
         }
+    }
+
+    /** Proba hat Bohrungen in der Datei ausgewertet (`ldProba.contours.hole` vorhanden, count darf null sein). */
+    public static function holeFileAnalysed(LineItem $lineItem): bool
+    {
+        $proba = $lineItem->getPayloadValue('ldProba');
+
+        return \is_array($proba) && \is_array($proba['contours']['hole'] ?? null);
+    }
+
+    /**
+     * Bohrungen je Stück aus der Druckdatei (Payload `ldProba.contours.hole.count`, je Motiv bzw. bei verschiedenen
+     * Motiven die höchste Zahl, Proba-Vertrag), null = nicht (sicher) gezählt.
+     */
+    public static function fileHoleCount(LineItem $lineItem): ?int
+    {
+        $proba = $lineItem->getPayloadValue('ldProba');
+        $count = \is_array($proba) ? ($proba['contours']['hole']['count'] ?? null) : null;
+
+        return \is_int($count) || (\is_string($count) && ctype_digit($count)) ? max(0, (int) $count) : null;
     }
 
     /**
