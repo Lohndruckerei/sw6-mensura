@@ -92,16 +92,26 @@ export const ANALYSIS_EVENT = 'ldProba:analysis';
 export const ANALYSIS_REQUEST_EVENT = 'ldMensura:analysisRequest';
 
 /**
- * Ereignis-Detail → `{ count, uploadId }` (count null = in der Datei keine Bohrkontur gezählt), `null` = Datei entfernt,
- * `undefined` = nicht für uns bzw. unbrauchbar. Positionen im Warenkorb (lineItemId gesetzt) zählen hier nicht.
+ * Ereignis-Detail → `{ uploadId, count, differs }`, `null` = Datei entfernt, `undefined` = nicht für uns bzw. unbrauchbar.
+ * Positionen im Warenkorb (lineItemId gesetzt) zählen hier nicht.
+ * `count`: Bohrungen je Stück (contours.hole.count); null = Proba hat nicht sicher gezählt → Kunde gibt selbst ein.
+ * Fehlt count ganz, gilt die höchste Zahl aus `contours.hole.pages[]` (verschiedene Motive, vorläufig, Proba 05.12.).
+ * `differs`: Die Seiten haben verschiedene Zahlen (Proba-Hinweis hole.count_differs).
  */
 export function analysisFromEvent(detail, productId) {
     if (!detail || typeof detail !== 'object' || !productId) return undefined;
     if (String(detail.productId || '').toLowerCase() !== String(productId).toLowerCase()) return undefined;
     if (detail.lineItemId) return undefined;
     if (detail.uploadId == null) return null;
-    const count = detail.contours?.hole?.count;
-    return { uploadId: String(detail.uploadId), count: Number.isInteger(count) && count > 0 ? count : null };
+    const hole = detail.contours?.hole || {};
+    const pages = (Array.isArray(hole.pages) ? hole.pages : []).map((p) => p?.count).filter((c) => Number.isInteger(c) && c > 0);
+    let count = hole.count;
+    if (count === undefined && pages.length) count = Math.max(...pages);
+    return {
+        uploadId: String(detail.uploadId),
+        count: Number.isInteger(count) && count > 0 ? count : null,
+        differs: new Set(pages).size > 1,
+    };
 }
 
 /** Auf Proba hören und einmal nachfragen; `onAnalysis(value)` bekommt `{ count, uploadId }` oder `null`. */

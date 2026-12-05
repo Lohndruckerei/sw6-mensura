@@ -58,10 +58,17 @@ export function holesFields(ctx, state, { errorText, fixButton }) {
           <div class="btn-group btn-group-sm lm-holes__source" role="group" aria-labelledby="${label}">${btn('auto')}${btn('manual')}</div></div>`);
         if (source === 'manual') parts.push(countField());
         else {
+            // Zahl aus der Datei; Datei ausgewertet, aber nicht sicher gezählt → selbst eingeben anbieten; noch keine Datei → später
             const count = holeCountOf(choice, raw, state.holeAnalysis);
-            parts.push(`<p class="lm-holes__status lm-small" data-lm-hole-status="${count != null ? 'file' : 'pending'}">${esc(count != null
-                ? ctx.t('holes.fromFile', { count: ctx.fmt.int(count) })
-                : ctx.t('holes.pending'))}</p>`);
+            const analysed = Boolean(state.holeAnalysis);
+            const status = count != null ? 'file' : analysed ? 'uncertain' : 'pending';
+            const text = {
+                file: ctx.t(state.holeAnalysis?.differs ? 'holes.fromFileDiffers' : 'holes.fromFile', { count: ctx.fmt.int(count ?? 0) }),
+                uncertain: ctx.t('holes.uncertain'),
+                pending: ctx.t('holes.pending'),
+            }[status];
+            const manual = status === 'uncertain' ? ` <button${focusKey('holeSource:manual:status')} type="button" class="btn btn-link btn-sm p-0 align-baseline" data-lm-action="holeSource" data-lm-value="manual">${esc(ctx.t('holes.enterManually'))}</button>` : '';
+            parts.push(`<p class="lm-holes__status lm-small" data-lm-hole-status="${status}">${esc(text)}${manual}</p>`);
         }
     }
 

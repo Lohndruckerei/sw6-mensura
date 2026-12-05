@@ -160,8 +160,8 @@ test('Skizze: Bohrungen maßstäblich mit Randabstand; even verteilt nach Kanten
 
 test('Proba: ldProba:analysis übernimmt contours.hole.count, fragt mit ldMensura:analysisRequest nach', () => {
     const pid = data.productId;
-    assert.deepEqual(A.analysisFromEvent({ productId: pid.toUpperCase(), uploadId: 'u1', contours: { hole: { count: 5 } } }, pid), { uploadId: 'u1', count: 5 });
-    assert.deepEqual(A.analysisFromEvent({ productId: pid, uploadId: 'u1', contours: {} }, pid), { uploadId: 'u1', count: null });
+    assert.deepEqual(A.analysisFromEvent({ productId: pid.toUpperCase(), uploadId: 'u1', contours: { hole: { count: 5 } } }, pid), { uploadId: 'u1', count: 5, differs: false });
+    assert.deepEqual(A.analysisFromEvent({ productId: pid, uploadId: 'u1', contours: {} }, pid), { uploadId: 'u1', count: null, differs: false });
     assert.equal(A.analysisFromEvent({ productId: pid, uploadId: null }, pid), null, 'Datei entfernt');
     assert.equal(A.analysisFromEvent({ productId: 'fremd', uploadId: 'u', contours: { hole: { count: 2 } } }, pid), undefined);
     assert.equal(A.analysisFromEvent({ productId: pid, lineItemId: 'li', uploadId: 'u', contours: { hole: { count: 2 } } }, pid), undefined, 'Warenkorb-Position');
@@ -174,7 +174,7 @@ test('Proba: ldProba:analysis übernimmt contours.hole.count, fragt mit ldMensur
     });
     const stop = A.listenForAnalysis(doc, pid, (v) => got.push(v));
     assert.deepEqual(requests, [{ productId: pid }]);
-    assert.deepEqual(got, [{ uploadId: 'u9', count: 4 }]);
+    assert.deepEqual(got, [{ uploadId: 'u9', count: 4, differs: false }]);
     stop();
     doc.dispatchEvent(new CustomEvent(A.ANALYSIS_EVENT, { detail: { productId: pid, uploadId: 'u10', contours: { hole: { count: 1 } } } }));
     assert.equal(got.length, 1, 'abgemeldet');
@@ -198,4 +198,36 @@ test('Hinweis hole.count_pending im Beispielmodus; Codes hole.* mit Text; Link b
     assert.doesNotMatch(S.encodeHash(at('ecken-4')), /[?&]h[csde]=/, 'Vorgaben nicht im Link');
     const twig = readSource('src/Resources/views/storefront/component/line-item/type/product.html.twig');
     for (const k of ['hs=manual', "'&hc='", "'&hd='", "'&he='"]) assert.ok(twig.includes(k), k);
+});
+
+// Proba-Antwort 05.12.: count null = nicht sicher gezählt; pages[] je Seite, bei verschiedenen Motiven die höchste Zahl.
+// Ereignis simuliert nach Proba-Fixture docs/contract/fixtures/upload/pdf-bohrungen-4.json (Repo sw6-proba).
+const PROBA_HOLE_4 = { count: 4, color: 'Bohrung', closed: 4, open: 0, pages: [{ page: 1, count: 4 }], diameters: [5, 5, 5, 5.2].map((d) => ({ diameterMm: d, round: true, page: 1 })), warnings: [] };
+
+test('Proba-Fixture (4 Bohrungen): Zahl übernommen, Status „aus der Datei“, configuration.holes.count = 4', () => {
+    const value = A.analysisFromEvent({ productId: data.productId, lineItemId: null, uploadId: '0190a1b2c3d4e5f60718293a4b5c6d80', contours: { hole: PROBA_HOLE_4, cut: null } }, data.productId);
+    assert.deepEqual(value, { uploadId: '0190a1b2c3d4e5f60718293a4b5c6d80', count: 4, differs: false });
+    const s = S.apply(at('kontur'), { type: 'holeAnalysis', value });
+    assert.equal(S.toConfiguration(s).holes.count, 4);
+    assert.match(R.renderCompact(ctx, s), /data-lm-hole-status="file"/);
+});
+
+test('nicht sicher gezählt (count null): Hinweis und Knopf „selbst eingeben“; verschiedene Motive: höchste Zahl mit Hinweis', () => {
+    const pid = data.productId;
+    const unsure = A.analysisFromEvent({ productId: pid, uploadId: 'u', contours: { hole: { ...PROBA_HOLE_4, count: null } } }, pid);
+    assert.equal(unsure.count, null);
+    const s = S.apply(at('kontur'), { type: 'holeAnalysis', value: unsure });
+    assert.equal(S.toConfiguration(s).holes.count, undefined);
+    const html = R.renderCompact(ctx, s);
+    assert.match(html, /data-lm-hole-status="uncertain"/);
+    assert.match(html, /data-lm-action="holeSource" data-lm-value="manual">Anzahl selbst eingeben<\/button>/);
+    assert.deepEqual(S.toConfiguration(S.apply(s, { type: 'holes', patch: { source: 'manual', count: 5 } })).holes, { source: 'manual', count: 5, diameterMm: 5 });
+    // ohne count, Seiten verschieden → höchste Zahl, Hinweis
+    const mixed = A.analysisFromEvent({ productId: pid, uploadId: 'u', contours: { hole: { pages: [{ page: 1, count: 4 }, { page: 2, count: 6 }] } } }, pid);
+    assert.deepEqual(mixed, { uploadId: 'u', count: 6, differs: true });
+    const sm = S.apply(at('kontur'), { type: 'holeAnalysis', value: mixed });
+    assert.equal(S.toConfiguration(sm).holes.count, 6);
+    assert.ok(textOf(R.renderCompact(ctx, sm)).includes('6 Bohrungen aus Ihrer Druckdatei – die Motive haben verschieden viele'));
+    // Proba-count hat Vorrang vor pages
+    assert.equal(A.analysisFromEvent({ productId: pid, uploadId: 'u', contours: { hole: { count: 5, pages: [{ page: 1, count: 4 }, { page: 2, count: 6 }] } } }, pid).count, 5);
 });
