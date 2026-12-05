@@ -1,4 +1,4 @@
-import{e as o,s as n}from"./save-error-3onBsN12.js";const{Mixin:l}=Shopware,{Criteria:s}=Shopware.Data,r=["standard","delivery","format"],d=["position","supplier"],u=["select","tiles","radio","checkbox","number","multi"],c={template:`
+import{e as o,s as n}from"./save-error-3onBsN12.js";const{Mixin:l}=Shopware,{Criteria:s}=Shopware.Data,r=["standard","delivery","format","holes"],d=["position","supplier"],u=["select","tiles","radio","checkbox","number","multi"],c={template:`
 <lm-detail-page
     :title="title"
     icon="regular-sliders-v"
@@ -48,6 +48,13 @@ import{e as o,s as n}from"./save-error-3onBsN12.js";const{Mixin:l}=Shopware,{Cri
                 <mt-textarea v-model="group.description" :label="$tc('ld-mensura.option.detail.labelDescription')" :help-text="$tc('ld-mensura.option.detail.helpDescription')" :disabled="!canEdit || undefined" />
                 <mt-switch v-model="group.required" :label="$tc('ld-mensura.option.detail.labelRequired')" :help-text="$tc('ld-mensura.option.detail.helpRequired')" :disabled="!canEdit || undefined" bordered />
                 <mt-switch v-model="group.showPriceHint" :label="$tc('ld-mensura.option.detail.labelShowPriceHint')" :help-text="$tc('ld-mensura.option.detail.helpShowPriceHint')" :disabled="!canEdit || undefined" bordered />
+            </mt-card>
+        </template>
+
+        <template v-if="active === 'base' && group.type === 'holes'">
+            <mt-card position-identifier="lm-option-holes" :title="$tc('ld-mensura.holes.card')">
+                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.holes.introGroup') }}</p>
+                <lm-hole-settings v-model:value="group.holeSettings" level="group" :disabled="!canEdit" />
             </mt-card>
         </template>
 

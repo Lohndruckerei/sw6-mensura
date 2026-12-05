@@ -1,4 +1,4 @@
-const i={template:`
+import{b as t,c as n}from"./ld-mensura-BMrEBjql.js";const s={template:`
 <sw-modal
     :title="value.translated?.name || value.name || $tc('ld-mensura.option.value.newTitle')"
     variant="large"
@@ -44,6 +44,32 @@ const i={template:`
             <mt-number-field v-model="value.width" number-type="int" :label="$tc('ld-mensura.option.value.labelWidth')" :help-text="$tc('ld-mensura.option.value.helpFormat')" :disabled="disabled || undefined" />
             <mt-number-field v-model="value.height" number-type="int" :label="$tc('ld-mensura.option.value.labelHeight')" :help-text="$tc('ld-mensura.option.value.helpFormat')" :disabled="disabled || undefined" />
         </sw-container>
+    </template>
+
+    <template v-if="groupType === 'holes'">
+        <h4 class="lm-tiers__title">{{ $tc('ld-mensura.holes.headingValue') }}</h4>
+        <div class="lm-holes__value">
+            <lm-hole-pattern :pattern="value.holePattern" />
+            <sw-container columns="repeat(auto-fit, minmax(220px, 1fr))" gap="0 30px">
+                <sw-single-select
+                    :value="value.holePattern || ''"
+                    :options="holePatternOptions"
+                    :label="$tc('ld-mensura.holes.labelPattern')"
+                    :help-text="$tc('ld-mensura.holes.helpPattern')"
+                    :disabled="disabled || undefined"
+                    @update:value="value.holePattern = $event || null"
+                />
+                <mt-number-field
+                    v-model="value.holeCount"
+                    number-type="int"
+                    :min="1"
+                    :label="$tc('ld-mensura.holes.labelCount')"
+                    :help-text="$tc('ld-mensura.holes.helpCount')"
+                    :placeholder="holeCountPlaceholder"
+                    :disabled="disabled || !fixedHoleCount || undefined"
+                />
+            </sw-container>
+        </div>
     </template>
 
     <h4 class="lm-tiers__title">{{ $tc('ld-mensura.option.value.headingAdditions') }}</h4>
@@ -104,4 +130,4 @@ const i={template:`
     <template #modal-footer>
         <mt-button size="small" variant="secondary" @click="$emit('close')">{{ $tc('ld-mensura.option.value.buttonDone') }}</mt-button>
     </template>
-</sw-modal>`,inject:["repositoryFactory"],emits:["close"],props:{value:{type:Object,required:!0},groupType:{type:String,required:!0},disabled:{type:Boolean,required:!1,default:!1}},computed:{materialRepository(){return this.repositoryFactory.create("ld_mensura_material")},valueRepository(){return this.repositoryFactory.create("ld_mensura_option_value")},exclusionCriteria(){const e=new Shopware.Data.Criteria(1,25);return e.addFilter(Shopware.Data.Criteria.not("AND",[Shopware.Data.Criteria.equals("id",this.value.id)])),e.addAssociation("optionGroup"),e},availability(){return this.value.availability??{}},panelModeOptions(){return[{value:"",label:this.$tc("ld-mensura.option.value.panelModes.none")},...["auto","custom","individual"].map(e=>({value:e,label:this.$tc(`ld-mensura.option.value.panelModes.${e}`)}))]}},methods:{setAvailability(e,t){const l={...this.availability,[e]:t};Object.keys(l).forEach(a=>{(l[a]===null||l[a]===void 0||Array.isArray(l[a])&&l[a].length===0)&&delete l[a]}),this.value.availability=Object.keys(l).length?l:null}}};export{i as default};
+</sw-modal>`,inject:["repositoryFactory"],emits:["close"],props:{value:{type:Object,required:!0},groupType:{type:String,required:!0},disabled:{type:Boolean,required:!1,default:!1}},computed:{materialRepository(){return this.repositoryFactory.create("ld_mensura_material")},valueRepository(){return this.repositoryFactory.create("ld_mensura_option_value")},exclusionCriteria(){const e=new Shopware.Data.Criteria(1,25);return e.addFilter(Shopware.Data.Criteria.not("AND",[Shopware.Data.Criteria.equals("id",this.value.id)])),e.addAssociation("optionGroup"),e},availability(){return this.value.availability??{}},holePatternOptions(){return[{value:"",label:this.$tc("ld-mensura.holes.patterns.unset")},...n.map(e=>({value:e,label:this.$tc(`ld-mensura.holes.patterns.${e}`)}))]},fixedHoleCount(){return t[this.value.holePattern]!==void 0},holeCountPlaceholder(){const e=t[this.value.holePattern];return e!==void 0?this.$tc("ld-mensura.holes.countDefault",{count:e}):this.$tc("ld-mensura.holes.countByCustomer")},panelModeOptions(){return[{value:"",label:this.$tc("ld-mensura.option.value.panelModes.none")},...["auto","custom","individual"].map(e=>({value:e,label:this.$tc(`ld-mensura.option.value.panelModes.${e}`)}))]}},methods:{setAvailability(e,i){const l={...this.availability,[e]:i};Object.keys(l).forEach(a=>{(l[a]===null||l[a]===void 0||Array.isArray(l[a])&&l[a].length===0)&&delete l[a]}),this.value.availability=Object.keys(l).length?l:null}}};export{s as default};

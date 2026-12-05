@@ -1,4 +1,4 @@
-const l=["per_area","per_area_net","per_piece","per_motif","per_order","per_perimeter","percent","factor","base_area"],n={template:`
+const l=["per_area","per_area_net","per_piece","per_motif","per_order","per_perimeter","per_hole","percent","factor","base_area"],n={template:`
 <div class="lm-components">
     <div v-if="rows.length === 0" class="lm-muted lm-components__empty">
         {{ emptyText || $tc('ld-mensura.components.empty') }}

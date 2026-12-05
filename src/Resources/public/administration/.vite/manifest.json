@@ -8,7 +8,7 @@
     "name": "save-error"
   },
   "ld-admin-design/component/chip/index.js": {
-    "file": "assets/index-B8R3o5X0.js",
+    "file": "assets/index-DV2Ebum0.js",
     "name": "index",
     "src": "ld-admin-design/component/chip/index.js",
     "isDynamicEntry": true,
@@ -35,7 +35,7 @@
     "isDynamicEntry": true
   },
   "ld-admin-design/component/status/index.js": {
-    "file": "assets/index-CARPrWBk.js",
+    "file": "assets/index-DaYoHrdK.js",
     "name": "index",
     "src": "ld-admin-design/component/status/index.js",
     "isDynamicEntry": true,
@@ -56,7 +56,7 @@
     "isDynamicEntry": true
   },
   "ld-admin-design/component/transport-chip/index.js": {
-    "file": "assets/index-BipodTgD.js",
+    "file": "assets/index-CAGwTqZV.js",
     "name": "index",
     "src": "ld-admin-design/component/transport-chip/index.js",
     "isDynamicEntry": true,
@@ -71,7 +71,7 @@
     "isDynamicEntry": true
   },
   "main.js": {
-    "file": "assets/ld-mensura-BnJtQa96.js",
+    "file": "assets/ld-mensura-BMrEBjql.js",
     "name": "ld-mensura",
     "src": "main.js",
     "isEntry": true,
@@ -93,6 +93,8 @@
       "module/ld-mensura/component/lm-supplier-codes/index.js",
       "module/ld-mensura/component/lm-shipping-class/index.js",
       "module/ld-mensura/component/lm-group-tiers/index.js",
+      "module/ld-mensura/component/lm-hole-settings/index.js",
+      "module/ld-mensura/component/lm-hole-pattern/index.js",
       "module/ld-mensura/component/lm-raw-formats/index.js",
       "module/ld-mensura/component/lm-entity-list/index.js",
       "module/ld-mensura/component/lm-detail-page/index.js",
@@ -114,7 +116,7 @@
       "module/ld-mensura/page/lm-product-profile/index.js"
     ],
     "css": [
-      "assets/ld-mensura-DNEgSvDg.css"
+      "assets/ld-mensura-PjUGzvAB.css"
     ]
   },
   "module/ld-mensura/component/lm-assignment-modal/index.js": {
@@ -141,6 +143,21 @@
     "src": "module/ld-mensura/component/lm-group-tiers/index.js",
     "isDynamicEntry": true
   },
+  "module/ld-mensura/component/lm-hole-pattern/index.js": {
+    "file": "assets/index-D6DN_BEs.js",
+    "name": "index",
+    "src": "module/ld-mensura/component/lm-hole-pattern/index.js",
+    "isDynamicEntry": true
+  },
+  "module/ld-mensura/component/lm-hole-settings/index.js": {
+    "file": "assets/index-BKYd5fh3.js",
+    "name": "index",
+    "src": "module/ld-mensura/component/lm-hole-settings/index.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "main.js"
+    ]
+  },
   "module/ld-mensura/component/lm-info-card/index.js": {
     "file": "assets/index-OFdTLoqR.js",
     "name": "index",
@@ -148,7 +165,7 @@
     "isDynamicEntry": true
   },
   "module/ld-mensura/component/lm-logistics-card/index.js": {
-    "file": "assets/index-UodFPTan.js",
+    "file": "assets/index-CwmcKCbh.js",
     "name": "index",
     "src": "module/ld-mensura/component/lm-logistics-card/index.js",
     "isDynamicEntry": true,
@@ -161,7 +178,7 @@
     ]
   },
   "module/ld-mensura/component/lm-page/index.js": {
-    "file": "assets/index-C_dKowQg.js",
+    "file": "assets/index-CZXOQXeU.js",
     "name": "index",
     "src": "module/ld-mensura/component/lm-page/index.js",
     "isDynamicEntry": true,
@@ -170,7 +187,7 @@
     ]
   },
   "module/ld-mensura/component/lm-price-components/index.js": {
-    "file": "assets/index-qc0iP1_8.js",
+    "file": "assets/index-DhTomRs_.js",
     "name": "index",
     "src": "module/ld-mensura/component/lm-price-components/index.js",
     "isDynamicEntry": true
@@ -212,7 +229,7 @@
     "isDynamicEntry": true
   },
   "module/ld-mensura/component/lm-test-calculator/index.js": {
-    "file": "assets/index-BCAms9ak.js",
+    "file": "assets/index-C6IILbnZ.js",
     "name": "index",
     "src": "module/ld-mensura/component/lm-test-calculator/index.js",
     "isDynamicEntry": true,
@@ -227,13 +244,16 @@
     "isDynamicEntry": true
   },
   "module/ld-mensura/component/lm-value-modal/index.js": {
-    "file": "assets/index-BYfb3mKH.js",
+    "file": "assets/index-DR2Af4fW.js",
     "name": "index",
     "src": "module/ld-mensura/component/lm-value-modal/index.js",
-    "isDynamicEntry": true
+    "isDynamicEntry": true,
+    "imports": [
+      "main.js"
+    ]
   },
   "module/ld-mensura/page/lm-calculation-detail/index.js": {
-    "file": "assets/index-C6Q-FImU.js",
+    "file": "assets/index-DktonKR-.js",
     "name": "index",
     "src": "module/ld-mensura/page/lm-calculation-detail/index.js",
     "isDynamicEntry": true,
@@ -252,7 +272,7 @@
     ]
   },
   "module/ld-mensura/page/lm-material-detail/index.js": {
-    "file": "assets/index-ryHht5xp.js",
+    "file": "assets/index-BZDMdkgm.js",
     "name": "index",
     "src": "module/ld-mensura/page/lm-material-detail/index.js",
     "isDynamicEntry": true,
@@ -272,7 +292,7 @@
     ]
   },
   "module/ld-mensura/page/lm-option-detail/index.js": {
-    "file": "assets/index-CtVSaEwS.js",
+    "file": "assets/index-DV8SBGAR.js",
     "name": "index",
     "src": "module/ld-mensura/page/lm-option-detail/index.js",
     "isDynamicEntry": true,
@@ -281,7 +301,7 @@
     ]
   },
   "module/ld-mensura/page/lm-option-list/index.js": {
-    "file": "assets/index-BCq94ZoV.js",
+    "file": "assets/index-BXNqOnkl.js",
     "name": "index",
     "src": "module/ld-mensura/page/lm-option-list/index.js",
     "isDynamicEntry": true
@@ -302,7 +322,7 @@
     "isDynamicEntry": true
   },
   "module/ld-mensura/page/lm-overview/index.js": {
-    "file": "assets/index-D7X81IFI.js",
+    "file": "assets/index-D0Wj42Rd.js",
     "name": "index",
     "src": "module/ld-mensura/page/lm-overview/index.js",
     "isDynamicEntry": true,
@@ -312,7 +332,7 @@
     ]
   },
   "module/ld-mensura/page/lm-product-profile/index.js": {
-    "file": "assets/index-D-opQCuh.js",
+    "file": "assets/index-DvIG2rnv.js",
     "name": "index",
     "src": "module/ld-mensura/page/lm-product-profile/index.js",
     "isDynamicEntry": true,
