@@ -291,27 +291,27 @@
       "holes": {
         "diameters": [
           {
-            "mm": 4,
-            "label": "Ø 4 mm"
+            "mm": 4.5,
+            "label": "für M4 (Ø 4,5 mm)"
           },
           {
-            "mm": 5,
-            "label": "Ø 5 mm"
+            "mm": 5.5,
+            "label": "für M5 (Ø 5,5 mm)"
           },
           {
-            "mm": 6,
-            "label": "Ø 6 mm"
+            "mm": 6.6,
+            "label": "für M6 (Ø 6,6 mm)"
           },
           {
-            "mm": 8,
-            "label": "Ø 8 mm"
+            "mm": 9,
+            "label": "für M8 (Ø 9 mm)"
           },
           {
-            "mm": 10,
-            "label": "Ø 10 mm"
+            "mm": 11,
+            "label": "für M10 (Ø 11 mm)"
           }
         ],
-        "defaultDiameterMm": 5,
+        "defaultDiameterMm": 5.5,
         "minDiameterMm": 4,
         "freeDiameter": true,
         "edgeMm": 10,

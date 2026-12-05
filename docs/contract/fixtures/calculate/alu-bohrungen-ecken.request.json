@@ -6,6 +6,6 @@
   "motifs": 1,
   "perMotif": 10,
   "options": { "farbigkeit": "4-0", "veredelung": "keine", "bohrung": "ecken-4", "schnitt": "recht", "datencheck": "kein" },
-  "holes": { "diameterMm": 5 },
+  "holes": { "diameterMm": 5.5 },
   "deliveryValue": "at-5"
 }

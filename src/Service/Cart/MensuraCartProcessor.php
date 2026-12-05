@@ -79,7 +79,7 @@ class MensuraCartProcessor implements CartProcessorInterface
             $configuration = $payload['configuration'];
             $configuration['productId'] = $productId;
             // Fakten der Position: Bohrungen aus der Druckdatei (Proba schreibt ldProba.contours und rechnet neu, I8-5)
-            $positionContext = $calculationContext->forCart(self::fileHoleCount($lineItem), self::holeFileAnalysed($lineItem));
+            $positionContext = $calculationContext->forCart(self::fileHoleCount($lineItem), self::holeFileAnalysed($lineItem), self::fileHolePages($lineItem), self::fileDistribution($lineItem));
             $result = $catalog instanceof Catalog ? $this->engine->calculate($configuration, $catalog, $positionContext) : null;
             if ($result === null || !$result->isValid()) {
                 $reason = $result !== null ? implode(' · ', array_column($result->toStoreApi()['errors'], 'message')) : 'product.not_configurable';
@@ -158,6 +158,46 @@ class MensuraCartProcessor implements CartProcessorInterface
         $count = \is_array($proba) ? ($proba['contours']['hole']['count'] ?? null) : null;
 
         return \is_int($count) || (\is_string($count) && ctype_digit($count)) ? max(0, (int) $count) : null;
+    }
+
+    /**
+     * Zählung je Motiv (`ldProba.contours.hole.pages`, {page, motif, count}, Proba 0.8.2; motif null = Rückseite, ohne motif gilt die Reihenfolge)
+     * für Bohrungen je Motiv (I8-10 a).
+     *
+     * @return list<array{page: int, count: int|null, motif?: int|null}>
+     */
+    public static function fileHolePages(LineItem $lineItem): array
+    {
+        $proba = $lineItem->getPayloadValue('ldProba');
+        $pages = \is_array($proba) ? ($proba['contours']['hole']['pages'] ?? null) : null;
+        $result = [];
+        foreach (\is_array($pages) ? \array_slice($pages, 0, 500) : [] as $entry) {
+            if (\is_array($entry) && \is_int($entry['page'] ?? null)) {
+                $result[] = ['page' => $entry['page'], 'count' => \is_int($entry['count'] ?? null) ? $entry['count'] : null]
+                    + (\array_key_exists('motif', $entry) ? ['motif' => \is_int($entry['motif']) ? $entry['motif'] : null] : []);
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Stück je Motiv (`ldProba.distribution`, bei 4/4 nur Vorderseiten, Proba-Vertrag 0.4.1).
+     *
+     * @return list<array{page: int, quantity: int}>
+     */
+    public static function fileDistribution(LineItem $lineItem): array
+    {
+        $proba = $lineItem->getPayloadValue('ldProba');
+        $distribution = \is_array($proba) ? ($proba['distribution'] ?? null) : null;
+        $result = [];
+        foreach (\is_array($distribution) ? \array_slice($distribution, 0, 500) : [] as $entry) {
+            if (\is_array($entry) && \is_int($entry['page'] ?? null) && \is_int($entry['quantity'] ?? null)) {
+                $result[] = ['page' => $entry['page'], 'quantity' => $entry['quantity']];
+            }
+        }
+
+        return $result;
     }
 
     /**

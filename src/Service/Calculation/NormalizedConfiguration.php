@@ -51,14 +51,14 @@ final class NormalizedConfiguration
 
     /**
      * Bohrungen (I8): Eingabe in Vertragsform (configuration.holes) und Ergebnis-Block (calculate/Payload `holes`),
-     * je null ohne Bohrungen; `holesPerPiece` rechnet mit `per_hole` (0 = noch unbekannt)
+     * je null ohne Bohrungen; `holesPerPiece` rechnet mit `per_hole` (0 = noch unbekannt; bei Zählung je Motiv der Schnitt)
      *
      * @var array<string, mixed>|null
      */
     public ?array $holesInput = null;
     /** @var array<string, mixed>|null */
     public ?array $holes = null;
-    public int $holesPerPiece = 0;
+    public int|float $holesPerPiece = 0;
 
     public ?string $reference = null;
     /** @var list<array<string, mixed>>|null */

@@ -46,16 +46,25 @@ final class CalculationContext
         public readonly ?int $fileHoleCount = null,
         /** Proba hat die Datei der Position ausgewertet (ldProba.contours.hole vorhanden), auch wenn count null ist */
         public readonly bool $holeFileAnalysed = false,
+        /** Zählung je Motiv aus der Datei (ldProba.contours.hole.pages, [{page, motif, count}], Proba 0.8.2) für Bohrungen je Motiv (I8-10 a) */
+        public readonly array $fileHolePages = [],
+        /** Stück je Motiv (ldProba.distribution, [{page, quantity}], bei 4/4 nur Vorderseiten) */
+        public readonly array $fileDistribution = [],
     ) {
     }
 
     /** Derselbe Rahmen für eine Warenkorb-Position mit den Fakten aus ihrem Payload. */
-    public function forCart(?int $fileHoleCount, bool $holeFileAnalysed = false): self
+    /**
+     * @param list<array<string, mixed>> $fileHolePages
+     * @param list<array<string, mixed>> $fileDistribution
+     */
+    public function forCart(?int $fileHoleCount, bool $holeFileAnalysed = false, array $fileHolePages = [], array $fileDistribution = []): self
     {
         return new self(
             $this->customerGroupId, $this->language, $this->now, $this->currency, $this->orderCutoff, $this->workingDays,
             $this->holidays, $this->storefrontLayout, $this->allowLayoutSwitch, $this->layoutTestShare, $this->display,
             $this->taxRate, $this->currencyFactor, true, $fileHoleCount, $holeFileAnalysed || $fileHoleCount !== null,
+            $fileHolePages, $fileDistribution,
         );
     }
 

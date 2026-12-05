@@ -22,7 +22,7 @@
     },
     "deliveryValue": "at-5",
     "holes": {
-      "diameterMm": 5
+      "diameterMm": 5.5
     }
   },
   "activeGroups": [
@@ -61,7 +61,7 @@
     "perPiece": 4,
     "total": 40,
     "countSource": "fixed",
-    "diameterMm": 5,
-    "edgeMm": 10
+    "diameterMm": 5.5,
+    "edgeMm": 11
   }
 }

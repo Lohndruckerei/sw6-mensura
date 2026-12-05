@@ -352,7 +352,7 @@ final class SortimentImport
                 default => null,
             };
             if ($value === null) {
-                $expected = ['bool' => 'ja/nein', 'float' => 'eine Zahl', 'floatlist' => 'Zahlen mit Semikolon getrennt, z. B. 4;5;6;8;10', 'range' => 'von–bis, z. B. 2-40'][$type];
+                $expected = ['bool' => 'ja/nein', 'float' => 'eine Zahl', 'floatlist' => 'Zahlen mit Semikolon getrennt, z. B. 4,5;5,5;6,6;9;11', 'range' => 'von–bis, z. B. 2-40'][$type];
                 $this->plan->error($sheet, \sprintf('%s: Spalte „%s“ erwartet %s, nicht „%s“', $label, $column, $expected, $raw));
                 continue;
             }

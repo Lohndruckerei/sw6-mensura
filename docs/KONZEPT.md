@@ -271,7 +271,8 @@ Dazu: Formatzugabe Breite/Höhe in mm (z. B. Hohlsaum, Beschnitt) mit Multiplika
 freier Durchmesser, Randabstand, Faktor, `evenCount`, `autoRequiresFile`) stehen als JSON `holeSettings` an der
 **Optionsgruppe** (Grundwerte), überschreibbar an der **Kalkulation** und am **Material**; es gilt
 Vorgabe ⊕ Gruppe ⊕ Kalkulation ⊕ Material, je gesetzter Schlüssel (`Service/Calculation/Holes::settings`).
-Vorgaben ohne Pflege: 4/5/6/8/10 mm, Standard 5, mindestens 4, frei erlaubt, Rand 10 mm, mindestens 2 × Durchmesser,
+Vorgaben ohne Pflege (I8-12 a, ISO 273 mittel): 4,5/5,5/6,6/9/11 mm, angezeigt als Schraube mit Lochmaß („für M5 (Ø 5,5 mm)“,
+en „for M5 (Ø 5.5 mm)“; jedes Lochmaß der ISO-Reihe bekommt so sein Label, andere nur „Ø … mm“), Standard 5,5, mindestens 4, frei erlaubt, Rand 10 mm, mindestens 2 × Durchmesser,
 gleichmäßig 2–40, „automatisch“ nur mit Datei. Preis `per_hole` am Wert × Bohrungen je Stück × Stück; alte Werte ohne
 `holePattern` (`bohrung: ja`) rechnen unverändert. `contour` + `auto`: im Warenkorb gilt die Zählung aus
 `ldProba.contours.hole.count` der Position (Hinweis `hole.count_from_file` bei Abweichung); ohne Zählung bleibt die
@@ -281,8 +282,13 @@ sperrt die Bestellung (`hole.file_required`). Hat Proba die Datei ausgewertet, a
 (count bei even/contour, source bei contour, diameterMm, edgeMm nur wenn eingegeben und nicht bei contour). Randabstand ohne Eingabe = max(Vorgabe `edgeMm`, `edgeMinFactor` × Durchmesser), z. B. Ø 8 → 16 mm
 (Vertrag 51d8865); er steht als wirksamer Rand in `holes.edgeMm`, in `configuration.holes` nur ein eingegebener Rand.
 Randprüfung `hole.edge_too_large`: corners/even 2 × Rand < kürzere Seite,
-top/bottom 2 × Rand < Breite und Rand < Höhe. Offen: I8-10 (Anzahl je Motiv, vorerst je Stück × Stück), I8-11
-(kein Mindestbetrag), I8-12 (Durchmesser nur als Lochmaß, `label` „Ø 5 mm“).
+top/bottom 2 × Rand < Breite und Rand < Höhe. I8-11: kein Mindestbetrag.
+Je Motiv (I8-10 a, `Holes::motifPlan`, nur Warenkorb, `contour` + `auto` mit Zählung): `ldProba.contours.hole.pages[]`
+= {page, motif, count} (Proba 0.8.2, `motif` 1-basiert, `motif` null = Rückseite bei 4/4, zählt nicht; ohne `motif` gilt die
+Reihenfolge im Array; count 0 ist eine echte Zahl).
+Stück je Motiv aus `ldProba.distribution` (in Seitenreihenfolge), ohne Aufteilung `perMotif` je Motiv (nur `multiply`). Bei verschiedenen Zahlen: `holes.perMotif`, `total` = Σ Zahl × Stück je Motiv, `perPiece` = höchste
+Zahl (Anzeige); der Preis rechnet `per_hole` × total (je Stück der Schnitt total / Stück). Lässt sich nicht zuordnen
+(weniger Einträge als Motive, count null, Aufteilung ≠ Stückzahl, Sorten ohne Aufteilung): höchste Zahl × Stück mit Hinweis `hole.per_motif_unknown`.
 
 ### 3.4 Staffel (`ld_mensura_price_tier`)
 Gehört zu Kalkulation, Material oder Optionswert. Felder: ab Menge (Stück, Gesamt-m² oder m² je Stück –
@@ -846,7 +852,7 @@ dann die Kalkulation. Spalte „Abholung“ (ja/nein) in Materialien → `pickup
   `holeCount` (ganze Zahl, leer = corners 4, top/bottom 2).
 - Optionspreise: „€/Bohrung EK“/„€/Bohrung VK“ → Preisanteil `per_hole`, wie die anderen Anteile allgemein (Material leer)
   oder je Material.
-- Kalkulationen (optional) → `holeSettings`: „Bohr-Ø mm“ (Liste mit `;`, z. B. 4;5;6;8;10), „Bohr-Ø Standard“, „Bohr-Ø min“,
+- Kalkulationen (optional) → `holeSettings`: „Bohr-Ø mm“ (Liste mit `;`, z. B. 4,5;5,5;6,6;9;11), „Bohr-Ø Standard“, „Bohr-Ø min“,
   „Bohr-Ø frei“ (ja/nein), „Bohr-Rand mm“, „Bohr-Rand Faktor“, „Bohrungen gleichmäßig“ (von-bis, z. B. 2-40),
   „Bohrung auto nur mit Datei“ (ja/nein). Gefüllte Zellen setzen ihren Schlüssel, leere lassen bestehende stehen.
 - Bestehende Werte werden über Gruppe und technischen Namen gefunden (z. B. bohrung|ecken-4), es entsteht nichts doppelt.
