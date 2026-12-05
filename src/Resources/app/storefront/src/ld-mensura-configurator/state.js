@@ -768,7 +768,9 @@ export function encodeHash(state) {
         if (holes.diameterMm !== st.defaultDiameterMm) p.set('hd', holes.diameterMm);
         if (holes.edgeMm != null && holes.edgeMm !== st.edgeMm) p.set('he', holes.edgeMm);
     }
-    if (state.layout !== standardLayout(data, config.materialId)) p.set('v', state.layout);
+    // v= bei Abweichung vom Standard und bei ausdrücklicher Wahl (Link, Umschalter): sonst schlägt nach dem Neuladen eine
+    // gemerkte andere Wahl den Link, weil v= beim Zurückschreiben verloren ging (Shop-Test 05.12.)
+    if (state.layoutChosen || state.layout !== standardLayout(data, config.materialId)) p.set('v', state.layout);
     if (state.layout === 'guided' && state.step && state.step !== 'material') p.set('s', state.step);
     return HASH_PREFIX + p.toString();
 }

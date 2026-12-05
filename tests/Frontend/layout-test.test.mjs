@@ -99,3 +99,18 @@ test('geteilter Link (v=) gewinnt vor gemerkter Wahl, auch ohne Umschalter (Shop
     // ohne Link gilt die gemerkte Wahl
     assert.equal(L.resolveLayout(alu, { linkLayout: null, storage: memory({ ldMensuraLayout: 'guided' }), random: never }).layout, 'guided');
 });
+
+test('Link mit v= gleich Standard bleibt im Hash, damit er nach dem Neuladen vor der gemerkten Wahl gewinnt', () => {
+    const data = { ...structuredClone(alu), layout: 'simple', profileLayout: 'simple' };
+    const storage = memory({ ldMensuraLayout: 'compact' });
+    const hash = S.encodeHash(S.createState(data, {})) + '&v=simple';
+    // 1. Laden: Link gewinnt, Hash wird aus dem Zustand zurückgeschrieben
+    const first = L.resolveLayout(data, { linkLayout: S.decodeHash(data, hash).layout, storage, random: never });
+    assert.equal(first.source, 'link');
+    const written = S.encodeHash(S.createState(data, { initial: S.decodeHash(data, hash).config, layout: first.layout, layoutChosen: true }));
+    assert.match(written, /[?&]v=simple/, 'v= bleibt erhalten');
+    // 2. Laden mit dem zurückgeschriebenen Hash: weiter „einfach“
+    assert.equal(L.resolveLayout(data, { linkLayout: S.decodeHash(data, written).layout, storage, random: never }).layout, 'simple');
+    // ohne eigene Wahl (Standard) kein v=
+    assert.doesNotMatch(S.encodeHash(S.createState(data, {})), /[?&]v=/);
+});
