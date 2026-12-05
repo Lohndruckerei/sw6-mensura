@@ -85,8 +85,9 @@
       "required": ["pattern", "perPiece", "total", "countSource"],
       "properties": {
         "pattern": { "enum": ["corners", "even", "top", "bottom", "contour"] },
-        "perPiece": { "type": ["integer", "null"], "description": "Bohrungen je Stück; null = noch unbekannt (auto ohne Datei)" },
-        "total": { "type": ["integer", "null"], "description": "Bohrungen der Position = perPiece × Stück (Zählung je Motiv offen, I8-10)" },
+        "perPiece": { "type": ["integer", "null"], "description": "Bohrungen je Stück; bei Motiven mit verschiedener Zahl die höchste (nur Anzeige); null = noch unbekannt (auto ohne Datei)" },
+        "perMotif": { "type": "array", "items": { "type": ["integer", "null"] }, "description": "optional (I8-10, Runde 14): Bohrungen je Stück für jedes Motiv in Reihenfolge der Seiten, nur bei countSource file; total = Σ perMotif[i] × Stück je Motiv" },
+        "total": { "type": ["integer", "null"], "description": "Bohrungen der Position: ohne perMotif = perPiece × Stück; mit perMotif = Σ perMotif[i] × Stück je Motiv (I8-10 a, Runde 14). Der Preis rechnet mit total" },
         "countSource": { "enum": ["fixed", "manual", "file", "pending"], "description": "fixed = aus der Lage, manual = Kunde, file = aus der Datei (Proba, hat Vorrang, I8-5), pending = auto, Datei fehlt noch" },
         "diameterMm": { "type": "number" },
         "edgeMm": { "type": ["number", "null"] }
