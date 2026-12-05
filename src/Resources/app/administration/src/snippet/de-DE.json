@@ -503,7 +503,9 @@
                 "editPrice": "Preis …",
                 "addMaterialRow": "Abweichung je Material",
                 "noSurcharge": "ohne Aufpreis",
-                "allMaterialsUsed": "Für alle Materialien gibt es schon eine Abweichung."
+                "allMaterialsUsed": "Für alle Materialien gibt es schon eine Abweichung.",
+                "inactive": "inaktiv",
+                "inactiveHint": "Zuordnung ist abgeschaltet und erscheint nicht im Shop, z. B. alter Wert aus dem Import. Unter „Preis …“ wieder aktivieren."
             },
             "assignment": {
                 "title": "Preis für „{value}“",
@@ -766,6 +768,8 @@
             "helpCount": "Nur bei Ecken, oben, unten: weicht die Anzahl ab, z. B. 6 statt 4 bei langen Schildern. Leer = Vorgabe.",
             "countDefault": "Vorgabe: {count}",
             "countByCustomer": "gibt der Kunde an",
+            "perPiece": "{count} je Stk",
+            "legacyChip": "ohne Lage (alt)",
             "test": {
                 "heading": "Bohrungen",
                 "count": "Anzahl je Stück",

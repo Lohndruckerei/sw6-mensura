@@ -218,7 +218,7 @@
                 />
                 <div class="lm-assign">
                     <div v-for="value in sortedValues(group)" :key="value.id" class="lm-assign__value">
-                        <div class="lm-assign__row">
+                        <div class="lm-assign__row" :class="{ 'is--inactive': isInactive(generalRow(value)) }">
                             <mt-switch
                                 :model-value="isOffered(value)"
                                 :label="value.translated?.name || value.technicalName"
@@ -226,6 +226,7 @@
                                 :disabled="!canEdit || undefined"
                                 @update:model-value="toggleOffered(value, $event)"
                             />
+                            <lm-status v-if="isInactive(generalRow(value))" state="off" :label="$tc('ld-mensura.calculation.options.inactive')" :title="$tc('ld-mensura.calculation.options.inactiveHint')" />
                             <span class="lm-assign__price">{{ priceSummary(generalRow(value)) }}</span>
                             <lm-status v-if="generalRow(value)?.isDefault && preselects(group)" state="ok" :label="$tc('ld-mensura.calculation.options.default')" />
                             <mt-button v-if="generalRow(value) && !generalRow(value).isDefault && preselects(group)" size="small" variant="secondary" :disabled="!canEdit || undefined" @click="setDefault(group, value)">
@@ -238,8 +239,9 @@
                                 {{ $tc('ld-mensura.calculation.options.addMaterialRow') }}
                             </mt-button>
                         </div>
-                        <div v-for="row in materialRows(value)" :key="row.id" class="lm-assign__row lm-assign__row--material">
+                        <div v-for="row in materialRows(value)" :key="row.id" class="lm-assign__row lm-assign__row--material" :class="{ 'is--inactive': isInactive(row) }">
                             <lm-chip color="c2" icon="regular-layer-group" :label="materialName(row.materialId)" />
+                            <lm-status v-if="isInactive(row)" state="off" :label="$tc('ld-mensura.calculation.options.inactive')" :title="$tc('ld-mensura.calculation.options.inactiveHint')" />
                             <span class="lm-assign__price">{{ priceSummary(row) }}</span>
                             <mt-button size="small" variant="secondary" @click="openRow(row, value)">{{ $tc('ld-mensura.calculation.options.editPrice') }}</mt-button>
                             <mt-button size="small" variant="secondary" square :aria-label="$tc('ld-mensura.components.remove')" :disabled="!canEdit || undefined" @click="calculation.optionValues.remove(row.id)">
