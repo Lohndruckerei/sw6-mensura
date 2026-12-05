@@ -46,7 +46,7 @@ final class CalculationContext
         public readonly ?int $fileHoleCount = null,
         /** Proba hat die Datei der Position ausgewertet (ldProba.contours.hole vorhanden), auch wenn count null ist */
         public readonly bool $holeFileAnalysed = false,
-        /** Zählung je Seite aus der Datei (ldProba.contours.hole.pages, [{page, count}]) für Bohrungen je Motiv (I8-10 a) */
+        /** Zählung je Motiv aus der Datei (ldProba.contours.hole.pages, [{page, motif, count}], Proba 0.8.2) für Bohrungen je Motiv (I8-10 a) */
         public readonly array $fileHolePages = [],
         /** Stück je Motiv (ldProba.distribution, [{page, quantity}], bei 4/4 nur Vorderseiten) */
         public readonly array $fileDistribution = [],

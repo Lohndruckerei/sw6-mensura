@@ -140,8 +140,8 @@ final class HolesTest extends TestCase
         self::assertEqualsWithDelta(7.5, $result->getSaleTotal() - $without->getSaleTotal(), 0.001, '30 × 0,25 €');
         self::assertNotContains('hole.per_motif_unknown', $this->codes($result, 'hints'));
 
-        // mit Aufteilung von Proba: Stück je Motiv aus distribution (3 + 7), Seiten 1 und 3 (4/4: Rückseite 2 zählt nicht)
-        $fourFour = [['page' => 1, 'count' => 4], ['page' => 2, 'count' => 4], ['page' => 3, 'count' => 2], ['page' => 4, 'count' => 2]];
+        // Proba 0.8.2 bei 4/4: nur Vorderseiten mit motif, Stück je Motiv aus distribution (3 + 7)
+        $fourFour = [['page' => 1, 'motif' => 1, 'count' => 4], ['page' => 3, 'motif' => 2, 'count' => 2]];
         $split = $this->calculate(['bohrung' => 'kontur'], ['source' => 'auto'], null, $context->forCart(4, true, $fourFour, [['page' => 1, 'quantity' => 3], ['page' => 3, 'quantity' => 7]]), ['motifs' => 2, 'perMotif' => 5]);
         self::assertSame(['perPiece' => 4, 'perMotif' => [4, 2], 'total' => 26], array_intersect_key($split->toStoreApi()['holes'], ['perPiece' => 1, 'perMotif' => 1, 'total' => 1]));
         self::assertEqualsWithDelta(6.5, $split->getSaleTotal() - $without->getSaleTotal(), 0.001, '26 × 0,25 €');
@@ -163,14 +163,19 @@ final class HolesTest extends TestCase
 
     public function testMotifPlan(): void
     {
-        $pages = [['page' => 2, 'count' => 2], ['page' => 1, 'count' => 4]];
-        self::assertSame(['perMotif' => [4, 2], 'quantities' => [5, 5]], Holes::motifPlan($pages, [], 2, 5, 10, 'multiply'), 'Seiten sortiert');
+        $pages = [['page' => 1, 'count' => 4], ['page' => 2, 'count' => 2]];
+        self::assertSame(['perMotif' => [4, 2], 'quantities' => [5, 5]], Holes::motifPlan($pages, [], 2, 5, 10, 'multiply'), 'ohne motif: Reihenfolge im Array');
+        self::assertSame(['perMotif' => [4, 2], 'quantities' => [5, 5]], Holes::motifPlan([['page' => 3, 'motif' => 2, 'count' => 2], ['page' => 1, 'motif' => 1, 'count' => 4]], [], 2, 5, 10, 'multiply'), 'motif gewinnt vor der Reihenfolge');
+        self::assertSame(['perMotif' => [4, 2], 'quantities' => [3, 7]], Holes::motifPlan($pages, [['page' => 3, 'quantity' => 7], ['page' => 1, 'quantity' => 3]], 2, 5, 10, 'multiply'), 'Aufteilung in Seitenreihenfolge');
+        self::assertSame(['perMotif' => [4, 2], 'quantities' => [6, 4]], Holes::motifPlan($pages, [['page' => 1, 'quantity' => 6], ['page' => 2, 'quantity' => 4]], 1, 10, 10, 'split'), 'Sorten mit Aufteilung');
         self::assertSame(['unknown' => true], Holes::motifPlan($pages, [], 2, 5, 10, 'split'), 'Sorten ohne Aufteilung: Stück je Motiv unbekannt');
         self::assertSame(['unknown' => true], Holes::motifPlan($pages, [], 1, 10, 10, 'multiply'), '1 Motiv, Seiten verschieden (z. B. Rückseite)');
         self::assertNull(Holes::motifPlan([['page' => 1, 'count' => 4], ['page' => 2, 'count' => 4]], [], 1, 10, 10, 'multiply'), '4/4, Rückseite gleich');
-        self::assertNull(Holes::motifPlan($pages, [['page' => 1, 'quantity' => 10]], 1, 10, 10, 'multiply'), 'nur Vorderseite 1 zählt');
+        self::assertSame(['unknown' => true], Holes::motifPlan($pages, [['page' => 1, 'quantity' => 10]], 1, 10, 10, 'multiply'), 'mehr Motive in der Datei als aufgeteilt');
+        self::assertSame(['unknown' => true], Holes::motifPlan([['page' => 1, 'count' => 4], ['page' => 2, 'count' => null]], [], 2, 5, 10, 'multiply'), 'count null');
         self::assertSame(['unknown' => true], Holes::motifPlan($pages, [['page' => 1, 'quantity' => 4], ['page' => 2, 'quantity' => 4]], 2, 5, 10, 'multiply'), 'Aufteilung passt nicht zur Stückzahl');
-        self::assertSame(['unknown' => true], Holes::motifPlan($pages, [['page' => 1, 'quantity' => 5], ['page' => 3, 'quantity' => 5]], 2, 5, 10, 'multiply'), 'Seite 3 fehlt');
+        self::assertSame(['unknown' => true], Holes::motifPlan([['page' => 1, 'count' => 4]], [], 2, 5, 10, 'multiply'), 'weniger Einträge als Motive');
+        self::assertNull(Holes::motifPlan([['page' => 1, 'count' => 4]], [], 1, 10, 10, 'multiply'), '1 Motiv: wie bisher');
         self::assertNull(Holes::motifPlan([], [], 2, 5, 10, 'multiply'));
     }
 

@@ -107,12 +107,12 @@ final class Holes
     }
 
     /**
-     * Bohrungen je Motiv aus der Datei (I8-10 a): die Zählung je Seite (`ldProba.contours.hole.pages`, Seite = Motiv)
-     * den Motiven zuordnen. Motive und Stück je Motiv aus `ldProba.distribution` (bei 4/4 nur Vorderseiten, so zählen
-     * Rückseiten nie doppelt); ohne Aufteilung die Seiten in Reihenfolge, wenn ihre Zahl den Motiven entspricht
-     * (Stück je Motiv = perMotif, nur `multiply`).
+     * Bohrungen je Motiv aus der Datei (I8-10 a, Proba-Vertrag 0.8.2): `ldProba.contours.hole.pages[]` = {page, motif, count},
+     * `motif` 1-basiert (bei 4/4 nur Vorderseiten), fehlt `motif`, gilt die Reihenfolge im Array. Stück je Motiv aus
+     * `ldProba.distribution` (in Seitenreihenfolge, bei 4/4 nur Vorderseiten), ohne Aufteilung `perMotif` je Motiv
+     * (nur `multiply`).
      *
-     * @param list<array<string, mixed>> $pages        [{page, count}]
+     * @param list<array<string, mixed>> $pages        [{page, motif?, count}]
      * @param list<array<string, mixed>> $distribution [{page, quantity}]
      *
      * @return array{perMotif: list<int>, quantities: list<int>}|array{unknown: true}|null null = eine Zahl für alle
@@ -120,53 +120,44 @@ final class Holes
      */
     public static function motifPlan(array $pages, array $distribution, int $motifs, int $perMotif, int $quantity, string $motifMode): ?array
     {
-        $byPage = [];
-        foreach ($pages as $entry) {
-            if (\is_array($entry) && \is_int($entry['page'] ?? null)) {
-                $byPage[$entry['page']] = \is_int($entry['count'] ?? null) && $entry['count'] >= 0 ? $entry['count'] : null;
-            }
+        $byMotif = [];
+        foreach (array_values(array_filter($pages, 'is_array')) as $i => $entry) {
+            $motif = \is_int($entry['motif'] ?? null) && $entry['motif'] >= 1 ? $entry['motif'] : $i + 1;
+            $byMotif[$motif] = \is_int($entry['count'] ?? null) && $entry['count'] >= 0 ? $entry['count'] : null;
         }
-        if ($byPage === []) {
+        if ($byMotif === []) {
             return null;
         }
-        ksort($byPage);
 
-        $motifPages = [];
-        $quantities = [];
+        $shares = [];
         foreach ($distribution as $entry) {
             if (\is_array($entry) && \is_int($entry['page'] ?? null) && \is_int($entry['quantity'] ?? null) && $entry['quantity'] >= 0) {
-                $motifPages[] = $entry['page'];
-                $quantities[] = $entry['quantity'];
+                $shares[$entry['page']] = ($shares[$entry['page']] ?? 0) + $entry['quantity'];
             }
         }
-        if ($motifPages === []) {
-            // ohne Aufteilung: Seiten in Reihenfolge, je Motiv perMotif Stück
-            $distinct = array_unique(array_values($byPage));
-            if (!\in_array(null, $byPage, true) && \count($distinct) === 1 && \count($byPage) >= $motifs) {
-                return null;
-            }
-            if ($motifMode !== 'multiply' || \count($byPage) !== $motifs || $motifs < 2 || \in_array(null, $byPage, true)) {
-                return ['unknown' => true];
-            }
-            $motifPages = array_keys($byPage);
-            $quantities = array_fill(0, $motifs, $perMotif);
+        ksort($shares);
+        $quantities = array_values($shares);
+        $known = $quantities !== [] || $motifMode === 'multiply';
+        $count = $quantities !== [] ? \count($quantities) : max(1, $motifs);
+        if ($quantities === []) {
+            $quantities = array_fill(0, $count, $perMotif);
         }
 
-        $perMotifCounts = [];
-        foreach ($motifPages as $page) {
-            if (($byPage[$page] ?? null) === null) {
-                return \count($motifPages) > 1 ? ['unknown' => true] : null;
-            }
-            $perMotifCounts[] = $byPage[$page];
+        $counts = [];
+        for ($motif = 1; $motif <= $count; ++$motif) {
+            $counts[] = $byMotif[$motif] ?? null;
         }
-        if (\count(array_unique($perMotifCounts)) === 1) {
+        $complete = !\in_array(null, $counts, true);
+        $all = array_values($byMotif);
+        if ($complete && \count(array_unique($counts)) === 1 && (\count($byMotif) <= $count || \count(array_unique($all)) === 1)) {
             return null;
         }
-        if (array_sum($quantities) !== $quantity) {
+        if (!$complete || !$known || \count($byMotif) > $count || array_sum($quantities) !== $quantity) {
+            // weniger Einträge als Motive, count null, mehr Einträge als Motive oder Stück je Motiv unbekannt
             return ['unknown' => true];
         }
 
-        return ['perMotif' => $perMotifCounts, 'quantities' => $quantities];
+        return ['perMotif' => $counts, 'quantities' => $quantities];
     }
 
     /**

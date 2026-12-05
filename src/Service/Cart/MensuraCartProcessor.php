@@ -161,9 +161,10 @@ class MensuraCartProcessor implements CartProcessorInterface
     }
 
     /**
-     * Zählung je Seite (`ldProba.contours.hole.pages`, Seite = Motiv) für Bohrungen je Motiv (I8-10 a).
+     * Zählung je Motiv (`ldProba.contours.hole.pages`, {page, motif, count}, Proba 0.8.2; ohne motif gilt die Reihenfolge)
+     * für Bohrungen je Motiv (I8-10 a).
      *
-     * @return list<array{page: int, count: int|null}>
+     * @return list<array{page: int, count: int|null, motif?: int}>
      */
     public static function fileHolePages(LineItem $lineItem): array
     {
@@ -172,7 +173,8 @@ class MensuraCartProcessor implements CartProcessorInterface
         $result = [];
         foreach (\is_array($pages) ? \array_slice($pages, 0, 500) : [] as $entry) {
             if (\is_array($entry) && \is_int($entry['page'] ?? null)) {
-                $result[] = ['page' => $entry['page'], 'count' => \is_int($entry['count'] ?? null) ? $entry['count'] : null];
+                $result[] = ['page' => $entry['page'], 'count' => \is_int($entry['count'] ?? null) ? $entry['count'] : null]
+                    + (\is_int($entry['motif'] ?? null) ? ['motif' => $entry['motif']] : []);
             }
         }
 

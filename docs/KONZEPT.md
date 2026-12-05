@@ -284,11 +284,10 @@ sperrt die Bestellung (`hole.file_required`). Hat Proba die Datei ausgewertet, a
 Randprüfung `hole.edge_too_large`: corners/even 2 × Rand < kürzere Seite,
 top/bottom 2 × Rand < Breite und Rand < Höhe. I8-11: kein Mindestbetrag.
 Je Motiv (I8-10 a, `Holes::motifPlan`, nur Warenkorb, `contour` + `auto` mit Zählung): `ldProba.contours.hole.pages[]`
-(Seite = Motiv) wird über `ldProba.distribution` den Motiven zugeordnet (Stück je Motiv; bei 4/4 nur Vorderseiten, Rückseiten
-zählen so nie doppelt), ohne Aufteilung die Seiten in Reihenfolge, wenn ihre Zahl den Motiven entspricht (nur `multiply`,
-je Motiv `perMotif` Stück). Bei verschiedenen Zahlen: `holes.perMotif`, `total` = Σ Zahl × Stück je Motiv, `perPiece` = höchste
+= {page, motif, count} (Proba 0.8.2, `motif` 1-basiert, bei 4/4 nur Vorderseiten; ohne `motif` gilt die Reihenfolge im Array).
+Stück je Motiv aus `ldProba.distribution` (in Seitenreihenfolge), ohne Aufteilung `perMotif` je Motiv (nur `multiply`). Bei verschiedenen Zahlen: `holes.perMotif`, `total` = Σ Zahl × Stück je Motiv, `perPiece` = höchste
 Zahl (Anzeige); der Preis rechnet `per_hole` × total (je Stück der Schnitt total / Stück). Lässt sich nicht zuordnen
-(Seite fehlt, Aufteilung ≠ Stückzahl, Sorten ohne Aufteilung): höchste Zahl × Stück mit Hinweis `hole.per_motif_unknown`.
+(weniger Einträge als Motive, count null, Aufteilung ≠ Stückzahl, Sorten ohne Aufteilung): höchste Zahl × Stück mit Hinweis `hole.per_motif_unknown`.
 
 ### 3.4 Staffel (`ld_mensura_price_tier`)
 Gehört zu Kalkulation, Material oder Optionswert. Felder: ab Menge (Stück, Gesamt-m² oder m² je Stück –
