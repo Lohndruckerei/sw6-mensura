@@ -22,8 +22,7 @@
     },
     "deliveryValue": "at-5",
     "holes": {
-      "diameterMm": 5,
-      "edgeMm": 10
+      "diameterMm": 5
     }
   },
   "activeGroups": [

@@ -52,7 +52,7 @@ final class HolesTest extends TestCase
         $six = $this->calculate(['bohrung' => 'gleichmaessig'], ['count' => 6]);
         self::assertTrue($six->isValid());
         self::assertSame(['perPiece' => 6, 'total' => 60, 'countSource' => 'manual'], array_intersect_key($six->toStoreApi()['holes'], ['perPiece' => 1, 'total' => 1, 'countSource' => 1]));
-        self::assertSame(['count' => 6, 'diameterMm' => 5, 'edgeMm' => 10], $six->toStoreApi()['configuration']['holes'], 'wie gesendet (Ändern im Warenkorb)');
+        self::assertSame(['count' => 6, 'diameterMm' => 5], $six->toStoreApi()['configuration']['holes'], 'wie gesendet, Rand nur bei Eingabe');
     }
 
     public function testDiameterAndEdgeChecks(): void
@@ -66,6 +66,13 @@ final class HolesTest extends TestCase
         self::assertTrue($this->calculate(['bohrung' => 'ecken-4'], ['diameterMm' => 8, 'edgeMm' => 16], $catalog)->isValid());
 
         self::assertSame(['hole.edge_min'], $this->codes($this->calculate(['bohrung' => 'ecken-4'], ['edgeMm' => 8]), 'errors'), '< 2 × 5 mm');
+        self::assertSame(['hole.edge_min'], $this->codes($this->calculate(['bohrung' => 'ecken-4'], ['diameterMm' => 6, 'edgeMm' => 10]), 'errors'), 'eingegebener Rand wird geprüft');
+        // ohne Randeingabe wächst der Rand mit: max(10, 2 × Durchmesser)
+        $grown = $this->calculate(['bohrung' => 'ecken-4'], ['diameterMm' => 8]);
+        self::assertTrue($grown->isValid());
+        self::assertSame(16, $grown->toStoreApi()['holes']['edgeMm']);
+        self::assertSame(['diameterMm' => 8], $grown->toStoreApi()['configuration']['holes']);
+        self::assertSame(10, $this->calculate(['bohrung' => 'ecken-4'], ['diameterMm' => 4])->toStoreApi()['holes']['edgeMm'], 'Vorgabe bleibt Mindestwert');
         self::assertSame(['hole.edge_too_large'], $this->codes($this->calculate(['bohrung' => 'ecken-4'], ['edgeMm' => 250]), 'errors'), '2 × 250 mm ≥ 500 mm Höhe');
         self::assertTrue($this->calculate(['bohrung' => 'oben-2'], ['edgeMm' => 300])->isValid(), 'top: 2 × 300 < 1000 Breite, 300 < 500 Höhe');
         self::assertSame(['hole.edge_too_large'], $this->codes($this->calculate(['bohrung' => 'oben-2'], ['edgeMm' => 500]), 'errors'), 'top: Rand ≥ Höhe');

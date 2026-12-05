@@ -278,7 +278,9 @@ gleichmäßig 2–40, „automatisch“ nur mit Datei. Preis `per_hole` am Wert 
 Position mit Preis im Warenkorb, aber ein Fehler `MensuraCartBlockedError` (Snippet `checkout.ld-mensura-position-blocked`)
 sperrt die Bestellung (`hole.file_required`). Hat Proba die Datei ausgewertet, aber nicht sicher gezählt (`count` null), gilt die Eingabe
 (`countSource: manual`) bzw. `pending`, ohne Sperre. `configuration.holes` wird so gespeichert, wie das Frontend sendet
-(count bei even/contour, source bei contour, diameterMm, edgeMm außer bei contour). Randprüfung `hole.edge_too_large`: corners/even 2 × Rand < kürzere Seite,
+(count bei even/contour, source bei contour, diameterMm, edgeMm nur wenn eingegeben und nicht bei contour). Randabstand ohne Eingabe = max(Vorgabe `edgeMm`, `edgeMinFactor` × Durchmesser), z. B. Ø 8 → 16 mm
+(Vertrag 51d8865); er steht als wirksamer Rand in `holes.edgeMm`, in `configuration.holes` nur ein eingegebener Rand.
+Randprüfung `hole.edge_too_large`: corners/even 2 × Rand < kürzere Seite,
 top/bottom 2 × Rand < Breite und Rand < Höhe. Offen: I8-10 (Anzahl je Motiv, vorerst je Stück × Stück), I8-11
 (kein Mindestbetrag), I8-12 (Durchmesser nur als Lochmaß, `label` „Ø 5 mm“).
 
@@ -838,8 +840,19 @@ dann die Kalkulation. Spalte „Abholung“ (ja/nein) in Materialien → `pickup
 **Darstellung je Material (KONZEPT 3c):** Spalte „Layout“ in Materialien → `layout`, nur `compact`, `guided` oder `simple`
 (feste Werte, das Blatt Listen zählt hier nicht; sonst Fehler im Probelauf). Leere Zelle: Feld wird nicht gesetzt.
 
+**Bohrungen (I8, 05.12.2026):**
+- Optionen: „Typ“ `holes` für die Gruppe (Gruppentypen standard, delivery, format, holes sind fest, das Blatt Listen zählt
+  dafür nicht). Je Wert „Bohrbild“ → `holePattern` (none, corners, even, top, bottom, contour) und „Bohrungen je Stk“ →
+  `holeCount` (ganze Zahl, leer = corners 4, top/bottom 2).
+- Optionspreise: „€/Bohrung EK“/„€/Bohrung VK“ → Preisanteil `per_hole`, wie die anderen Anteile allgemein (Material leer)
+  oder je Material.
+- Kalkulationen (optional) → `holeSettings`: „Bohr-Ø mm“ (Liste mit `;`, z. B. 4;5;6;8;10), „Bohr-Ø Standard“, „Bohr-Ø min“,
+  „Bohr-Ø frei“ (ja/nein), „Bohr-Rand mm“, „Bohr-Rand Faktor“, „Bohrungen gleichmäßig“ (von-bis, z. B. 2-40),
+  „Bohrung auto nur mit Datei“ (ja/nein). Gefüllte Zellen setzen ihren Schlüssel, leere lassen bestehende stehen.
+- Bestehende Werte werden über Gruppe und technischen Namen gefunden (z. B. bohrung|ecken-4), es entsteht nichts doppelt.
+
 **Rechenbarkeit schon im Probelauf:**
-- Jede Pflichtgruppe (Typ `standard`) im Optionsset einer Kalkulation aus dem Template braucht je Material mindestens einen aktiven zugeordneten Wert (Optionspreis ohne Material oder für dieses Material). Sonst ist das ein Fehler im Blatt Optionspreise („nicht rechenbar“). Werte ohne Aufpreis brauchen deshalb trotzdem eine Zeile.
+- Jede Pflichtgruppe (Typ `standard` oder `holes`) im Optionsset einer Kalkulation aus dem Template braucht je Material mindestens einen aktiven zugeordneten Wert (Optionspreis ohne Material oder für dieses Material). Sonst ist das ein Fehler im Blatt Optionspreise („nicht rechenbar“). Werte ohne Aufpreis brauchen deshalb trotzdem eine Zeile.
 - Verlangt die Kalkulation feste Formate (`formatMode = fixed`), braucht es ebenso einen zugeordneten Wert einer Format-Gruppe.
 - Ein Artikel ohne Kalkulation (z. B. Handelsware, Zubehör) bekommt kein Produktprofil. Ein vorhandenes Profil ohne Kalkulation meldet der Bericht als Hinweis; es ist nicht konfigurierbar und gehört im Admin gelöscht.
 
