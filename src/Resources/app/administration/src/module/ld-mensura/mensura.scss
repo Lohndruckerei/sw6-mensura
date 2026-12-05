@@ -713,3 +713,46 @@ a.lm-header__stat {
         margin-bottom: 22px;
     }
 }
+
+// Bohrungen (I8): Durchmesser-Zeilen, Lage mit Piktogramm
+.lm-holes__row {
+    display: grid;
+    grid-template-columns: 1fr 2fr auto;
+    gap: 0 12px;
+    align-items: end;
+
+    > .mt-button {
+        margin-bottom: 22px;
+    }
+}
+
+.lm-holes__inherit {
+    margin-bottom: 12px;
+}
+
+.lm-holes__value {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+
+    > .sw-container {
+        flex: 1;
+    }
+}
+
+.lm-hole-pattern {
+    flex: none;
+
+    &__plate {
+        fill: var(--color-background-tertiary-default);
+        stroke: $lm-border;
+
+        &.is--contour {
+            stroke-dasharray: 3 2;
+        }
+    }
+
+    &__hole {
+        fill: var(--lm-accent);
+    }
+}

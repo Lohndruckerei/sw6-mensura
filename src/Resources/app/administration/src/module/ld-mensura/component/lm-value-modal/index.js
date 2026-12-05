@@ -1,3 +1,5 @@
+import { HOLE_PATTERNS, HOLE_FIXED_COUNT } from '../../constants';
+
 /**
  * Optionswert bearbeiten (KONZEPT 3.3): Bibliotheksdaten des Werts. Preise je Kalkulation pflegt man in der Kalkulation.
  * Felder je Gruppentyp: Lieferzeit → Werktage + Verfügbarkeit, Festformat → Breite/Höhe, Standard → Produktion & Teilung
@@ -50,6 +52,32 @@ export default {
             <mt-number-field v-model="value.width" number-type="int" :label="$tc('ld-mensura.option.value.labelWidth')" :help-text="$tc('ld-mensura.option.value.helpFormat')" :disabled="disabled || undefined" />
             <mt-number-field v-model="value.height" number-type="int" :label="$tc('ld-mensura.option.value.labelHeight')" :help-text="$tc('ld-mensura.option.value.helpFormat')" :disabled="disabled || undefined" />
         </sw-container>
+    </template>
+
+    <template v-if="groupType === 'holes'">
+        <h4 class="lm-tiers__title">{{ $tc('ld-mensura.holes.headingValue') }}</h4>
+        <div class="lm-holes__value">
+            <lm-hole-pattern :pattern="value.holePattern" />
+            <sw-container columns="repeat(auto-fit, minmax(220px, 1fr))" gap="0 30px">
+                <sw-single-select
+                    :value="value.holePattern || ''"
+                    :options="holePatternOptions"
+                    :label="$tc('ld-mensura.holes.labelPattern')"
+                    :help-text="$tc('ld-mensura.holes.helpPattern')"
+                    :disabled="disabled || undefined"
+                    @update:value="value.holePattern = $event || null"
+                />
+                <mt-number-field
+                    v-model="value.holeCount"
+                    number-type="int"
+                    :min="1"
+                    :label="$tc('ld-mensura.holes.labelCount')"
+                    :help-text="$tc('ld-mensura.holes.helpCount')"
+                    :placeholder="holeCountPlaceholder"
+                    :disabled="disabled || !fixedHoleCount || undefined"
+                />
+            </sw-container>
+        </div>
     </template>
 
     <h4 class="lm-tiers__title">{{ $tc('ld-mensura.option.value.headingAdditions') }}</h4>
@@ -141,6 +169,27 @@ export default {
 
         availability() {
             return this.value.availability ?? {};
+        },
+
+        /** Bohrungen (I8): Lage; leer = alter Wert ohne Lage (z. B. „bohrung: ja“), rechnet wie bisher */
+        holePatternOptions() {
+            return [
+                { value: '', label: this.$tc('ld-mensura.holes.patterns.unset') },
+                ...HOLE_PATTERNS.map((pattern) => ({ value: pattern, label: this.$tc(`ld-mensura.holes.patterns.${pattern}`) })),
+            ];
+        },
+
+        /** feste Anzahl nur bei Ecken/oben/unten; gleichmäßig und Bohrkontur gibt der Kunde bzw. die Datei an */
+        fixedHoleCount() {
+            return HOLE_FIXED_COUNT[this.value.holePattern] !== undefined;
+        },
+
+        holeCountPlaceholder() {
+            const count = HOLE_FIXED_COUNT[this.value.holePattern];
+
+            return count !== undefined
+                ? this.$tc('ld-mensura.holes.countDefault', { count })
+                : this.$tc('ld-mensura.holes.countByCustomer');
         },
 
         panelModeOptions() {

@@ -34,6 +34,14 @@ export default {
                 @update:value="setOption(group, $event)"
             />
         </sw-container>
+        <template v-if="holePattern">
+            <h4 class="lm-tiers__title">{{ $tc('ld-mensura.holes.test.heading') }}</h4>
+            <sw-container columns="repeat(auto-fit, minmax(180px, 1fr))" gap="0 24px">
+                <mt-number-field v-if="holeCountByCustomer" v-model="input.holes.count" number-type="int" :min="1" :label="$tc('ld-mensura.holes.test.count')" :help-text="$tc('ld-mensura.holes.test.helpCount')" />
+                <mt-number-field v-model="input.holes.diameterMm" :digits="1" :label="$tc('ld-mensura.holes.test.diameter')" :help-text="$tc('ld-mensura.holes.test.helpDiameter')" />
+                <mt-number-field v-model="input.holes.edgeMm" :digits="1" :label="$tc('ld-mensura.holes.test.edge')" :help-text="$tc('ld-mensura.holes.test.helpEdge')" />
+            </sw-container>
+        </template>
         <template v-if="showPanelInputs">
             <h4 class="lm-tiers__title">{{ $tc('ld-mensura.calculation.test.panel.heading') }}</h4>
             <sw-container columns="repeat(auto-fit, minmax(180px, 1fr))" gap="0 24px">
@@ -143,6 +151,8 @@ export default {
                 deliveryValue: null,
                 // Modul Teilung: nur wirksam, wenn das Format in kein Rohformat passt
                 panelization: { direction: 'auto', panels: null, overlap: null, comment: '' },
+                // Bohrungen (I8): configuration.holes, nur wenn ein Wert mit Lage gewählt ist
+                holes: { count: null, diameterMm: null, edgeMm: null },
             },
         };
     },
@@ -206,6 +216,21 @@ export default {
 
         result() {
             return this.response?.result ?? {};
+        },
+
+        /** Lage des gewählten Werts einer Gruppe vom Typ holes (I8), null = keine Bohrungen bzw. alter Wert ohne Lage */
+        holePattern() {
+            const group = (this.configurator?.groups ?? []).find((entry) => entry.type === 'holes');
+            const chosen = group ? this.input.options[group.technicalName] : null;
+            const value = group?.values?.find((entry) => entry.technicalName === chosen);
+            const pattern = value?.holePattern ?? null;
+
+            return pattern && pattern !== 'none' ? pattern : null;
+        },
+
+        /** gleichmäßig und Bohrkontur: Anzahl gibt der Kunde an (im Testrechner immer „manual“, ohne Datei) */
+        holeCountByCustomer() {
+            return this.holePattern === 'even' || this.holePattern === 'contour';
         },
 
         /** Teilungs-Eingaben nur bei Materialien mit Rohformaten und erlaubter Teilung. */
@@ -376,6 +401,7 @@ export default {
                         options: this.input.options,
                         deliveryValue: this.input.deliveryValue,
                         panelization: this.panelizationInput(),
+                        ...(this.holesInput() ? { holes: this.holesInput() } : {}),
                     },
                 }, { headers: this.requestHeaders });
                 this.response = data;
@@ -387,6 +413,25 @@ export default {
             } finally {
                 this.isLoading = false;
             }
+        },
+
+        holesInput() {
+            if (!this.holePattern) {
+                return null;
+            }
+            const { count, diameterMm, edgeMm } = this.input.holes;
+            const input = { source: 'manual' };
+            if (this.holeCountByCustomer && count) {
+                input.count = count;
+            }
+            if (diameterMm) {
+                input.diameterMm = diameterMm;
+            }
+            if (edgeMm) {
+                input.edgeMm = edgeMm;
+            }
+
+            return input;
         },
 
         panelizationInput() {

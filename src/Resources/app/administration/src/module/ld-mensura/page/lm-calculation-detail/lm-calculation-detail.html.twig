@@ -109,6 +109,11 @@
                     :disabled="!canEdit"
                 />
             </mt-card>
+            {# Bohrungen (I8): überschreibt die Einstellungen der Optionsgruppe, Material geht vor #}
+            <mt-card position-identifier="lm-calc-holes" :title="$tc('ld-mensura.holes.card')">
+                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.holes.introCalculation') }}</p>
+                <lm-hole-settings v-model:value="calculation.holeSettings" level="calculation" :disabled="!canEdit" />
+            </mt-card>
         </template>
         {% endblock %}
 
