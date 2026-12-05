@@ -220,6 +220,50 @@ Mensura stellt dafür bereit:
   typisiert, unabhängig von der Schema-Version
 - (mit Warenkorb/Bestellung, Schritt 6) `MensuraPriceCalculatedEvent`: nach jeder Berechnung; andere Plugins können Zu- und
   Abschläge ergänzen, z. B. Kundenrabatte
+- ✅ (Vertrag 05.12.2026, R18-2 a) `VocabularyProvider`: Vokabular für Opus u. a., siehe 5.1
+
+### 5.1 Vokabular-Dienst `VocabularyProvider` (für Opus, Vertrag 05.12.2026)
+
+Öffentlicher, nur lesender PHP-Dienst mit der Service-ID
+`Lohndruckerei\Mensura\Service\Integration\VocabularyProvider`. Andere Plugins lesen Mensuras Tabellen nicht mehr
+direkt, sondern binden den Dienst lose ein – fehlt Mensura, kommt `null`, und der Aufrufer arbeitet ohne Vokabular:
+
+```xml
+<argument type="service" id="Lohndruckerei\Mensura\Service\Integration\VocabularyProvider" on-invalid="null"/>
+```
+
+Im Konstruktor als `?object` (oder ohne Typ) annehmen und per `method_exists()` prüfen, damit keine Mensura-Klasse
+geladen werden muss.
+
+| Methode | Eingabe | Sprache |
+|---|---|---|
+| `forLocale(string $locale)` | Locale-Code, z. B. `de-DE`, `en-GB` | erste Sprache mit diesem Locale; unbekannt → Systemsprache |
+| `forLanguage(string $languageId)` | Sprach-ID hex (z. B. `$context->getLanguageId()`) | ungültig → Systemsprache |
+
+Antwort (beide Methoden, einfache Arrays):
+
+```php
+[
+    'schema' => 1,
+    'calculations' => ['acryl' => 'Acrylglasplatten', …],          // technical_name => Name
+    'materials' => ['alu-3mm' => 'Aluminium composite 3 mm', …],   // technical_name => Name
+    'optionGroups' => [
+        'laminat' => ['label' => 'Laminat', 'values' => ['3j-laminat-matt' => '3J Laminat matt', …]],
+        …
+    ],
+]
+```
+
+Regeln:
+- Schlüssel ist immer der `technical_name` (Optionswerte innerhalb ihrer Gruppe); keine IDs, keine Preise, keine
+  Fremdschlüssel.
+- Nur **aktive** Kalkulationen und Materialien. Optionsgruppen und -werte haben kein Aktiv-Feld und kommen immer;
+  Gruppen ohne Werte erscheinen mit `values: []`.
+- Name: gewünschte Sprache → Systemsprache → technischer Name (nie leer). Kalkulationen sind nicht übersetzt
+  (ein Name für alle Sprachen).
+- Reihenfolge: Kalkulationen nach technischem Namen, Materialien, Gruppen und Werte nach Position, dann technischem
+  Namen. Bei doppeltem technischem Namen gilt der erste.
+- `schema` steigt nur bei einem Bruch; neue Schlüssel kommen ohne Erhöhung dazu.
 
 ## 6. Produktberater (künftiges eigenes Plugin)
 
