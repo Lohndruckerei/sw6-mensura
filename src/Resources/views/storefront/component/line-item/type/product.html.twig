@@ -64,6 +64,20 @@
                 {% if lmPan.overlap is defined %}
                     {% set lmHash = lmHash ~ '&po=' ~ lmPan.overlap %}
                 {% endif %}
+                {# Bohrungen (wie state.js encodeHash: Anzahl nur bei eigener Eingabe, Quelle, Durchmesser, Randabstand) #}
+                {% set lmHoles = lmCfg.holes ?? {} %}
+                {% if (lmHoles.source ?? null) == 'manual' %}
+                    {% set lmHash = lmHash ~ '&hs=manual' %}
+                {% endif %}
+                {% if (lmHoles.count ?? null) and (lmHoles.source ?? null) != 'auto' %}
+                    {% set lmHash = lmHash ~ '&hc=' ~ lmHoles.count %}
+                {% endif %}
+                {% if lmHoles.diameterMm ?? null %}
+                    {% set lmHash = lmHash ~ '&hd=' ~ lmHoles.diameterMm %}
+                {% endif %}
+                {% if lmHoles.edgeMm ?? null %}
+                    {% set lmHash = lmHash ~ '&he=' ~ lmHoles.edgeMm %}
+                {% endif %}
                 {# In Bestellungen (Konto, Abschluss: displayMode „order“) = Wiederbestellen: Konfiguration übernehmen (KONZEPT 3c) #}
                 <a class="lm-line-edit" href="{{ seoUrl('frontend.detail.page', { productId: lineItem.referencedId }) }}{{ lmHash }}">{{ ((displayMode ?? 'default') == 'order' ? 'ldMensura.lineItem.reorder' : 'ldMensura.lineItem.edit')|trans|sw_sanitize }}</a>
             {% endif %}

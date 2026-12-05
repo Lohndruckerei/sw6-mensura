@@ -171,7 +171,7 @@ export function syncOptions(data, prevConfig, nextConfig, memory = {}) {
 }
 
 /** Formatgrenzen und Mengengrenzen des Materials – sofortige Rückmeldung; das Backend prüft dasselbe. */
-export function localErrors(data, config) {
+export function localErrors(data, config, analysis = null) {
     const material = materialById(data, config.materialId);
     const l = material?.limits || {};
     const errors = [];
@@ -189,6 +189,115 @@ export function localErrors(data, config) {
     for (const name of activeGroupNames(data, config)) {
         const group = getGroup(data, name);
         if (group?.required && group.mode !== 'hidden' && !config.options?.[name]) errors.push({ code: 'option.choose', field: `options.${name}`, group: name, local: true });
+    }
+    return [...errors, ...holeErrors(data, config, analysis)];
+}
+
+/* ---------- Bohrungen (I8, Vertrag docs/contract/README.md „Bohrungen“) ---------- */
+
+/** Vorgaben laut Vertrag, falls die Gruppe keine eigenen `holes`-Einstellungen mitbringt */
+export const HOLE_DEFAULTS = Object.freeze({
+    diameters: [4, 5, 6, 8, 10].map((mm) => ({ mm, label: `Ø ${mm} mm` })),
+    defaultDiameterMm: 5, minDiameterMm: 4, freeDiameter: true, edgeMm: 10, edgeMinFactor: 2, evenCount: { min: 2, max: 40 },
+});
+export const HOLE_PATTERNS = ['none', 'corners', 'even', 'top', 'bottom', 'contour'];
+/** Bohrungen je Stück bei fester Lage */
+const FIXED_HOLES = { none: 0, corners: 4, top: 2, bottom: 2 };
+
+const posNum = (v) => { const n = Number(v); return v !== '' && v != null && Number.isFinite(n) && n > 0 ? n : null; };
+const posInt = (v) => { const n = posNum(v); return n != null && Number.isInteger(n) ? n : null; };
+
+/**
+ * Gewählte Bohrungs-Lage: aktive Gruppe vom Typ holes, gewählter Wert und Einstellungen; null ohne solche Gruppe.
+ * `pattern` null = alter Wert ohne holePattern (z. B. „bohrung: ja“), rechnet wie bisher ohne Eingaben.
+ */
+export function holeChoice(data, config, active = activeGroupNames(data, config)) {
+    for (const name of active) {
+        const group = getGroup(data, name);
+        if (group?.type !== 'holes') continue;
+        const value = findValue(group, config.options?.[name]);
+        const pattern = HOLE_PATTERNS.includes(value?.holePattern) ? value.holePattern : null;
+        const settings = { ...HOLE_DEFAULTS, ...(group.holes || {}) };
+        if (!Array.isArray(settings.diameters) || !settings.diameters.length) settings.diameters = HOLE_DEFAULTS.diameters;
+        return { group, value, pattern, settings };
+    }
+    return null;
+}
+
+/**
+ * Bohrungen je Stück, soweit bekannt: feste Lage (holeCount bzw. 4/2), Eingabe bei even/manual, Zahl aus der Datei
+ * bei contour/auto (`analysis` von LdProba); null = unbekannt.
+ */
+export function holeCountOf(choice, input = {}, analysis = null) {
+    if (!choice?.pattern) return null;
+    const { pattern, value } = choice;
+    if (pattern in FIXED_HOLES) return Number.isInteger(value?.holeCount) ? value.holeCount : FIXED_HOLES[pattern];
+    if (pattern === 'contour' && input.source !== 'manual') return posInt(analysis?.count);
+    return posInt(input.count);
+}
+
+/** Angaben für configuration.holes – nur bei einer Lage mit Bohrungen (nicht none, nicht alte Werte) */
+export function holesInput(data, config, analysis = null, active = activeGroupNames(data, config)) {
+    const choice = holeChoice(data, config, active);
+    if (!choice?.pattern || choice.pattern === 'none') return null;
+    const input = config.holes || {};
+    const { pattern, settings } = choice;
+    const out = {};
+    if (pattern === 'contour') out.source = input.source === 'manual' ? 'manual' : 'auto';
+    if (pattern === 'even' || pattern === 'contour') {
+        const count = holeCountOf(choice, input, analysis);
+        if (count != null) out.count = count;
+    }
+    out.diameterMm = posNum(input.diameterMm) ?? settings.defaultDiameterMm;
+    if (pattern !== 'contour') out.edgeMm = posNum(input.edgeMm) ?? settings.edgeMm;
+    return out;
+}
+
+/** Eingaben zu Bohrungen übernehmen: Anzahl ganzzahlig, Maße als Zahl, leer = Vorgabe (entfernt) */
+function normalizeHolesPatch(current, patch) {
+    const next = { ...(current || {}) };
+    for (const [key, raw] of Object.entries(patch || {})) {
+        if (key === 'source') next.source = raw === 'manual' ? 'manual' : 'auto';
+        else if (key === 'customDiameter') { if (raw) next.customDiameter = true; else delete next.customDiameter; }
+        else if (key === 'count') { const n = Math.round(Number(raw)); if (raw === '' || raw == null || !Number.isFinite(n) || n < 1) delete next.count; else next.count = Math.min(999, n); }
+        else if (key === 'diameterMm' || key === 'edgeMm') {
+            const n = Math.round(Number(raw) * 10) / 10;
+            if (raw === '' || raw == null || !Number.isFinite(n) || n <= 0) delete next[key]; else next[key] = Math.min(1000, n);
+        }
+    }
+    return next;
+}
+
+/** Feld zu den Bohrungs-Codes (Backend liefert ggf. kein `field`) */
+export const HOLE_FIELDS = {
+    'hole.count_required': 'holes.count', 'hole.count_range': 'holes.count', 'hole.diameter_min': 'holes.diameterMm',
+    'hole.edge_min': 'holes.edgeMm', 'hole.edge_too_large': 'holes.edgeMm',
+};
+export const holeField = (e) => (String(e?.field || '').startsWith('holes') ? e.field : HOLE_FIELDS[e?.code] || null);
+
+/** Sofortige Prüfung der Bohrungs-Eingaben wie im Vertrag (Backend prüft dasselbe; Datei-Fragen nur dort) */
+export function holeErrors(data, config, analysis = null) {
+    const choice = holeChoice(data, config);
+    const input = holesInput(data, config, analysis);
+    if (!choice || !input) return [];
+    const { pattern, settings } = choice;
+    const errors = [];
+    const push = (code, field, extra = {}) => errors.push({ code, field, local: true, ...extra });
+    const manualCount = pattern === 'even' || (pattern === 'contour' && input.source === 'manual');
+    if (manualCount && input.count == null) push('hole.count_required', 'holes.count');
+    const range = settings.evenCount || {};
+    if (pattern === 'even' && input.count != null && ((range.min != null && input.count < range.min) || (range.max != null && input.count > range.max))) {
+        const fix = input.count < (range.min ?? 0) ? range.min : range.max;
+        push('hole.count_range', 'holes.count', { min: range.min, max: range.max, fix: { 'holes.count': fix } });
+    }
+    const d = input.diameterMm;
+    const listed = settings.diameters.some((x) => x.mm === d);
+    if (d < settings.minDiameterMm || (!listed && !settings.freeDiameter)) push('hole.diameter_min', 'holes.diameterMm', { limit: settings.minDiameterMm, fix: { 'holes.diameterMm': settings.defaultDiameterMm } });
+    if (input.edgeMm != null) {
+        const minEdge = Math.round(settings.edgeMinFactor * d * 10) / 10;
+        const { width, height } = config.format;
+        if (input.edgeMm < minEdge) push('hole.edge_min', 'holes.edgeMm', { limit: minEdge, fix: { 'holes.edgeMm': minEdge } });
+        else if (2 * input.edgeMm >= width || (pattern === 'top' || pattern === 'bottom' ? input.edgeMm >= height : 2 * input.edgeMm >= height)) push('hole.edge_too_large', 'holes.edgeMm');
     }
     return errors;
 }
@@ -220,6 +329,8 @@ export function toConfiguration(state) {
     if (config.reference) out.reference = config.reference;
     const panelization = panelizationInput(data, config, active);
     if (panelization) out.panelization = panelization;
+    const holes = holesInput(data, config, state.holeAnalysis, active);
+    if (holes) out.holes = holes;
     return out;
 }
 
@@ -270,7 +381,7 @@ export const isFresh = (state) => Boolean(state.result) && state.resultKey === c
 /** Alle Fehler zur aktuellen Auswahl: vom Backend, solange das Ergebnis frisch ist, sonst die lokale Grenzprüfung. */
 export function allErrors(state) {
     if (isFresh(state)) return state.result.errors || [];
-    return localErrors(state.data, state.config);
+    return localErrors(state.data, state.config, state.holeAnalysis);
 }
 
 /**
@@ -286,6 +397,7 @@ export function currentErrors(state) {
 export const FIELD_PATHS = {
     width: 'format.width', height: 'format.height', motifs: 'motifs', perMotif: 'perMotif', reference: 'reference',
     panelPanels: 'panelization.panels', panelOverlap: 'panelization.overlap', panelComment: 'panelization.comment',
+    holeCount: 'holes.count', holeDiameter: 'holes.diameterMm', holeEdge: 'holes.edgeMm',
 };
 
 export const currentHints = (state) => (isFresh(state) ? state.result.hints || [] : []);
@@ -320,6 +432,7 @@ function initialConfig(data, partial) {
         // bedingte Gruppen nur, wenn ausdrücklich übergeben (Link, Wiederbestellen); danach entscheidet calculate
         conditionalGroups: conditionalGroupNames(data).filter((n) => partial?.options?.[n]),
         panelization: partial?.panelization ? { ...partial.panelization } : {},
+        holes: partial?.holes ? normalizeHolesPatch({}, partial.holes) : {},
     };
 }
 
@@ -385,6 +498,7 @@ function setPath(config, path, value) {
     else if (parts[0] === 'deliveryValue') next.deliveryValue = String(value);
     else if (parts[0] === 'materialId') next.materialId = String(value);
     else if (parts[0] === 'panelization' && parts.length === 2) next.panelization = normalizePanelPatch({ ...config.panelization }, { [parts[1]]: value });
+    else if (parts[0] === 'holes' && parts.length === 2) next.holes = normalizeHolesPatch(config.holes, { [parts[1]]: value });
     return next;
 }
 
@@ -415,7 +529,7 @@ function withFormatGroup(data, state, config) {
 }
 
 /** Aktionen, die die Konfiguration ändern (→ neue Preisberechnung). */
-export const CONFIG_ACTIONS = new Set(['material', 'format', 'rotate', 'motifs', 'perMotif', 'option', 'delivery', 'matrix', 'fix', 'restore', 'reference', 'panelization']);
+export const CONFIG_ACTIONS = new Set(['material', 'format', 'rotate', 'motifs', 'perMotif', 'option', 'delivery', 'matrix', 'fix', 'restore', 'reference', 'panelization', 'holes', 'holeAnalysis']);
 
 export function apply(state, action) {
     const { data } = state;
@@ -507,6 +621,12 @@ export function apply(state, action) {
         case 'panelization':
             // Eingaben zur Teilung (Richtung, Bahnen, Überlappung, Kommentar); wirksam nur bei Übergröße
             return { ...state, config: { ...state.config, panelization: normalizePanelPatch(state.config.panelization, action.patch) } };
+        case 'holes':
+            // Eingaben zu Bohrungen (Anzahl, automatisch/selbst, Durchmesser, Randabstand); wirksam nur bei passender Lage
+            return { ...state, config: { ...state.config, holes: normalizeHolesPatch(state.config.holes, action.patch) } };
+        case 'holeAnalysis':
+            // Zählung der Bohrkontur aus der Druckdatei (LdProba, ldProba:analysis); null = Datei entfernt
+            return { ...state, holeAnalysis: action.value || null };
         case 'preview':
             // Vorschau-Schalter „Bahnen anzeigen“ / „Lineal anzeigen“ (nur Anzeige)
             return { ...state, preview: { ...(state.preview || {}), [action.key]: Boolean(action.value) } };
@@ -517,7 +637,7 @@ export function apply(state, action) {
             // komplette Auswahl übernehmen (URL-Hash, Wiederbestellen); unbekannte Werte normalisiert das Backend
             const chosen = Boolean(action.layout) || Boolean(state.layoutChosen);
             const fresh = createState(data, { initial: action.config, layout: action.layout || (chosen ? state.layout : null), layoutChosen: chosen, step: action.step || state.step });
-            return { ...fresh, gross: state.gross, artwork: state.artwork || null };
+            return { ...fresh, gross: state.gross, artwork: state.artwork || null, holeAnalysis: state.holeAnalysis || null };
         }
         case 'layout': {
             if (!LAYOUTS.includes(action.value)) return state;
@@ -639,6 +759,15 @@ export function encodeHash(state) {
     if (pan?.panels) p.set('pn', pan.panels);
     // Überlappung nur, wenn sie von der Vorgabe des Materials abweicht
     if (pan && Number.isInteger(pan.overlap) && pan.overlap !== materialById(data, config.materialId)?.panelization?.overlap) p.set('po', pan.overlap);
+    // Bohrungen: nur Abweichungen von der Vorgabe (Anzahl, Quelle, Durchmesser, Randabstand)
+    const holes = holesInput(data, config, null);
+    if (holes) {
+        const st = holeChoice(data, config).settings;
+        if (config.holes?.count && holes.source !== 'auto') p.set('hc', config.holes.count);
+        if (holes.source === 'manual') p.set('hs', 'manual');
+        if (holes.diameterMm !== st.defaultDiameterMm) p.set('hd', holes.diameterMm);
+        if (holes.edgeMm != null && holes.edgeMm !== st.edgeMm) p.set('he', holes.edgeMm);
+    }
     if (state.layout !== standardLayout(data, config.materialId)) p.set('v', state.layout);
     if (state.layout === 'guided' && state.step && state.step !== 'material') p.set('s', state.step);
     return HASH_PREFIX + p.toString();
@@ -663,6 +792,12 @@ export function decodeHash(data, hash) {
             ['direction', ['vertical', 'horizontal'].includes(p.get('pd')) ? p.get('pd') : undefined],
             ['panels', int('pn')],
             ['overlap', int('po')],
+        ].filter(([, v]) => v !== undefined)),
+        holes: Object.fromEntries([
+            ['count', int('hc')],
+            ['source', p.get('hs') === 'manual' ? 'manual' : undefined],
+            ['diameterMm', /^\d+(\.\d+)?$/.test(p.get('hd') || '') ? Number(p.get('hd')) : undefined],
+            ['edgeMm', /^\d+(\.\d+)?$/.test(p.get('he') || '') ? Number(p.get('he')) : undefined],
         ].filter(([, v]) => v !== undefined)),
     };
     return { config, layout: p.get('v') || null, step: p.get('s') || null };

@@ -1,0 +1,233 @@
+// Bohrungen (I8, Vertrag docs/contract/README.md „Bohrungen“): Lage als Kacheln, Felder nach Lage, configuration.holes,
+// sofortige Prüfung, maßstäbliche Skizze, Zahl aus der Druckdatei (ldProba:analysis). Eigene Testdaten nach dem Vertrag,
+// solange der Kern (kern/bohrungen) noch keine Fixture liefert: Aluverbund mit einer Gruppe vom Typ holes.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { loadCases, loadConfigurators, makeCtx, readSource, SRC, textOf } from './helpers.mjs';
+
+const S = await import(join(SRC, 'state.js'));
+const R = await import(join(SRC, 'render.js'));
+const H = await import(join(SRC, 'render-holes.js'));
+const A = await import(join(SRC, 'artwork.js'));
+const P = await import(join(SRC, 'pictograms.js'));
+const { FixtureClient } = await import(join(SRC, 'api-client.js'));
+
+const ctx = await makeCtx('de-DE');
+const alu = loadConfigurators().find((c) => c.name === 'aluverbund').data;
+const START = loadCases().find((c) => c.name === 'alu-mindestpreis').request;
+
+/** Aluverbund mit Bohrungen nach Vertrag (type holes, holePattern/holeCount, Einstellungen unter holes) */
+function withHoles(over = {}) {
+    const data = structuredClone(alu);
+    const g = data.groups.find((x) => x.technicalName === 'bohrung');
+    Object.assign(g, {
+        name: 'Bohrungen', type: 'holes', displayType: 'select', helpText: 'Lage der Bohrungen, z. B. 4 Ecken.',
+        holes: {
+            diameters: [4, 5, 6, 8, 10].map((mm) => ({ mm, label: `Ø ${mm} mm` })),
+            defaultDiameterMm: 5, minDiameterMm: 4, freeDiameter: true, edgeMm: 10, edgeMinFactor: 2, evenCount: { min: 2, max: 40 }, autoRequiresFile: true,
+            ...over,
+        },
+        values: [
+            { technicalName: 'keine', name: 'keine', holePattern: 'none', holeCount: 0 },
+            { technicalName: 'ecken-4', name: '4 Ecken', holePattern: 'corners', holeCount: 4 },
+            { technicalName: 'gleichmaessig', name: 'x gleichmäßig', holePattern: 'even', holeCount: null },
+            { technicalName: 'oben-2', name: '2 oben', holePattern: 'top', holeCount: 2 },
+            { technicalName: 'unten-2', name: '2 unten', holePattern: 'bottom', holeCount: 2 },
+            { technicalName: 'kontur', name: 'nach Bohrkontur', holePattern: 'contour', holeCount: null },
+        ],
+    });
+    return data;
+}
+const data = withHoles();
+const at = (value, extra = {}, layout = 'compact') => {
+    let s = S.createState(data, { initial: { ...START, format: { width: 1000, height: 500 }, options: { ...START.options, bohrung: value } }, layout });
+    if (Object.keys(extra).length) s = S.apply(s, { type: 'holes', patch: extra });
+    return s;
+};
+const codes = (s) => S.allErrors(s).map((e) => e.code);
+
+test('configuration.holes: feste Lage mit Vorgaben, even/contour mit Anzahl, keine bzw. alte Werte ohne holes', () => {
+    assert.equal(S.toConfiguration(at('keine')).holes, undefined);
+    assert.deepEqual(S.toConfiguration(at('ecken-4')).holes, { diameterMm: 5, edgeMm: 10 });
+    assert.deepEqual(S.toConfiguration(at('oben-2', { diameterMm: '8', edgeMm: '20' })).holes, { diameterMm: 8, edgeMm: 20 });
+    assert.deepEqual(S.toConfiguration(at('gleichmaessig', { count: '6' })).holes, { count: 6, diameterMm: 5, edgeMm: 10 });
+    // Bohrkontur: Standard automatisch, ohne Randabstand; Zahl erst aus der Datei
+    assert.deepEqual(S.toConfiguration(at('kontur')).holes, { source: 'auto', diameterMm: 5 });
+    const withFile = S.apply(at('kontur'), { type: 'holeAnalysis', value: { uploadId: 'u1', count: 3 } });
+    assert.deepEqual(S.toConfiguration(withFile).holes, { source: 'auto', count: 3, diameterMm: 5 });
+    assert.deepEqual(S.toConfiguration(at('kontur', { source: 'manual', count: 7 })).holes, { source: 'manual', count: 7, diameterMm: 5 });
+    // eigene Eingabe zählt bei automatisch nicht (Datei hat Vorrang)
+    assert.equal(S.toConfiguration(at('kontur', { count: 7 })).holes.count, undefined);
+    // alte Fixture ohne type holes: unverändert
+    assert.equal(S.toConfiguration(S.createState(alu, { initial: { ...START, options: { ...START.options, bohrung: 'ja' } } })).holes, undefined);
+    assert.ok(S.CONFIG_ACTIONS.has('holes') && S.CONFIG_ACTIONS.has('holeAnalysis'), 'beides rechnet neu');
+});
+
+test('sofortige Prüfung wie im Vertrag: count_required, count_range, diameter_min, edge_min, edge_too_large', () => {
+    assert.deepEqual(codes(at('gleichmaessig')), ['hole.count_required']);
+    assert.deepEqual(codes(at('kontur', { source: 'manual' })), ['hole.count_required']);
+    assert.deepEqual(codes(at('kontur')), [], 'automatisch ohne Datei: nur Hinweis, kein Fehler');
+    const range = S.allErrors(at('gleichmaessig', { count: 50 }))[0];
+    assert.equal(range.code, 'hole.count_range');
+    assert.deepEqual(range.fix, { 'holes.count': 40 });
+    assert.deepEqual(codes(at('ecken-4', { diameterMm: 3 })), ['hole.diameter_min']);
+    assert.deepEqual(codes(withFree(false, 4.5)), ['hole.diameter_min'], 'freier Durchmesser nicht erlaubt');
+    assert.deepEqual(codes(withFree(true, 4.5)), [], 'frei erlaubt ab 4 mm');
+    const edge = S.allErrors(at('ecken-4', { diameterMm: 8, edgeMm: 10 }))[0];
+    assert.equal(edge.code, 'hole.edge_min');
+    assert.deepEqual(edge.fix, { 'holes.edgeMm': 16 });
+    assert.deepEqual(codes(at('ecken-4', { edgeMm: 300 })), ['hole.edge_too_large'], '2 × 300 mm passt nicht in 500 mm Höhe');
+    assert.deepEqual(codes(at('oben-2', { edgeMm: 300 })), [], 'oben: nur Breite und eine Kante zählen');
+    // Fix-Knopf setzt den Wert
+    assert.equal(S.apply(at('ecken-4', { diameterMm: 8, edgeMm: 10 }), { type: 'fix', fix: edge.fix }).config.holes.edgeMm, 16);
+});
+function withFree(free, d) {
+    const s = S.createState(withHoles({ freeDiameter: free }), { initial: { ...START, options: { ...START.options, bohrung: 'ecken-4' } } });
+    return S.apply(s, { type: 'holes', patch: { diameterMm: d } });
+}
+
+test('Lage als Kacheln mit eigenem Piktogramm, auch bei displayType select; in allen drei Darstellungen', () => {
+    for (const v of data.groups.find((g) => g.technicalName === 'bohrung').values) {
+        const pic = P.pictogramFor({ type: 'holes' }, v);
+        assert.ok(pic.exact, v.technicalName);
+        assert.equal(pic.svg, P.pictogramFor({ type: 'holes' }, { holePattern: v.holePattern }).svg);
+    }
+    assert.notEqual(P.pictogramFor({ type: 'holes' }, { holePattern: 'top' }).svg, P.pictogramFor({ type: 'holes' }, { holePattern: 'bottom' }).svg);
+    const simple = R.renderSimple(ctx, S.apply(at('ecken-4', {}, 'simple'), { type: 'step', key: 'options' }));
+    const fs = simple.match(/<fieldset class="lm-tilegroup[^"]*"[^>]*data-lm-group-field="bohrung"[\s\S]*?<\/fieldset>/);
+    assert.ok(fs, 'Kachelgruppe');
+    assert.equal((fs[0].match(/class="lm-tile /g) || []).length, 6);
+    assert.match(simple, /data-lm-holes="corners"/);
+    const guided = R.renderGuided(ctx, S.apply(at('ecken-4', {}, 'guided'), { type: 'step', key: 'group:bohrung' }));
+    assert.match(guided, /data-lm-holes="corners"/);
+    assert.match(R.renderCompact(ctx, at('ecken-4')), /data-lm-holes="corners"/);
+    assert.doesNotMatch(R.renderCompact(ctx, at('keine')), /data-lm-holes/);
+});
+
+test('Felder nur nach Bedarf: Anzahl bei even, Schalter bei contour, Durchmesser aus der Liste, Randabstand mit Vorgabe', () => {
+    const corners = H.holesFields(ctx, at('ecken-4'), { errorText: () => '', fixButton: () => '' });
+    assert.doesNotMatch(corners, /data-lm-field="holeCount"/);
+    assert.match(corners, /data-lm-field="holeEdge"[^>]*|placeholder="10"/);
+    assert.match(corners, /<option value="5" selected>Ø 5 mm<\/option>/);
+    assert.match(corners, /<option value="custom" >anderer Durchmesser …<\/option>/);
+    const even = R.renderCompact(ctx, at('gleichmaessig'));
+    assert.match(even, /data-lm-field="holeCount"[^>]*aria-invalid="true"/);
+    assert.ok(textOf(even).includes('Bitte die Anzahl der Bohrungen angeben.'));
+    const contour = R.renderCompact(ctx, at('kontur'));
+    assert.match(contour, /data-lm-action="holeSource" data-lm-value="auto" aria-pressed="true"/);
+    assert.doesNotMatch(contour, /data-lm-field="holeEdge"/, 'kein Randabstand bei Bohrkontur');
+    assert.doesNotMatch(contour, /data-lm-field="holeCount"/);
+    assert.match(contour, /data-lm-hole-status="pending"/);
+    const file = R.renderCompact(ctx, S.apply(at('kontur'), { type: 'holeAnalysis', value: { uploadId: 'u', count: 3 } }));
+    assert.ok(textOf(file).includes('3 Bohrungen aus Ihrer Druckdatei'));
+    assert.match(R.renderCompact(ctx, at('kontur', { source: 'manual' })), /data-lm-field="holeCount"/);
+    // eigener Durchmesser: Zahlenfeld erscheint, Liste steht auf „anderer“
+    const custom = R.renderCompact(ctx, at('ecken-4', { customDiameter: true, diameterMm: 7 }));
+    assert.match(custom, /<option value="custom" selected>/);
+    assert.match(custom, /data-lm-field="holeDiameterFree"[^>]*|value="7"/);
+    assert.equal(S.toConfiguration(at('ecken-4', { customDiameter: true, diameterMm: 7 })).holes.diameterMm, 7);
+    // ohne freien Durchmesser keine Option „anderer“
+    assert.doesNotMatch(H.holesFields(ctx, withFree(false, 5), { errorText: () => '', fixButton: () => '' }), /value="custom"/);
+    // einfach: Hilfe hinter „i“ statt Tooltip
+    const simple = R.renderSimple(ctx, S.apply(at('gleichmaessig', {}, 'simple'), { type: 'step', key: 'options' }));
+    assert.match(simple, /data-lm-info="[^"]*-hcount-h"/);
+    assert.doesNotMatch(simple.match(/<div class="lm-holes"[\s\S]*?<\/div><\/div>/)[0], /lm-help__tip/);
+});
+
+test('Skizze: Bohrungen maßstäblich mit Randabstand; even verteilt nach Kantenlänge; contour/keine ohne Punkte', () => {
+    const pts = H.holePointsMm('even', 6, 1000, 500, 10);
+    assert.equal(pts.length, 6);
+    assert.deepEqual(pts.slice(0, 4), [[10, 10], [990, 10], [10, 490], [990, 490]]);
+    assert.deepEqual(pts.slice(4), [[500, 10], [500, 490]], 'zusätzliche auf den langen Seiten');
+    assert.equal(H.holePointsMm('even', 10, 1000, 500, 10).length, 10);
+    assert.deepEqual(H.holePointsMm('top', null, 600, 400, 20), [[20, 20], [580, 20]]);
+    assert.deepEqual(H.holePointsMm('bottom', null, 600, 400, 20), [[20, 380], [580, 380]]);
+    const circles = (s) => (R.renderPreview(ctx, s).match(/class="lm-pv__hole"/g) || []).length;
+    assert.equal(circles(at('ecken-4')), 4);
+    assert.equal(circles(at('gleichmaessig', { count: 6 })), 6);
+    assert.equal(circles(at('oben-2')), 2);
+    assert.equal(circles(at('kontur')), 0);
+    assert.equal(circles(at('keine')), 0);
+    // maßstäblich: 1000 mm → 250 px, Randabstand 40 mm → 10 px, Ø 10 mm → Radius 1,25 → mindestens 1,6 px
+    const svg = R.renderPreview(ctx, at('oben-2', { edgeMm: 40, diameterMm: 10 }));
+    const [cx] = [...svg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)" class="lm-pv__hole"/g)].map((m) => m.slice(1).map(Number));
+    assert.equal(cx[0], 35 + 10, 'x = Blattrand 35 px + 40 mm × 0,25');
+    assert.equal(cx[2], 1.6);
+    // alte Werte („bohrung: ja“) wie bisher als Andeutung in den Ecken
+    assert.equal((R.renderPreview(ctx, S.createState(alu, { initial: { ...START, options: { ...START.options, bohrung: 'ja' } } })).match(/lm-pv__hole/g) || []).length, 4);
+});
+
+test('Proba: ldProba:analysis übernimmt contours.hole.count, fragt mit ldMensura:analysisRequest nach', () => {
+    const pid = data.productId;
+    assert.deepEqual(A.analysisFromEvent({ productId: pid.toUpperCase(), uploadId: 'u1', contours: { hole: { count: 5 } } }, pid), { uploadId: 'u1', count: 5, differs: false });
+    assert.deepEqual(A.analysisFromEvent({ productId: pid, uploadId: 'u1', contours: {} }, pid), { uploadId: 'u1', count: null, differs: false });
+    assert.equal(A.analysisFromEvent({ productId: pid, uploadId: null }, pid), null, 'Datei entfernt');
+    assert.equal(A.analysisFromEvent({ productId: 'fremd', uploadId: 'u', contours: { hole: { count: 2 } } }, pid), undefined);
+    assert.equal(A.analysisFromEvent({ productId: pid, lineItemId: 'li', uploadId: 'u', contours: { hole: { count: 2 } } }, pid), undefined, 'Warenkorb-Position');
+    const doc = new EventTarget();
+    const requests = [];
+    const got = [];
+    doc.addEventListener(A.ANALYSIS_REQUEST_EVENT, (e) => {
+        requests.push(e.detail);
+        doc.dispatchEvent(new CustomEvent(A.ANALYSIS_EVENT, { detail: { productId: pid, lineItemId: null, uploadId: 'u9', contours: { hole: { count: 4 } } } }));
+    });
+    const stop = A.listenForAnalysis(doc, pid, (v) => got.push(v));
+    assert.deepEqual(requests, [{ productId: pid }]);
+    assert.deepEqual(got, [{ uploadId: 'u9', count: 4, differs: false }]);
+    stop();
+    doc.dispatchEvent(new CustomEvent(A.ANALYSIS_EVENT, { detail: { productId: pid, uploadId: 'u10', contours: { hole: { count: 1 } } } }));
+    assert.equal(got.length, 1, 'abgemeldet');
+});
+
+test('Hinweis hole.count_pending im Beispielmodus; Codes hole.* mit Text; Link behält die Eingaben', async () => {
+    const client = new FixtureClient({ configurators: [data], cases: [] });
+    const pending = await client.calculate(S.toConfiguration(at('kontur')));
+    assert.ok(pending.hints.some((h) => h.code === 'hole.count_pending'));
+    const counted = await client.calculate(S.toConfiguration(S.apply(at('kontur'), { type: 'holeAnalysis', value: { uploadId: 'u', count: 3 } })));
+    assert.ok(!counted.hints.some((h) => h.code === 'hole.count_pending'));
+    assert.ok((await client.calculate(S.toConfiguration(at('gleichmaessig')))).errors.some((e) => e.code === 'hole.count_required'));
+    // Texte aus den Snippets, Platzhalter ersetzt
+    const html = R.renderCompact(ctx, at('ecken-4', { diameterMm: 8, edgeMm: 10 }));
+    assert.ok(textOf(html).includes('Randabstand mindestens 16 mm.'));
+    assert.match(html, /data-lm-action="fix" data-lm-fix="\{&quot;holes\.edgeMm&quot;:16\}"/);
+    // URL-Hash: Eingaben hin und zurück
+    const s = at('kontur', { source: 'manual', count: 7, diameterMm: 8 });
+    const back = S.decodeHash(data, S.encodeHash(s));
+    assert.deepEqual(S.toConfiguration(S.createState(data, { initial: back.config })).holes, { source: 'manual', count: 7, diameterMm: 8 });
+    assert.doesNotMatch(S.encodeHash(at('ecken-4')), /[?&]h[csde]=/, 'Vorgaben nicht im Link');
+    const twig = readSource('src/Resources/views/storefront/component/line-item/type/product.html.twig');
+    for (const k of ['hs=manual', "'&hc='", "'&hd='", "'&he='"]) assert.ok(twig.includes(k), k);
+});
+
+// Proba-Antwort 05.12.: count null = nicht sicher gezählt; pages[] je Seite, bei verschiedenen Motiven die höchste Zahl.
+// Ereignis simuliert nach Proba-Fixture docs/contract/fixtures/upload/pdf-bohrungen-4.json (Repo sw6-proba).
+const PROBA_HOLE_4 = { count: 4, color: 'Bohrung', closed: 4, open: 0, pages: [{ page: 1, count: 4 }], diameters: [5, 5, 5, 5.2].map((d) => ({ diameterMm: d, round: true, page: 1 })), warnings: [] };
+
+test('Proba-Fixture (4 Bohrungen): Zahl übernommen, Status „aus der Datei“, configuration.holes.count = 4', () => {
+    const value = A.analysisFromEvent({ productId: data.productId, lineItemId: null, uploadId: '0190a1b2c3d4e5f60718293a4b5c6d80', contours: { hole: PROBA_HOLE_4, cut: null } }, data.productId);
+    assert.deepEqual(value, { uploadId: '0190a1b2c3d4e5f60718293a4b5c6d80', count: 4, differs: false });
+    const s = S.apply(at('kontur'), { type: 'holeAnalysis', value });
+    assert.equal(S.toConfiguration(s).holes.count, 4);
+    assert.match(R.renderCompact(ctx, s), /data-lm-hole-status="file"/);
+});
+
+test('nicht sicher gezählt (count null): Hinweis und Knopf „selbst eingeben“; verschiedene Motive: höchste Zahl mit Hinweis', () => {
+    const pid = data.productId;
+    const unsure = A.analysisFromEvent({ productId: pid, uploadId: 'u', contours: { hole: { ...PROBA_HOLE_4, count: null } } }, pid);
+    assert.equal(unsure.count, null);
+    const s = S.apply(at('kontur'), { type: 'holeAnalysis', value: unsure });
+    assert.equal(S.toConfiguration(s).holes.count, undefined);
+    const html = R.renderCompact(ctx, s);
+    assert.match(html, /data-lm-hole-status="uncertain"/);
+    assert.match(html, /data-lm-action="holeSource" data-lm-value="manual">Anzahl selbst eingeben<\/button>/);
+    assert.deepEqual(S.toConfiguration(S.apply(s, { type: 'holes', patch: { source: 'manual', count: 5 } })).holes, { source: 'manual', count: 5, diameterMm: 5 });
+    // ohne count, Seiten verschieden → höchste Zahl, Hinweis
+    const mixed = A.analysisFromEvent({ productId: pid, uploadId: 'u', contours: { hole: { pages: [{ page: 1, count: 4 }, { page: 2, count: 6 }] } } }, pid);
+    assert.deepEqual(mixed, { uploadId: 'u', count: 6, differs: true });
+    const sm = S.apply(at('kontur'), { type: 'holeAnalysis', value: mixed });
+    assert.equal(S.toConfiguration(sm).holes.count, 6);
+    assert.ok(textOf(R.renderCompact(ctx, sm)).includes('6 Bohrungen aus Ihrer Druckdatei – die Motive haben verschieden viele'));
+    // Proba-count hat Vorrang vor pages
+    assert.equal(A.analysisFromEvent({ productId: pid, uploadId: 'u', contours: { hole: { count: 5, pages: [{ page: 1, count: 4 }, { page: 2, count: 6 }] } } }, pid).count, 5);
+});

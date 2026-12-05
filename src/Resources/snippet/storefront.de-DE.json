@@ -27,7 +27,12 @@
         "panelDirection": "Senkrecht = Bahnen nebeneinander (senkrechte Nähte), waagerecht = übereinander. Automatisch wählt den geringsten Verschnitt, z. B. waagerecht bei einem breiten, niedrigen Banner.",
         "panelPanels": "Anzahl Bahnen, in die das Motiv geteilt wird, z. B. 3 Bahnen für eine 3 m breite Wand. Zu wenige Bahnen werden zu breit – dann schlagen wir die Mindestzahl vor.",
         "panelOverlap": "Wie weit benachbarte Bahnen übereinanderliegen, damit kein Spalt entsteht, z. B. %mm% mm (Vorgabe). 0 = auf Stoß.",
-        "panelComment": "Beschreiben Sie, wie geteilt werden soll, z. B. „Naht bei 1.200 mm von links, nicht durch das Logo“. Ein Mitarbeiter prüft das vor dem Druck."
+        "panelComment": "Beschreiben Sie, wie geteilt werden soll, z. B. „Naht bei 1.200 mm von links, nicht durch das Logo“. Ein Mitarbeiter prüft das vor dem Druck.",
+        "holeCount": "Wie viele Bohrungen jedes Stück bekommt. Beispiel: 6.",
+        "holeCountEven": "Wie viele Bohrungen jedes Stück bekommt, gleichmäßig am Rand verteilt (%min%–%max%). Beispiel: 6 = vier Ecken und je eine in der Mitte der langen Seiten.",
+        "holeSource": "Automatisch: Wir zählen die Bohrkontur (Volltonfarbe „Bohrung“) in Ihrer Druckdatei. Selbst eingeben: Sie geben die Anzahl je Stück an, z. B. 8.",
+        "holeDiameter": "Gebohrter Durchmesser. Mindestens %min% mm. Beispiel: 5 mm für Schrauben M4.",
+        "holeEdge": "Abstand von der Mitte der Bohrung zum Rand, Vorgabe %mm% mm. Mindestens %factor% × Durchmesser, damit nichts ausbricht, z. B. 10 mm bei Ø 5 mm."
       },
       "layout": {
         "label": "Darstellung",
@@ -78,7 +83,12 @@
         "heightMax": "%material%: Höhe höchstens %limit% mm",
         "motifsMax": "Höchstens %limit% Motive je Position",
         "quantityMax": "Höchstens %limit% Stück je Position – für größere Mengen erstellen wir gern ein Angebot.",
-        "choose": "Bitte %group% wählen."
+        "choose": "Bitte %group% wählen.",
+        "holeCountRequired": "Bitte die Anzahl der Bohrungen angeben.",
+        "holeCountRange": "Bitte %min% bis %max% Bohrungen angeben.",
+        "holeDiameterMin": "Durchmesser mindestens %limit% mm.",
+        "holeEdgeMin": "Randabstand mindestens %limit% mm.",
+        "holeEdgeTooLarge": "Mit diesem Randabstand passen die Bohrungen nicht aufs Format."
       },
       "fix": {
         "format": "Auf %value% mm setzen",
@@ -211,6 +221,21 @@
         "more": "Mehr erfahren",
         "next": "Weiter",
         "done": "Fertig – zum Preis"
+      },
+      "holes": {
+        "count": "Anzahl je Stück",
+        "source": "Anzahl",
+        "sourceAuto": "automatisch ermitteln",
+        "sourceManual": "selbst eingeben",
+        "fromFile": "%count% Bohrungen aus Ihrer Druckdatei",
+        "pending": "Die Anzahl ermitteln wir aus Ihrer Druckdatei (Bohrkontur). Bis dahin rechnen wir ohne Bohrungen.",
+        "diameter": "Durchmesser",
+        "diameterOther": "anderer Durchmesser …",
+        "diameterFree": "Durchmesser in mm",
+        "edge": "Randabstand in mm",
+        "fromFileDiffers": "%count% Bohrungen aus Ihrer Druckdatei – die Motive haben verschieden viele, wir rechnen vorläufig mit der höchsten Zahl.",
+        "uncertain": "Wir konnten die Bohrungen in Ihrer Datei nicht sicher zählen.",
+        "enterManually": "Anzahl selbst eingeben"
       }
     },
     "lineItem": {

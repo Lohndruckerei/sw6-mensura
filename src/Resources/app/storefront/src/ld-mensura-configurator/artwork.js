@@ -80,3 +80,47 @@ export function listenForArtwork(target, productId, onArtwork) {
     target.dispatchEvent(new CustomEvent(REQUEST_EVENT, { detail: { productId } }));
     return () => target.removeEventListener(PREVIEW_EVENT, handler);
 }
+
+/* ---------- Zählung der Bohrkontur (I8, Vertrag „Bohrungen“, Proba 0.8.1) ---------- */
+
+/**
+ * LdProba meldet nach der Dateiprüfung `ldProba:analysis` mit `detail = { productId, lineItemId, uploadId, contours }`;
+ * `contours.hole.count` = Bohrungen je Stück. Mensura fragt nach dem Start mit `ldMensura:analysisRequest { productId }`
+ * nach. `uploadId: null` = Datei entfernt. Ohne Proba passiert nichts (Hinweis hole.count_pending bleibt).
+ */
+export const ANALYSIS_EVENT = 'ldProba:analysis';
+export const ANALYSIS_REQUEST_EVENT = 'ldMensura:analysisRequest';
+
+/**
+ * Ereignis-Detail → `{ uploadId, count, differs }`, `null` = Datei entfernt, `undefined` = nicht für uns bzw. unbrauchbar.
+ * Positionen im Warenkorb (lineItemId gesetzt) zählen hier nicht.
+ * `count`: Bohrungen je Stück (contours.hole.count); null = Proba hat nicht sicher gezählt → Kunde gibt selbst ein.
+ * Fehlt count ganz, gilt die höchste Zahl aus `contours.hole.pages[]` (verschiedene Motive, vorläufig, Proba 05.12.).
+ * `differs`: Die Seiten haben verschiedene Zahlen (Proba-Hinweis hole.count_differs).
+ */
+export function analysisFromEvent(detail, productId) {
+    if (!detail || typeof detail !== 'object' || !productId) return undefined;
+    if (String(detail.productId || '').toLowerCase() !== String(productId).toLowerCase()) return undefined;
+    if (detail.lineItemId) return undefined;
+    if (detail.uploadId == null) return null;
+    const hole = detail.contours?.hole || {};
+    const pages = (Array.isArray(hole.pages) ? hole.pages : []).map((p) => p?.count).filter((c) => Number.isInteger(c) && c > 0);
+    let count = hole.count;
+    if (count === undefined && pages.length) count = Math.max(...pages);
+    return {
+        uploadId: String(detail.uploadId),
+        count: Number.isInteger(count) && count > 0 ? count : null,
+        differs: new Set(pages).size > 1,
+    };
+}
+
+/** Auf Proba hören und einmal nachfragen; `onAnalysis(value)` bekommt `{ count, uploadId }` oder `null`. */
+export function listenForAnalysis(target, productId, onAnalysis) {
+    const handler = (event) => {
+        const value = analysisFromEvent(event?.detail, productId);
+        if (value !== undefined) onAnalysis(value);
+    };
+    target.addEventListener(ANALYSIS_EVENT, handler);
+    target.dispatchEvent(new CustomEvent(ANALYSIS_REQUEST_EVENT, { detail: { productId } }));
+    return () => target.removeEventListener(ANALYSIS_EVENT, handler);
+}

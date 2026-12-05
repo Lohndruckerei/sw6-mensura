@@ -3,7 +3,7 @@
  * Klicks/Eingaben in Aktionen. Wird vom Shopware-JS-Plugin und von der statischen Testseite genutzt.
  */
 
-import { listenForArtwork } from './artwork.js';
+import { listenForAnalysis, listenForArtwork } from './artwork.js';
 import { MensuraController } from './controller.js';
 import { FixtureClient, loadFixturesFromUrl, StoreApiClient, StorefrontClient } from './api-client.js';
 import { announcementFor, renderConfigurator } from './render.js';
@@ -323,6 +323,7 @@ export async function mountConfigurator(el, options = {}) {
                 break;
             }
             case 'gross': controller.dispatch({ type: 'gross', value: value === '1' }); break;
+            case 'holeSource': controller.dispatch({ type: 'holes', patch: { source: value } }); break;
             case 'dismissNotice': controller.dispatch({ type: 'dismissNotice' }); break;
             case 'retry': controller.lastRequestKey = null; controller.calculateNow(); break;
             case 'focus': document.getElementById(value)?.focus(); break;
@@ -353,6 +354,10 @@ export async function mountConfigurator(el, options = {}) {
             case 'panelPanels': return { type: 'panelization', patch: { panels: value } };
             case 'panelOverlap': return { type: 'panelization', patch: { overlap: value } };
             case 'panelComment': return { type: 'panelization', patch: { comment: value } };
+            case 'holeCount': return { type: 'holes', patch: { count: value } };
+            case 'holeDiameter': return { type: 'holes', patch: value === 'custom' ? { customDiameter: true } : { diameterMm: value, customDiameter: false } };
+            case 'holeDiameterFree': return { type: 'holes', patch: { diameterMm: value } };
+            case 'holeEdge': return { type: 'holes', patch: { edgeMm: value } };
             case 'preview': return { type: 'preview', key: target.getAttribute('data-lm-key'), value: target.checked };
             default: return null;
         }
@@ -411,6 +416,8 @@ export async function mountConfigurator(el, options = {}) {
 
     draw();
     const stopArtwork = listenForArtwork(document, artworkProductId, (value) => controller.dispatch({ type: 'artwork', value }));
+    // Bohrungen „automatisch ermitteln“: Zahl aus der Bohrkontur der Druckdatei (LdProba) übernehmen
+    const stopAnalysis = listenForAnalysis(document, artworkProductId, (value) => controller.dispatch({ type: 'holeAnalysis', value }));
     controller.calculateNow();
-    return { controller, ctx, el, stopArtwork };
+    return { controller, ctx, el, stopArtwork, stopAnalysis };
 }

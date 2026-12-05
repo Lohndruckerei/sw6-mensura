@@ -173,6 +173,7 @@ const KINDS = {
 /** Art einer Optionsgruppe aus technischem Namen, Typ und Name */
 export function groupKind(group) {
     const k = `${group?.technicalName || ''} ${group?.name || ''}`.toLowerCase();
+    if (group?.type === 'holes') return 'holes';
     if (group?.type === 'delivery' || /liefer/.test(k)) return 'delivery';
     if (group?.type === 'format' || /^format/.test(k)) return 'format';
     // spezielle Gruppen zuerst: „Druck spiegeln“ ist kein Druck, „Laufrichtung (Rolle)“ kein Schnitt
@@ -191,8 +192,21 @@ export function groupKind(group) {
     return 'generic';
 }
 
+/* Bohrungen nach Lage (holePattern, I8): Platte quer, Bohrungen als Akzent-Kreise */
+const PLATE = '<rect x="7" y="12" width="34" height="24" rx="1.5"/>';
+const dots = (pts) => pts.map(([x, y]) => `<circle class="a" cx="${x}" cy="${y}" r="2.2"/>`).join('');
+export const HOLE_PATTERN_ART = {
+    none: `${PLATE}<path class="a" d="M14 34 34 14"/>`,
+    corners: `${PLATE}${dots([[12, 17], [36, 17], [12, 31], [36, 31]])}`,
+    even: `${PLATE}${dots([[12, 17], [24, 17], [36, 17], [12, 31], [24, 31], [36, 31]])}`,
+    top: `${PLATE}${dots([[12, 17], [36, 17]])}`,
+    bottom: `${PLATE}${dots([[12, 31], [36, 31]])}`,
+    contour: `${PLATE}<path class="a" stroke-dasharray="2.5 2" d="M15 19a4 4 0 1 0 0.01 0M31 26a5 5 0 1 0 0.01 0"/>${dots([[15, 23], [31, 31]]).replace(/r="2.2"/g, 'r="1.4"')}`,
+};
+
 /** Zeichnung für einen Wert; `exact` = eigenes Motiv (sonst neutrales Symbol der Gruppe) */
 export function pictogramFor(group, value) {
+    if (HOLE_PATTERN_ART[value?.holePattern]) return { svg: svg(HOLE_PATTERN_ART[value.holePattern]), exact: true };
     const kind = KINDS[groupKind(group)];
     const key = `${value?.technicalName || ''} ${value?.name || ''}`.toLowerCase().trim();
     const dyn = kind.dynamic ? kind.dynamic(value || {}) : null;
