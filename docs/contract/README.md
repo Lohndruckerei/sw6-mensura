@@ -80,13 +80,14 @@ das Material es erlaubt. Alles optional; Materialien ohne Rohformate verhalten s
 
 ## Bohrungen (I8, Vertrag 05.12.2026)
 
-Antworten des Benutzers aus Runde 12/13; offen sind I8-10 (Motive mit verschiedener Anzahl), I8-11 (Mindestbetrag) und
-I8-12 (Durchmesser als Lochmaß oder Schraube). Diese drei Punkte legt der Vertrag bewusst nicht fest.
+Antworten des Benutzers aus Runde 12–14. Runde 14 (05.12.2026): I8-10 a) je Motiv genau (Bohrungen der Seite × Stück je
+Motiv, aufaddiert), I8-11 a) kein Mindestbetrag, I8-12 a) Schraubengröße mit Lochmaß, gebohrt wird das Lochmaß.
 
 - Eine Optionsgruppe vom Typ `holes` (im Sortiment `bohrung`) bietet die Lage an: Werte mit `holePattern`
   `none`, `corners` (4), `even` (x gleichmäßig), `top`/`bottom` (2), `contour` (frei nach Bohrkontur). Alte Werte ohne
   `holePattern` (z. B. `bohrung: ja`) bleiben gültig und rechnen wie bisher.
-- Die Einstellungen stehen an der Gruppe unter `holes`: Durchmesser-Liste (Vorgabe 4, 5, 6, 8, 10 mm, Standard 5),
+- Die Einstellungen stehen an der Gruppe unter `holes`: Durchmesser-Liste (Grundwert nach ISO 273 mittel: „für M4 (Ø 4,5 mm)“,
+  „für M5 (Ø 5,5 mm)“ Standard, „für M6 (Ø 6,6 mm)“, „für M8 (Ø 9 mm)“, „für M10 (Ø 11 mm)“; `mm` ist das Lochmaß),
   Mindestdurchmesser 4 mm, freier Durchmesser, Randabstand 10 mm, mindestens 2 × Durchmesser. Nur Platten (Zuordnung
   über Optionssets, keine Vertragsfrage).
 - Die Eingaben schickt das Frontend in `configuration.holes` = `{count, source, diameterMm, edgeMm}`.
@@ -97,7 +98,9 @@ I8-12 (Durchmesser als Lochmaß oder Schraube). Diese drei Punkte legt der Vertr
   steht im Payload `ldMensura.holes`.
 - `contour` + `source: auto`: Das Frontend übernimmt die Zahl aus dem Proba-Ereignis `ldProba:analysis`
   (`contours.hole.count`) als `count`. Im Warenkorb gilt die Zahl aus dem Payload `ldProba.contours.hole.count`
-  der Position, auch gegen eine Eingabe des Kunden (I8-5, Hinweis `hole.count_from_file`). Ohne Datei ist die
+  der Position, auch gegen eine Eingabe des Kunden (I8-5, Hinweis `hole.count_from_file`). Liefert Proba je Seite
+  verschiedene Zahlen (`contours.hole.pages[]`, Seite = Motiv), rechnet Mensura je Motiv genau und gibt `holes.perMotif`
+  zurück (I8-10 a); `perPiece` zeigt dann nur die höchste Zahl. Ohne Datei ist die
   Position nicht bestellbar (`hole.file_required`), solange `autoRequiresFile` gilt.
 
 | code | Art | Wann |

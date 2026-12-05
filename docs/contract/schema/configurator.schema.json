@@ -79,7 +79,7 @@
             "description": "nur bei type holes: Einstellungen der Bohrungen (Kalkulation bzw. Material). Anzeige der Durchmesser (Lochmaß oder Schraube) kommt aus label, offen bis I8-12",
             "required": ["diameters", "defaultDiameterMm", "minDiameterMm", "freeDiameter", "edgeMm", "edgeMinFactor"],
             "properties": {
-              "diameters": { "type": "array", "items": { "type": "object", "required": ["mm", "label"], "properties": { "mm": { "type": "number", "description": "gebohrter Durchmesser in mm" }, "label": { "type": "string", "description": "Anzeige, z. B. „Ø 5 mm“" } } } },
+              "diameters": { "type": "array", "items": { "type": "object", "required": ["mm", "label"], "properties": { "mm": { "type": "number", "description": "gebohrter Durchmesser in mm" }, "label": { "type": "string", "description": "Anzeige, z. B. „für M5 (Ø 5,5 mm)“ (I8-12 a: Schraubengröße mit Lochmaß, gebohrt wird mm)" } } } },
               "defaultDiameterMm": { "type": "number", "description": "Vorgabe, z. B. 5" },
               "minDiameterMm": { "type": "number", "description": "kleinster erlaubter Durchmesser, z. B. 4" },
               "freeDiameter": { "type": "boolean", "description": "true = Kunde darf einen eigenen Durchmesser ≥ minDiameterMm angeben" },
