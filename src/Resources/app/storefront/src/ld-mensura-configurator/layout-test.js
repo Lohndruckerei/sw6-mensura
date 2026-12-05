@@ -1,7 +1,7 @@
 /**
  * Welche Darstellung (kompakt/geführt) ein Besucher sieht – inkl. Testbetrieb (KONZEPT 3c, Vertrag layoutTest.share).
  *
- * Reihenfolge: geteilter Link (#lm?…&v=) → eigene Wahl des Besuchers → Testzuteilung → Standard laut Konfigurator-Daten.
+ * Reihenfolge: geteilter Link (#lm?…&v=, gilt auch ohne Umschalter) → eigene Wahl des Besuchers → Testzuteilung → Standard.
  * Die Testzuteilung wird einmalig zufällig gezogen und gemerkt: „test“ = die andere als die Standard-Darstellung des
  * Produkts, „control“ = die Standard-Darstellung. Gemerkt wird die Gruppe, nicht die Darstellung, weil der Standard je
  * Produktprofil verschieden sein kann. Keine Messung hier – die Gruppe steht nur als data-Attribut am Konfigurator,
@@ -57,7 +57,8 @@ export function resolveLayout(data, { linkLayout = null, storage = browserStorag
     const assigned = group === 'test' ? otherLayout(standard) : standard;
     // der eigene Hash (v=) spiegelt nach dem Neuladen nur die Zuteilung wider → weiter „test“, nicht „link“
     if (group && !allowed(choice) && linkLayout === assigned) return { layout: assigned, source: 'test', group, forced: true };
-    if (allowed(linkLayout)) return { layout: linkLayout, source: 'link', group, forced: false };
+    // geteilter Link gewinnt immer (Vertrag: Kundenwahl per Hash hat Vorrang), auch ohne Umschalter (Shop-Test 05.12.)
+    if (LAYOUTS.includes(linkLayout)) return { layout: linkLayout, source: 'link', group, forced: !allowed(linkLayout) };
     if (allowed(choice)) return { layout: choice, source: 'choice', group, forced: false };
     if (group) return { layout: assigned, source: 'test', group, forced: true };
     return { layout: standard, source: 'default', group: null, forced: false };

@@ -87,3 +87,15 @@ test('Test beendet (share 0) trotz gemerkter Zuteilung: Standard; Anteil wird au
     const broken = { get: () => null, set: () => {} };
     assert.equal(L.resolveLayout(withShare(alu, 100), { storage: broken, random: () => 0.5 }).layout, 'guided');
 });
+
+test('geteilter Link (v=) gewinnt vor gemerkter Wahl, auch ohne Umschalter (Shop-Test 05.12.)', () => {
+    const locked = { ...structuredClone(alu), allowLayoutSwitch: false };
+    const chosen = L.resolveLayout(locked, { linkLayout: 'simple', storage: memory({ ldMensuraLayout: 'compact' }), random: never });
+    assert.deepEqual(chosen, { layout: 'simple', source: 'link', group: null, forced: true });
+    const s = S.createState(locked, { layout: chosen.layout, layoutForced: chosen.forced, layoutChosen: true });
+    assert.equal(s.layout, 'simple');
+    // mit Umschalter: wie bisher nicht erzwungen
+    assert.equal(L.resolveLayout(alu, { linkLayout: 'simple', storage: memory({ ldMensuraLayout: 'compact' }), random: never }).forced, false);
+    // ohne Link gilt die gemerkte Wahl
+    assert.equal(L.resolveLayout(alu, { linkLayout: null, storage: memory({ ldMensuraLayout: 'guided' }), random: never }).layout, 'guided');
+});

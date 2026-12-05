@@ -231,3 +231,27 @@ test('nicht sicher gezählt (count null): Hinweis und Knopf „selbst eingeben�
     // Proba-count hat Vorrang vor pages
     assert.equal(A.analysisFromEvent({ productId: pid, uploadId: 'u', contours: { hole: { count: 5, pages: [{ page: 1, count: 4 }, { page: 2, count: 6 }] } } }, pid).count, 5);
 });
+
+// Shop-Test 05.12.: Bohrkontur rundet die Skizze nicht; Zählungs-Hinweis nur unter dem Schalter; Snippet Bestellsperre
+test('„nach Bohrkontur“ bei rechteckigem Schnitt: Platte mit eckigen Ecken; Konturschnitt weiter gerundet', () => {
+    const rx = (s) => Number(R.renderPreview(ctx, s).match(/class="lm-pv__sheet"/) && R.renderPreview(ctx, s).match(/<rect [^>]*rx="([\d.]+)" class="lm-pv__sheet"/)[1]);
+    assert.equal(rx(at('kontur')), 1.5);
+    const cut = S.apply(at('kontur'), { type: 'option', group: 'schnitt', value: 'kontur' });
+    assert.ok(rx(cut) > 10, 'Konturschnitt');
+});
+
+test('Hinweis hole.count_pending steht unter dem Schalter, nicht noch einmal in der Preisbox', () => {
+    const s = S.apply(at('kontur'), { type: 'result', result: { apiVersion: 1, valid: true, errors: [], price: { total: 10, net: true }, hints: [{ code: 'hole.count_pending', message: 'Anzahl kommt aus der Datei.' }, { code: 'hole.count_from_file', message: 'Zahl aus der Datei gilt.' }], configuration: S.toConfiguration(at('kontur')) } });
+    const price = R.renderPrice(ctx, s);
+    assert.doesNotMatch(price, /data-lm-code="hole\.count_pending"/);
+    assert.match(price, /data-lm-code="hole\.count_from_file"/, 'andere Hinweise bleiben');
+    assert.match(R.renderCompact(ctx, s), /data-lm-hole-status="pending"/);
+});
+
+test('Snippet für die Bestellsperre (MensuraCartBlockedError, hole.file_required) mit %name% und %reason%', async () => {
+    const { loadSnippets } = await import('./helpers.mjs');
+    for (const locale of ['de-DE', 'en-GB']) {
+        const text = loadSnippets(locale).checkout['ld-mensura-position-blocked'];
+        assert.ok(text.includes('%name%') && text.includes('%reason%'), locale);
+    }
+});

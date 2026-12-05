@@ -610,6 +610,9 @@ export function renderGuided(ctx, state) {
 
 const CART_SLOT = '<!--lm-cart-->';
 
+/** Hinweise, die schon am Feld stehen (Bohrungen: Zählung aus der Datei unter dem Schalter) – nicht noch einmal im Preis */
+const SHOWN_AT_FIELD = new Set(['hole.count_pending']);
+
 export function renderPrice(ctx, state) {
     const fresh = isFresh(state);
     const result = state.result;
@@ -628,7 +631,7 @@ export function renderPrice(ctx, state) {
         body = `<div class="lm-blocked text-danger">${esc(ctx.t('price.blocked'))}</div>${messageList(ctx, state, errs, 'lm-msgs--error', 'price')}`;
     } else if (price && result.valid) {
         const minimum = price.minimumApplied ? hints.find((h) => h.code === 'price.minimum_applied') : null;
-        const other = hints.filter((h) => h.code !== 'price.minimum_applied' && !/^option\./.test(h.code));
+        const other = hints.filter((h) => h.code !== 'price.minimum_applied' && !/^option\./.test(h.code) && !SHOWN_AT_FIELD.has(h.code));
         const kv = `<dl class="lm-kv">
             ${shows(state, 'showPerPiece') ? `<dt>${esc(ctx.t('price.perPiece'))}</dt><dd>${ctx.fmt.money4(price.perPiece * factor)}</dd>` : ''}
             ${shows(state, 'showPerSqm') ? `<dt>${esc(ctx.t('price.perSqm'))}</dt><dd>${ctx.fmt.money(price.perSqm * factor)}</dd>` : ''}
@@ -647,7 +650,7 @@ export function renderPrice(ctx, state) {
         // auch während des Tippens, solange die Meldung zum Feld noch zurückgehalten wird
         body = `<div class="lm-pending" aria-busy="true">${esc(ctx.t('price.pending'))}</div>`;
     } else {
-        const info = hints.filter((h) => !/^option\./.test(h.code));
+        const info = hints.filter((h) => !/^option\./.test(h.code) && !SHOWN_AT_FIELD.has(h.code));
         body = `<div class="lm-none">${esc(ctx.t('price.none'))}</div>${info.length ? `<ul class="lm-msgs lm-msgs--hint">${info.map((h) => `<li data-lm-code="${esc(h.code)}">${esc(h.message)}</li>`).join('')}</ul>` : ''}`;
     }
     const dg = deliveryGroup(state.data);
@@ -750,7 +753,8 @@ export function renderPreview(ctx, state) {
     const w = Math.max(16, width * s); const h = Math.max(16, height * s);
     const x = (320 - w) / 2; const y = 20 + (maxH - h) / 2;
     const opts = Object.entries(config.options || {});
-    const contour = opts.some(([, v]) => /kontur|contour|freiform/i.test(v));
+    // Konturschnitt nur aus Schnitt-Gruppen – „nach Bohrkontur“ (Gruppe vom Typ holes) rundet die Platte nicht
+    const contour = opts.some(([g, v]) => getGroup(state.data, g)?.type !== 'holes' && /kontur|contour|freiform/i.test(v));
     // Teilung: maßstäbliche Skizze mit Bahnen hat Vorrang; sonst die Druckdatei, wenn LdProba eine meldet
     if (state.artwork && !panelPreviewSvg(ctx, state, { bad })) return artworkPreview(ctx, state, state.artwork, { contour, bad });
     const r = contour ? Math.min(w, h) * 0.18 : 1.5;
