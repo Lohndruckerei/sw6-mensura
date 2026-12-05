@@ -399,6 +399,12 @@ a.lm-header__stat {
     &--material {
         padding: 6px 0 0 40px;
     }
+
+    // inaktive Zuordnung: bleibt sichtbar (DESIGN 7.7), aber zurückgenommen
+    &.is--inactive .lm-assign__price {
+        color: var(--lm-off, #696a6e);
+        text-decoration: line-through;
+    }
 }
 
 .lm-assign__price {
@@ -755,4 +761,17 @@ a.lm-header__stat {
     &__hole {
         fill: var(--lm-accent);
     }
+}
+
+// Werte-Liste einer Bohrungs-Gruppe: kleines Piktogramm + Lage/Anzahl
+.lm-holes__detail {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.lm-hole-pattern--small {
+    width: 26px;
+    height: 18px;
+    flex: none;
 }

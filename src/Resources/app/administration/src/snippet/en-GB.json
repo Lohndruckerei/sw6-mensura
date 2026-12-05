@@ -503,7 +503,9 @@
                 "editPrice": "Price …",
                 "addMaterialRow": "Deviation per material",
                 "noSurcharge": "no surcharge",
-                "allMaterialsUsed": "There already is a deviation for every material."
+                "allMaterialsUsed": "There already is a deviation for every material.",
+                "inactive": "inactive",
+                "inactiveHint": "This assignment is switched off and not shown in the shop, e.g. an old value from the import. Re-activate it under “Price …”."
             },
             "assignment": {
                 "title": "Price for “{value}”",
@@ -766,6 +768,8 @@
             "helpCount": "Only for corners, top, bottom: if the count differs, e.g. 6 instead of 4 for long signs. Empty = default.",
             "countDefault": "Default: {count}",
             "countByCustomer": "entered by the customer",
+            "perPiece": "{count} per pc",
+            "legacyChip": "no position (old)",
             "test": {
                 "heading": "Holes",
                 "count": "Count per piece",

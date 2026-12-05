@@ -264,6 +264,11 @@ export default {
             return (row !== null && row.active !== false) || this.materialRows(value).length > 0;
         },
 
+        /** Zuordnung vorhanden, aber abgeschaltet (z. B. alter Wert „bohrung: ja“ aus dem Import): sichtbar, aber grau */
+        isInactive(row) {
+            return !!row && row.active === false;
+        },
+
         createRow(value, materialId = null) {
             const row = this.repositoryFactory.create('ld_mensura_calculation_option_value').create();
             Object.assign(row, {

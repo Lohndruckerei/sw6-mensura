@@ -1,5 +1,6 @@
 import { ensureTechnicalName } from '../../service/technical-name';
 import saveErrorMessage from '../../service/save-error';
+import { HOLE_FIXED_COUNT } from '../../constants';
 
 const { Mixin } = Shopware;
 const { Criteria } = Shopware.Data;
@@ -88,7 +89,14 @@ export default {
                         <a href="#" @click.prevent="editValue = item">{{ item.translated?.name || item.name || item.technicalName }}</a>
                     </template>
                     <template #column-detail="{ item }">
-                        <span class="lm-muted">{{ valueDetail(item) }}</span>
+                        <span v-if="group.type === 'holes'" class="lm-holes__detail">
+                            <template v-if="item.holePattern">
+                                <lm-hole-pattern class="lm-hole-pattern--small" :pattern="item.holePattern" />
+                                <span>{{ holeDetail(item) }}</span>
+                            </template>
+                            <lm-status v-else state="warn" :label="$tc('ld-mensura.holes.legacyChip')" />
+                        </span>
+                        <span v-else class="lm-muted">{{ valueDetail(item) }}</span>
                     </template>
                     <template #column-optionSet="{ item }">
                         <span>{{ setName(item.optionSetId) }}</span>
@@ -305,6 +313,20 @@ export default {
             }
 
             return item.code || '';
+        },
+
+        /** Bohrungen (I8): „4 Ecken · 4 je Stk“; bei gleichmäßig/Bohrkontur gibt der Kunde bzw. die Datei die Anzahl an */
+        holeDetail(item) {
+            const pattern = this.$tc(`ld-mensura.holes.patterns.${item.holePattern}`);
+            if (item.holePattern === 'none') {
+                return pattern;
+            }
+            const fixed = HOLE_FIXED_COUNT[item.holePattern];
+            const count = fixed !== undefined
+                ? this.$tc('ld-mensura.holes.perPiece', { count: item.holeCount || fixed })
+                : this.$tc('ld-mensura.holes.countByCustomer');
+
+            return `${pattern} · ${count}`;
         },
 
         addValue() {
