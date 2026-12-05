@@ -78,6 +78,39 @@ das Material es erlaubt. Alles optional; Materialien ohne Rohformate verhalten s
   z. B. Laminat – keine Sperre).
 - Beispielfälle: `folie-muster-*` (Musterprodukt „Weiße Folie mit Druck“, `FolieMusterCatalog`).
 
+## Bohrungen (I8, Vertrag 05.12.2026)
+
+Antworten des Benutzers aus Runde 12/13; offen sind I8-10 (Motive mit verschiedener Anzahl), I8-11 (Mindestbetrag) und
+I8-12 (Durchmesser als Lochmaß oder Schraube). Diese drei Punkte legt der Vertrag bewusst nicht fest.
+
+- Eine Optionsgruppe vom Typ `holes` (im Sortiment `bohrung`) bietet die Lage an: Werte mit `holePattern`
+  `none`, `corners` (4), `even` (x gleichmäßig), `top`/`bottom` (2), `contour` (frei nach Bohrkontur). Alte Werte ohne
+  `holePattern` (z. B. `bohrung: ja`) bleiben gültig und rechnen wie bisher.
+- Die Einstellungen stehen an der Gruppe unter `holes`: Durchmesser-Liste (Vorgabe 4, 5, 6, 8, 10 mm, Standard 5),
+  Mindestdurchmesser 4 mm, freier Durchmesser, Randabstand 10 mm, mindestens 2 × Durchmesser. Nur Platten (Zuordnung
+  über Optionssets, keine Vertragsfrage).
+- Die Eingaben schickt das Frontend in `configuration.holes` = `{count, source, diameterMm, edgeMm}`.
+- Preis: Preisanteil `per_hole` am Wert (Vorgabe 0,25 € je Bohrung, je Material überschreibbar), × Bohrungen je Stück
+  × Stück. Die Antwort zeigt `holes` = `{pattern, perPiece, total, countSource, diameterMm, edgeMm}`; derselbe Block
+  steht im Payload `ldMensura.holes`.
+- `contour` + `source: auto`: Das Frontend übernimmt die Zahl aus dem Proba-Ereignis `ldProba:analysis`
+  (`contours.hole.count`) als `count`. Im Warenkorb gilt die Zahl aus dem Payload `ldProba.contours.hole.count`
+  der Position, auch gegen eine Eingabe des Kunden (I8-5, Hinweis `hole.count_from_file`). Ohne Datei ist die
+  Position nicht bestellbar (`hole.file_required`), solange `autoRequiresFile` gilt.
+
+| code | Art | Wann |
+|---|---|---|
+| `hole.count_required` | Fehler | `even` oder `contour`/`manual` ohne `count` |
+| `hole.count_range` | Fehler | `even`: `count` außerhalb `evenCount` |
+| `hole.diameter_min` | Fehler | Durchmesser < `minDiameterMm` bzw. frei, obwohl `freeDiameter` false |
+| `hole.edge_min` | Fehler | Randabstand < `edgeMinFactor` × Durchmesser |
+| `hole.edge_too_large` | Fehler | Bohrungen passen mit dem Randabstand nicht aufs Format |
+| `hole.count_pending` | Hinweis | `contour`/`auto`, Zahl kommt aus der Datei; Preis ohne Bohrungen |
+| `hole.file_required` | Fehler (nur Warenkorb) | `contour`/`auto` ohne Datei bzw. ohne Zählung |
+| `hole.count_from_file` | Hinweis | Zahl aus der Datei weicht von der Eingabe ab und gilt |
+
+Die Prüfung der Datei (Bohrfarbe, Mindestdurchmesser, Toleranz ± 0,5 mm) macht Proba (Vertrag Proba 0.8.1).
+
 ## Angebote (Entscheidung des Benutzers, 03.12.2026)
 
 Angebote und Angebots-PDF gehören zu LdOrdo, nicht zu Mensura. Die frühere Route `offer` (Stand 01.12.2026) ist aus dem
