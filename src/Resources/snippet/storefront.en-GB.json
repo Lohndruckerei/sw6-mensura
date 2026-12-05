@@ -27,7 +27,12 @@
         "panelDirection": "Vertical = panels side by side (vertical seams), horizontal = stacked. Automatic picks the least waste, e.g. horizontal for a wide, low banner.",
         "panelPanels": "Number of panels the design is split into, e.g. 3 panels for a 3 m wide wall. Too few panels become too wide – we then suggest the minimum.",
         "panelOverlap": "How far neighbouring panels overlap so no gap appears, e.g. %mm% mm (default). 0 = butt joint.",
-        "panelComment": "Describe how to split, e.g. “seam at 1,200 mm from the left, not through the logo”. A colleague checks this before printing."
+        "panelComment": "Describe how to split, e.g. “seam at 1,200 mm from the left, not through the logo”. A colleague checks this before printing.",
+        "holeCount": "How many holes each piece gets. Example: 6.",
+        "holeCountEven": "How many holes each piece gets, evenly spaced along the edge (%min%–%max%). Example: 6 = four corners plus one in the middle of each long side.",
+        "holeSource": "Automatic: we count the drill contour (spot colour “Bohrung”) in your print file. Enter myself: you state the number per piece, e.g. 8.",
+        "holeDiameter": "Drilled diameter. At least %min% mm. Example: 5 mm for M4 screws.",
+        "holeEdge": "Distance from the centre of the hole to the edge, default %mm% mm. At least %factor% × diameter so nothing breaks out, e.g. 10 mm for Ø 5 mm."
       },
       "layout": {
         "label": "View",
@@ -78,7 +83,12 @@
         "heightMax": "%material%: height at most %limit% mm",
         "motifsMax": "At most %limit% designs per item",
         "quantityMax": "At most %limit% pieces per item – we will gladly quote for larger quantities.",
-        "choose": "Please choose %group%."
+        "choose": "Please choose %group%.",
+        "holeCountRequired": "Please enter the number of holes.",
+        "holeCountRange": "Please enter %min% to %max% holes.",
+        "holeDiameterMin": "Diameter at least %limit% mm.",
+        "holeEdgeMin": "Edge distance at least %limit% mm.",
+        "holeEdgeTooLarge": "With this edge distance the holes do not fit the format."
       },
       "fix": {
         "format": "Set to %value% mm",
@@ -211,6 +221,18 @@
         "more": "Learn more",
         "next": "Next",
         "done": "Done – go to price"
+      },
+      "holes": {
+        "count": "Holes per piece",
+        "source": "Number",
+        "sourceAuto": "detect automatically",
+        "sourceManual": "enter myself",
+        "fromFile": "%count% holes from your print file",
+        "pending": "We take the number from your print file (drill contour). Until then the price is without holes.",
+        "diameter": "Diameter",
+        "diameterOther": "other diameter …",
+        "diameterFree": "Diameter in mm",
+        "edge": "Edge distance in mm"
       }
     },
     "lineItem": {

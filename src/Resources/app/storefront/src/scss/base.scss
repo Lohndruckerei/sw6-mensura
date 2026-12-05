@@ -126,6 +126,14 @@
 /* einfach: Kachelgruppen (Gruppen mit Anzeige Kacheln/Radio) */
 .lm-tilegroup { border: 0; padding: 0; margin: 0; min-width: 0; }
 .lm-simple-groups { display: grid; gap: 1.25rem; min-width: 0; }
+/* Bohrungen (I8): Felder nach der Lage, direkt unter der Lage */
+.lm-holes { margin-top: .75rem; }
+.lm-holes .lm-row { align-items: flex-start; }
+.lm-holes__dia { display: flex; flex-wrap: wrap; gap: .5rem; }
+.lm-holes__dia .form-select { width: auto; min-width: 9rem; }
+.lm-holes__free { width: 7rem; }
+.lm-holes__source .btn { white-space: nowrap; }
+.lm-holes__status { margin: .25rem 0 0; max-width: 38rem; color: var(--bs-secondary-color, #6c757d); }
 /* Legende wie ein Feldlabel (gleiche Größe), „i“ direkt daneben – Bootstraps `legend + * { clear: left }` aufheben */
 .lm-tilegroup > legend { float: left; width: auto; margin: 0 .375rem 0 0; padding: 0; font-size: .875rem; line-height: 1.5rem; font-weight: 700; }
 .lm-tilegroup > legend + .lm-info-btn { float: left; clear: none; margin-top: 0; }

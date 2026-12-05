@@ -7,7 +7,17 @@
  *   addToCart(configuration) → {ok: true, cart} bzw. {ok: false, result}
  */
 
-import { activeGroupNames, allowedValues, configKey, defaultValue, deliveryGroup, findValue, getGroup, localErrors, materialById } from './state.js';
+import { activeGroupNames, allowedValues, configKey, defaultValue, deliveryGroup, findValue, getGroup, holesInput, localErrors, materialById } from './state.js';
+
+/** Meldungen zu Bohrungen im Beispielmodus (im Shop kommen die Texte vom Backend) */
+const FIXTURE_HOLE_TEXT = {
+    'hole.count_required': 'Bitte die Anzahl der Bohrungen angeben',
+    'hole.count_range': 'Anzahl der Bohrungen außerhalb der erlaubten Spanne',
+    'hole.diameter_min': 'Durchmesser zu klein',
+    'hole.edge_min': 'Randabstand zu klein für den Durchmesser',
+    'hole.edge_too_large': 'Mit diesem Randabstand passen die Bohrungen nicht aufs Format',
+    'hole.count_pending': 'Die Anzahl der Bohrungen ermitteln wir aus Ihrer Druckdatei – bis dahin ohne Bohrungen gerechnet',
+};
 
 export class StoreApiClient {
     constructor({ baseUrl = '/store-api', accessKey, contextToken = null, fetchImpl = null } = {}) {
@@ -220,12 +230,17 @@ export class FixtureClient {
         }
         const dg = deliveryGroup(data);
         if (dg && !findValue(dg, config.deliveryValue)) config.deliveryValue = defaultValue(data, dg.technicalName, material) || dg.values[0]?.technicalName;
-        const errors = localErrors(data, config).map((e) => {
+        // Bohrungen: bei „automatisch“ steht die Zahl aus der Datei schon in configuration.holes.count
+        const analysis = configuration.holes?.source === 'auto' && configuration.holes.count ? { count: configuration.holes.count } : null;
+        const errors = localErrors(data, config, analysis).map((e) => {
             if (e.code === 'option.choose') return { code: e.code, message: `Bitte ${getGroup(data, e.group)?.name || e.group} wählen`, field: e.field };
+            if (e.code.startsWith('hole.')) return { code: e.code, message: FIXTURE_HOLE_TEXT[e.code] || e.code, field: e.field, fix: e.fix };
             const dim = e.field === 'format.width' ? 'Breite' : e.field === 'format.height' ? 'Höhe' : 'Menge';
             const word = e.code.endsWith('_min') ? 'mindestens' : 'höchstens';
             return { code: e.code, message: `${material.name}: ${dim} ${word} ${e.limit.toLocaleString('de-DE')}${e.field.startsWith('format') ? ' mm' : ''}`, field: e.field, fix: e.fix };
         });
+        const holes = holesInput(data, config, analysis, active);
+        if (holes?.source === 'auto' && holes.count == null) hints.push({ code: 'hole.count_pending', message: FIXTURE_HOLE_TEXT['hole.count_pending'], field: 'holes.count' });
         const result = { apiVersion: 1, valid: errors.length === 0, errors, hints, configuration: config, activeGroups: active };
         if (result.valid) {
             // gültig, aber kein Beispielfall: Preis gibt es nur vom Backend

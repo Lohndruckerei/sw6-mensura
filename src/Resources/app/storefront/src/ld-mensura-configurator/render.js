@@ -14,6 +14,7 @@ import {
 import { cutoffStatus, esc } from './util.js';
 import { materialPictogram, nonePictogram, pictogramFor } from './pictograms.js';
 import { isPanelGroup, maxSizeHint, panelizationFields, panelPreviewSvg, previewToggles } from './render-panelization.js';
+import { holeMarksSvg, holesFields, sketchHoles } from './render-holes.js';
 
 /* ---------- kleine Bausteine ---------- */
 
@@ -36,7 +37,7 @@ export function helpIcon(ctx, text, id) {
 const help = helpIcon;
 
 /** Konfigurationspfad (Fehler-`field`) → id des Eingabefelds, als Ablageort für den Fokus */
-const FIELD_IDS = { 'format.width': 'width', 'format.height': 'height', motifs: 'motifs', perMotif: 'perMotif', 'panelization.panels': 'ppan', 'panelization.overlap': 'pover', 'panelization.comment': 'pcom', reference: 'reference', deliveryValue: 'delivery', materialId: 'material' };
+const FIELD_IDS = { 'format.width': 'width', 'format.height': 'height', motifs: 'motifs', perMotif: 'perMotif', 'panelization.panels': 'ppan', 'panelization.overlap': 'pover', 'panelization.comment': 'pcom', 'holes.count': 'hcount', 'holes.diameterMm': 'hdia', 'holes.edgeMm': 'hedge', reference: 'reference', deliveryValue: 'delivery', materialId: 'material' };
 export const fieldIdForPath = (ctx, path) => {
     const p = String(path || '');
     if (FIELD_IDS[p]) return `${ctx.uid}-${FIELD_IDS[p]}`;
@@ -58,6 +59,14 @@ function errorText(ctx, state, err) {
         'format.height_min': 'error.heightMin', 'format.height_max': 'error.heightMax',
         'quantity.motifs_max': 'error.motifsMax', 'quantity.max': 'error.quantityMax',
     };
+    const holeKeys = {
+        'hole.count_required': 'error.holeCountRequired', 'hole.count_range': 'error.holeCountRange', 'hole.diameter_min': 'error.holeDiameterMin',
+        'hole.edge_min': 'error.holeEdgeMin', 'hole.edge_too_large': 'error.holeEdgeTooLarge',
+    };
+    if (holeKeys[err.code]) {
+        const num = (v) => (v == null ? '' : ctx.fmt.num(v, 1));
+        return ctx.t(holeKeys[err.code], { min: num(err.min), max: num(err.max), limit: num(err.limit) });
+    }
     if (err.code === 'option.choose') {
         const name = err.group || String(err.field || '').replace(/^options\./, '');
         return ctx.t('error.choose', { group: getGroup(state.data, name)?.name || name });
@@ -76,6 +85,8 @@ function fixButton(ctx, err, place = 'field') {
     if (entries.length === 1 && path.startsWith('format.')) label = ctx.t('fix.format', { value: ctx.fmt.int(value) });
     else if (entries.length === 1 && (path === 'motifs' || path === 'perMotif')) label = ctx.t('fix.quantity', { value: ctx.fmt.int(value) });
     else if (entries.length === 1 && path === 'panelization.panels') label = ctx.t('fix.panels', { value: ctx.fmt.int(value) });
+    else if (entries.length === 1 && path === 'holes.count') label = ctx.t('fix.quantity', { value: ctx.fmt.int(value) });
+    else if (entries.length === 1 && path.startsWith('holes.')) label = ctx.t('fix.format', { value: ctx.fmt.num(value, 1) });
     else label = ctx.t('fix.generic');
     // verschwindet nach dem Klick (Fehler behoben) → Fokus aufs zugehörige Feld
     return `<button${focusKey(`fix:${place}:${err.code || ''}:${Object.keys(err.fix).join(',')}`, fieldIdForPath(ctx, err.field || entries[0][0]))} type="button" class="lm-fix btn btn-sm btn-outline-primary" data-lm-action="fix" data-lm-fix="${esc(JSON.stringify(err.fix))}">${esc(label)}</button>`;
@@ -199,6 +210,7 @@ function formatFields(ctx, state) {
 
 /** Eingaben zur Teilung (nur bei Übergröße), mit den Fehler-/Vorschlagsbausteinen dieses Moduls */
 const panelFields = (ctx, state) => panelizationFields(ctx, state, { errorText, fixButton });
+const holeFields = (ctx, state) => holesFields(ctx, state, { errorText, fixButton });
 
 function quantityFields(ctx, state) {
     const { data, config } = state;
@@ -285,6 +297,8 @@ export function deliveryDaysText(ctx, v, key = 'delivery.days') {
  */
 export function offersNone(state, g, material) {
     if (g.required) return false;
+    // Bohrungen mit eigener Lage „keine“ (holePattern none): kein zweites „keine“
+    if (g.type === 'holes' && g.values.some((v) => v.holePattern === 'none')) return false;
     return !defaultValue(state.data, g.technicalName, material) || !state.config.options[g.technicalName];
 }
 
@@ -353,7 +367,7 @@ export function renderCompact(ctx, state) {
       ${sec(1, ctx.t('section.material'), `${materialSelect(ctx, state, ctx.t('help.material'))}
         ${material?.description ? `<p class="lm-muted">${esc(material.description)} ${badges(material.badges)}</p>` : badges(material?.badges)}`, 'material')}
       ${sec(2, ctx.t('section.format'), formatQuantityFields(ctx, state), 'format')}
-      ${sec(3, ctx.t('section.options'), `<div class="lm-opts">${options}${deliverySelect(ctx, state)}</div>${panelFields(ctx, state)}${referenceField(ctx, state)}`, 'options')}
+      ${sec(3, ctx.t('section.options'), `<div class="lm-opts">${options}${deliverySelect(ctx, state)}</div>${holeFields(ctx, state)}${panelFields(ctx, state)}${referenceField(ctx, state)}`, 'options')}
     </div>`;
 }
 
@@ -429,8 +443,7 @@ export function renderSimple(baseCtx, state) {
     };
     // einheitlich (Shop-Test 04.12.): jede wählbare Gruppe als Kacheln mit Piktogramm; erst bei vielen Werten
     // (mehr als SIMPLE_TILE_MAX inkl. „keine“) eine Auswahlliste, damit der Schritt übersichtlich bleibt
-    const asTiles = (g) => Boolean(g) && g.mode !== 'fixed'
-        && allowedValues(g, material).length + (g !== dg && offersNone(state, g, material) ? 1 : 0) <= SIMPLE_TILE_MAX;
+    const asTiles = (g) => Boolean(g) && g.mode !== 'fixed' && (g.type === 'holes' || allowedValues(g, material).length + (g !== dg && offersNone(state, g, material) ? 1 : 0) <= SIMPLE_TILE_MAX);
     const dg = deliveryGroup(data);
     const tileGroup = (g, inner, field) => {
         const id = fieldId(ctx, field);
@@ -440,7 +453,7 @@ export function renderSimple(baseCtx, state) {
     // in der Reihenfolge der Daten: Kacheln oder (bei vielen Werten bzw. fester Wahl) Auswahlliste
     const groupsInOrder = () => optionGroups(data, state).map((g) => (asTiles(g)
         ? tileGroup(g, optionTiles(ctx, state, g), `g-${g.technicalName}`)
-        : `<div class="lm-opts">${optionFields(ctx, state, (x) => x === g)}</div>`)).join('');
+        : `<div class="lm-opts">${optionFields(ctx, state, (x) => x === g)}</div>`) + (g.type === 'holes' ? holeFields(ctx, state) : '')).join('');
     const bodies = {
         material: () => materialSelect(ctx, state, [material?.description, ctx.t('help.material')].filter(Boolean).join(' ')),
         format: () => formatQuantityFields(ctx, state),
@@ -562,7 +575,7 @@ export function renderGuided(ctx, state) {
         // Hilfetext hinter „i“ (wie bei „einfach“) statt Tooltip und Zusatzzeile
         body = `<div class="lm-g-head"><h3 class="lm-g-title">${esc(g.name)}</h3>${infoToggle(ctx, fieldId(ctx, `gg-${g.technicalName}-h`), g.helpText || ctx.t('help.option'), g.name)}</div>
           ${optionTiles(ctx, state, g)}${messageList(ctx, state, errorsFor(state, `options.${g.technicalName}`), 'lm-msgs--error')}
-          ${isPanelGroup(data, g.technicalName) ? panelFields(ctx, state) : ''}`;
+          ${g.type === 'holes' ? holeFields(ctx, state) : ''}${isPanelGroup(data, g.technicalName) ? panelFields(ctx, state) : ''}`;
     } else {
         // Lieferzeit: Kacheln mit Termin; Staffelpreise (Menge × Lieferzeit) nur noch zum Vergleichen, Klick übernimmt beides
         const dgroup = deliveryGroup(data);
@@ -697,7 +710,7 @@ export function holePositions(x, y, w, h, r, d) {
  * Außerhalb des Endformats (Beschnitt) abgeblendet, Sicherheitsabstand gestrichelt; Schnittmarken, Kontur und Bohrungen
  * bleiben als Overlay. Maßstäblich zur Datei (anders als die Skizze).
  */
-function artworkPreview(ctx, state, art, { contour, holes, bad }) {
+function artworkPreview(ctx, state, art, { contour, bad }) {
     const { trim, bleed, media, safety } = art;
     const maxW = 250; const maxH = 160;
     const s = Math.min(maxW / media.width, maxH / media.height);
@@ -707,8 +720,7 @@ function artworkPreview(ctx, state, art, { contour, holes, bad }) {
     const r = contour ? Math.min(w, h) * 0.18 : 1.5;
     const n = (v) => Math.round(v * 100) / 100;
     const crop = (cx, cy, dx, dy) => `<path d="M${n(cx + dx * 4)} ${n(cy)} h${dx * 12} M${n(cx)} ${n(cy + dy * 4)} v${dy * 12}" class="lm-pv__crop"/>`;
-    const inset = Math.max(HOLE_R + 2, Math.min(8, w / 6, h / 6));
-    const holeMarks = holes ? holePositions(x, y, w, h, r, inset).map(([hx, hy]) => `<circle cx="${n(hx)}" cy="${n(hy)}" r="${HOLE_R}" class="lm-pv__hole"/>`).join('') : '';
+    const holeMarks = holeMarksSvg(sketchHoles(state), { x, y, w, h, r, s, W: trim.width, H: trim.height }, holePositions);
     const sx = safety.left * s; const sy = safety.top * s;
     const sw = w - (safety.left + safety.right) * s; const sh = h - (safety.top + safety.bottom) * s;
     const safe = (safety.top || safety.right || safety.bottom || safety.left) && sw > 0 && sh > 0
@@ -739,14 +751,12 @@ export function renderPreview(ctx, state) {
     const x = (320 - w) / 2; const y = 20 + (maxH - h) / 2;
     const opts = Object.entries(config.options || {});
     const contour = opts.some(([, v]) => /kontur|contour|freiform/i.test(v));
-    const holes = opts.some(([g, v]) => /bohr|loch|hole|oese|öse/i.test(g) && !/^(nein|no|none|keine|ohne)$/i.test(v));
     // Teilung: maßstäbliche Skizze mit Bahnen hat Vorrang; sonst die Druckdatei, wenn LdProba eine meldet
-    if (state.artwork && !panelPreviewSvg(ctx, state, { bad })) return artworkPreview(ctx, state, state.artwork, { contour, holes, bad });
+    if (state.artwork && !panelPreviewSvg(ctx, state, { bad })) return artworkPreview(ctx, state, state.artwork, { contour, bad });
     const r = contour ? Math.min(w, h) * 0.18 : 1.5;
     const crop = (cx, cy, dx, dy) => `<path d="M${cx + dx * 4} ${cy} h${dx * 12} M${cx} ${cy + dy * 4} v${dy * 12}" class="lm-pv__crop"/>`;
-    // Abstand Rand → Bohrungsmitte: mindestens Lochradius + 2, damit das Loch ganz im Blatt liegt
-    const inset = Math.max(HOLE_R + 2, Math.min(8, w / 6, h / 6));
-    const holeMarks = holes ? holePositions(x, y, w, h, r, inset).map(([hx, hy]) => `<circle cx="${hx}" cy="${hy}" r="${HOLE_R}" class="lm-pv__hole"/>`).join('') : '';
+    // Bohrungen maßstäblich mit Randabstand (I8); alte Werte ohne Lage nur als Andeutung in den Ecken
+    const holeMarks = holeMarksSvg(sketchHoles(state), { x, y, w, h, r, s, W: width, H: height }, holePositions);
     const label = `${ctx.fmt.int(width)} × ${ctx.fmt.int(height)} mm${bad ? ` – ${ctx.t('preview.outside')}` : ''}`;
     // Teilung: maßstäbliche Skizze mit Bahnen, Überlappung und Lineal (F17)
     const panelSvg = panelPreviewSvg(ctx, state, { bad });
