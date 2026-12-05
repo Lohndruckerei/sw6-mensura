@@ -73,7 +73,22 @@
           "technicalName": { "type": "string" },
           "name": { "type": "string" },
           "helpText": { "type": ["string", "null"] },
-          "type": { "enum": ["standard", "delivery", "format"] },
+          "type": { "enum": ["standard", "delivery", "format", "holes"], "description": "holes (I8, 05.12.2026) = Bohrungen: Werte tragen holePattern/holeCount, Einstellungen in holes, Eingaben in configuration.holes" },
+          "holes": {
+            "type": "object",
+            "description": "nur bei type holes: Einstellungen der Bohrungen (Kalkulation bzw. Material). Anzeige der Durchmesser (Lochmaß oder Schraube) kommt aus label, offen bis I8-12",
+            "required": ["diameters", "defaultDiameterMm", "minDiameterMm", "freeDiameter", "edgeMm", "edgeMinFactor"],
+            "properties": {
+              "diameters": { "type": "array", "items": { "type": "object", "required": ["mm", "label"], "properties": { "mm": { "type": "number", "description": "gebohrter Durchmesser in mm" }, "label": { "type": "string", "description": "Anzeige, z. B. „Ø 5 mm“" } } } },
+              "defaultDiameterMm": { "type": "number", "description": "Vorgabe, z. B. 5" },
+              "minDiameterMm": { "type": "number", "description": "kleinster erlaubter Durchmesser, z. B. 4" },
+              "freeDiameter": { "type": "boolean", "description": "true = Kunde darf einen eigenen Durchmesser ≥ minDiameterMm angeben" },
+              "edgeMm": { "type": "number", "description": "Vorgabe Randabstand (Mitte Bohrung zum Rand), z. B. 10" },
+              "edgeMinFactor": { "type": "number", "description": "Randabstand mindestens Faktor × Durchmesser, z. B. 2" },
+              "evenCount": { "type": "object", "properties": { "min": { "type": "integer" }, "max": { "type": "integer" } }, "description": "Grenzen der Anzahl bei holePattern even, z. B. 2–40" },
+              "autoRequiresFile": { "type": "boolean", "description": "true = „automatisch ermitteln“ ist nur mit hochgeladener Datei bestellbar (I8-6)" }
+            }
+          },
           "scope": { "enum": ["position", "supplier"] },
           "displayType": { "enum": ["select", "tiles", "radio", "checkbox", "number", "multi"] },
           "required": { "type": "boolean" },
@@ -99,7 +114,9 @@
                 "deliveryDays": { "type": ["integer", "null"] },
                 "optionSet": { "type": ["string", "null"], "description": "Folge-Set nach Wahl dieses Werts" },
                 "panelMode": { "enum": ["auto", "custom", "individual"], "description": "optional: Art der Teilung dieses Werts – custom = Kunde gibt Bahnen und Richtung an, individual = Kommentar, Prüfung durch Mitarbeiter" },
-                "availableForMaterials": { "type": "array", "items": { "type": "string" }, "description": "technische Namen; leer/fehlt = alle" }
+                "availableForMaterials": { "type": "array", "items": { "type": "string" }, "description": "technische Namen; leer/fehlt = alle" },
+                "holePattern": { "enum": ["none", "corners", "even", "top", "bottom", "contour"], "description": "nur Gruppe type holes: none = keine, corners = 4 Ecken, even = x gleichmäßig verteilt, top/bottom = 2 oben/unten, contour = frei nach Bohrkontur in der Datei" },
+                "holeCount": { "type": ["integer", "null"], "description": "feste Anzahl je Stück (corners 4, top/bottom 2, none 0); null = Kunde bzw. Datei bestimmt (even, contour)" }
               }
             }
           }

@@ -79,6 +79,19 @@
         }
       }
     },
+    "holes": {
+      "type": ["object", "null"],
+      "description": "Bohrungen (I8), null ohne Bohrungen. Steht genauso im Payload (ldMensura.holes)",
+      "required": ["pattern", "perPiece", "total", "countSource"],
+      "properties": {
+        "pattern": { "enum": ["corners", "even", "top", "bottom", "contour"] },
+        "perPiece": { "type": ["integer", "null"], "description": "Bohrungen je Stück; null = noch unbekannt (auto ohne Datei)" },
+        "total": { "type": ["integer", "null"], "description": "Bohrungen der Position = perPiece × Stück (Zählung je Motiv offen, I8-10)" },
+        "countSource": { "enum": ["fixed", "manual", "file", "pending"], "description": "fixed = aus der Lage, manual = Kunde, file = aus der Datei (Proba, hat Vorrang, I8-5), pending = auto, Datei fehlt noch" },
+        "diameterMm": { "type": "number" },
+        "edgeMm": { "type": ["number", "null"] }
+      }
+    },
     "delivery": {
       "type": "array",
       "items": {

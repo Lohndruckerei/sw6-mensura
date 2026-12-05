@@ -258,6 +258,7 @@ und bestehen aus einem oder mehreren **Preisanteilen** (je EK und VK), z. B. Kon
 | `per_motif` | € je Motiv |
 | `per_order` | pauschal je Position |
 | `per_perimeter` | € je lfm Umfang (z. B. Kantenschutz, Hohlsaum) |
+| `per_hole` | € je Bohrung: Bohrungen je Stück × Stück (I8, geplant; Vorgabe 0,25 €, je Material überschreibbar) |
 | `percent` | % auf Zwischensumme |
 | `factor` | Multiplikator auf Satz je m² |
 
@@ -900,7 +901,7 @@ Fläche         = max(Mindestfläche, aufrunden(B × H / 1e6 × Menge, Flächenr
 Umfang         = 2 × (B + H) / 1000
 Menge          = Motive × Stück je Motiv
 Satz/m²        = (Materialpreis[Staffel] + Σ per_area) × Π factor
-Stückpreis     = Satz/m² × Fläche + Grundpreis/Stk + Σ per_piece + Umfang × Σ per_perimeter
+Stückpreis     = Satz/m² × Fläche + Grundpreis/Stk + Σ per_piece + Umfang × Σ per_perimeter + Bohrungen/Stk × Σ per_hole
 Zwischensumme  = Stückpreis × Menge + Motive × (Grundpreis/Motiv + Σ per_motif) + Rüstkosten + Σ per_order
 Zwischensumme  = Zwischensumme × (1 − Staffelrabatt) × (1 + Σ percent) × (1 + Preisfaktor)
 Logistik       = Σ Logistikanteile (nur VK, 3d.2)                                   (geplant, 3d)

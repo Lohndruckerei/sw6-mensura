@@ -1,0 +1,14 @@
+{
+  "ldMensura": {
+    "schema": 1,
+    "calculation": "aluverbund",
+    "material": { "id": "0194e1a0000070008000000000000b01", "key": "alu-3mm", "name": "Aluverbund 3 mm weiß" },
+    "format": { "width": 1000, "height": 500, "rotated": false, "unit": "mm" },
+    "motifs": 1, "perMotif": 10,
+    "options": [
+      { "group": "bohrung", "groupName": "Bohrungen", "value": "ecken-4", "valueName": "4 Ecken" }
+    ],
+    "delivery": "at-5",
+    "holes": { "pattern": "corners", "perPiece": 4, "total": 40, "countSource": "fixed", "diameterMm": 5, "edgeMm": 10 }
+  }
+}

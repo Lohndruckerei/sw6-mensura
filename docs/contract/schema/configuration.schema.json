@@ -52,6 +52,17 @@
         "filesReused": { "type": "boolean", "description": "true = Druckdaten der früheren Position unverändert übernommen (nur bei reorder mit reuseFiles); sonst false" }
       }
     },
+    "holes": {
+      "type": "object",
+      "description": "Bohrungen (I8, 05.12.2026), nur wenn ein Wert einer Gruppe vom Typ holes mit holePattern ≠ none gewählt ist; sonst ignoriert. Lage kommt aus dem gewählten Wert (holePattern).",
+      "additionalProperties": false,
+      "properties": {
+        "count": { "type": "integer", "minimum": 1, "description": "Bohrungen je Stück; nötig bei even und bei contour mit source manual; bei corners/top/bottom ignoriert (holeCount gilt)" },
+        "source": { "enum": ["auto", "manual"], "description": "nur contour: auto = aus der Datei ermitteln (Proba), manual = Kunde gibt count an. Standard manual" },
+        "diameterMm": { "type": "number", "description": "gewählter oder freier Durchmesser; fehlt = defaultDiameterMm" },
+        "edgeMm": { "type": "number", "description": "Randabstand; fehlt = Vorgabe edgeMm; nicht bei contour" }
+      }
+    },
     "artwork": {
       "type": "array",
       "description": "reserviert für Druckdaten (Prüf-Plugin); je Motiv eine oder mehrere Dateien",
