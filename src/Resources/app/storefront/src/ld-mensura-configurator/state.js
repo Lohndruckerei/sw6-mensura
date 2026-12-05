@@ -236,7 +236,17 @@ export function holeCountOf(choice, input = {}, analysis = null) {
     return posInt(input.count);
 }
 
-/** Angaben für configuration.holes – nur bei einer Lage mit Bohrungen (nicht none, nicht alte Werte) */
+/**
+ * Randabstand, mit dem gerechnet wird: Eingabe des Kunden, sonst max(Vorgabe, edgeMinFactor × Durchmesser)
+ * (Vertrag 51d8865: wächst ohne Eingabe mit dem Durchmesser, damit z. B. Ø 8 nicht sofort hole.edge_min auslöst).
+ */
+export function effectiveEdgeMm(settings, diameterMm, input = {}) {
+    const own = posNum(input.edgeMm);
+    if (own != null) return own;
+    return Math.max(settings.edgeMm, Math.round(settings.edgeMinFactor * diameterMm * 10) / 10);
+}
+
+/** Angaben für configuration.holes – nur bei einer Lage mit Bohrungen (nicht none, nicht alte Werte); edgeMm nur bei Eingabe */
 export function holesInput(data, config, analysis = null, active = activeGroupNames(data, config)) {
     const choice = holeChoice(data, config, active);
     if (!choice?.pattern || choice.pattern === 'none') return null;
@@ -249,7 +259,8 @@ export function holesInput(data, config, analysis = null, active = activeGroupNa
         if (count != null) out.count = count;
     }
     out.diameterMm = posNum(input.diameterMm) ?? settings.defaultDiameterMm;
-    if (pattern !== 'contour') out.edgeMm = posNum(input.edgeMm) ?? settings.edgeMm;
+    // Randabstand nur, wenn der Kunde ihn eingibt – sonst rechnet das Backend mit max(Vorgabe, Faktor × Ø)
+    if (pattern !== 'contour' && posNum(input.edgeMm) != null) out.edgeMm = posNum(input.edgeMm);
     return out;
 }
 
@@ -293,11 +304,13 @@ export function holeErrors(data, config, analysis = null) {
     const d = input.diameterMm;
     const listed = settings.diameters.some((x) => x.mm === d);
     if (d < settings.minDiameterMm || (!listed && !settings.freeDiameter)) push('hole.diameter_min', 'holes.diameterMm', { limit: settings.minDiameterMm, fix: { 'holes.diameterMm': settings.defaultDiameterMm } });
-    if (input.edgeMm != null) {
+    if (pattern !== 'contour') {
+        // edge_min nur bei eigener Eingabe; ohne Eingabe wächst der Rand mit dem Durchmesser
         const minEdge = Math.round(settings.edgeMinFactor * d * 10) / 10;
+        const edge = effectiveEdgeMm(settings, d, config.holes || {});
         const { width, height } = config.format;
-        if (input.edgeMm < minEdge) push('hole.edge_min', 'holes.edgeMm', { limit: minEdge, fix: { 'holes.edgeMm': minEdge } });
-        else if (2 * input.edgeMm >= width || (pattern === 'top' || pattern === 'bottom' ? input.edgeMm >= height : 2 * input.edgeMm >= height)) push('hole.edge_too_large', 'holes.edgeMm');
+        if (input.edgeMm != null && input.edgeMm < minEdge) push('hole.edge_min', 'holes.edgeMm', { limit: minEdge, fix: { 'holes.edgeMm': minEdge } });
+        else if (2 * edge >= width || (pattern === 'top' || pattern === 'bottom' ? edge >= height : 2 * edge >= height)) push('hole.edge_too_large', 'holes.edgeMm');
     }
     return errors;
 }
@@ -766,7 +779,7 @@ export function encodeHash(state) {
         if (config.holes?.count && holes.source !== 'auto') p.set('hc', config.holes.count);
         if (holes.source === 'manual') p.set('hs', 'manual');
         if (holes.diameterMm !== st.defaultDiameterMm) p.set('hd', holes.diameterMm);
-        if (holes.edgeMm != null && holes.edgeMm !== st.edgeMm) p.set('he', holes.edgeMm);
+        if (holes.edgeMm != null) p.set('he', holes.edgeMm);
     }
     // v= bei Abweichung vom Standard und bei ausdrücklicher Wahl (Link, Umschalter): sonst schlägt nach dem Neuladen eine
     // gemerkte andere Wahl den Link, weil v= beim Zurückschreiben verloren ging (Shop-Test 05.12.)

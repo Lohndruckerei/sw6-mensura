@@ -49,9 +49,11 @@ const codes = (s) => S.allErrors(s).map((e) => e.code);
 
 test('configuration.holes: feste Lage mit Vorgaben, even/contour mit Anzahl, keine bzw. alte Werte ohne holes', () => {
     assert.equal(S.toConfiguration(at('keine')).holes, undefined);
-    assert.deepEqual(S.toConfiguration(at('ecken-4')).holes, { diameterMm: 5, edgeMm: 10 });
+    // Randabstand nur bei Eingabe (Vertrag 51d8865), sonst rechnet das Backend mit max(Vorgabe, Faktor × Ø)
+    assert.deepEqual(S.toConfiguration(at('ecken-4')).holes, { diameterMm: 5 });
+    assert.deepEqual(S.toConfiguration(at('ecken-4', { diameterMm: '8' })).holes, { diameterMm: 8 });
     assert.deepEqual(S.toConfiguration(at('oben-2', { diameterMm: '8', edgeMm: '20' })).holes, { diameterMm: 8, edgeMm: 20 });
-    assert.deepEqual(S.toConfiguration(at('gleichmaessig', { count: '6' })).holes, { count: 6, diameterMm: 5, edgeMm: 10 });
+    assert.deepEqual(S.toConfiguration(at('gleichmaessig', { count: '6' })).holes, { count: 6, diameterMm: 5 });
     // Bohrkontur: Standard automatisch, ohne Randabstand; Zahl erst aus der Datei
     assert.deepEqual(S.toConfiguration(at('kontur')).holes, { source: 'auto', diameterMm: 5 });
     const withFile = S.apply(at('kontur'), { type: 'holeAnalysis', value: { uploadId: 'u1', count: 3 } });
@@ -254,4 +256,26 @@ test('Snippet für die Bestellsperre (MensuraCartBlockedError, hole.file_require
         const text = loadSnippets(locale).checkout['ld-mensura-position-blocked'];
         assert.ok(text.includes('%name%') && text.includes('%reason%'), locale);
     }
+});
+
+// Vertrag 51d8865: Rand ohne Eingabe = max(Vorgabe, edgeMinFactor × Ø); edge_min nur bei Eingabe; Link nur mit Eingabe
+test('Randabstand wächst ohne Eingabe mit dem Durchmesser: Platzhalter, Prüfung, Skizze, Link', () => {
+    assert.equal(S.effectiveEdgeMm({ edgeMm: 10, edgeMinFactor: 2 }, 8), 16);
+    assert.equal(S.effectiveEdgeMm({ edgeMm: 10, edgeMinFactor: 2 }, 4), 10);
+    assert.equal(S.effectiveEdgeMm({ edgeMm: 10, edgeMinFactor: 2 }, 8, { edgeMm: 12 }), 12);
+    const d8 = at('ecken-4', { diameterMm: 8 });
+    assert.deepEqual(codes(d8), [], 'Ø 8 ohne Rand-Eingabe: kein edge_min');
+    assert.match(R.renderCompact(ctx, d8), /placeholder="16" data-lm-field="holeEdge"/);
+    assert.match(R.renderCompact(ctx, at('ecken-4')), /placeholder="10" data-lm-field="holeEdge"/);
+    assert.deepEqual(codes(at('ecken-4', { diameterMm: 8, edgeMm: 12 })), ['hole.edge_min'], 'eigene Eingabe wird geprüft');
+    // ohne Eingabe zählt der gewachsene Rand für „passt nicht“: Ø 40 → 80 mm, Format 150 mm hoch
+    const small = S.apply(at('ecken-4', { diameterMm: 40 }), { type: 'format', height: 150 });
+    assert.deepEqual(codes(small), ['hole.edge_too_large']);
+    // Skizze: 1000 mm → 250 px, Rand 16 mm → 4 px vom Blattrand
+    const [first] = [...R.renderPreview(ctx, at('oben-2', { diameterMm: 8 })).matchAll(/<circle cx="([\d.]+)"[^>]*class="lm-pv__hole"/g)].map((m) => Number(m[1]));
+    assert.equal(first, 35 + 4);
+    // Link: he= nur mit Eingabe, auch wenn sie der Vorgabe entspricht
+    assert.doesNotMatch(S.encodeHash(d8), /[?&]he=/);
+    assert.match(S.encodeHash(at('ecken-4', { edgeMm: 10 })), /[?&]he=10/);
+    assert.equal(S.toConfiguration(S.createState(data, { initial: S.decodeHash(data, S.encodeHash(d8)).config })).holes.edgeMm, undefined);
 });

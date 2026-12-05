@@ -32,7 +32,7 @@
         "holeCountEven": "How many holes each piece gets, evenly spaced along the edge (%min%–%max%). Example: 6 = four corners plus one in the middle of each long side.",
         "holeSource": "Automatic: we count the drill contour (spot colour “Bohrung”) in your print file. Enter myself: you state the number per piece, e.g. 8.",
         "holeDiameter": "Drilled diameter. At least %min% mm. Example: 5 mm for M4 screws.",
-        "holeEdge": "Distance from the centre of the hole to the edge, default %mm% mm. At least %factor% × diameter so nothing breaks out, e.g. 10 mm for Ø 5 mm."
+        "holeEdge": "Distance from the centre of the hole to the edge. Without input %mm% mm – it grows with the diameter to at least %factor% × Ø so nothing breaks out, e.g. 16 mm for Ø 8 mm."
       },
       "layout": {
         "label": "View",
