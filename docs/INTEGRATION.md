@@ -47,6 +47,12 @@ Kunde ─► Mensura-Konfigurator ─► Warenkorb (Produktposition + Konfigurat
   `priceDefinition` trägt deshalb den Gesamtpreis mit Menge 1.
 - **Währung:** Preise sind in der Basiswährung (EUR) gepflegt; Endbeträge (VK und EK, Mindestpreis) werden mit dem
   Währungsfaktor des Verkaufskanals umgerechnet, danach gerundet. Eine Endpreis-Rundung führt nie unter den Mindestpreis.
+- **Bohrungen (I8, 05.12.2026):** Bei einem Wert einer Gruppe vom Typ `holes` mit Bohrbild steht im Payload
+  `holes` = `{pattern, perPiece, total, countSource, diameterMm, edgeMm}` (wie in calculate, Beispiel
+  `docs/contract/fixtures/payload/holes.example.json`), die Eingaben in `configuration.holes`; sonst fehlt der Schlüssel.
+  Proba schreibt `ldProba.contours.hole.count` in den Payload der Position und rechnet den Warenkorb neu; der
+  `MensuraCartProcessor` nimmt dann diese Zahl (`countSource: file`). Fehlt sie bei „automatisch“, sperrt
+  `MensuraCartBlockedError` (`blockOrder`) die Bestellung, die Position bleibt.
 - **Nur konfiguriert käuflich:** Positionen eines Produkts mit aktivem Mensura-Profil **ohne** `configuration` (Kauf-Button
   im Listing, `/checkout/line-item/add`, Store-API) entfernt der `MensuraCartProcessor` mit Hinweis
   (`cart.configuration_required`) – sonst ginge das Produkt zum Shopware-Stammpreis weg.
@@ -136,7 +142,7 @@ Umgesetzt in v0.4.0 (`Service/Cart/OrderSnapshotSubscriber`): Beim Umwandeln des
 (`CartConvertedEvent`) rechnet die Engine jede konfigurierte Position ein letztes Mal und speichert den Schnappschuss
 zusammen mit der Bestellung. Seit 29.11.2026 (Modul Teilung) enthält er `panelization` (`required`, `mode`, `review` bei
 individueller Teilung, Plan mit Rohformat, Richtung, Teilen in mm) für Produktion, Lieferant, Proba und Ordo; die Angaben des
-Kunden stehen in `configuration.panelization`. `breakdown` enthält `sale` und `purchase` (Rechenweg Zeile für Zeile), `contributionMargin`,
+Kunden stehen in `configuration.panelization`. Seit 05.12.2026 (I8) steht dort auch `holes` (null ohne Bohrungen). `breakdown` enthält `sale` und `purchase` (Rechenweg Zeile für Zeile), `contributionMargin`,
 `orderedNetTotal` (vom Kunden bestätigter Positionspreis netto, zum Abgleich) und `calculatedAt`. Shopware selbst friert
 an der Bestellposition Preis, Menge, Bezeichnung und Payload `ldMensura` (Namen von Material und Optionen) ein. Im Shop
 geprüft: Preisänderung am Material nach der Bestellung ändert weder Bestellposition noch Schnappschuss.

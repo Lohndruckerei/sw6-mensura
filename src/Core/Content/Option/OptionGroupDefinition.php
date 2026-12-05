@@ -14,6 +14,7 @@ use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\PrimaryKey;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\Required;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\IdField;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\IntField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\JsonField;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\OneToManyAssociationField;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\StringField;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\TranslatedField;
@@ -32,8 +33,8 @@ class OptionGroupDefinition extends EntityDefinition
 {
     public const ENTITY_NAME = 'ld_mensura_option_group';
 
-    /** format = Festformate (Werte mit Breite/Höhe, z. B. DIN A0–A2) */
-    public const TYPES = ['standard', 'delivery', 'format'];
+    /** format = Festformate (Werte mit Breite/Höhe, z. B. DIN A0–A2), holes = Bohrungen (Werte mit Bohrbild) */
+    public const TYPES = ['standard', 'delivery', 'format', 'holes'];
     public const SCOPES = ['position', 'supplier'];
     public const DISPLAY_TYPES = ['select', 'tiles', 'radio', 'checkbox', 'number', 'multi'];
 
@@ -66,6 +67,8 @@ class OptionGroupDefinition extends EntityDefinition
             new IntField('position', 'position'),
             // Sichtbarkeit: null = immer, `oversize` = nur wenn das Format in kein Rohformat des Materials passt (Teilung)
             new StringField('visible_when', 'visibleWhen', 16),
+            // Bohrungen (Typ `holes`): Durchmesser, Randabstand … als Grundwerte (Holes::settings)
+            new JsonField('hole_settings', 'holeSettings'),
 
             new TranslatedField('name'),
             new TranslatedField('description'),

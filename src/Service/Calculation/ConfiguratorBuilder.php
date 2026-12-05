@@ -91,7 +91,7 @@ final class ConfiguratorBuilder
             foreach ($entries as $entry) {
                 $rule = $catalog->profileRule($groupId, $entry['materialId']);
                 $allowed = $this->engine->allowedValues($catalog, $entry['calculationId'], $entry['materialId'], $groupId, $rule);
-                $present = $type === 'standard' ? isset($reachable[$entry['materialId']][$groupId]) : $allowed !== [];
+                $present = PriceEngine::isChoiceGroup($group) ? isset($reachable[$entry['materialId']][$groupId]) : $allowed !== [];
                 if ($present && $allowed !== []) {
                     $withGroup[$entry['materialId']] = ['entry' => $entry, 'allowed' => $allowed];
                 }
@@ -144,6 +144,11 @@ final class ConfiguratorBuilder
                 if ($type === 'delivery') {
                     $out['deliveryDays'] = isset($value['deliveryDays']) ? (int) $value['deliveryDays'] : null;
                 }
+                if ($type === 'holes' && Holes::isPattern($value['holePattern'] ?? null)) {
+                    // Bohrbild und feste Anzahl je Stück; alte Werte ohne Bohrbild (bohrung: ja) bleiben ohne
+                    $out['holePattern'] = $value['holePattern'];
+                    $out['holeCount'] = isset($value['holeCount']) ? (int) $value['holeCount'] : null;
+                }
                 if (!empty($value['optionSetId'])) {
                     $out['optionSet'] = $catalog->optionSet($value['optionSetId'])['technicalName'] ?? null;
                 }
@@ -168,6 +173,15 @@ final class ConfiguratorBuilder
                 'mode' => (string) ($generalRule['mode'] ?? 'inherit'),
                 'values' => $values,
             ];
+            if ($type === 'holes') {
+                // Einstellungen für das erste Material, bei dem die Gruppe vorkommt (Gruppe ⊕ Kalkulation ⊕ Material)
+                $holesEntry = reset($withGroup)['entry'];
+                $groupOut['holes'] = Holes::settings(
+                    $group['holeSettings'] ?? null,
+                    $catalog->calculation($holesEntry['calculationId'])['holeSettings'] ?? null,
+                    $catalog->material($holesEntry['materialId'])['holeSettings'] ?? null,
+                );
+            }
             // Aufpreise dieser Gruppe ausblenden (Fokus auf den Gesamtpreis); fehlt = anzeigen
             if (($group['showPriceHint'] ?? true) === false) {
                 $groupOut['showPriceHint'] = false;
@@ -279,7 +293,7 @@ final class ConfiguratorBuilder
             $visited[$setId] = true;
             foreach ($catalog->setGroupIds($setId) as $groupId) {
                 $group = $catalog->group($groupId);
-                if ($group === null || ($group['type'] ?? 'standard') !== 'standard') {
+                if ($group === null || !PriceEngine::isChoiceGroup($group)) {
                     continue;
                 }
                 $groups[$groupId] = true;
@@ -361,6 +375,7 @@ final class ConfiguratorBuilder
             $cost += match ($component['type'] ?? '') {
                 'per_area', 'per_area_net', 'per_piece', 'per_motif', 'per_order' => $amount,
                 'per_perimeter' => 4 * $amount,
+                'per_hole' => 4 * $amount,
                 'percent' => $materialPrice * $amount / 100,
                 'factor' => $materialPrice * ($amount - 1),
                 'base_area' => $amount - $materialPrice,
@@ -428,7 +443,7 @@ final class ConfiguratorBuilder
                 continue;
             }
             $type = (string) ($component['type'] ?? '');
-            if (\in_array($type, ['per_area', 'per_piece', 'per_motif', 'per_perimeter', 'per_order'], true)) {
+            if (\in_array($type, ['per_area', 'per_piece', 'per_motif', 'per_perimeter', 'per_order', 'per_hole'], true)) {
                 if (isset($merged[$type])) {
                     $merged[$type]['sale'] += (float) $component['sale'];
                     continue;
@@ -456,6 +471,7 @@ final class ConfiguratorBuilder
                 'per_piece' => $sign . $money . '/' . $messages->text('unit.piece'),
                 'per_motif' => $sign . $money . '/' . $messages->text('unit.motif'),
                 'per_perimeter' => $sign . $money . '/' . $messages->text('unit.perimeter'),
+                'per_hole' => $sign . $money . '/' . $messages->text('unit.hole'),
                 'per_order' => $sign . $money,
                 'percent' => $sign . $messages->plain(abs($amount)) . ' %',
                 'factor' => '× ' . $messages->plain($amount),

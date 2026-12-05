@@ -49,6 +49,17 @@ final class NormalizedConfiguration
      */
     public ?array $panelization = null;
 
+    /**
+     * Bohrungen (I8): Eingabe in Vertragsform (configuration.holes) und Ergebnis-Block (calculate/Payload `holes`),
+     * je null ohne Bohrungen; `holesPerPiece` rechnet mit `per_hole` (0 = noch unbekannt)
+     *
+     * @var array<string, mixed>|null
+     */
+    public ?array $holesInput = null;
+    /** @var array<string, mixed>|null */
+    public ?array $holes = null;
+    public int $holesPerPiece = 0;
+
     public ?string $reference = null;
     /** @var list<array<string, mixed>>|null */
     public ?array $artwork = null;
@@ -57,6 +68,12 @@ final class NormalizedConfiguration
     public array $errors = [];
     /** @var list<array<string, mixed>> */
     public array $hints = [];
+    /**
+     * Nur Warenkorb: Position bleibt mit Preis, ist aber nicht bestellbar (z. B. hole.file_required)
+     *
+     * @var list<array<string, mixed>>
+     */
+    public array $blockers = [];
 
     public function isValid(): bool
     {
@@ -108,6 +125,9 @@ final class NormalizedConfiguration
         }
         if ($this->panelizationInput !== null && $this->panelizationInput !== []) {
             $result['panelization'] = $this->panelizationInput;
+        }
+        if ($this->holesInput !== null) {
+            $result['holes'] = $this->holesInput;
         }
         if ($this->reference !== null) {
             $result['reference'] = $this->reference;

@@ -181,4 +181,20 @@ class OptionGroupEntity extends Entity
     {
         $this->visibleWhen = $visibleWhen;
     }
+
+    // Bohrungen (Migration1794200600Holes): Einstellungen der Gruppe vom Typ `holes`, überschreiben die Grundwerte
+    /** @var array<string, mixed>|null */
+    protected ?array $holeSettings = null;
+
+    /** @return array<string, mixed>|null */
+    public function getHoleSettings(): ?array
+    {
+        return $this->holeSettings;
+    }
+
+    /** @param array<string, mixed>|null $holeSettings */
+    public function setHoleSettings(?array $holeSettings): void
+    {
+        $this->holeSettings = $holeSettings;
+    }
 }

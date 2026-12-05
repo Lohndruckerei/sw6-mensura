@@ -67,6 +67,8 @@ class DemoSeedCommand extends Command
                     'deliveryDays' => $value['deliveryDays'],
                     'availability' => $value['availability'],
                     'printMargin' => $value['printMargin'] ?? null,
+                    'holePattern' => $value['holePattern'] ?? null,
+                    'holeCount' => $value['holeCount'] ?? null,
                     'translations' => [
                         'de-DE' => ['name' => $value['name']],
                         'en-GB' => ['name' => $english['values'][$valueId]['name']],

@@ -229,7 +229,7 @@
       "technicalName": "bohrung",
       "name": "Lochbohrungen",
       "helpText": "Bohrungen nach Markierung in der Datei, z. B. 4 Löcher für Abstandshalter.",
-      "type": "standard",
+      "type": "holes",
       "scope": "position",
       "displayType": "radio",
       "required": false,
@@ -238,14 +238,90 @@
         {
           "technicalName": "nein",
           "name": "keine Bohrung",
-          "priceHint": "ohne Aufpreis"
+          "priceHint": "ohne Aufpreis",
+          "holePattern": "none",
+          "holeCount": 0
         },
         {
           "technicalName": "ja",
           "name": "mit Bohrungen",
           "priceHint": "ohne Aufpreis"
+        },
+        {
+          "technicalName": "ecken-4",
+          "name": "4 Ecken",
+          "priceHint": "+ 0,25 €/Bohrung",
+          "holePattern": "corners",
+          "holeCount": 4,
+          "availableForMaterials": [
+            "alu-3mm"
+          ]
+        },
+        {
+          "technicalName": "oben-2",
+          "name": "2 oben",
+          "priceHint": "+ 0,25 €/Bohrung",
+          "holePattern": "top",
+          "holeCount": 2,
+          "availableForMaterials": [
+            "alu-3mm"
+          ]
+        },
+        {
+          "technicalName": "gleichmaessig",
+          "name": "gleichmäßig verteilt",
+          "priceHint": "+ 0,25 €/Bohrung",
+          "holePattern": "even",
+          "holeCount": null,
+          "availableForMaterials": [
+            "alu-3mm"
+          ]
+        },
+        {
+          "technicalName": "kontur",
+          "name": "nach Bohrkontur in der Datei",
+          "priceHint": "+ 0,25 €/Bohrung",
+          "holePattern": "contour",
+          "holeCount": null,
+          "availableForMaterials": [
+            "alu-3mm"
+          ]
         }
-      ]
+      ],
+      "holes": {
+        "diameters": [
+          {
+            "mm": 4,
+            "label": "Ø 4 mm"
+          },
+          {
+            "mm": 5,
+            "label": "Ø 5 mm"
+          },
+          {
+            "mm": 6,
+            "label": "Ø 6 mm"
+          },
+          {
+            "mm": 8,
+            "label": "Ø 8 mm"
+          },
+          {
+            "mm": 10,
+            "label": "Ø 10 mm"
+          }
+        ],
+        "defaultDiameterMm": 5,
+        "minDiameterMm": 4,
+        "freeDiameter": true,
+        "edgeMm": 10,
+        "edgeMinFactor": 2,
+        "evenCount": {
+          "min": 2,
+          "max": 40
+        },
+        "autoRequiresFile": true
+      }
     },
     {
       "technicalName": "datencheck",

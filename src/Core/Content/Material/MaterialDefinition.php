@@ -97,6 +97,8 @@ class MaterialDefinition extends EntityDefinition
             new BoolField('pickup_allowed', 'pickupAllowed'),
             // Darstellung im Shop für dieses Material (Migration1794200400MaterialLayout, Layout::LAYOUTS, leer = Profil/Plugin)
             new StringField('layout', 'layout', 16),
+            // Bohrungen: Einstellungen der Gruppe vom Typ `holes` für dieses Material (Holes::settings)
+            new JsonField('hole_settings', 'holeSettings'),
             new JsonField('properties', 'properties'),
 
             new IdField('supplier_id', 'supplierId'),

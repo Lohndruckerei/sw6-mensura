@@ -258,12 +258,29 @@ und bestehen aus einem oder mehreren **Preisanteilen** (je EK und VK), z. B. Kon
 | `per_motif` | € je Motiv |
 | `per_order` | pauschal je Position |
 | `per_perimeter` | € je lfm Umfang (z. B. Kantenschutz, Hohlsaum) |
-| `per_hole` | € je Bohrung: Bohrungen je Stück × Stück (I8, geplant; Vorgabe 0,25 €, je Material überschreibbar) |
+| `per_hole` | € je Bohrung: Bohrungen je Stück × Stück (I8, umgesetzt 05.12.2026; Vorgabe 0,25 €, je Material über die Zuordnung überschreibbar, Staffeln wie bei den anderen Anteilen) |
 | `percent` | % auf Zwischensumme |
 | `factor` | Multiplikator auf Satz je m² |
 
 Dazu: Formatzugabe Breite/Höhe in mm (z. B. Hohlsaum, Beschnitt) mit Multiplikator, **Ausschlüsse**
 (Wert X nicht mit Wert Y), Preis je Material abweichend (optional), eigene Staffeln.
+
+**Bohrungen (I8, umgesetzt 05.12.2026, Vertrag README „Bohrungen“):** Optionsgruppe vom Typ `holes`, ausgewählt wie
+`standard` über Optionssets. Der Wert trägt `holePattern` (none, corners, even, top, bottom, contour) und `holeCount`
+(feste Anzahl je Stück; leer = corners 4, top/bottom 2). Die Einstellungen (Durchmesser-Liste, Vorgabe, Mindestmaß,
+freier Durchmesser, Randabstand, Faktor, `evenCount`, `autoRequiresFile`) stehen als JSON `holeSettings` an der
+**Optionsgruppe** (Grundwerte), überschreibbar an der **Kalkulation** und am **Material**; es gilt
+Vorgabe ⊕ Gruppe ⊕ Kalkulation ⊕ Material, je gesetzter Schlüssel (`Service/Calculation/Holes::settings`).
+Vorgaben ohne Pflege: 4/5/6/8/10 mm, Standard 5, mindestens 4, frei erlaubt, Rand 10 mm, mindestens 2 × Durchmesser,
+gleichmäßig 2–40, „automatisch“ nur mit Datei. Preis `per_hole` am Wert × Bohrungen je Stück × Stück; alte Werte ohne
+`holePattern` (`bohrung: ja`) rechnen unverändert. `contour` + `auto`: im Warenkorb gilt die Zählung aus
+`ldProba.contours.hole.count` der Position (Hinweis `hole.count_from_file` bei Abweichung); ohne Zählung bleibt die
+Position mit Preis im Warenkorb, aber ein Fehler `MensuraCartBlockedError` (Snippet `checkout.ld-mensura-position-blocked`)
+sperrt die Bestellung (`hole.file_required`). Hat Proba die Datei ausgewertet, aber nicht sicher gezählt (`count` null), gilt die Eingabe
+(`countSource: manual`) bzw. `pending`, ohne Sperre. `configuration.holes` wird so gespeichert, wie das Frontend sendet
+(count bei even/contour, source bei contour, diameterMm, edgeMm außer bei contour). Randprüfung `hole.edge_too_large`: corners/even 2 × Rand < kürzere Seite,
+top/bottom 2 × Rand < Breite und Rand < Höhe. Offen: I8-10 (Anzahl je Motiv, vorerst je Stück × Stück), I8-11
+(kein Mindestbetrag), I8-12 (Durchmesser nur als Lochmaß, `label` „Ø 5 mm“).
 
 ### 3.4 Staffel (`ld_mensura_price_tier`)
 Gehört zu Kalkulation, Material oder Optionswert. Felder: ab Menge (Stück, Gesamt-m² oder m² je Stück –

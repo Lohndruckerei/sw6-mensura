@@ -130,6 +130,8 @@ class CalculationDefinition extends EntityDefinition
 
             // Versandklasse (ShippingClass::CLASSES), Rückfall nach Optionswert und Material (INTEGRATION.md 1)
             new StringField('shipping_class', 'shippingClass', 16),
+            // Bohrungen: Einstellungen der Gruppe vom Typ `holes` für diese Kalkulation (Holes::settings)
+            new JsonField('hole_settings', 'holeSettings'),
 
             new CustomFields(),
 

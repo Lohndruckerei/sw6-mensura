@@ -19,7 +19,7 @@ use Lohndruckerei\Mensura\Service\Panelization\Panelizer;
  *                   (areaScope `total`, Standard; bei `piece` Mindestfläche/Rundung je Stück, siehe billedArea())
  *   Umfang        = 2 × (B + H) / 1000
  *   Satz/m²       = (Materialpreis[Staffel] bzw. base_area + Σ per_area) × Π factor
- *   Stückpreis    = Satz/m² × Fläche (bzw. Preistabelle) + Σ per_piece + Umfang × Σ per_perimeter
+ *   Stückpreis    = Satz/m² × Fläche (bzw. Preistabelle) + Σ per_piece + Umfang × Σ per_perimeter + Bohrungen/Stk × Σ per_hole
  *   Zwischensumme = Stückpreis × Menge + Motive × Σ per_motif + Einrichtepauschale + Σ per_order
  *                   × (1 − Staffelrabatt) × (1 + Σ percent) × (1 + Aufschlag Produktprofil)    [Aufschlag nur VK]
  *   Logistik      = Σ Logistikanteile der wirksamen Regeln (KONZEPT 3d, nur VK, unsichtbar)
@@ -221,7 +221,7 @@ final class PriceEngine
             $visitedSets[$setId] = true;
             foreach ($catalog->setGroupIds($setId) as $groupId) {
                 $group = $catalog->group($groupId);
-                if ($group === null || ($group['type'] ?? 'standard') !== 'standard' || isset($config->options[$groupId]) || \in_array($groupId, $config->activeGroupIds, true)) {
+                if ($group === null || !self::isChoiceGroup($group) || isset($config->options[$groupId]) || \in_array($groupId, $config->activeGroupIds, true)) {
                     continue;
                 }
                 $required = $this->setGroupRequired($catalog, $setId, $groupId) ?? (bool) ($group['required'] ?? true);
@@ -304,7 +304,7 @@ final class PriceEngine
             $group = $catalog->groupByName((string) $technicalName);
             if ($group === null) {
                 $removedHints[] = $messages->message('option.unknown', ['group' => (string) $technicalName], 'options.' . $technicalName);
-            } elseif (($group['type'] ?? 'standard') === 'standard') {
+            } elseif (self::isChoiceGroup($group)) {
                 $removedHints[] = $messages->message('option.removed', ['group' => $group['name'], 'calculation' => $calculationName], 'options.' . $technicalName);
             }
         }
@@ -334,6 +334,9 @@ final class PriceEngine
             $config->errors[] = $messages->message('quantity.max', ['limit' => $messages->number($maxQuantity)], 'perMotif', ['perMotif' => $this->perMotifFor($config, $motifMode, $maxQuantity, false)]);
         }
 
+        // Bohrungen (I8): Lage aus dem gewählten Wert, Eingabe configuration.holes
+        $this->applyHoles($config, $catalog, $calculation, $material, \is_array($input['holes'] ?? null) ? $input['holes'] : [], $quantity, $context, $messages, $otherHints);
+
         // Lieferzeit
         $deliveryHint = $this->normalizeDelivery($config, $catalog, $input['deliveryValue'] ?? ($defaults['deliveryValue'] ?? null), isset($input['deliveryValue']), $messages);
         if ($deliveryHint !== null) {
@@ -348,6 +351,42 @@ final class PriceEngine
         $config->hints = array_merge($otherHints, $removedHints, $optionHints);
 
         return $config;
+    }
+
+    /** Gruppen, deren Werte der Kunde wählt (über Optionssets): standard und holes (Bohrungen, I8). */
+    public static function isChoiceGroup(array $group): bool
+    {
+        return \in_array($group['type'] ?? 'standard', ['standard', 'holes'], true);
+    }
+
+    /**
+     * Bohrungen (I8): Einstellungen Gruppe ⊕ Kalkulation ⊕ Material, Prüfung und Block `holes` über Holes::evaluate.
+     * Im Warenkorb gilt die Zählung aus der Datei (CalculationContext::fileHoleCount).
+     *
+     * @param array<string, mixed>               $input
+     * @param list<array<string, mixed>>         $otherHints
+     */
+    private function applyHoles(NormalizedConfiguration $config, Catalog $catalog, ?array $calculation, ?array $material, array $input, int $quantity, CalculationContext $context, Messages $messages, array &$otherHints): void
+    {
+        foreach ($config->options as $groupId => $valueId) {
+            $group = $catalog->group($groupId);
+            if (($group['type'] ?? null) !== 'holes') {
+                continue;
+            }
+            $settings = Holes::settings($group['holeSettings'] ?? null, $calculation['holeSettings'] ?? null, $material['holeSettings'] ?? null);
+            $result = Holes::evaluate($catalog->value($valueId) ?? [], $settings, $input, $config->width, $config->height, $quantity, $context->inCart, $context->fileHoleCount, $messages, $context->holeFileAnalysed);
+            if ($result['holes'] === null) {
+                continue;
+            }
+            $config->holes = $result['holes'];
+            $config->holesInput = $result['input'];
+            $config->holesPerPiece = $result['perPiece'];
+            array_push($config->errors, ...$result['errors']);
+            array_push($otherHints, ...$result['hints']);
+            array_push($config->blockers, ...$result['blockers']);
+
+            return;
+        }
     }
 
     /**
@@ -1116,6 +1155,11 @@ final class PriceEngine
         // per_area_net: € je m² der tatsächlichen Fläche je Stück (ohne Mindestfläche/Rundung), z. B. Durchschneiden (E-F5)
         $piece += $sum('per_area_net') * $rawPieceArea;
         $piece += $sum('per_piece') + $perimeter * $sum('per_perimeter');
+        // Bohrungen (I8): € je Bohrung × Bohrungen je Stück (0, solange die Zahl aus der Datei fehlt)
+        if ($config->holesPerPiece > 0) {
+            $piece += $config->holesPerPiece * $sum('per_hole');
+            $lines[] = ['key' => 'holes', 'perPiece' => $config->holesPerPiece, 'amount' => $sum('per_hole')];
+        }
         $setup = (float) ($side === 'sale' ? ($calculation['setupPriceSale'] ?? 0) : ($calculation['setupPricePurchase'] ?? 0));
         $subtotal = $piece * $quantity + $config->motifs * $sum('per_motif') + $setup + $sum('per_order');
 

@@ -102,6 +102,10 @@
             <tag name="kernel.event_subscriber"/>
         </service>
 
+        <service id="Lohndruckerei\Mensura\Core\Content\Holes\HolePatternValidator">
+            <tag name="kernel.event_subscriber"/>
+        </service>
+
         <!-- VK-Staffel je Kundengruppe (KONZEPT 2c, Sortiment G12/G13, vorläufig) -->
         <service id="Lohndruckerei\Mensura\Core\Content\CustomerGroupTier\CustomerGroupTierDefinition">
             <tag name="shopware.entity.definition" entity="ld_mensura_customer_group_tier"/>
