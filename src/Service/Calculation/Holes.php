@@ -115,17 +115,21 @@ final class Holes
         $source = \is_string($input['source'] ?? null) && \in_array($input['source'], self::SOURCES, true) ? $input['source'] : 'manual';
         $diameter = is_numeric($input['diameterMm'] ?? null) && (float) $input['diameterMm'] > 0 ? self::number($input['diameterMm']) : $settings['defaultDiameterMm'];
         $edge = null;
+        $edgeInput = null;
         if ($pattern !== 'contour') {
-            $edge = is_numeric($input['edgeMm'] ?? null) && (float) $input['edgeMm'] >= 0 ? self::number($input['edgeMm']) : $settings['edgeMm'];
+            $edgeInput = is_numeric($input['edgeMm'] ?? null) && (float) $input['edgeMm'] >= 0 ? self::number($input['edgeMm']) : null;
+            // ohne Eingabe wächst der Rand mit dem Durchmesser (Vertrag 05.12.2026): max(Vorgabe, Faktor × Durchmesser)
+            $edge = $edgeInput ?? max($settings['edgeMm'], self::number($settings['edgeMinFactor'] * $diameter));
         }
 
         // Eingabe in Vertragsform (configuration.holes), wie das Frontend sie sendet (state.js holesInput), damit
-        // „Ändern“ im Warenkorb sie wieder öffnet: count nur bei even/contour, source nur bei contour, edgeMm nicht bei contour
+        // „Ändern“ im Warenkorb sie wieder öffnet: count nur bei even/contour, source nur bei contour, edgeMm nur bei Eingabe
+        // (sonst errechnet, wirksamer Rand steht im Ergebnis holes.edgeMm)
         $normalizedInput = array_filter([
             'count' => \in_array($pattern, ['even', 'contour'], true) ? $count : null,
             'source' => $pattern === 'contour' ? $source : null,
             'diameterMm' => $diameter,
-            'edgeMm' => $edge,
+            'edgeMm' => $edgeInput,
         ], static fn ($v) => $v !== null);
 
         $perPiece = null;

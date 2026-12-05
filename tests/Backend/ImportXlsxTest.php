@@ -326,6 +326,95 @@ final class ImportXlsxTest extends TestCase
     // ------------------------------------------------------------------------------------------------
 
     /** @return array<string, list<array<int, string>>> */
+    public function testHoles(): void
+    {
+        $sheets = $this->holeSheets();
+        $plan = (new SortimentImport($this->state(), $this->ids()))->plan($sheets);
+        self::assertSame(0, $plan->errorCount(), implode("\n", $plan->lines()));
+        $writes = $this->writes($plan);
+
+        $group = array_column($writes['ld_mensura_option_group'], null, 'technicalName')['bohrung'];
+        self::assertSame('holes', $group['type'], 'Typ holes, auch wenn das Blatt Listen ihn nicht nennt');
+        $values = array_column($writes['ld_mensura_option_value'], null, 'technicalName');
+        self::assertSame(['corners', 4], [$values['ecken-4']['holePattern'], $values['ecken-4']['holeCount']]);
+        self::assertSame('contour', $values['kontur']['holePattern']);
+        self::assertArrayNotHasKey('holeCount', $values['kontur'], 'leere Zelle setzt das Feld nicht');
+
+        $assignments = array_values(array_filter($writes['ld_mensura_calculation_option_value'], static fn (array $a) => $a['optionValueId'] === $values['ecken-4']['id']));
+        self::assertSame([['type' => 'per_hole', 'purchase' => 0.08, 'sale' => 0.25]], $assignments[0]['priceComponents']);
+        self::assertSame([['type' => 'per_hole', 'purchase' => 0.1, 'sale' => 0.3]], $assignments[1]['priceComponents'], 'je Material');
+        self::assertNotNull($assignments[1]['materialId']);
+
+        $calculation = $writes['ld_mensura_calculation'][0];
+        self::assertSame(['diameters' => [4.0, 5.0, 6.0], 'edgeMm' => 12.0, 'evenCount' => ['min' => 2, 'max' => 20]], $calculation['holeSettings']);
+
+        // zweiter Lauf auf dem geschriebenen Stand: nichts zu tun
+        $again = (new SortimentImport($this->apply($this->state(), $plan), $this->ids()))->plan($sheets);
+        self::assertSame([], $again->writes(), implode("\n", $again->lines()));
+
+        // bestehende Einstellungen: leere Zellen lassen die übrigen Schlüssel stehen
+        $state = $this->apply($this->state(), $plan);
+        $state['calculations']['folie-test']['holeSettings'] = ['edgeMm' => 15, 'autoRequiresFile' => false];
+        $kept = $this->writes((new SortimentImport($state, $this->ids()))->plan($sheets))['ld_mensura_calculation'][0]['holeSettings'];
+        self::assertSame(['edgeMm' => 12.0, 'autoRequiresFile' => false, 'diameters' => [4.0, 5.0, 6.0], 'evenCount' => ['min' => 2, 'max' => 20]], $kept);
+    }
+
+    public function testHoleErrors(): void
+    {
+        $sheets = $this->holeSheets();
+        $optionen = $sheets['Optionen'];
+        $optionen[\count($optionen) - 2][\array_search('Bohrbild', $optionen[0], true)] = 'kreis';
+        $sheets['Optionen'] = $optionen;
+        $sheets['Kalkulationen'][2][\array_search('Bohrungen gleichmäßig', $sheets['Kalkulationen'][0], true)] = 'viele';
+        $plan = (new SortimentImport($this->state(), $this->ids()))->plan($sheets);
+
+        self::assertSame(
+            ['Optionswert bohrung|ecken-4: Spalte „Bohrbild“ hat unbekannten Wert „kreis“ (erlaubt: none, corners, even, top, bottom, contour)'],
+            $plan->sheets()['Optionen']['errors'],
+        );
+        self::assertSame(['folie-test: Spalte „Bohrungen gleichmäßig“ erwartet von–bis, z. B. 2-40, nicht „viele“'], $plan->sheets()['Kalkulationen']['errors']);
+    }
+
+    /**
+     * Mini-Template mit Bohrungen (I8): Gruppe bohrung (Typ holes) mit ecken-4 und kontur, Preise €/Bohrung allgemein und
+     * je Material, Einstellungen an der Kalkulation.
+     *
+     * @return array<string, list<list<mixed>>>
+     */
+    private function holeSheets(): array
+    {
+        $sheets = $this->sheets();
+        $status = SortimentImport::STATUS_CONFIRMED;
+        $add = static function (array &$rows, array $columns, array $byRow): void {
+            foreach ($columns as $column) {
+                $rows[0][] = $column;
+                $rows[1][] = '–';
+                for ($i = 2; $i < \count($rows); ++$i) {
+                    $rows[$i][] = $byRow[$i][$column] ?? '';
+                }
+            }
+        };
+        $row = static function (array $header, array $cells): array {
+            return array_map(static fn (string $column) => $cells[$column] ?? '', $header);
+        };
+
+        $optionen = &$sheets['Optionen'];
+        $add($optionen, ['Bohrbild', 'Bohrungen je Stk'], []);
+        $optionen[] = $row($optionen[0], ['Gruppe' => 'bohrung', 'Gruppe Name' => 'Bohrungen', 'Typ' => 'holes', 'Darstellung' => 'radio', 'Pflicht' => 'nein', 'Geltung' => 'position', 'Wert' => 'ecken-4', 'Wert Name' => '4 Ecken', 'Bohrbild' => 'corners', 'Bohrungen je Stk' => '4', 'Status' => $status]);
+        $optionen[] = $row($optionen[0], ['Gruppe' => 'bohrung', 'Wert' => 'kontur', 'Wert Name' => 'nach Bohrkontur', 'Bohrbild' => 'contour', 'Status' => $status]);
+        unset($optionen);
+
+        $preise = &$sheets['Optionspreise'];
+        $add($preise, ['€/Bohrung EK', '€/Bohrung VK'], []);
+        $preise[] = $row($preise[0], ['Kalkulation' => 'folie-test', 'Gruppe' => 'bohrung', 'Wert' => 'ecken-4', 'Aktiv' => 'ja', 'Standard' => 'nein', '€/Bohrung EK' => '0,08', '€/Bohrung VK' => '0,25', 'Status' => $status]);
+        $preise[] = $row($preise[0], ['Kalkulation' => 'folie-test', 'Material' => 'mat-a', 'Gruppe' => 'bohrung', 'Wert' => 'ecken-4', 'Aktiv' => 'ja', 'Standard' => 'nein', '€/Bohrung EK' => '0,1', '€/Bohrung VK' => '0,3', 'Status' => $status]);
+        unset($preise);
+
+        $add($sheets['Kalkulationen'], ['Bohr-Ø mm', 'Bohr-Rand mm', 'Bohrungen gleichmäßig'], [2 => ['Bohr-Ø mm' => '4;5;6', 'Bohr-Rand mm' => '12', 'Bohrungen gleichmäßig' => '2-20']]);
+
+        return $sheets;
+    }
+
     private function sheets(): array
     {
         return XlsxReader::read(__DIR__ . '/fixtures/import/sortiment-mini.xlsx');

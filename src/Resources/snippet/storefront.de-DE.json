@@ -32,7 +32,7 @@
         "holeCountEven": "Wie viele Bohrungen jedes Stück bekommt, gleichmäßig am Rand verteilt (%min%–%max%). Beispiel: 6 = vier Ecken und je eine in der Mitte der langen Seiten.",
         "holeSource": "Automatisch: Wir zählen die Bohrkontur (Volltonfarbe „Bohrung“) in Ihrer Druckdatei. Selbst eingeben: Sie geben die Anzahl je Stück an, z. B. 8.",
         "holeDiameter": "Gebohrter Durchmesser. Mindestens %min% mm. Beispiel: 5 mm für Schrauben M4.",
-        "holeEdge": "Abstand von der Mitte der Bohrung zum Rand, Vorgabe %mm% mm. Mindestens %factor% × Durchmesser, damit nichts ausbricht, z. B. 10 mm bei Ø 5 mm."
+        "holeEdge": "Abstand von der Mitte der Bohrung zum Rand. Ohne Eingabe %mm% mm – der Rand wächst mit dem Durchmesser auf mindestens %factor% × Ø, damit nichts ausbricht, z. B. 16 mm bei Ø 8 mm."
       },
       "layout": {
         "label": "Darstellung",

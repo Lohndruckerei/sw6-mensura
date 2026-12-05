@@ -5,7 +5,7 @@
  * Gerechnet und endgültig geprüft wird im Backend; hier nur Eingaben, Anzeige und die sofortige Prüfung aus state.js.
  */
 
-import { currentErrors, holeChoice, holeCountOf, holeField, holesInput } from './state.js';
+import { currentErrors, effectiveEdgeMm, holeChoice, holeCountOf, holeField, holesInput } from './state.js';
 import { esc } from './util.js';
 
 const fid = (ctx, name) => `${ctx.uid}-${name}`;
@@ -85,8 +85,10 @@ export function holesFields(ctx, state, { errorText, fixButton }) {
     // Randabstand (Mitte Bohrung zum Rand) mit Vorgabe; nicht bei Bohrkontur (Lage kommt aus der Datei)
     if (pattern !== 'contour') {
         const eid = fid(ctx, 'hedge');
-        parts.push(`<div class="lm-field lm-field--hedge"><label class="form-label" for="${eid}">${esc(ctx.t('holes.edge'))} ${helpIcon(ctx, ctx.t('help.holeEdge', { mm: ctx.fmt.num(settings.edgeMm, 1), factor: ctx.fmt.num(settings.edgeMinFactor, 1) }), `${eid}-h`)}</label>
-          <input id="${eid}" type="number" inputmode="decimal" step="1" min="1" value="${esc(raw.edgeMm ?? '')}" placeholder="${esc(ctx.fmt.num(settings.edgeMm, 1))}" data-lm-field="holeEdge" class="form-control${bad('holes.edgeMm')}"${aria('holes.edgeMm', `${eid}-msg`)}>${msgs('holes.edgeMm', `${eid}-msg`)}</div>`);
+        // Platzhalter = Rand, mit dem ohne Eingabe gerechnet wird: max(Vorgabe, Faktor × Ø), z. B. Ø 8 → 16
+        const edgeDefault = effectiveEdgeMm(settings, input.diameterMm, {});
+        parts.push(`<div class="lm-field lm-field--hedge"><label class="form-label" for="${eid}">${esc(ctx.t('holes.edge'))} ${helpIcon(ctx, ctx.t('help.holeEdge', { mm: ctx.fmt.num(edgeDefault, 1), factor: ctx.fmt.num(settings.edgeMinFactor, 1) }), `${eid}-h`)}</label>
+          <input id="${eid}" type="number" inputmode="decimal" step="1" min="1" value="${esc(raw.edgeMm ?? '')}" placeholder="${esc(ctx.fmt.num(edgeDefault, 1))}" data-lm-field="holeEdge" class="form-control${bad('holes.edgeMm')}"${aria('holes.edgeMm', `${eid}-msg`)}>${msgs('holes.edgeMm', `${eid}-msg`)}</div>`);
     }
     return `<div class="lm-holes" data-lm-holes="${esc(pattern)}"><div class="lm-row">${parts.join('')}</div></div>`;
 }
@@ -131,7 +133,7 @@ export function sketchHoles(state) {
     if (choice?.pattern) {
         if (choice.pattern === 'none' || choice.pattern === 'contour') return null;
         const input = holesInput(data, config, state.holeAnalysis);
-        return { pattern: choice.pattern, count: holeCountOf(choice, config.holes || {}, state.holeAnalysis), diameterMm: input.diameterMm, edgeMm: input.edgeMm, scaled: true };
+        return { pattern: choice.pattern, count: holeCountOf(choice, config.holes || {}, state.holeAnalysis), diameterMm: input.diameterMm, edgeMm: effectiveEdgeMm(choice.settings, input.diameterMm, config.holes || {}), scaled: true };
     }
     const legacy = Object.entries(config.options || {}).some(([g, v]) => /bohr|loch|hole|oese|öse/i.test(g) && !/^(nein|no|none|keine|ohne)$/i.test(v));
     return legacy ? { pattern: 'corners', scaled: false } : null;

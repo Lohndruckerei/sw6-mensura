@@ -22,6 +22,7 @@ class ImportStateLoader
         'areaScope', 'tierBasis', 'motifMode', 'tierScope', 'bestPriceMode', 'minimumPricePurchase', 'minimumPriceSale',
         'setupPricePurchase', 'setupPriceSale', 'saleRule', 'saleRuleValue', 'marginMin', 'marginMax', 'quantitySteps',
         'priceComponents', 'tiers', 'supplierId', 'supplierCodes', 'optionSetId', 'shippingClass', 'startWidth', 'startHeight',
+        'holeSettings',
     ];
     private const MATERIAL_FIELDS = [
         'active', 'position', 'code', 'pricePurchase', 'priceSale', 'minimumPricePurchase', 'minimumPriceSale', 'minArea', 'tierBasis',
@@ -29,7 +30,7 @@ class ImportStateLoader
         'properties', 'supplierCodes', 'shippingClass', 'pickupAllowed', 'layout',
     ];
     private const GROUP_FIELDS = ['type', 'displayType', 'required', 'scope', 'visibleWhen', 'position'];
-    private const VALUE_FIELDS = ['optionGroupId', 'code', 'deliveryDays', 'width', 'height', 'printMargin', 'minDeliveryDays', 'position', 'shippingClass'];
+    private const VALUE_FIELDS = ['optionGroupId', 'code', 'deliveryDays', 'width', 'height', 'printMargin', 'minDeliveryDays', 'position', 'shippingClass', 'holePattern', 'holeCount'];
     private const ASSIGNMENT_FIELDS = ['calculationId', 'materialId', 'optionValueId', 'active', 'isDefault', 'position', 'priceComponents', 'conditions', 'tiers'];
     private const PROFILE_FIELDS = [
         'productId', 'active', 'type', 'layout', 'widthMin', 'widthMax', 'heightMin', 'heightMax', 'minQuantity', 'minimumPriceSale',

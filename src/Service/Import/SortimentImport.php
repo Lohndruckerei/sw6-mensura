@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Mensura\Service\Import;
 
+use Lohndruckerei\Mensura\Service\Calculation\Holes;
 use Lohndruckerei\Mensura\Service\Calculation\Layout;
 use Lohndruckerei\Mensura\Service\Calculation\ShippingClass;
 
@@ -93,7 +94,28 @@ final class SortimentImport
         'Rand mm' => ['printMargin', 'int'],
         'Mind. Prod.-Tage' => ['minDeliveryDays', 'int'],
         'Versandklasse' => ['shippingClass', 'enum:shippingClass'],
+        // Bohrungen (I8, nur Gruppe vom Typ holes): Bohrbild (Holes::PATTERNS) und feste Anzahl je Stück
+        'Bohrbild' => ['holePattern', 'enum:holePattern'],
+        'Bohrungen je Stk' => ['holeCount', 'int'],
     ];
+
+    /**
+     * Bohrungen (I8): Einstellungen an der Kalkulation (`holeSettings`, Holes::settings). Leere Zelle = Schlüssel bleibt,
+     * wie er ist (sonst gilt Gruppe bzw. Vorgabe).
+     */
+    private const HOLE_SETTING_COLUMNS = [
+        'Bohr-Ø mm' => ['diameters', 'floatlist'],
+        'Bohr-Ø Standard' => ['defaultDiameterMm', 'float'],
+        'Bohr-Ø min' => ['minDiameterMm', 'float'],
+        'Bohr-Ø frei' => ['freeDiameter', 'bool'],
+        'Bohr-Rand mm' => ['edgeMm', 'float'],
+        'Bohr-Rand Faktor' => ['edgeMinFactor', 'float'],
+        'Bohrungen gleichmäßig' => ['evenCount', 'range'],
+        'Bohrung auto nur mit Datei' => ['autoRequiresFile', 'bool'],
+    ];
+
+    /** Gruppentypen wie OptionGroupDefinition::TYPES (hier ohne Shopware-Abhängigkeit, Import läuft im Unit-Test) */
+    private const GROUP_TYPES = ['standard', 'delivery', 'format', 'holes'];
 
     /** Spalten „€/… EK/VK“ im Blatt Optionspreise → Typ des Preisanteils */
     private const COMPONENT_COLUMNS = [
@@ -102,6 +124,7 @@ final class SortimentImport
         '€/Motiv' => 'per_motif',
         '€/Position' => 'per_order',
         '€/lfm' => 'per_perimeter',
+        '€/Bohrung' => 'per_hole',
         '%' => 'percent',
     ];
 
@@ -271,6 +294,7 @@ final class SortimentImport
             $record = &$this->record('ld_mensura_calculation', $name, $sheet, $current, ['technicalName' => $name, 'active' => true]);
             $this->apply($record, $sheet, $row, self::CALCULATION_COLUMNS);
             $this->set($record, $sheet, 'priceComponents', $this->perPiece($current['priceComponents'] ?? null, $row['Grundpreis/Stk EK'] ?? '', $row['Grundpreis/Stk VK'] ?? '', $sheet, $name));
+            $this->holeSettings($record, $sheet, $row, $current['holeSettings'] ?? null, $name);
 
             // Lieferant (LieferLotse-Nummer) und Lieferantencode; ohne LieferLotse-Eintrag bleibt das Feld, wie es ist
             $supplierNumber = trim($row['Lieferant'] ?? '');
@@ -301,6 +325,42 @@ final class SortimentImport
                 }
             }
             unset($record);
+        }
+    }
+
+    /**
+     * Bohrungs-Einstellungen der Kalkulation aus den Spalten HOLE_SETTING_COLUMNS: gefüllte Zellen setzen ihren Schlüssel,
+     * die übrigen Schlüssel bleiben. Ohne gefüllte Zelle bleibt das Feld unberührt.
+     *
+     * @param array<string, mixed>  $record
+     * @param array<string, string> $row
+     */
+    private function holeSettings(array &$record, string $sheet, array $row, mixed $current, string $label): void
+    {
+        $settings = \is_array($current) ? $current : [];
+        $touched = false;
+        foreach (self::HOLE_SETTING_COLUMNS as $column => [$key, $type]) {
+            $raw = trim($row[$column] ?? '');
+            if ($raw === '') {
+                continue;
+            }
+            $value = match ($type) {
+                'bool' => self::bool($raw),
+                'float' => self::number($raw),
+                'floatlist' => ($list = array_map(static fn (string $v) => self::number($v), self::list($raw))) === [] || \in_array(null, $list, true) ? null : $list,
+                'range' => preg_match('/^\s*(\d+)\s*[-–]\s*(\d+)\s*$/u', $raw, $m) === 1 && (int) $m[1] >= 1 && (int) $m[1] <= (int) $m[2] ? ['min' => (int) $m[1], 'max' => (int) $m[2]] : null,
+                default => null,
+            };
+            if ($value === null) {
+                $expected = ['bool' => 'ja/nein', 'float' => 'eine Zahl', 'floatlist' => 'Zahlen mit Semikolon getrennt, z. B. 4;5;6;8;10', 'range' => 'von–bis, z. B. 2-40'][$type];
+                $this->plan->error($sheet, \sprintf('%s: Spalte „%s“ erwartet %s, nicht „%s“', $label, $column, $expected, $raw));
+                continue;
+            }
+            $settings[$key] = $value;
+            $touched = true;
+        }
+        if ($touched) {
+            $this->set($record, $sheet, 'holeSettings', $settings);
         }
     }
 
@@ -706,7 +766,7 @@ final class SortimentImport
             $data = array_merge($record['current'], $record['desired']);
             $needed = [];
             foreach ($sets[(string) ($data['optionSetId'] ?? '')] ?? [] as $group) {
-                if (($groups[$group]['type'] ?? 'standard') === 'standard' && ($groups[$group]['required'] ?? true) !== false) {
+                if (\in_array($groups[$group]['type'] ?? 'standard', ['standard', 'holes'], true) && ($groups[$group]['required'] ?? true) !== false) {
                     $needed[$group] = $group;
                 }
             }
@@ -866,7 +926,9 @@ final class SortimentImport
             if (str_starts_with($type, 'enum:') && $value !== null && !$this->allowed(substr($type, 5), (string) $value)) {
                 $this->plan->error($sheet, \sprintf('%s: Spalte „%s“ hat unbekannten Wert „%s“', $record['label'], $column, $value)
                     . ($type === 'enum:shippingClass' ? ' (erlaubt: ' . implode(', ', ShippingClass::CLASSES) . ')' : '')
-                    . ($type === 'enum:layout' ? ' (erlaubt: ' . implode(', ', Layout::LAYOUTS) . ')' : ''));
+                    . ($type === 'enum:layout' ? ' (erlaubt: ' . implode(', ', Layout::LAYOUTS) . ')' : '')
+                    . ($type === 'enum:holePattern' ? ' (erlaubt: ' . implode(', ', Holes::PATTERNS) . ')' : '')
+                    . ($type === 'enum:groupType' ? ' (erlaubt: ' . implode(', ', self::GROUP_TYPES) . ')' : ''));
                 continue;
             }
             if ($type === 'bool' && $value === null && trim($raw) !== '') {
@@ -1202,6 +1264,13 @@ final class SortimentImport
         // Darstellungen sind Vertrag mit dem Frontend (configurator.schema.json): feste Werte, das Blatt Listen zählt nicht
         if ($list === 'layout') {
             return Layout::isValid($value);
+        }
+        // Bohrbild und Gruppentyp sind Vertrag (configurator.schema.json): feste Werte, unabhängig vom Blatt Listen
+        if ($list === 'holePattern') {
+            return Holes::isPattern($value);
+        }
+        if ($list === 'groupType') {
+            return \in_array($value, self::GROUP_TYPES, true);
         }
 
         return !isset($this->lists[$list]) || \in_array($value, $this->lists[$list], true);
