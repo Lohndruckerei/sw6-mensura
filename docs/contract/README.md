@@ -90,6 +90,8 @@ I8-12 (Durchmesser als Lochmaß oder Schraube). Diese drei Punkte legt der Vertr
   Mindestdurchmesser 4 mm, freier Durchmesser, Randabstand 10 mm, mindestens 2 × Durchmesser. Nur Platten (Zuordnung
   über Optionssets, keine Vertragsfrage).
 - Die Eingaben schickt das Frontend in `configuration.holes` = `{count, source, diameterMm, edgeMm}`.
+  Ohne eigene Eingabe wächst der Randabstand mit: max(Vorgabe, `edgeMinFactor` × Durchmesser), damit ein größerer
+  Durchmesser nicht sofort `hole.edge_min` auslöst.
 - Preis: Preisanteil `per_hole` am Wert (Vorgabe 0,25 € je Bohrung, je Material überschreibbar), × Bohrungen je Stück
   × Stück. Die Antwort zeigt `holes` = `{pattern, perPiece, total, countSource, diameterMm, edgeMm}`; derselbe Block
   steht im Payload `ldMensura.holes`.

@@ -60,7 +60,7 @@
         "count": { "type": "integer", "minimum": 1, "description": "Bohrungen je Stück; nötig bei even und bei contour mit source manual; bei corners/top/bottom ignoriert (holeCount gilt)" },
         "source": { "enum": ["auto", "manual"], "description": "nur contour: auto = aus der Datei ermitteln (Proba), manual = Kunde gibt count an. Standard manual" },
         "diameterMm": { "type": "number", "description": "gewählter oder freier Durchmesser; fehlt = defaultDiameterMm" },
-        "edgeMm": { "type": "number", "description": "Randabstand; fehlt = Vorgabe edgeMm; nicht bei contour" }
+        "edgeMm": { "type": "number", "description": "Randabstand; fehlt = max(Vorgabe edgeMm, edgeMinFactor × Durchmesser), z. B. Ø 8 → 16 mm (seit 05.12.2026); nicht bei contour" }
       }
     },
     "artwork": {
