@@ -92,11 +92,13 @@ export const ANALYSIS_EVENT = 'ldProba:analysis';
 export const ANALYSIS_REQUEST_EVENT = 'ldMensura:analysisRequest';
 
 /**
- * Ereignis-Detail → `{ uploadId, count, differs }`, `null` = Datei entfernt, `undefined` = nicht für uns bzw. unbrauchbar.
+ * Ereignis-Detail → `{ uploadId, count, perMotif }`, `null` = Datei entfernt, `undefined` = nicht für uns bzw. unbrauchbar.
  * Positionen im Warenkorb (lineItemId gesetzt) zählen hier nicht.
  * `count`: Bohrungen je Stück (contours.hole.count); null = Proba hat nicht sicher gezählt → Kunde gibt selbst ein.
  * Fehlt count ganz, gilt die höchste Zahl aus `contours.hole.pages[]` (verschiedene Motive, vorläufig, Proba 05.12.).
- * `differs`: Die Seiten haben verschiedene Zahlen (Proba-Hinweis hole.count_differs).
+ * `perMotif`: Bohrungen je Stück je Motiv (Index = Motiv − 1), null = nicht sicher gezählt bzw. fehlt; [] ohne Angaben.
+ * Proba 0.8.2: `pages[] = { page, motif, count }`; motif null = Rückseite (4/4) → weglassen; fehlt motif ganz, gilt die
+ * Reihenfolge im Array. count 0 ist eine echte Zahl. Maßgeblich rechnet der Server (I8-10 a); count bleibt die höchste.
  */
 export function analysisFromEvent(detail, productId) {
     if (!detail || typeof detail !== 'object' || !productId) return undefined;
@@ -104,13 +106,23 @@ export function analysisFromEvent(detail, productId) {
     if (detail.lineItemId) return undefined;
     if (detail.uploadId == null) return null;
     const hole = detail.contours?.hole || {};
-    const pages = (Array.isArray(hole.pages) ? hole.pages : []).map((p) => p?.count).filter((c) => Number.isInteger(c) && c > 0);
+    const perMotif = [];
+    (Array.isArray(hole.pages) ? hole.pages : []).filter((p) => p && typeof p === 'object').forEach((p, i) => {
+        if ('motif' in p && p.motif === null) return; // Rückseite bei 4/4
+        const motif = 'motif' in p ? p.motif : i + 1;
+        if (!Number.isInteger(motif) || motif < 1 || motif > 999) return;
+        const value = Number.isInteger(p.count) && p.count >= 0 ? p.count : null;
+        while (perMotif.length < motif) perMotif.push(null);
+        // mehrere Einträge je Motiv: die höhere Zahl zählt
+        perMotif[motif - 1] = perMotif[motif - 1] == null ? value : (value == null ? perMotif[motif - 1] : Math.max(perMotif[motif - 1], value));
+    });
+    const pages = perMotif.filter((c) => c != null && c > 0);
     let count = hole.count;
     if (count === undefined && pages.length) count = Math.max(...pages);
     return {
         uploadId: String(detail.uploadId),
         count: Number.isInteger(count) && count > 0 ? count : null,
-        differs: new Set(pages).size > 1,
+        perMotif,
     };
 }
 

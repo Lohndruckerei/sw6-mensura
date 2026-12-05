@@ -162,8 +162,8 @@ test('Skizze: Bohrungen maßstäblich mit Randabstand; even verteilt nach Kanten
 
 test('Proba: ldProba:analysis übernimmt contours.hole.count, fragt mit ldMensura:analysisRequest nach', () => {
     const pid = data.productId;
-    assert.deepEqual(A.analysisFromEvent({ productId: pid.toUpperCase(), uploadId: 'u1', contours: { hole: { count: 5 } } }, pid), { uploadId: 'u1', count: 5, differs: false });
-    assert.deepEqual(A.analysisFromEvent({ productId: pid, uploadId: 'u1', contours: {} }, pid), { uploadId: 'u1', count: null, differs: false });
+    assert.deepEqual(A.analysisFromEvent({ productId: pid.toUpperCase(), uploadId: 'u1', contours: { hole: { count: 5 } } }, pid), { uploadId: 'u1', count: 5, perMotif: [] });
+    assert.deepEqual(A.analysisFromEvent({ productId: pid, uploadId: 'u1', contours: {} }, pid), { uploadId: 'u1', count: null, perMotif: [] });
     assert.equal(A.analysisFromEvent({ productId: pid, uploadId: null }, pid), null, 'Datei entfernt');
     assert.equal(A.analysisFromEvent({ productId: 'fremd', uploadId: 'u', contours: { hole: { count: 2 } } }, pid), undefined);
     assert.equal(A.analysisFromEvent({ productId: pid, lineItemId: 'li', uploadId: 'u', contours: { hole: { count: 2 } } }, pid), undefined, 'Warenkorb-Position');
@@ -176,7 +176,7 @@ test('Proba: ldProba:analysis übernimmt contours.hole.count, fragt mit ldMensur
     });
     const stop = A.listenForAnalysis(doc, pid, (v) => got.push(v));
     assert.deepEqual(requests, [{ productId: pid }]);
-    assert.deepEqual(got, [{ uploadId: 'u9', count: 4, differs: false }]);
+    assert.deepEqual(got, [{ uploadId: 'u9', count: 4, perMotif: [] }]);
     stop();
     doc.dispatchEvent(new CustomEvent(A.ANALYSIS_EVENT, { detail: { productId: pid, uploadId: 'u10', contours: { hole: { count: 1 } } } }));
     assert.equal(got.length, 1, 'abgemeldet');
@@ -208,13 +208,13 @@ const PROBA_HOLE_4 = { count: 4, color: 'Bohrung', closed: 4, open: 0, pages: [{
 
 test('Proba-Fixture (4 Bohrungen): Zahl übernommen, Status „aus der Datei“, configuration.holes.count = 4', () => {
     const value = A.analysisFromEvent({ productId: data.productId, lineItemId: null, uploadId: '0190a1b2c3d4e5f60718293a4b5c6d80', contours: { hole: PROBA_HOLE_4, cut: null } }, data.productId);
-    assert.deepEqual(value, { uploadId: '0190a1b2c3d4e5f60718293a4b5c6d80', count: 4, differs: false });
+    assert.deepEqual(value, { uploadId: '0190a1b2c3d4e5f60718293a4b5c6d80', count: 4, perMotif: [4] });
     const s = S.apply(at('kontur'), { type: 'holeAnalysis', value });
     assert.equal(S.toConfiguration(s).holes.count, 4);
     assert.match(R.renderCompact(ctx, s), /data-lm-hole-status="file"/);
 });
 
-test('nicht sicher gezählt (count null): Hinweis und Knopf „selbst eingeben“; verschiedene Motive: höchste Zahl mit Hinweis', () => {
+test('nicht sicher gezählt (count null): Hinweis und Knopf „selbst eingeben“; verschiedene Motive: höchste Zahl, Anzeige je Motiv', () => {
     const pid = data.productId;
     const unsure = A.analysisFromEvent({ productId: pid, uploadId: 'u', contours: { hole: { ...PROBA_HOLE_4, count: null } } }, pid);
     assert.equal(unsure.count, null);
@@ -226,10 +226,10 @@ test('nicht sicher gezählt (count null): Hinweis und Knopf „selbst eingeben�
     assert.deepEqual(S.toConfiguration(S.apply(s, { type: 'holes', patch: { source: 'manual', count: 5 } })).holes, { source: 'manual', count: 5, diameterMm: 5 });
     // ohne count, Seiten verschieden → höchste Zahl, Hinweis
     const mixed = A.analysisFromEvent({ productId: pid, uploadId: 'u', contours: { hole: { pages: [{ page: 1, count: 4 }, { page: 2, count: 6 }] } } }, pid);
-    assert.deepEqual(mixed, { uploadId: 'u', count: 6, differs: true });
+    assert.deepEqual(mixed, { uploadId: 'u', count: 6, perMotif: [4, 6] });
     const sm = S.apply(at('kontur'), { type: 'holeAnalysis', value: mixed });
     assert.equal(S.toConfiguration(sm).holes.count, 6);
-    assert.ok(textOf(R.renderCompact(ctx, sm)).includes('6 Bohrungen aus Ihrer Druckdatei – die Motive haben verschieden viele'));
+    assert.ok(textOf(R.renderCompact(ctx, sm)).includes('Aus Ihrer Druckdatei – Motiv 1: 4, Motiv 2: 6 Bohrungen je Stück'));
     // Proba-count hat Vorrang vor pages
     assert.equal(A.analysisFromEvent({ productId: pid, uploadId: 'u', contours: { hole: { count: 5, pages: [{ page: 1, count: 4 }, { page: 2, count: 6 }] } } }, pid).count, 5);
 });
@@ -278,4 +278,74 @@ test('Randabstand wächst ohne Eingabe mit dem Durchmesser: Platzhalter, Prüfun
     assert.doesNotMatch(S.encodeHash(d8), /[?&]he=/);
     assert.match(S.encodeHash(at('ecken-4', { edgeMm: 10 })), /[?&]he=10/);
     assert.equal(S.toConfiguration(S.createState(data, { initial: S.decodeHash(data, S.encodeHash(d8)).config })).holes.edgeMm, undefined);
+});
+
+// Runde 14: I8-10 a je Motiv genau (Anzeige je Motiv, Server maßgeblich); I8-12 a Schraube mit Lochmaß, Dezimalwerte
+test('je Motiv: Zuordnung nach motif, Anzeige nur bei verschiedenen Zahlen, Server (holes.perMotif) vor Datei', () => {
+    const pid = data.productId;
+    const v = A.analysisFromEvent({ productId: pid, uploadId: 'u', contours: { hole: { count: 4, pages: [{ page: 2, motif: 2, count: 2 }, { page: 1, motif: 1, count: 4 }, { page: 3, motif: 3, count: null }] } } }, pid);
+    assert.deepEqual(v.perMotif, [4, 2, null]);
+    assert.equal(v.count, 4, 'count bleibt die höchste Zahl bzw. Proba-count');
+    const s = S.apply(at('kontur'), { type: 'holeAnalysis', value: v });
+    assert.equal(S.toConfiguration(s).holes.count, 4);
+    assert.equal(H.perMotifText(ctx, s), 'Aus Ihrer Druckdatei – Motiv 1: 4, Motiv 2: 2, Motiv 3: ? Bohrungen je Stück');
+    // gleiche Zahlen: keine Liste, nur „4 Bohrungen aus Ihrer Druckdatei“
+    const same = S.apply(at('kontur'), { type: 'holeAnalysis', value: { uploadId: 'u', count: 4, perMotif: [4, 4] } });
+    assert.equal(H.perMotifText(ctx, same), '');
+    assert.ok(textOf(R.renderCompact(ctx, same)).includes('4 Bohrungen aus Ihrer Druckdatei'));
+    // Antwort des Servers ist maßgeblich
+    const withResult = { ...s, result: { ...(s.result || {}), holes: { pattern: 'contour', perPiece: 5, perMotif: [5, 3], total: 16, countSource: 'file', diameterMm: 5.5 } } };
+    assert.equal(H.perMotifText(ctx, withResult), 'Aus Ihrer Druckdatei – Motiv 1: 5, Motiv 2: 3 Bohrungen je Stück');
+    assert.doesNotMatch(R.renderCompact(ctx, s), /vorläufig/);
+});
+
+test('Durchmesser mit Dezimalwerten (ISO 273: 4,5 · 5,5 · 6,6 · 9 · 11): Auswahl, freies Feld, Link, Skizze', () => {
+    const iso = withHoles({ diameters: [['M4', 4.5], ['M5', 5.5], ['M6', 6.6], ['M8', 9], ['M10', 11]].map(([m, mm]) => ({ mm, label: `für ${m} (Ø ${String(mm).replace('.', ',')} mm)` })), defaultDiameterMm: 5.5 });
+    const st = (patch) => S.apply(S.createState(iso, { initial: { ...START, format: { width: 1000, height: 500 }, options: { ...START.options, bohrung: 'oben-2' } } }), { type: 'holes', patch });
+    const fields = (s) => H.holesFields(ctx, s, { errorText: () => '', fixButton: () => '' });
+    // Auswahl: Wert aus dem Select als Zeichenkette (wie mount.js: holeDiameter → diameterMm)
+    const s66 = st({ diameterMm: '6.6', customDiameter: false });
+    assert.equal(S.toConfiguration(s66).holes.diameterMm, 6.6);
+    assert.match(fields(s66), /<option value="6.6" selected>für M6 \(Ø 6,6 mm\)<\/option>/);
+    assert.match(fields(st({})), /<option value="5.5" selected>für M5 \(Ø 5,5 mm\)<\/option>/, 'Standard 5,5');
+    assert.deepEqual(codes(s66), [], 'Rand wächst auf 13,2 mm, kein edge_min');
+    assert.match(fields(s66), /placeholder="13,2" data-lm-field="holeEdge"/);
+    // freies Feld nimmt Dezimalwerte (Schritt 0,1)
+    const free = st({ customDiameter: true, diameterMm: '7.3' });
+    assert.equal(S.toConfiguration(free).holes.diameterMm, 7.3);
+    assert.match(fields(free), /step="0.1"[^>]*value="7.3"[^>]*data-lm-field="holeDiameterFree"/);
+    // Link: hd= mit Punkt, zurück ohne Verlust; Standard 5,5 nicht im Link
+    assert.match(S.encodeHash(s66), /[?&]hd=6\.6(&|$)/);
+    assert.equal(S.toConfiguration(S.createState(iso, { initial: S.decodeHash(iso, S.encodeHash(s66)).config })).holes.diameterMm, 6.6);
+    assert.doesNotMatch(S.encodeHash(st({})), /[?&]hd=/);
+    // Skizze: Radius = 6,6 / 2 × 0,25 px/mm = 0,825 → mindestens 1,6 px; Ø 11 bei großem Maßstab maßstäblich
+    const r = (s) => Number(R.renderPreview(ctx, s).match(/r="([\d.]+)" class="lm-pv__hole"/)[1]);
+    assert.equal(r(s66), 1.6);
+    const small = S.apply(st({ diameterMm: '11' }), { type: 'format', width: 100 });
+    const s100 = S.apply(small, { type: 'format', height: 100 });
+    assert.equal(r(s100), 8.8, '160 px / 100 mm × 5,5 mm');
+    // Vorgaben im Frontend wie im Vertrag
+    assert.equal(S.HOLE_DEFAULTS.defaultDiameterMm, 5.5);
+    assert.deepEqual(S.HOLE_DEFAULTS.diameters.map((d) => d.mm), [4.5, 5.5, 6.6, 9, 11]);
+    assert.equal(S.HOLE_DEFAULTS.diameters[1].label, 'für M5 (Ø 5,5 mm)');
+});
+
+// Proba 0.8.2: pages[] = {page, motif, count}; motif null = Rückseite (4/4) weglassen; ohne motif Reihenfolge; 0 ist echt
+test('Proba 0.8.2: Zuordnung nach motif, Rückseiten weglassen, 0 Bohrungen als Zahl', () => {
+    const pid = data.productId;
+    const ev = (pages, count) => A.analysisFromEvent({ productId: pid, uploadId: 'u', contours: { hole: { ...(count !== undefined ? { count } : {}), pages } } }, pid);
+    // 4/4: Vorder- und Rückseiten, Rückseiten (motif null) zählen nicht
+    const v = ev([{ page: 1, motif: 1, count: 4 }, { page: 2, motif: null, count: 4 }, { page: 3, motif: 2, count: 0 }, { page: 4, motif: null, count: 0 }], 4);
+    assert.deepEqual(v.perMotif, [4, 0]);
+    const s = S.apply(at('kontur'), { type: 'holeAnalysis', value: v });
+    assert.equal(H.perMotifText(ctx, s), 'Aus Ihrer Druckdatei – Motiv 1: 4, Motiv 2: 0 Bohrungen je Stück');
+    // nach motif, nicht nach page bzw. Reihenfolge
+    assert.deepEqual(ev([{ page: 1, motif: 2, count: 2 }, { page: 2, motif: 1, count: 6 }]).perMotif, [6, 2]);
+    // ohne motif: Reihenfolge im Array (nicht nach page sortiert)
+    assert.deepEqual(ev([{ page: 2, count: 2 }, { page: 1, count: 6 }]).perMotif, [2, 6]);
+    // höchste Zahl ohne count; nur Nullen → keine Zahl (unsicher bzw. ohne Bohrungen entscheidet der Server)
+    assert.equal(ev([{ page: 1, motif: 1, count: 3 }, { page: 2, motif: 2, count: 5 }]).count, 5);
+    assert.equal(ev([{ page: 1, motif: 1, count: 0 }]).count, null);
+    // nicht gezählt bleibt „?“
+    assert.match(H.perMotifText(ctx, S.apply(at('kontur'), { type: 'holeAnalysis', value: ev([{ page: 1, motif: 1, count: 4 }, { page: 2, motif: 2, count: null }]) })), /Motiv 2: \?/);
 });

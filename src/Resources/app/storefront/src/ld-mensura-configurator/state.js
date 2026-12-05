@@ -195,10 +195,13 @@ export function localErrors(data, config, analysis = null) {
 
 /* ---------- Bohrungen (I8, Vertrag docs/contract/README.md „Bohrungen“) ---------- */
 
-/** Vorgaben laut Vertrag, falls die Gruppe keine eigenen `holes`-Einstellungen mitbringt */
+/**
+ * Vorgaben laut Vertrag, falls die Gruppe keine eigenen `holes`-Einstellungen mitbringt: Schraubengröße mit Lochmaß
+ * nach ISO 273 mittel (I8-12 a, Runde 14), gebohrt wird `mm`. Im Shop kommen Liste und Texte vom Server.
+ */
 export const HOLE_DEFAULTS = Object.freeze({
-    diameters: [4, 5, 6, 8, 10].map((mm) => ({ mm, label: `Ø ${mm} mm` })),
-    defaultDiameterMm: 5, minDiameterMm: 4, freeDiameter: true, edgeMm: 10, edgeMinFactor: 2, evenCount: { min: 2, max: 40 },
+    diameters: [['M4', 4.5], ['M5', 5.5], ['M6', 6.6], ['M8', 9], ['M10', 11]].map(([screw, mm]) => ({ mm, label: `für ${screw} (Ø ${String(mm).replace('.', ',')} mm)` })),
+    defaultDiameterMm: 5.5, minDiameterMm: 4, freeDiameter: true, edgeMm: 10, edgeMinFactor: 2, evenCount: { min: 2, max: 40 },
 });
 export const HOLE_PATTERNS = ['none', 'corners', 'even', 'top', 'bottom', 'contour'];
 /** Bohrungen je Stück bei fester Lage */
