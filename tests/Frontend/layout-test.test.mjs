@@ -87,3 +87,30 @@ test('Test beendet (share 0) trotz gemerkter Zuteilung: Standard; Anteil wird au
     const broken = { get: () => null, set: () => {} };
     assert.equal(L.resolveLayout(withShare(alu, 100), { storage: broken, random: () => 0.5 }).layout, 'guided');
 });
+
+test('geteilter Link (v=) gewinnt vor gemerkter Wahl, auch ohne Umschalter (Shop-Test 05.12.)', () => {
+    const locked = { ...structuredClone(alu), allowLayoutSwitch: false };
+    const chosen = L.resolveLayout(locked, { linkLayout: 'simple', storage: memory({ ldMensuraLayout: 'compact' }), random: never });
+    assert.deepEqual(chosen, { layout: 'simple', source: 'link', group: null, forced: true });
+    const s = S.createState(locked, { layout: chosen.layout, layoutForced: chosen.forced, layoutChosen: true });
+    assert.equal(s.layout, 'simple');
+    // mit Umschalter: wie bisher nicht erzwungen
+    assert.equal(L.resolveLayout(alu, { linkLayout: 'simple', storage: memory({ ldMensuraLayout: 'compact' }), random: never }).forced, false);
+    // ohne Link gilt die gemerkte Wahl
+    assert.equal(L.resolveLayout(alu, { linkLayout: null, storage: memory({ ldMensuraLayout: 'guided' }), random: never }).layout, 'guided');
+});
+
+test('Link mit v= gleich Standard bleibt im Hash, damit er nach dem Neuladen vor der gemerkten Wahl gewinnt', () => {
+    const data = { ...structuredClone(alu), layout: 'simple', profileLayout: 'simple' };
+    const storage = memory({ ldMensuraLayout: 'compact' });
+    const hash = S.encodeHash(S.createState(data, {})) + '&v=simple';
+    // 1. Laden: Link gewinnt, Hash wird aus dem Zustand zurückgeschrieben
+    const first = L.resolveLayout(data, { linkLayout: S.decodeHash(data, hash).layout, storage, random: never });
+    assert.equal(first.source, 'link');
+    const written = S.encodeHash(S.createState(data, { initial: S.decodeHash(data, hash).config, layout: first.layout, layoutChosen: true }));
+    assert.match(written, /[?&]v=simple/, 'v= bleibt erhalten');
+    // 2. Laden mit dem zurückgeschriebenen Hash: weiter „einfach“
+    assert.equal(L.resolveLayout(data, { linkLayout: S.decodeHash(data, written).layout, storage, random: never }).layout, 'simple');
+    // ohne eigene Wahl (Standard) kein v=
+    assert.doesNotMatch(S.encodeHash(S.createState(data, {})), /[?&]v=/);
+});

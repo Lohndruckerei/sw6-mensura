@@ -260,6 +260,7 @@
     }
   },
   "checkout": {
-    "ld-mensura-configuration-invalid": "“%name%” was removed from the cart because its configuration is no longer valid: %reason%"
+    "ld-mensura-configuration-invalid": "“%name%” was removed from the cart because its configuration is no longer valid: %reason%",
+    "ld-mensura-position-blocked": "“%name%” cannot be ordered yet: %reason%"
   }
 }
