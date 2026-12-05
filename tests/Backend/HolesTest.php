@@ -141,7 +141,7 @@ final class HolesTest extends TestCase
         self::assertNotContains('hole.per_motif_unknown', $this->codes($result, 'hints'));
 
         // Proba 0.8.2 bei 4/4: nur Vorderseiten mit motif, Stück je Motiv aus distribution (3 + 7)
-        $fourFour = [['page' => 1, 'motif' => 1, 'count' => 4], ['page' => 3, 'motif' => 2, 'count' => 2]];
+        $fourFour = [['page' => 1, 'motif' => 1, 'count' => 4], ['page' => 2, 'motif' => null, 'count' => 4], ['page' => 3, 'motif' => 2, 'count' => 2], ['page' => 4, 'motif' => null, 'count' => 9]];
         $split = $this->calculate(['bohrung' => 'kontur'], ['source' => 'auto'], null, $context->forCart(4, true, $fourFour, [['page' => 1, 'quantity' => 3], ['page' => 3, 'quantity' => 7]]), ['motifs' => 2, 'perMotif' => 5]);
         self::assertSame(['perPiece' => 4, 'perMotif' => [4, 2], 'total' => 26], array_intersect_key($split->toStoreApi()['holes'], ['perPiece' => 1, 'perMotif' => 1, 'total' => 1]));
         self::assertEqualsWithDelta(6.5, $split->getSaleTotal() - $without->getSaleTotal(), 0.001, '26 × 0,25 €');
@@ -176,6 +176,8 @@ final class HolesTest extends TestCase
         self::assertSame(['unknown' => true], Holes::motifPlan($pages, [['page' => 1, 'quantity' => 4], ['page' => 2, 'quantity' => 4]], 2, 5, 10, 'multiply'), 'Aufteilung passt nicht zur Stückzahl');
         self::assertSame(['unknown' => true], Holes::motifPlan([['page' => 1, 'count' => 4]], [], 2, 5, 10, 'multiply'), 'weniger Einträge als Motive');
         self::assertNull(Holes::motifPlan([['page' => 1, 'count' => 4]], [], 1, 10, 10, 'multiply'), '1 Motiv: wie bisher');
+        self::assertNull(Holes::motifPlan([['page' => 1, 'motif' => 1, 'count' => 4], ['page' => 2, 'motif' => null, 'count' => 2]], [], 1, 10, 10, 'multiply'), 'Rückseite (motif null) zählt nicht');
+        self::assertSame(['perMotif' => [4, 0], 'quantities' => [5, 5]], Holes::motifPlan([['page' => 1, 'motif' => 1, 'count' => 4], ['page' => 2, 'motif' => 2, 'count' => 0]], [], 2, 5, 10, 'multiply'), 'count 0 ist eine echte Zahl');
         self::assertNull(Holes::motifPlan([], [], 2, 5, 10, 'multiply'));
     }
 

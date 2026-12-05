@@ -108,7 +108,8 @@ final class Holes
 
     /**
      * Bohrungen je Motiv aus der Datei (I8-10 a, Proba-Vertrag 0.8.2): `ldProba.contours.hole.pages[]` = {page, motif, count},
-     * `motif` 1-basiert (bei 4/4 nur Vorderseiten), fehlt `motif`, gilt die Reihenfolge im Array. Stück je Motiv aus
+     * `motif` 1-basiert, `motif` null = Rückseite bei 4/4 (zählt nicht), fehlt `motif`, gilt die Reihenfolge im Array;
+     * count 0 ist eine echte Zahl. Stück je Motiv aus
      * `ldProba.distribution` (in Seitenreihenfolge, bei 4/4 nur Vorderseiten), ohne Aufteilung `perMotif` je Motiv
      * (nur `multiply`).
      *
@@ -122,6 +123,9 @@ final class Holes
     {
         $byMotif = [];
         foreach (array_values(array_filter($pages, 'is_array')) as $i => $entry) {
+            if (\array_key_exists('motif', $entry) && $entry['motif'] === null) {
+                continue; // Rückseite bei 4/4 (Proba 0.8.2): zählt nicht
+            }
             $motif = \is_int($entry['motif'] ?? null) && $entry['motif'] >= 1 ? $entry['motif'] : $i + 1;
             $byMotif[$motif] = \is_int($entry['count'] ?? null) && $entry['count'] >= 0 ? $entry['count'] : null;
         }
