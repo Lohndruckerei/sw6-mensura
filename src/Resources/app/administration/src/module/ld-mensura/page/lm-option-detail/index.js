@@ -4,7 +4,7 @@ import saveErrorMessage from '../../service/save-error';
 const { Mixin } = Shopware;
 const { Criteria } = Shopware.Data;
 
-const TYPES = ['standard', 'delivery', 'format'];
+const TYPES = ['standard', 'delivery', 'format', 'holes'];
 const SCOPES = ['position', 'supplier'];
 const DISPLAY_TYPES = ['select', 'tiles', 'radio', 'checkbox', 'number', 'multi'];
 
@@ -62,6 +62,13 @@ export default {
                 <mt-textarea v-model="group.description" :label="$tc('ld-mensura.option.detail.labelDescription')" :help-text="$tc('ld-mensura.option.detail.helpDescription')" :disabled="!canEdit || undefined" />
                 <mt-switch v-model="group.required" :label="$tc('ld-mensura.option.detail.labelRequired')" :help-text="$tc('ld-mensura.option.detail.helpRequired')" :disabled="!canEdit || undefined" bordered />
                 <mt-switch v-model="group.showPriceHint" :label="$tc('ld-mensura.option.detail.labelShowPriceHint')" :help-text="$tc('ld-mensura.option.detail.helpShowPriceHint')" :disabled="!canEdit || undefined" bordered />
+            </mt-card>
+        </template>
+
+        <template v-if="active === 'base' && group.type === 'holes'">
+            <mt-card position-identifier="lm-option-holes" :title="$tc('ld-mensura.holes.card')">
+                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.holes.introGroup') }}</p>
+                <lm-hole-settings v-model:value="group.holeSettings" level="group" :disabled="!canEdit" />
             </mt-card>
         </template>
 

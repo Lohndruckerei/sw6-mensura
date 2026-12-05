@@ -18,3 +18,20 @@ export const NAV_ITEMS = [OVERVIEW, ...AREAS];
 
 /** Konfigurator-Layouts (configurator.schema.json, KONZEPT 3c); leer/null = erben */
 export const LAYOUTS = ['compact', 'guided', 'simple'];
+
+/**
+ * Bohrungen (I8, docs/contract/README.md „Bohrungen“, Service\Calculation\Holes): Lage am Optionswert und Grundwerte
+ * der Einstellungen `holeSettings` (Gruppe ⊕ Kalkulation ⊕ Material, gesetzte Schlüssel gewinnen).
+ */
+export const HOLE_PATTERNS = ['none', 'corners', 'even', 'top', 'bottom', 'contour'];
+export const HOLE_FIXED_COUNT = { corners: 4, top: 2, bottom: 2 };
+export const HOLE_DEFAULTS = {
+    diameters: [4, 5, 6, 8, 10],
+    defaultDiameterMm: 5,
+    minDiameterMm: 4,
+    freeDiameter: true,
+    edgeMm: 10,
+    edgeMinFactor: 2,
+    evenCount: { min: 2, max: 40 },
+    autoRequiresFile: true,
+};

@@ -219,7 +219,8 @@
             "types": {
                 "standard": "Standard",
                 "delivery": "Lieferzeit",
-                "format": "Festformat"
+                "format": "Festformat",
+                "holes": "Bohrungen"
             },
             "scopes": {
                 "position": "je Position",
@@ -652,6 +653,7 @@
                 "per_motif": "€ je Motiv",
                 "per_order": "€ je Position (pauschal)",
                 "per_perimeter": "€ je lfm Umfang",
+                "per_hole": "€ je Bohrung",
                 "percent": "% auf die Zwischensumme",
                 "factor": "Faktor auf den Satz je m²",
                 "base_area": "ersetzt den Materialpreis je m²"
@@ -710,6 +712,69 @@
             "priceSale": "VK je Einheit ({unit})",
             "helpPriceSale": "Ersetzt den Basis-VK des Materials für diese Gruppe, z. B. 92,30 € statt 49,30 €. Leer = Basis-VK. Der %-Aufschlag der Gruppe wirkt darauf nicht noch einmal.",
             "placeholderBase": "Basis: {price}"
+        },
+        "holes": {
+            "card": "Bohrungen",
+            "introGroup": "Grundwerte für alle Kalkulationen und Materialien, z. B. Durchmesser 4–10 mm, Standard 5 mm, Randabstand 10 mm. Kalkulation und Material können einzelne Werte überschreiben; leere Felder erben.",
+            "introCalculation": "Überschreibt einzelne Einstellungen der Optionsgruppe „Bohrungen“ für diese Kalkulation, z. B. Randabstand 15 mm bei Hartschaum. Leere Felder erben; ein Wert am Material geht vor.",
+            "introMaterial": "Überschreibt einzelne Einstellungen für dieses Material, z. B. Mindestdurchmesser 6 mm bei Acryl. Geht vor Kalkulation und Optionsgruppe; leere Felder erben.",
+            "noGroup": "Noch keine Optionsgruppe vom Typ „Bohrungen“. Die Werte hier wirken erst, wenn es eine gibt und sie über ein Optionsset angeboten wird.",
+            "headingDiameters": "Durchmesser zur Auswahl",
+            "headingRules": "Regeln",
+            "headingValue": "Bohrungen",
+            "inherits": "erbt: {value} ({source})",
+            "fromGroup": "von der Optionsgruppe {name}",
+            "fromCalculation": "von der Kalkulation {name}",
+            "fromDefault": "Grundwert",
+            "labelMm": "Durchmesser (mm)",
+            "helpMm": "Lochdurchmesser in mm, z. B. 5. Die Liste ersetzt die geerbte Liste vollständig.",
+            "labelLabel": "Anzeige im Shop",
+            "helpLabel": "Wie der Durchmesser im Shop heißt, z. B. „Ø 5 mm“ oder „für Schraube M4“. Leer = „Ø 5 mm“.",
+            "addDiameter": "Durchmesser hinzufügen",
+            "removeDiameter": "Durchmesser entfernen",
+            "label": {
+                "defaultDiameterMm": "Standard-Durchmesser (mm)",
+                "minDiameterMm": "Mindestdurchmesser (mm)",
+                "edgeMm": "Randabstand (mm)",
+                "edgeMinFactor": "Mindest-Randabstand (× Durchmesser)",
+                "evenMin": "Gleichmäßig: mindestens",
+                "evenMax": "Gleichmäßig: höchstens",
+                "freeDiameter": "Freier Durchmesser",
+                "autoRequiresFile": "Automatisch nur mit Datei"
+            },
+            "help": {
+                "defaultDiameterMm": "Vorbelegung im Konfigurator, z. B. 5 mm. Sollte in der Liste stehen.",
+                "minDiameterMm": "Kleinster erlaubter Durchmesser, z. B. 4 mm; kleinere Eingaben sind ein Fehler.",
+                "edgeMm": "Abstand der Bohrungsmitte zum Rand, z. B. 10 mm. Ohne eigene Eingabe des Kunden wächst er mit dem Durchmesser bis zum Mindest-Randabstand.",
+                "edgeMinFactor": "Randabstand mindestens so viel mal Durchmesser, z. B. 2 → bei Ø 8 mm mindestens 16 mm.",
+                "evenCount": "Spanne der Anzahl bei Lage „gleichmäßig“, z. B. 2 bis 40 Bohrungen je Stück.",
+                "freeDiameter": "Kunde darf einen Durchmesser außerhalb der Liste eingeben, z. B. 7 mm. Nein = nur die Liste.",
+                "autoRequiresFile": "Bei „nach Bohrkontur, automatisch“ ist die Position nur mit Druckdatei bestellbar; die Anzahl kommt aus der Datei, z. B. 6 Bohrungen."
+            },
+            "labelPattern": "Lage der Bohrungen",
+            "helpPattern": "Wo gebohrt wird, z. B. „4 Ecken“ für Schilder. „Gleichmäßig“ und „nach Bohrkontur“: Die Anzahl gibt der Kunde an bzw. kommt aus der Datei. Ohne Lage rechnet ein alter Wert wie bisher.",
+            "patterns": {
+                "unset": "Keine Lage (alter Wert)",
+                "none": "Keine Bohrungen",
+                "corners": "4 Ecken",
+                "even": "Gleichmäßig verteilt",
+                "top": "2 oben",
+                "bottom": "2 unten",
+                "contour": "Nach Bohrkontur"
+            },
+            "labelCount": "Feste Anzahl je Stück",
+            "helpCount": "Nur bei Ecken, oben, unten: weicht die Anzahl ab, z. B. 6 statt 4 bei langen Schildern. Leer = Vorgabe.",
+            "countDefault": "Vorgabe: {count}",
+            "countByCustomer": "gibt der Kunde an",
+            "test": {
+                "heading": "Bohrungen",
+                "count": "Anzahl je Stück",
+                "helpCount": "Wie der Kunde sie eingibt, z. B. 6. Im Testrechner immer manuell, ohne Datei.",
+                "diameter": "Durchmesser (mm)",
+                "helpDiameter": "Leer = Standard-Durchmesser, z. B. 5.",
+                "edge": "Randabstand (mm)",
+                "helpEdge": "Leer = Vorgabe, z. B. 10."
+            }
         },
         "supplierCodes": {
             "title": "Lieferantencodes",

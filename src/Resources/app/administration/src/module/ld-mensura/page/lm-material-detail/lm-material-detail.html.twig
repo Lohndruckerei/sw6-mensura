@@ -253,6 +253,17 @@
                 </sw-container>
             </mt-card>
 
+            {# Bohrungen (I8): geht vor Kalkulation und Optionsgruppe #}
+            <mt-card position-identifier="lm-material-holes" :title="$tc('ld-mensura.holes.card')">
+                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.holes.introMaterial') }}</p>
+                <lm-hole-settings
+                    v-model:value="material.holeSettings"
+                    level="material"
+                    :calculation="material.calculations?.first?.() ?? null"
+                    :disabled="!canEdit"
+                />
+            </mt-card>
+
             {# Modul Teilung: Rohformate (Rolle/Platte), Teilung erlaubt, Überlappung #}
             <mt-card position-identifier="lm-material-raw-formats" :title="$tc('ld-mensura.material.detail.rawFormats.card')">
                 <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.material.detail.rawFormats.intro') }}</p>

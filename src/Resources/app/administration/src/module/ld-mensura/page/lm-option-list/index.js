@@ -1,7 +1,7 @@
 const { Criteria } = Shopware.Data;
 
-const TYPE_ICONS = { standard: 'regular-sliders-v', delivery: 'regular-truck', format: 'regular-crop' };
-const TYPE_COLORS = { standard: 'c1', delivery: 'c3', format: 'c2' };
+const TYPE_ICONS = { standard: 'regular-sliders-v', delivery: 'regular-truck', format: 'regular-crop', holes: 'regular-crosshair' };
+const TYPE_COLORS = { standard: 'c1', delivery: 'c3', format: 'c2', holes: 'c4' };
 
 /**
  * Optionsgruppen (Bibliothek): Farbigkeit, Veredelung, Lieferzeit, Festformate … mit Anzahl der Werte und Typ.
@@ -46,6 +46,7 @@ export default {
                 { name: 'standard', label: this.$tc('ld-mensura.option.types.standard'), filters: byType('standard') },
                 { name: 'delivery', label: this.$tc('ld-mensura.option.types.delivery'), filters: byType('delivery') },
                 { name: 'format', label: this.$tc('ld-mensura.option.types.format'), filters: byType('format') },
+                { name: 'holes', label: this.$tc('ld-mensura.option.types.holes'), filters: byType('holes') },
             ];
         },
     },

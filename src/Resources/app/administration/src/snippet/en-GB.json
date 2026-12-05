@@ -219,7 +219,8 @@
             "types": {
                 "standard": "Standard",
                 "delivery": "Delivery time",
-                "format": "Fixed format"
+                "format": "Fixed format",
+                "holes": "Holes"
             },
             "scopes": {
                 "position": "per item",
@@ -652,6 +653,7 @@
                 "per_motif": "€ per motif",
                 "per_order": "€ per item (flat)",
                 "per_perimeter": "€ per running metre of perimeter",
+                "per_hole": "€ per hole",
                 "percent": "% on the subtotal",
                 "factor": "factor on the rate per m²",
                 "base_area": "replaces the material price per m²"
@@ -710,6 +712,69 @@
             "priceSale": "Sale price per unit ({unit})",
             "helpPriceSale": "Replaces the material's base sale price for this group, e.g. €92.30 instead of €49.30. Empty = base price. The group's % surcharge does not apply to it again.",
             "placeholderBase": "Base: {price}"
+        },
+        "holes": {
+            "card": "Holes",
+            "introGroup": "Defaults for all calculations and materials, e.g. diameters 4–10 mm, default 5 mm, edge distance 10 mm. Calculation and material may override single values; empty fields inherit.",
+            "introCalculation": "Overrides single settings of the option group “Holes” for this calculation, e.g. edge distance 15 mm for foam board. Empty fields inherit; a value on the material wins.",
+            "introMaterial": "Overrides single settings for this material, e.g. minimum diameter 6 mm for acrylic. Wins over calculation and option group; empty fields inherit.",
+            "noGroup": "No option group of type “Holes” yet. The values here only take effect once one exists and is offered via an option set.",
+            "headingDiameters": "Diameters to choose",
+            "headingRules": "Rules",
+            "headingValue": "Holes",
+            "inherits": "inherits: {value} ({source})",
+            "fromGroup": "from option group {name}",
+            "fromCalculation": "from calculation {name}",
+            "fromDefault": "default",
+            "labelMm": "Diameter (mm)",
+            "helpMm": "Hole diameter in mm, e.g. 5. The list fully replaces the inherited list.",
+            "labelLabel": "Shown in the shop",
+            "helpLabel": "How the diameter is called in the shop, e.g. “Ø 5 mm” or “for M4 screw”. Empty = “Ø 5 mm”.",
+            "addDiameter": "Add diameter",
+            "removeDiameter": "Remove diameter",
+            "label": {
+                "defaultDiameterMm": "Default diameter (mm)",
+                "minDiameterMm": "Minimum diameter (mm)",
+                "edgeMm": "Edge distance (mm)",
+                "edgeMinFactor": "Minimum edge distance (× diameter)",
+                "evenMin": "Even: at least",
+                "evenMax": "Even: at most",
+                "freeDiameter": "Free diameter",
+                "autoRequiresFile": "Automatic only with file"
+            },
+            "help": {
+                "defaultDiameterMm": "Preselected in the configurator, e.g. 5 mm. Should be in the list.",
+                "minDiameterMm": "Smallest allowed diameter, e.g. 4 mm; smaller input is an error.",
+                "edgeMm": "Distance from hole centre to the edge, e.g. 10 mm. Without customer input it grows with the diameter up to the minimum edge distance.",
+                "edgeMinFactor": "Edge distance at least this many times the diameter, e.g. 2 → with Ø 8 mm at least 16 mm.",
+                "evenCount": "Range of the count for position “even”, e.g. 2 to 40 holes per piece.",
+                "freeDiameter": "Customer may enter a diameter outside the list, e.g. 7 mm. No = list only.",
+                "autoRequiresFile": "For “by hole contour, automatic” the line item can only be ordered with a print file; the count comes from the file, e.g. 6 holes."
+            },
+            "labelPattern": "Hole position",
+            "helpPattern": "Where holes are drilled, e.g. “4 corners” for signs. “Even” and “by hole contour”: the customer enters the count or it comes from the file. Without position an old value calculates as before.",
+            "patterns": {
+                "unset": "No position (old value)",
+                "none": "No holes",
+                "corners": "4 corners",
+                "even": "Evenly spaced",
+                "top": "2 at the top",
+                "bottom": "2 at the bottom",
+                "contour": "By hole contour"
+            },
+            "labelCount": "Fixed count per piece",
+            "helpCount": "Only for corners, top, bottom: if the count differs, e.g. 6 instead of 4 for long signs. Empty = default.",
+            "countDefault": "Default: {count}",
+            "countByCustomer": "entered by the customer",
+            "test": {
+                "heading": "Holes",
+                "count": "Count per piece",
+                "helpCount": "As the customer enters it, e.g. 6. In the test calculator always manual, without file.",
+                "diameter": "Diameter (mm)",
+                "helpDiameter": "Empty = default diameter, e.g. 5.",
+                "edge": "Edge distance (mm)",
+                "helpEdge": "Empty = default, e.g. 10."
+            }
         },
         "supplierCodes": {
             "title": "Supplier codes",
