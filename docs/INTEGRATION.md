@@ -151,6 +151,16 @@ Kunde ─► Mensura-Konfigurator ─► Warenkorb (Produktposition + Konfigurat
     - Frontend: Auswahl, Eingabe von Hand, `rp=` im Link.
     - Partnerportal: `reorder` setzt das Feld.
     - Zeitplan laut Benutzer: jetzt (Runde 23, Antwort a), zuerst Kern, dann Frontend.
+  - **Umgesetzt (Kern, 06.12.2026, main 680982b):**
+    - Prüfung: `Service/Repeat/RepeatOfResolver` an jeder Berechnung mit Kunde, also calculate, cart/add und Warenkorb.
+      Hinweis in `hints` = `{code: "repeat.dropped", field: "repeatOf", reason}`.
+    - Positionsliste: `GET /store-api/ld-mensura/repeat/positions?limit=&page=[&orderNumber=&position=]`, in der
+      Storefront `GET /ld-mensura/repeat/positions`.
+      - Gast → 401 `customer.not_logged_in`.
+      - Je Eintrag `label` = „Best.-Nr. - Pos.“, keine Preise.
+      - Mit Filter ohne Treffer: `positions: []` und `reason`.
+      - Schema: `docs/contract/schema/repeat-positions.schema.json`.
+    - Offen (Frontend): Auswahl, Eingabe von Hand, `rp=` im Link, Hinweis im Warenkorb, wenn der Bezug verworfen wird.
 - `ldDeliveryDate` setzt Mensura, wenn die Kalkulation eine Lieferzeit-Gruppe hat (Wert mit Werktagen; Annahmeschluss
   und Arbeitstage-Kalender beachtet). Der `DeliveryDateResolver` des LieferLotse übernimmt den Termin dann in die
   Lieferantenbestellung („Quelle Termin: lineItem.payload.ldDeliveryDate“). Ohne Lieferzeit-Gruppe fällt der LieferLotse
