@@ -86,6 +86,11 @@ class OptionValueDefinition extends EntityDefinition
             // Bohrungen (Gruppe vom Typ `holes`): Bohrbild (Holes::PATTERNS) und feste Anzahl je Stück (corners/top/bottom)
             new StringField('hole_pattern', 'holePattern', 16),
             new IntField('hole_count', 'holeCount', 0),
+            // Druckangaben (M25-1, INTEGRATION.md 1 „print“): Seiten 1|2, Weißdruck none|partial|full,
+            // Weiß-Reihenfolge under|over|only – leer = keine Angabe; Werte siehe PrintSpec
+            new IntField('print_sides', 'printSides', 1, 2),
+            new StringField('print_white', 'printWhite', 16),
+            new StringField('print_white_order', 'printWhiteOrder', 16),
 
             new JsonField('supplier_codes', 'supplierCodes'),
             new FkField('media_id', 'mediaId', MediaDefinition::class),

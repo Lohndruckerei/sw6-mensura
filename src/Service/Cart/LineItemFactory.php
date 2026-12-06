@@ -6,6 +6,7 @@ namespace Lohndruckerei\Mensura\Service\Cart;
 
 use Lohndruckerei\Mensura\Service\Calculation\CalculationResult;
 use Lohndruckerei\Mensura\Service\Calculation\Catalog;
+use Lohndruckerei\Mensura\Service\Calculation\PrintSpec;
 use Lohndruckerei\Mensura\Service\Calculation\ShippingClass;
 use Shopware\Core\Checkout\Cart\LineItem\LineItem;
 use Shopware\Core\Framework\Uuid\Uuid;
@@ -67,6 +68,7 @@ final class LineItemFactory
             }
         }
         $shipping = ShippingClass::forConfiguration($config, $catalog);
+        $print = PrintSpec::forConfiguration($config, $catalog);
         $areas = $result->getAreas();
         $weight = $result->getWeight();
         $sku = implode('-', array_filter([
@@ -98,7 +100,10 @@ final class LineItemFactory
             'shippingClass' => $shipping['shippingClass'],
             'longestSide' => $shipping['longestSide'],
             'pickupAllowed' => $shipping['pickupAllowed'],
-        ] + ($config->holes !== null ? [
+        ] + ($print !== null ? [
+            // Druckangaben (M25-1): Seiten, Weißdruck, Weiß-Reihenfolge; fehlt, wenn nichts bestimmt ist
+            'print' => $print,
+        ] : []) + ($config->holes !== null ? [
             // Bohrungen (I8), derselbe Block wie in calculate
             'holes' => $config->holes,
         ] : []) + ($config->repeatOf !== null ? [

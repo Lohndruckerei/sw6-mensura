@@ -39,6 +39,7 @@ class CatalogLoader
         'id', 'optionGroupId', 'technicalName', 'name', 'description', 'badges', 'position', 'widthAdd', 'heightAdd',
         'widthFactor', 'heightFactor', 'deliveryDays', 'width', 'height', 'optionSetId', 'exclusions', 'availability',
         'supplierCodes', 'printMargin', 'panelMode', 'minDeliveryDays', 'shippingClass', 'holePattern', 'holeCount',
+        'printSides', 'printWhite', 'printWhiteOrder',
     ];
     private const ASSIGNMENT_FIELDS = ['id', 'optionValueId', 'materialId', 'active', 'isDefault', 'position', 'priceComponents', 'tiers', 'conditions', 'printMargin'];
     private const PROFILE_FIELDS = [
