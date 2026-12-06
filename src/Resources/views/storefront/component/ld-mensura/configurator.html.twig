@@ -41,6 +41,7 @@
         {% set lmTexts = lmTexts|merge({ (key): ('ldMensura.configurator.' ~ key)|trans }) %}
     {% endfor %}
 
+    {# loggedIn: „Gleiche Einstellungen wie Best.-Nr. …“ (N3) nur für angemeldete Kunden, nicht für Gäste #}
     {% set lmOptions = {
         productId: product.id,
         storefrontUrl: app.request.attributes.get('sw-storefront-url') ?? app.request.basePath,
@@ -49,7 +50,6 @@
         locale: app.request.locale|replace({ '_': '-' }),
         currency: context.currency.isoCode,
         texts: lmTexts,
-        {# „Gleiche Einstellungen wie Best.-Nr. …“ (N3) nur für angemeldete Kunden, nicht für Gäste #}
         loggedIn: context.customer is not null and not context.customer.guest,
         offcanvasCartUrl: path('frontend.cart.offcanvas'),
         cartUrl: path('frontend.checkout.cart.page')

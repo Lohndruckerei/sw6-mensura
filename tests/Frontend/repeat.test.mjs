@@ -139,6 +139,8 @@ test('Gast: kein Abruf, kein Feld; 401 der Liste blendet das Feld still aus', as
 test('Twig: loggedIn nur für angemeldete Kunden ohne Gastkonto; Plugin-Vorgabe aus', () => {
     const twig = readSource('src/Resources/views/storefront/component/ld-mensura/configurator.html.twig');
     assert.match(twig, /loggedIn: context\.customer is not null and not context\.customer\.guest/);
+    // Twig-Kommentare {# #} sind innerhalb eines Ausdrucks keine Kommentare (Shop-Test 06.12.: 500 auf allen Produktseiten)
+    for (const expr of twig.match(/{%[\s\S]*?%}/g)) assert.ok(!expr.includes('{#'), `Kommentar im Ausdruck: ${expr.slice(0, 60)}`);
     assert.match(readSource('src/Resources/app/storefront/src/ld-mensura-configurator/configurator.plugin.js'), /loggedIn: false/);
     assert.match(readSource('src/Resources/app/storefront/src/ld-mensura-configurator/mount.js'), /startRepeat\(controller, client, \{ loggedIn: options\.loggedIn === true \}\)/);
 });
