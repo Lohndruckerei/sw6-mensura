@@ -19,6 +19,8 @@ export default class LdMensuraConfiguratorPlugin extends window.PluginBaseClass 
         debounceMs: 250,
         offcanvasCartUrl: null,
         cartUrl: null,
+        /** angemeldeter Kunde (kein Gast): Wahlfeld „Gleiche Einstellungen wie Best.-Nr. …“ (N3) */
+        loggedIn: false,
     };
 
     init() {

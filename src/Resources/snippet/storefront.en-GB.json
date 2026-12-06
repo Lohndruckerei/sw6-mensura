@@ -32,7 +32,8 @@
         "holeCountEven": "How many holes each piece gets, evenly spaced along the edge (%min%–%max%). Example: 6 = four corners plus one in the middle of each long side.",
         "holeSource": "Automatic: we count the drill contour (spot colour “Bohrung”) in your print file. Enter myself: you state the number per piece, e.g. 8.",
         "holeDiameter": "Drilled diameter. At least %min% mm. Example: 5 mm for M4 screws.",
-        "holeEdge": "Distance from the centre of the hole to the edge. Without input %mm% mm – it grows with the diameter to at least %factor% × Ø so nothing breaks out, e.g. 16 mm for Ø 8 mm."
+        "holeEdge": "Distance from the centre of the hole to the edge. Without input %mm% mm – it grows with the diameter to at least %factor% × Ø so nothing breaks out, e.g. 16 mm for Ø 8 mm.",
+        "repeat": "Printing and colours as in a previous order, e.g. so your logo looks exactly the same again. Format, material and motif may differ. Given as order number - item, e.g. 10362 - 1."
       },
       "layout": {
         "label": "View",
@@ -176,7 +177,8 @@
         "quantity": "Quantity",
         "delivery": "Delivery time",
         "change": "change",
-        "pieces": "pcs"
+        "pieces": "pcs",
+        "repeat": "Settings as"
       },
       "preview": {
         "title": "Preview",
@@ -237,6 +239,31 @@
         "enterManually": "Enter the number myself",
         "motif": "motif %n%: %count%",
         "fromFilePerMotif": "From your print file – %list% holes per piece"
+      },
+      "repeat": {
+        "title": "Same settings as a previous order",
+        "none": "No – new settings",
+        "manual": "Or enter order no. - item",
+        "placeholder": "e.g. 10362 - 1",
+        "check": "Apply",
+        "checking": "Checking …",
+        "more": "Load more (%shown% of %total%)",
+        "loading": "Loading previous orders …",
+        "listError": "The list of your previous orders is not available right now – you can enter the number by hand.",
+        "empty": "No previous configurator orders yet – you can enter a number by hand.",
+        "chosen": "Same settings as %label%",
+        "chosenNote": "We take printing and colours from this item. Format, material and options stay as you choose them here.",
+        "date": "Ordered on",
+        "product": "Product",
+        "material": "Material",
+        "format": "Format",
+        "remove": "Remove reference",
+        "cleared": "Reference to the previous order removed",
+        "invalid": "Please enter order number and item like this: 10362 - 1",
+        "reasonNotFound": "%label%: this order or item does not exist.",
+        "reasonForeign": "%label%: this order does not belong to your customer account.",
+        "reasonNotConfigurable": "%label%: this item was not ordered with the configurator.",
+        "error": "The number cannot be checked right now – please try again later."
       }
     },
     "lineItem": {
@@ -250,7 +277,8 @@
       "quantityHint": "Change the quantity in the configurator",
       "area": "Area:",
       "areaBilled": "billed %area% m²",
-      "duplicate": "This configuration is in the cart %count% times – please check that this is intended."
+      "duplicate": "This configuration is in the cart %count% times – please check that this is intended.",
+      "repeatOf": "Same settings as:"
     },
     "seo": {
       "title": "Materials, sizes and options for %product%",

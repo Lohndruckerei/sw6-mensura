@@ -32,7 +32,8 @@
         "holeCountEven": "Wie viele Bohrungen jedes Stück bekommt, gleichmäßig am Rand verteilt (%min%–%max%). Beispiel: 6 = vier Ecken und je eine in der Mitte der langen Seiten.",
         "holeSource": "Automatisch: Wir zählen die Bohrkontur (Volltonfarbe „Bohrung“) in Ihrer Druckdatei. Selbst eingeben: Sie geben die Anzahl je Stück an, z. B. 8.",
         "holeDiameter": "Gebohrter Durchmesser. Mindestens %min% mm. Beispiel: 5 mm für Schrauben M4.",
-        "holeEdge": "Abstand von der Mitte der Bohrung zum Rand. Ohne Eingabe %mm% mm – der Rand wächst mit dem Durchmesser auf mindestens %factor% × Ø, damit nichts ausbricht, z. B. 16 mm bei Ø 8 mm."
+        "holeEdge": "Abstand von der Mitte der Bohrung zum Rand. Ohne Eingabe %mm% mm – der Rand wächst mit dem Durchmesser auf mindestens %factor% × Ø, damit nichts ausbricht, z. B. 16 mm bei Ø 8 mm.",
+        "repeat": "Druck und Farben wie bei einer früheren Bestellung, z. B. damit Ihr Logo wieder genauso aussieht. Format, Material und Motiv dürfen anders sein. Angabe als Bestellnummer - Position, z. B. 10362 - 1."
       },
       "layout": {
         "label": "Darstellung",
@@ -176,7 +177,8 @@
         "quantity": "Auflage",
         "delivery": "Lieferzeit",
         "change": "ändern",
-        "pieces": "Stk"
+        "pieces": "Stk",
+        "repeat": "Einstellungen wie"
       },
       "preview": {
         "title": "Vorschau",
@@ -237,6 +239,31 @@
         "enterManually": "Anzahl selbst eingeben",
         "motif": "Motiv %n%: %count%",
         "fromFilePerMotif": "Aus Ihrer Druckdatei – %list% Bohrungen je Stück"
+      },
+      "repeat": {
+        "title": "Gleiche Einstellungen wie eine frühere Bestellung",
+        "none": "Nein – neue Einstellungen",
+        "manual": "Oder Best.-Nr. - Pos. eingeben",
+        "placeholder": "z. B. 10362 - 1",
+        "check": "Übernehmen",
+        "checking": "Wird geprüft …",
+        "more": "Weitere laden (%shown% von %total%)",
+        "loading": "Frühere Bestellungen werden geladen …",
+        "listError": "Die Liste Ihrer früheren Bestellungen ist gerade nicht erreichbar – Sie können die Nummer von Hand eingeben.",
+        "empty": "Noch keine früheren Bestellungen aus dem Konfigurator – Sie können eine Nummer von Hand eingeben.",
+        "chosen": "Gleiche Einstellungen wie %label%",
+        "chosenNote": "Druck und Farben übernehmen wir aus dieser Position. Format, Material und Optionen bleiben so, wie Sie sie hier wählen.",
+        "date": "Bestellt am",
+        "product": "Produkt",
+        "material": "Material",
+        "format": "Format",
+        "remove": "Bezug entfernen",
+        "cleared": "Bezug auf die frühere Bestellung entfernt",
+        "invalid": "Bitte Bestellnummer und Position so eingeben: 10362 - 1",
+        "reasonNotFound": "%label%: Diese Bestellung oder Position gibt es nicht.",
+        "reasonForeign": "%label%: Diese Bestellung gehört nicht zu Ihrem Kundenkonto.",
+        "reasonNotConfigurable": "%label%: Diese Position wurde nicht im Konfigurator bestellt.",
+        "error": "Die Nummer lässt sich gerade nicht prüfen – bitte später noch einmal versuchen."
       }
     },
     "lineItem": {
@@ -250,7 +277,8 @@
       "quantityHint": "Menge im Konfigurator ändern",
       "area": "Fläche:",
       "areaBilled": "abgerechnet %area% m²",
-      "duplicate": "Diese Konfiguration liegt %count%-mal im Warenkorb – bitte prüfen, ob das so gewollt ist."
+      "duplicate": "Diese Konfiguration liegt %count%-mal im Warenkorb – bitte prüfen, ob das so gewollt ist.",
+      "repeatOf": "Gleiche Einstellungen wie:"
     },
     "seo": {
       "title": "Materialien, Formate und Optionen für %product%",

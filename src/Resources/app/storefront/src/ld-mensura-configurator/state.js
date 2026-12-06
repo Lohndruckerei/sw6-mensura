@@ -7,6 +7,8 @@
  * maßgeblich ist immer das Ergebnis des Backends (docs/contract, KONZEPT 3.7).
  */
 
+import { initialRepeatUi, normalizeRepeatOf, parseRepeatInput, repeatHashValue, repeatOfConfiguration } from './repeat.js';
+
 const groupCache = new WeakMap();
 
 export function groupMap(data) {
@@ -347,6 +349,9 @@ export function toConfiguration(state) {
     if (panelization) out.panelization = panelization;
     const holes = holesInput(data, config, state.holeAnalysis, active);
     if (holes) out.holes = holes;
+    // „Gleiche Einstellungen wie Best.-Nr. …“ (N3): nur der Bezug, Format/Material/Optionen bleiben die eigenen
+    const repeatOf = repeatOfConfiguration(config.repeatOf);
+    if (repeatOf) out.repeatOf = repeatOf;
     return out;
 }
 
@@ -449,6 +454,8 @@ function initialConfig(data, partial) {
         conditionalGroups: conditionalGroupNames(data).filter((n) => partial?.options?.[n]),
         panelization: partial?.panelization ? { ...partial.panelization } : {},
         holes: partial?.holes ? normalizeHolesPatch({}, partial.holes) : {},
+        // Bezug auf eine frühere Position (N3); Prüfung beim Server
+        repeatOf: normalizeRepeatOf(partial?.repeatOf),
     };
 }
 
@@ -501,6 +508,8 @@ export function createState(data, { initial = null, layout = null, step = null, 
         netError: false,
         // Feld, in dem gerade getippt wird (Pfad wie „format.width“), sonst null – nur Anzeige
         editing: null,
+        // Wahlfeld „Gleiche Einstellungen wie …“ (repeat.js): Liste, Eingabe von Hand, Meldung – nur Anzeige
+        repeat: initialRepeatUi(),
     };
 }
 
@@ -545,7 +554,7 @@ function withFormatGroup(data, state, config) {
 }
 
 /** Aktionen, die die Konfiguration ändern (→ neue Preisberechnung). */
-export const CONFIG_ACTIONS = new Set(['material', 'format', 'rotate', 'motifs', 'perMotif', 'option', 'delivery', 'matrix', 'fix', 'restore', 'reference', 'panelization', 'holes', 'holeAnalysis']);
+export const CONFIG_ACTIONS = new Set(['material', 'format', 'rotate', 'motifs', 'perMotif', 'option', 'delivery', 'matrix', 'fix', 'restore', 'reference', 'panelization', 'holes', 'holeAnalysis', 'repeatOf']);
 
 export function apply(state, action) {
     const { data } = state;
@@ -634,6 +643,12 @@ export function apply(state, action) {
         }
         case 'reference':
             return { ...state, config: { ...state.config, reference: String(action.value || '').slice(0, 255) } };
+        case 'repeatOf':
+            // Bezug auf eine frühere Position setzen bzw. entfernen (null); Format, Material und Optionen bleiben
+            return { ...state, config: { ...state.config, repeatOf: normalizeRepeatOf(action.value) } };
+        case 'repeat':
+            // Anzeige des Wahlfelds (Liste, Eingabe, Meldung); ändert die Konfiguration nicht
+            return { ...state, repeat: { ...(state.repeat || initialRepeatUi()), ...(action.patch || {}) } };
         case 'panelization':
             // Eingaben zur Teilung (Richtung, Bahnen, Überlappung, Kommentar); wirksam nur bei Übergröße
             return { ...state, config: { ...state.config, panelization: normalizePanelPatch(state.config.panelization, action.patch) } };
@@ -653,7 +668,7 @@ export function apply(state, action) {
             // komplette Auswahl übernehmen (URL-Hash, Wiederbestellen); unbekannte Werte normalisiert das Backend
             const chosen = Boolean(action.layout) || Boolean(state.layoutChosen);
             const fresh = createState(data, { initial: action.config, layout: action.layout || (chosen ? state.layout : null), layoutChosen: chosen, step: action.step || state.step });
-            return { ...fresh, gross: state.gross, artwork: state.artwork || null, holeAnalysis: state.holeAnalysis || null };
+            return { ...fresh, gross: state.gross, artwork: state.artwork || null, holeAnalysis: state.holeAnalysis || null, repeat: state.repeat || fresh.repeat };
         }
         case 'layout': {
             if (!LAYOUTS.includes(action.value)) return state;
@@ -788,6 +803,9 @@ export function encodeHash(state) {
     // gemerkte andere Wahl den Link, weil v= beim Zurückschreiben verloren ging (Shop-Test 05.12.)
     if (state.layoutChosen || state.layout !== standardLayout(data, config.materialId)) p.set('v', state.layout);
     if (state.layout === 'guided' && state.step && state.step !== 'material') p.set('s', state.step);
+    // „Gleiche Einstellungen wie …“: rp=<Best.-Nr.>-<Pos.> (N3); die Prüfung macht der Server
+    const rp = repeatHashValue(config.repeatOf);
+    if (rp) p.set('rp', rp);
     return HASH_PREFIX + p.toString();
 }
 
@@ -817,6 +835,8 @@ export function decodeHash(data, hash) {
             ['diameterMm', /^\d+(\.\d+)?$/.test(p.get('hd') || '') ? Number(p.get('hd')) : undefined],
             ['edgeMm', /^\d+(\.\d+)?$/.test(p.get('he') || '') ? Number(p.get('he')) : undefined],
         ].filter(([, v]) => v !== undefined)),
+        // rp=10362-1 (auch „10362 - 1“): Bezug vorbelegen; ungültig = kein Bezug
+        repeatOf: parseRepeatInput(p.get('rp')) || undefined,
     };
     return { config, layout: p.get('v') || null, step: p.get('s') || null };
 }

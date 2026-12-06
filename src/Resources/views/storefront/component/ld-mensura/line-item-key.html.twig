@@ -17,7 +17,8 @@
             cfg.motifs ?? '',
             cfg.perMotif ?? '',
             cfg.deliveryValue ?? '',
-            lm.reference ?? ''
+            lm.reference ?? '',
+            lm.repeatOf.lineItemId ?? ''
         ] -%}
         {%- set options = cfg.options ?? [] -%}
         {%- for k in (options is iterable ? options|keys|sort : []) -%}

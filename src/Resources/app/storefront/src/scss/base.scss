@@ -134,6 +134,20 @@
 .lm-holes__free { width: 7rem; }
 .lm-holes__source .btn { white-space: nowrap; }
 .lm-holes__status { margin: .25rem 0 0; max-width: 38rem; color: var(--bs-secondary-color, #6c757d); }
+/* „Gleiche Einstellungen wie Best.-Nr. …“ (N3, render-repeat.js) */
+.lm-repeat { margin-top: .75rem; }
+.lm-repeat .form-select { max-width: 100%; }
+.lm-repeat__status { margin: .25rem 0 0; color: var(--bs-secondary-color, #6c757d); }
+.lm-repeat__more { margin-top: .25rem; }
+.lm-repeat__chosen { margin-top: .5rem; padding: .5rem .75rem; border-left: 3px solid var(--bs-primary-border-subtle, var(--bs-border-color)); background: var(--bs-tertiary-bg, transparent); }
+.lm-repeat__chosen.is-bad { border-left-color: var(--bs-danger, #dc3545); }
+.lm-repeat__chosen p { margin: 0 0 .25rem; }
+.lm-repeat__settings { display: grid; grid-template-columns: max-content 1fr; gap: 0 .75rem; margin: .25rem 0; }
+.lm-repeat__settings dt { font-weight: 400; color: var(--bs-secondary-color, #6c757d); }
+.lm-repeat__settings dd { margin: 0; }
+.lm-repeat__manual { margin-top: .75rem; max-width: 24rem; }
+.lm-repeat-more { margin-top: 1rem; }
+.lm-repeat__badge { font-weight: 700; }
 /* Legende wie ein Feldlabel (gleiche Größe), „i“ direkt daneben – Bootstraps `legend + * { clear: left }` aufheben */
 .lm-tilegroup > legend { float: left; width: auto; margin: 0 .375rem 0 0; padding: 0; font-size: .875rem; line-height: 1.5rem; font-weight: 700; }
 .lm-tilegroup > legend + .lm-info-btn { float: left; clear: none; margin-top: 0; }

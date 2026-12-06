@@ -31,7 +31,10 @@
         'preview.panelsCaption', 'preview.artworkLabel', 'preview.artworkCaption', 'panel.title', 'panel.direction', 'panel.directionAuto', 'panel.directionVertical',
         'panel.directionHorizontal', 'panel.panels', 'panel.overlap', 'panel.comment', 'panel.rawFormats', 'panel.maxSize',
         'panel.maxSizePlate', 'panel.splitAllowed', 'panel.splitNotAllowed', 'panel.planSummary', 'panel.seamsVertical',
-        'panel.seamsHorizontal', 'panel.review'
+        'panel.seamsHorizontal', 'panel.review',
+        'help.repeat', 'summary.repeat', 'repeat.title', 'repeat.none', 'repeat.manual', 'repeat.placeholder', 'repeat.check', 'repeat.checking', 'repeat.more', 'repeat.loading',
+        'repeat.listError', 'repeat.empty', 'repeat.chosen', 'repeat.chosenNote', 'repeat.date', 'repeat.product', 'repeat.material', 'repeat.format',
+        'repeat.remove', 'repeat.cleared', 'repeat.invalid', 'repeat.reasonNotFound', 'repeat.reasonForeign', 'repeat.reasonNotConfigurable', 'repeat.error'
     ] %}
     {% set lmTexts = {} %}
     {% for key in lmTextKeys %}
@@ -46,6 +49,8 @@
         locale: app.request.locale|replace({ '_': '-' }),
         currency: context.currency.isoCode,
         texts: lmTexts,
+        {# „Gleiche Einstellungen wie Best.-Nr. …“ (N3) nur für angemeldete Kunden, nicht für Gäste #}
+        loggedIn: context.customer is not null and not context.customer.guest,
         offcanvasCartUrl: path('frontend.cart.offcanvas'),
         cartUrl: path('frontend.checkout.cart.page')
     } %}
