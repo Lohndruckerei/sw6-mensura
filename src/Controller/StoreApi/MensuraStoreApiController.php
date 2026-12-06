@@ -9,6 +9,9 @@ use Lohndruckerei\Mensura\Service\Calculation\CatalogLoader;
 use Lohndruckerei\Mensura\Service\Calculation\ContextFactory;
 use Lohndruckerei\Mensura\Service\Calculation\PriceEngine;
 use Lohndruckerei\Mensura\Service\Cart\LineItemFactory;
+use Lohndruckerei\Mensura\Service\Repeat\RepeatOf;
+use Lohndruckerei\Mensura\Service\Repeat\RepeatOfLookup;
+use Lohndruckerei\Mensura\Service\Repeat\RepeatOfResolver;
 use Lohndruckerei\Mensura\Service\Storefront\ConfiguratorData;
 use Shopware\Core\Checkout\Cart\SalesChannel\CartResponse;
 use Shopware\Core\Checkout\Cart\SalesChannel\CartService;
@@ -33,6 +36,7 @@ class MensuraStoreApiController
         private readonly ContextFactory $contextFactory,
         private readonly CartService $cartService,
         private readonly ConfiguratorData $configuratorData,
+        private readonly RepeatOfLookup $repeatOfLookup,
     ) {
     }
 
@@ -84,6 +88,50 @@ class MensuraStoreApiController
     public function presetValidate(Request $request, SalesChannelContext $context): JsonResponse
     {
         return $this->run($request, $context, false);
+    }
+
+    /**
+     * Frühere Mensura-Positionen des angemeldeten Kunden für „Einstellungen wie Best.-Nr. …“ (N3), neueste zuerst.
+     * Mit `orderNumber` + `position` genau diese Position bzw. leer mit `reason` (Prüfung einer Eingabe von Hand).
+     * Gäste und nicht angemeldete Kunden: 401. Nur Felder aus dem eingefrorenen Payload `ldMensura`, keine Preise.
+     */
+    #[Route(path: '/store-api/ld-mensura/repeat/positions', name: 'store-api.ld-mensura.repeat-positions', methods: ['GET'])]
+    public function repeatPositions(Request $request, SalesChannelContext $context): JsonResponse
+    {
+        $customerId = ContextFactory::repeatOfCustomerId($context);
+        if ($customerId === null) {
+            return $this->error(401, 'customer.not_logged_in', 'Nur für angemeldete Kunden (keine Gäste)');
+        }
+        $limit = max(1, min(50, (int) $request->query->get('limit', '10')));
+        $page = max(1, (int) $request->query->get('page', '1'));
+        $orderNumber = $request->query->get('orderNumber');
+        $position = $request->query->get('position');
+
+        if ($orderNumber !== null || $position !== null) {
+            $parsed = RepeatOf::parse(['orderNumber' => $orderNumber, 'position' => $position, 'source' => RepeatOf::SOURCE_CONFIGURATOR]);
+            if ($parsed === null || !RepeatOf::searchable($parsed)) {
+                return $this->error(400, 'request.invalid_repeat_filter', 'orderNumber und position (ganze Zahl ab 1) gehören zusammen');
+            }
+            $decision = (new RepeatOfResolver($this->repeatOfLookup, $customerId))->resolve($parsed);
+            $positions = [];
+            if ($decision['repeatOf'] !== null) {
+                // dieselbe Zeile wie in der Liste (Datum, Produkt, Material, Format, Einstellungen)
+                $positions = array_map(RepeatOf::listEntry(...), $this->repeatOfLookup->positionsOfCustomer($customerId, 1, 0, $decision['repeatOf']['lineItemId'])['rows']);
+            }
+
+            return $this->json(['apiVersion' => 1, 'total' => \count($positions), 'page' => 1, 'limit' => $limit, 'positions' => $positions]
+                + ($decision['reason'] !== null ? ['reason' => $decision['reason']] : []));
+        }
+
+        $found = $this->repeatOfLookup->positionsOfCustomer($customerId, $limit, ($page - 1) * $limit);
+
+        return $this->json([
+            'apiVersion' => 1,
+            'total' => $found['total'],
+            'page' => $page,
+            'limit' => $limit,
+            'positions' => array_map(RepeatOf::listEntry(...), $found['rows']),
+        ]);
     }
 
     private function run(Request $request, SalesChannelContext $context, mixed $matrix): JsonResponse

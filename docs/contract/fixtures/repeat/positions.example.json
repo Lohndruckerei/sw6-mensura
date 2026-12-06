@@ -1,0 +1,25 @@
+{
+  "apiVersion": 1,
+  "total": 3,
+  "page": 1,
+  "limit": 10,
+  "positions": [
+    {
+      "lineItemId": "0193f0c1a2b34c5d8e9f0a1b2c3d4e5f",
+      "orderNumber": "10362",
+      "position": 1,
+      "label": "10362 - 1",
+      "orderDate": "2026-11-20",
+      "productName": "Weiße Folie mit Druck",
+      "calculation": "folie-weiss",
+      "material": { "id": "0eab4df54e8230bc4fe24d31950d9ef1", "key": "orajet-3551", "name": "Orajet 3551 weiß glänzend" },
+      "format": { "width": 1000, "height": 500, "unit": "mm" },
+      "motifs": 1,
+      "perMotif": 10,
+      "options": [
+        { "group": "druck", "groupName": "Druck", "value": "1-motiv", "valueName": "1 Motiv" },
+        { "group": "schnitt", "groupName": "Schnitt", "value": "kontur", "valueName": "Konturschnitt" }
+      ]
+    }
+  ]
+}

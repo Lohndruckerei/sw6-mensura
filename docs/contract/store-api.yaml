@@ -105,6 +105,32 @@ paths:
             application/json:
               schema: { $ref: 'schema/calculation-result.schema.json' }
         '404': { description: 'Produkt hat kein Mensura-Profil', content: { application/json: { schema: { $ref: '#/components/schemas/Errors' } } } }
+  /ld-mensura/repeat/positions:
+    get:
+      summary: Frühere Mensura-Positionen des angemeldeten Kunden („Einstellungen wie Best.-Nr. …“, N3)
+      description: |
+        Je Position (nicht je Bestellung), neueste Bestellung zuerst, mit Paging. Nur Positionen auf oberster Ebene mit
+        Payload `ldMensura` aus Bestellungen des angemeldeten Kunden; Werte aus dem eingefrorenen Payload, keine Preise.
+        Mit `orderNumber` + `position` genau diese Position (Prüfung einer Eingabe von Hand, mit Anzeige der Einstellungen);
+        passt sie nicht, ist `positions` leer und `reason` sagt warum (`not_found`, `foreign`, `not_configurable`).
+        Gäste und nicht angemeldete Kunden bekommen 401. Storefront-Route: `GET /ld-mensura/repeat/positions`.
+      operationId: mensuraRepeatPositions
+      parameters:
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 50, default: 10 } }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: orderNumber, in: query, required: false, schema: { type: string, maxLength: 64 }, description: 'nur mit position' }
+        - { name: position, in: query, required: false, schema: { type: integer, minimum: 1 }, description: 'nur mit orderNumber' }
+      responses:
+        '200':
+          description: Positionen (leer, wenn es keine gibt)
+          content:
+            application/json:
+              schema: { $ref: 'schema/repeat-positions.schema.json' }
+              examples:
+                liste: { externalValue: 'fixtures/repeat/positions.example.json' }
+                filterFremd: { externalValue: 'fixtures/repeat/positions-filter-foreign.example.json' }
+        '400': { description: 'orderNumber ohne position (oder umgekehrt) bzw. position keine ganze Zahl ab 1', content: { application/json: { schema: { $ref: '#/components/schemas/Errors' } } } }
+        '401': { description: 'nicht angemeldet oder Gast (code customer.not_logged_in)', content: { application/json: { schema: { $ref: '#/components/schemas/Errors' } } } }
 components:
   schemas:
     Errors:

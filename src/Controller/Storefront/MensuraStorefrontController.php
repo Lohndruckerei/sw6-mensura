@@ -41,6 +41,12 @@ class MensuraStorefrontController
         return $this->private($this->storeApi->cartAdd($request, $context));
     }
 
+    #[Route(path: '/ld-mensura/repeat/positions', name: 'frontend.ld-mensura.repeat.positions', methods: ['GET'])]
+    public function repeatPositions(Request $request, SalesChannelContext $context): Response
+    {
+        return $this->private($this->storeApi->repeatPositions($request, $context));
+    }
+
     /** Antworten hängen an Kunde und Warenkorb – nie zwischenspeichern. */
     private function private(Response $response): Response
     {

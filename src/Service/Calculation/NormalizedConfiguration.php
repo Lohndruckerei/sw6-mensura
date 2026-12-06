@@ -61,6 +61,17 @@ final class NormalizedConfiguration
     public int|float $holesPerPiece = 0;
 
     public ?string $reference = null;
+    /**
+     * „Einstellungen wie Best.-Nr. …“ (N3): Eingabe (RepeatOf::parse) und geprüfter Bezug. `repeatOf` setzt nur der
+     * Server (lineItemId, orderNumber, position, source, filesReused); ohne Prüfung (Administration) bleibt es null und
+     * die Eingabe wird unverändert weitergegeben.
+     *
+     * @var array<string, mixed>|null
+     */
+    public ?array $repeatOfInput = null;
+    public bool $repeatOfChecked = false;
+    /** @var array{lineItemId: string, orderNumber: string, position: int, source: string, filesReused: bool}|null */
+    public ?array $repeatOf = null;
     /** @var list<array<string, mixed>>|null */
     public ?array $artwork = null;
 
@@ -131,6 +142,11 @@ final class NormalizedConfiguration
         }
         if ($this->reference !== null) {
             $result['reference'] = $this->reference;
+        }
+        if ($this->repeatOf !== null) {
+            $result['repeatOf'] = $this->repeatOf;
+        } elseif ($this->repeatOfInput !== null && !$this->repeatOfChecked) {
+            $result['repeatOf'] = array_filter($this->repeatOfInput, static fn ($value) => $value !== null);
         }
         if ($this->artwork !== null) {
             $result['artwork'] = $this->artwork;
