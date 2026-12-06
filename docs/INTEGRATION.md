@@ -90,6 +90,34 @@ Kunde ─► Mensura-Konfigurator ─► Warenkorb (Produktposition + Konfigurat
     Klasse am Wert selbst, nicht an der Zuordnung Kalkulation × Wert: Dort stehen schon die technischen Eigenschaften des
     Werts (Formatzugabe, Teilungsart, Werktage); die Zuordnung trägt Preise, Bedingungen und einzelne Abweichungen. Gesetzt wird der Payload bei
     jeder Warenkorbberechnung (`LineItemFactory::payload`). Demo: Platten `plate`, Folien, Banner und Textil `roll`.
+- **Druckangaben `print` (M25-1, Vertrag 06.12.2026, Benutzerentscheidung Runde 25 a):** optionales Feld im Payload
+  `ldMensura`. Es sagt Proba und anderen Lesern verlässlich, wie gedruckt wird, ohne technische Namen zu parsen.
+
+  ```json
+  { "ldMensura": { "print": { "sides": 2, "white": "partial", "whiteOrder": "under" } } }
+  ```
+
+  | Feld | Werte | Bedeutung |
+  |---|---|---|
+  | `sides` | `1` \| `2` \| `null` | bedruckte Seiten; `null` = keine Angabe (z. B. unbedruckt oder nicht gepflegt) |
+  | `white` | `"none"` \| `"partial"` \| `"full"` \| `null` | Weißdruck: keiner, partiell (Sonderfarbe in der Datei nötig), vollflächig (ergänzen wir) |
+  | `whiteOrder` | `"under"` \| `"over"` \| `"only"` \| `null` | Weiß unter den Farben (z. B. auf transparentem Material), darüber (Konterdruck, Day & Night) oder nur Weiß ohne 4C |
+
+  - **Pflege:** an jedem **Optionswert** drei optionale Felder (Admin, Reiter des Werts; leer = keine Angabe):
+    `printSides`, `printWhite`, `printWhiteOrder`. Startwerte setzt Mensura für die vorhandenen Werte, z. B.:
+    - `farbigkeit`: `4-0` → 1, `4-4` → 2, `4-0w-partiell` → 1/partial/under, `5-5-voll` → 2/full/under,
+      `5-0-dn` → 1/full/over
+    - Folie `weissdruck`: `4c-weissdruck-partiell` → partial/over, `weissdruck-flaechig-kein-4c` → full/only
+  - **Ermittlung je Position:** aus allen gewählten Optionswerten (aktive Gruppen).
+    - Je Feld gilt der erste gewählte Wert, der eine Angabe hat, in der Reihenfolge der Gruppen.
+    - Hat kein Wert eine Angabe, ist das Feld `null`. `print` fehlt nur, wenn keines der drei Felder bestimmt ist.
+    - `white: "none"` von einem späteren Wert überschreibt kein früheres `partial`/`full` (Weiß gewinnt).
+  - **Leser:** Proba (Seitenzahl, Prüfung „Sonderfarbe Weiss“ bei `partial`, Datei-Zahl bei mehreren Dateien je Position);
+    Opus darf es lesen. Fehlt das Feld (ältere Bestellungen), bleibt der Rückfall des Lesers, z. B. Probas Namensmuster.
+  - Neue Werte kommen nur dazu; unbekannte Werte wie `null` behandeln.
+  - Beispiel-Payload: `docs/contract/fixtures/payload/print.example.json`.
+  - **Umsetzung:** Kern (drei Felder am Optionswert mit Migration und Startwerten, Ermittlung, Payload und Schnappschuss),
+    Arbeitsplatz (drei Auswahlfelder mit Hilfetext am Optionswert).
 - **„Einstellungen wie Best.-Nr. …“ – `repeatOf` (N3, Vertrag 04.12.2026, Benutzerentscheidung N3 a + b):** optionales Feld
   im Payload `ldMensura` und in der `configuration` (Schema `configuration.schema.json`). Es verweist auf **genau eine
   Position** einer früheren Bestellung desselben Kunden, damit die Produktion (Opus) deren Einstellungen (Druckprofil,
