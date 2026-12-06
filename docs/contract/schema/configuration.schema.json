@@ -42,12 +42,14 @@
     "reference": { "type": "string", "maxLength": 255, "description": "Referenz/Kostenstelle des Kunden je Position" },
     "repeatOf": {
       "type": "object",
-      "description": "„Einstellungen wie Best.-Nr. …“ (N3, Vertrag 04.12.2026): genau eine Position einer früheren Bestellung desselben angemeldeten Kunden. Optional; serverseitig geprüft, bei Fehler verworfen (Hinweis repeat.dropped), nie Bestellsperre. Preis bleibt unberührt.",
-      "required": ["lineItemId", "source"],
+      "description": "„Einstellungen wie Best.-Nr. …“ (N3, Vertrag 04.12.2026, erweitert 06.12.2026): genau eine Position einer früheren Bestellung desselben angemeldeten Kunden. Angabe entweder über lineItemId (Auswahl aus der Liste) oder über orderNumber + position (Eingabe von Hand, Anzeige „Best.-Nr. - Pos.“, z. B. „10362 - 1“). Optional; serverseitig geprüft, bei Fehler verworfen (Hinweis repeat.dropped), nie Bestellsperre. Preis bleibt unberührt; bei source = configurator dürfen Format, Material, Motive und Druckdaten völlig anders sein.",
+      "required": ["source"],
+      "anyOf": [{ "required": ["lineItemId"] }, { "required": ["orderNumber", "position"] }],
       "additionalProperties": false,
       "properties": {
-        "lineItemId": { "$ref": "#/$defs/id", "description": "ID der Position (order_line_item.id) in der früheren Bestellung" },
-        "orderNumber": { "type": "string", "maxLength": 64, "description": "nur Anzeige; maßgeblich ist lineItemId, der Server setzt sie aus der Bestellung" },
+        "lineItemId": { "$ref": "#/$defs/id", "description": "ID der Position (order_line_item.id) in der früheren Bestellung; maßgeblich, wenn angegeben. Fehlt sie, ermittelt der Server sie aus orderNumber + position und setzt sie" },
+        "orderNumber": { "type": "string", "maxLength": 64, "description": "Bestellnummer der früheren Bestellung; Eingabe von Hand zusammen mit position. Der Server prüft sie und setzt sie immer aus der Bestellung" },
+        "position": { "type": "integer", "minimum": 1, "description": "Positionsnummer in der früheren Bestellung (order_line_item.position, 1 …, wie bei Proba, Ordo und Partnerportal); Eingabe von Hand zusammen mit orderNumber. Der Server setzt sie immer aus der Position" },
         "source": { "enum": ["configurator", "reorder"], "description": "configurator = Kunde hat im Konfigurator „gleiche Einstellungen wie …“ gewählt (Motiv/Material dürfen abweichen); reorder = „Nachbestellen“ im Partnerportal" },
         "filesReused": { "type": "boolean", "description": "true = Druckdaten der früheren Position unverändert übernommen (nur bei reorder mit reuseFiles); sonst false" }
       }

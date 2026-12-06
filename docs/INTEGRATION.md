@@ -118,9 +118,39 @@ Kunde ─► Mensura-Konfigurator ─► Warenkorb (Produktposition + Konfigurat
   - **Leser:** Opus (lesend; Job zur `lineItemId` vorhanden → Einstellungen übernehmen, sonst nur Hinweis), Proba
     (`filesReused`), Ordo. Fehlt das Feld, gibt es keinen Bezug. Neue `source`-Werte kommen nur dazu; unbekannte wie
     `configurator` behandeln.
+  - **Erweiterung 06.12.2026 (Benutzeranmerkung Runde 23):** Der Kunde gibt den Bezug immer als **Bestellnummer +
+    Positionsnummer** an. Er wählt sie aus oder tippt sie von Hand ein, angezeigt als „Best.-Nr. - Pos.“, z. B.
+    „10362 - 1“. Deshalb gilt:
+    - `repeatOf` braucht `source` und **entweder** `lineItemId` (Auswahl) **oder** `orderNumber` + `position`
+      (Eingabe von Hand).
+    - Der Server ermittelt daraus die Position und setzt im Payload immer alle drei Felder: `lineItemId`,
+      `orderNumber`, `position`.
+    - `position` = `order_line_item.position` der früheren Position, 1 …, wie bei Proba, Ordo und Partnerportal.
+      Zuschlagspositionen zählen mit, so wie Shopware nummeriert.
+    - Gründe beim Verwerfen, als Hinweis `repeat.dropped` mit `reason`:
+      - `not_found`: Bestellung oder Position gibt es nicht.
+      - `foreign`: nicht derselbe Kunde, oder ein Gast.
+      - `not_configurable`: keine Mensura-Position, z. B. Klassiko 3.
+    - **Zwei Wege** (Benutzer):
+      1. **Unveränderte Nachbestellung** über das Partnerportal (`source: "reorder"`): Der Kunde sieht Daten und
+         Einstellungen. Bei „dieselben Druckdaten“ übernimmt Proba die alte Datei unter der neuen Nummer
+         (`filesReused: true`). Artikel ohne Konfigurator, z. B. Klassiko 3, bestellt das Portal ohne `repeatOf` nach.
+      2. **„Gleiche Einstellungen wie …“** im Mensura-Konfigurator (`source: "configurator"`). Format, Material, Motive
+         und Daten dürfen völlig anders sein; es geht z. B. um gleiche Farbwiedergabe bei Logos.
+    - **Einstieg per Link:** Der Konfigurator-Hash nimmt `rp=<Bestellnummer>-<Position>` an, z. B.
+      `#lm?…&rp=10362-1`. Damit ist „gleiche Einstellungen wie 10362 - 1“ vorbelegt; die Prüfung bleibt beim Server.
+      Das Partnerportal kann so aus einer alten Position in den Konfigurator verlinken.
+    - **Store-API-Liste** der früheren Positionen (Kern): je Position `lineItemId`, `orderNumber`, `position`, Datum,
+      Produkt, Material, Format. Mit Filter `orderNumber` + `position` dient sie zugleich der Prüfung einer Eingabe von
+      Hand, mit Anzeige der Einstellungen.
+    - Bestellnummernformat (Jahr vorn, Wechsel am 01.01.) regelt Umgebung LD-DEV systemweit. Mensura behandelt
+      `orderNumber` als beliebige Zeichenkette.
   - Beispiel-Payload für Fixtures: `docs/contract/fixtures/payload/repeat-of.example.json`.
-  - **Umsetzung:** Kern (Prüfung, Payload, Store-API-Liste der früheren Positionen), Frontend (Auswahl), Partnerportal
-    (`reorder` setzt das Feld). Zeitplan laut Benutzer nach N5.
+  - **Umsetzung:**
+    - Kern: Prüfung samt Auflösung von `orderNumber` + `position`, Payload, Store-API-Liste.
+    - Frontend: Auswahl, Eingabe von Hand, `rp=` im Link.
+    - Partnerportal: `reorder` setzt das Feld.
+    - Zeitplan laut Benutzer: jetzt (Runde 23, Antwort a), zuerst Kern, dann Frontend.
 - `ldDeliveryDate` setzt Mensura, wenn die Kalkulation eine Lieferzeit-Gruppe hat (Wert mit Werktagen; Annahmeschluss
   und Arbeitstage-Kalender beachtet). Der `DeliveryDateResolver` des LieferLotse übernimmt den Termin dann in die
   Lieferantenbestellung („Quelle Termin: lineItem.payload.ldDeliveryDate“). Ohne Lieferzeit-Gruppe fällt der LieferLotse
