@@ -14,6 +14,7 @@
     "repeatOf": {
       "lineItemId": "0193f0c1a2b34c5d8e9f0a1b2c3d4e5f",
       "orderNumber": "10042",
+      "position": 1,
       "source": "configurator",
       "filesReused": false
     }
