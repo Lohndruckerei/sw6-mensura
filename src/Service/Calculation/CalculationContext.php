@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Mensura\Service\Calculation;
 
+use Lohndruckerei\Mensura\Service\Repeat\RepeatOfResolver;
+
 /**
  * Rahmen einer Berechnung: Kundengruppe, Sprache, Zeitpunkt und Plugin-Einstellungen.
  * Ohne Shopware-Abhängigkeit, damit die Engine im Unit-Test läuft (fester Zeitpunkt).
@@ -50,6 +52,8 @@ final class CalculationContext
         public readonly array $fileHolePages = [],
         /** Stück je Motiv (ldProba.distribution, [{page, quantity}], bei 4/4 nur Vorderseiten) */
         public readonly array $fileDistribution = [],
+        /** Prüfung von `repeatOf` für den Kunden der Sitzung (N3); null = ohne Prüfung (Administration, Unit-Test) */
+        public readonly ?RepeatOfResolver $repeatOf = null,
     ) {
     }
 
@@ -64,7 +68,7 @@ final class CalculationContext
             $this->customerGroupId, $this->language, $this->now, $this->currency, $this->orderCutoff, $this->workingDays,
             $this->holidays, $this->storefrontLayout, $this->allowLayoutSwitch, $this->layoutTestShare, $this->display,
             $this->taxRate, $this->currencyFactor, true, $fileHoleCount, $holeFileAnalysed || $fileHoleCount !== null,
-            $fileHolePages, $fileDistribution,
+            $fileHolePages, $fileDistribution, $this->repeatOf,
         );
     }
 

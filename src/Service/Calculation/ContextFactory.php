@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Mensura\Service\Calculation;
 
+use Lohndruckerei\Mensura\Service\Repeat\RepeatOfLookup;
+use Lohndruckerei\Mensura\Service\Repeat\RepeatOfResolver;
 use Shopware\Core\System\SalesChannel\SalesChannelContext;
 use Shopware\Core\System\SystemConfig\SystemConfigService;
 
@@ -15,8 +17,18 @@ class ContextFactory
 {
     private const CONFIG = 'LdMensura.config.';
 
-    public function __construct(private readonly SystemConfigService $config)
+    public function __construct(
+        private readonly SystemConfigService $config,
+        private readonly ?RepeatOfLookup $repeatOfLookup = null,
+    ) {
+    }
+
+    /** Kunde für `repeatOf`: nur angemeldete Kunden, Gäste zählen nicht (INTEGRATION.md 1, Grund `foreign`). */
+    public static function repeatOfCustomerId(SalesChannelContext $context): ?string
     {
+        $customer = $context->getCustomer();
+
+        return $customer !== null && !$customer->getGuest() ? $customer->getId() : null;
     }
 
     /**
@@ -73,6 +85,7 @@ class ContextFactory
             taxRate: $taxId !== null ? (float) array_sum($context->buildTaxRules($taxId)->map(static fn ($rule) => $rule->getTaxRate())) : null,
             // Preise sind in der Basiswährung gepflegt; Endbeträge werden mit dem Faktor des Kanals umgerechnet
             currencyFactor: $context->getCurrency()->getFactor() > 0 ? $context->getCurrency()->getFactor() : 1.0,
+            repeatOf: $this->repeatOfLookup !== null ? new RepeatOfResolver($this->repeatOfLookup, self::repeatOfCustomerId($context)) : null,
         );
     }
 }

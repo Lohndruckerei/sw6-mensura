@@ -125,6 +125,9 @@
         <service id="Lohndruckerei\Mensura\Service\Calculation\ConfiguratorBuilder"/>
         <service id="Lohndruckerei\Mensura\Service\Calculation\CatalogLoader"/>
         <service id="Lohndruckerei\Mensura\Service\Calculation\ContextFactory"/>
+        <!-- „Einstellungen wie Best.-Nr. …“ (N3): Prüfung von repeatOf und Liste früherer Positionen -->
+        <service id="Lohndruckerei\Mensura\Service\Repeat\DbalRepeatOfLookup"/>
+        <service id="Lohndruckerei\Mensura\Service\Repeat\RepeatOfLookup" alias="Lohndruckerei\Mensura\Service\Repeat\DbalRepeatOfLookup"/>
         <service id="Lohndruckerei\Mensura\Service\Demo\DemoSeedCommand"/>
         <service id="Lohndruckerei\Mensura\Service\Demo\FolieMusterCommand"/>
         <service id="Lohndruckerei\Mensura\Service\Demo\ComdatekDemoCommand">

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lohndruckerei\Mensura\Service\Calculation;
 
 use Lohndruckerei\Mensura\Service\Panelization\Panelizer;
+use Lohndruckerei\Mensura\Service\Repeat\RepeatOf;
 
 /**
  * Preis-Engine (docs/KONZEPT.md Abschnitt 4), reines PHP ohne DAL.
@@ -202,6 +203,10 @@ final class PriceEngine
         if (isset($input['reference']) && \is_string($input['reference'])) {
             $config->reference = mb_substr($input['reference'], 0, 255);
         }
+        $repeatHint = $this->normalizeRepeatOf($config, $input['repeatOf'] ?? null, $context, $messages);
+        if ($repeatHint !== null) {
+            $otherHints[] = $repeatHint;
+        }
         if (isset($input['artwork']) && \is_array($input['artwork'])) {
             // bis zum Druckdaten-Plugin nur eine kleine Liste einfacher Einträge übernehmen (kein unbegrenzter Payload)
             $config->artwork = self::limitArtwork($input['artwork']);
@@ -351,6 +356,41 @@ final class PriceEngine
         $config->hints = array_merge($otherHints, $removedHints, $optionHints);
 
         return $config;
+    }
+
+    /**
+     * `repeatOf` (N3): Eingabe lesen und – mit Kunde im Kontext – gegen frühere Bestellungen prüfen. Ungültig wird das
+     * Feld verworfen (Hinweis `repeat.dropped` mit `reason`), nie ein Fehler und nie Einfluss auf den Preis.
+     *
+     * @return array<string, mixed>|null Hinweis
+     */
+    private function normalizeRepeatOf(NormalizedConfiguration $config, mixed $input, CalculationContext $context, Messages $messages): ?array
+    {
+        $parsed = RepeatOf::parse($input);
+        if ($parsed === null) {
+            return null;
+        }
+        $config->repeatOfInput = $parsed;
+        if ($context->repeatOf === null) {
+            return null;
+        }
+        $config->repeatOfChecked = true;
+        $decision = RepeatOf::searchable($parsed)
+            ? $context->repeatOf->resolve($parsed)
+            : ['repeatOf' => null, 'reason' => RepeatOf::REASON_NOT_FOUND];
+        if ($decision['repeatOf'] !== null) {
+            $config->repeatOf = $decision['repeatOf'];
+
+            return null;
+        }
+        $label = RepeatOf::label($parsed['orderNumber'], $parsed['position']);
+        $hint = $messages->message('repeat.dropped', [], 'repeatOf');
+        $hint['message'] = $messages->text('repeat.dropped_' . $decision['reason'], [
+            'ref' => $label !== null ? $messages->text('repeat.ref', ['label' => $label]) : $messages->text('repeat.ref_unknown'),
+        ]);
+        $hint['reason'] = $decision['reason'];
+
+        return $hint;
     }
 
     /** Gruppen, deren Werte der Kunde wählt (über Optionssets): standard und holes (Bohrungen, I8). */

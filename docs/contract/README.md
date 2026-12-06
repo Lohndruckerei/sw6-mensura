@@ -116,6 +116,25 @@ Motiv, aufaddiert), I8-11 a) kein Mindestbetrag, I8-12 a) Schraubengröße mit L
 
 Die Prüfung der Datei (Bohrfarbe, Mindestdurchmesser, Toleranz ± 0,5 mm) macht Proba (Vertrag Proba 0.8.1).
 
+## „Einstellungen wie Best.-Nr. …“ – `repeatOf` (N3, umgesetzt im Kern 06.12.2026)
+
+Vertrag: docs/INTEGRATION.md Abschnitt 1 „repeatOf“ samt Erweiterung 06.12.2026, `configuration.repeatOf` im Schema,
+Beispiel `fixtures/payload/repeat-of.example.json`.
+
+- `calculate`, `cart/add` und jede Warenkorbberechnung prüfen `configuration.repeatOf` für den **angemeldeten** Kunden:
+  über `lineItemId` (maßgeblich) oder `orderNumber` + `position` (`order_line_item.position`, Live-Version, nur oberste
+  Ebene). Gültig → `configuration.repeatOf` in der Antwort und `ldMensura.repeatOf` im Payload tragen
+  `{lineItemId, orderNumber, position, source, filesReused}`, alle vom Server gesetzt (`filesReused` nur bei `reorder`,
+  unbekannte `source` gilt als `configurator`). Sonst fehlt das Feld in beiden, dazu der Hinweis unten. Nie Fehler, nie
+  Einfluss auf Preis oder Bestellbarkeit.
+- Liste früherer Positionen: `GET /store-api/ld-mensura/repeat/positions` (Storefront `GET /ld-mensura/repeat/positions`),
+  Antwort `schema/repeat-positions.schema.json`, Beispiele in `fixtures/repeat/`. Paging mit `limit` (≤ 50) und `page`;
+  `orderNumber` + `position` prüft eine Eingabe von Hand (leer mit `reason`). Gäste: 401 `customer.not_logged_in`.
+
+| code | Art | Wann |
+|---|---|---|
+| `repeat.dropped` | Hinweis, `field: repeatOf`, dazu `reason` | `not_found` (Bestellung/Position gibt es nicht oder kein Bezug angegeben), `foreign` (anderer Kunde, Gast, nicht angemeldet), `not_configurable` (Position ohne `ldMensura`, z. B. Klassiko 3) |
+
 ## Angebote (Entscheidung des Benutzers, 03.12.2026)
 
 Angebote und Angebots-PDF gehören zu LdOrdo, nicht zu Mensura. Die frühere Route `offer` (Stand 01.12.2026) ist aus dem

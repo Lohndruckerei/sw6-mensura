@@ -101,6 +101,9 @@ final class LineItemFactory
         ] + ($config->holes !== null ? [
             // Bohrungen (I8), derselbe Block wie in calculate
             'holes' => $config->holes,
+        ] : []) + ($config->repeatOf !== null ? [
+            // „Einstellungen wie Best.-Nr. …“ (N3): nur geprüft und vom Server gesetzt; verworfen = Feld fehlt
+            'repeatOf' => $config->repeatOf,
         ] : []) + [
             'configuration' => json_decode((string) json_encode($api['configuration']), true),
         ];
