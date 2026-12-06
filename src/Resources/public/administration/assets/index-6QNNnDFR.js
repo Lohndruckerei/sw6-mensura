@@ -1,4 +1,4 @@
-import{T as r}from"./ld-mensura-LraqyONf.js";const o={template:`
+import{T as r}from"./ld-mensura-BuYEf4zz.js";const o={template:`
 <lm-chip
     :label="label"
     :color="config.color"

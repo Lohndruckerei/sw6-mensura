@@ -290,6 +290,8 @@
                     :tiers="calculation.customerGroupTiers"
                     level="calculation"
                     :owner-id="calculation.id"
+                    :base-tiers="calculation.tiers"
+                    :base-legacy-basis="calculation.tierBasis"
                     :disabled="!canEdit"
                 />
             </mt-card>

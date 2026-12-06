@@ -189,7 +189,7 @@ export default {
 
             return count !== undefined
                 ? this.$tc('ld-mensura.holes.countDefault', { count })
-                : this.$tc('ld-mensura.holes.countByCustomer');
+                : this.$tc(this.value.holePattern === 'contour' ? 'ld-mensura.holes.countFromFileOrCustomer' : 'ld-mensura.holes.countByCustomer');
         },
 
         panelModeOptions() {

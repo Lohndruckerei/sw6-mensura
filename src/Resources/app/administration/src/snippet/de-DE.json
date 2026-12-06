@@ -713,7 +713,32 @@
             "helpGroup": "Für welche Kundengruppe die Preise gelten, z. B. Gewerbe. Je Gruppe nur eine Zeile.",
             "priceSale": "VK je Einheit ({unit})",
             "helpPriceSale": "Ersetzt den Basis-VK des Materials für diese Gruppe, z. B. 92,30 € statt 49,30 €. Leer = Basis-VK. Der %-Aufschlag der Gruppe wirkt darauf nicht noch einmal.",
-            "placeholderBase": "Basis: {price}"
+            "placeholderBase": "Basis: {price}",
+            "wizard": {
+                "open": "Gewerbe = Wiederverkäufer + %",
+                "title": "Gruppenpreise aus Wiederverkäufer berechnen",
+                "intro": "Füllt die Staffel einer Kundengruppe aus der Wiederverkäufer-Staffel plus einem Prozentsatz, z. B. Gewerbe = Wiederverkäufer + 87 %: 49,30 € → 92,19 €. Preise werden auf Cent gerundet. Erst nach „Übernehmen“ wird etwas eingetragen; danach können Sie jede Stufe einzeln anpassen und speichern die Seite wie gewohnt.",
+                "target": "Für Kundengruppe",
+                "helpTarget": "Welche Gruppe die berechneten Preise bekommt, z. B. Gewerbe. Ist für sie schon eine Zeile da, wird diese nach Bestätigung ersetzt.",
+                "targetFallback": "Gruppe",
+                "percent": "Aufschlag auf Wiederverkäufer (%)",
+                "helpPercent": "Um wie viel Prozent die Gruppe mehr zahlt als Wiederverkäufer, z. B. 87 für 49,30 € → 92,19 €. Ein Minus ergibt einen Nachlass, z. B. −5.",
+                "placeholderPercent": "z. B. 87",
+                "sourceOwn": "Quelle: eigene Zeile der Kundengruppe „{group}“ in dieser Karte.",
+                "sourceBaseMaterial": "Quelle: Basis-VK des Materials (gilt für Wiederverkäufer), VK je Einheit und Staffel im Reiter Preise.",
+                "sourceBaseCalculation": "Quelle: Staffel der Kalkulation im Reiter Preise (gilt für Wiederverkäufer).",
+                "noSource": "Keine Wiederverkäufer-Preise zum Übernehmen: Zuerst im Reiter Preise einen VK oder eine Staffel eintragen.",
+                "colStep": "Stufe",
+                "colSource": "Wiederverkäufer",
+                "colNew": "{group} neu",
+                "colOld": "bisher",
+                "stepLabel": "ab {from} ({basis})",
+                "hintDiscount": "Rabattstufen in % bleiben unverändert; nur Preise werden um den Aufschlag erhöht.",
+                "warnOverwrite": "Für „{group}“ sind schon eigene Preise eingetragen. Übernehmen ersetzt VK und Staffel dieser Zeile.",
+                "confirmOverwrite": "Ja, bisherige Preise für „{group}“ ersetzen",
+                "helpConfirmOverwrite": "Nötig, weil die Zeile schon Werte hat, z. B. eine von Hand gepflegte Staffel. Ohne Haken bleibt alles, wie es ist.",
+                "apply": "Für {group} übernehmen"
+            }
         },
         "holes": {
             "card": "Bohrungen",
@@ -754,7 +779,7 @@
                 "autoRequiresFile": "Bei „nach Bohrkontur, automatisch“ ist die Position nur mit Druckdatei bestellbar; die Anzahl kommt aus der Datei, z. B. 6 Bohrungen."
             },
             "labelPattern": "Lage der Bohrungen",
-            "helpPattern": "Wo gebohrt wird, z. B. „4 Ecken“ für Schilder. „Gleichmäßig“ und „nach Bohrkontur“: Die Anzahl gibt der Kunde an bzw. kommt aus der Datei. Ohne Lage rechnet ein alter Wert wie bisher.",
+            "helpPattern": "Wo gebohrt wird, z. B. „4 Ecken“ für Schilder. „Gleichmäßig“: Die Anzahl gibt der Kunde an. „Nach Bohrkontur“: Die Anzahl kommt aus der Datei oder vom Kunden, z. B. 6 Bohrungen laut Bohrkontur in der Druckdatei. Ohne Lage rechnet ein alter Wert wie bisher.",
             "patterns": {
                 "unset": "Keine Lage (alter Wert)",
                 "none": "Keine Bohrungen",
@@ -768,6 +793,7 @@
             "helpCount": "Nur bei Ecken, oben, unten: weicht die Anzahl ab, z. B. 6 statt 4 bei langen Schildern. Leer = Vorgabe.",
             "countDefault": "Vorgabe: {count}",
             "countByCustomer": "gibt der Kunde an",
+            "countFromFileOrCustomer": "aus der Datei oder vom Kunden",
             "perPiece": "{count} je Stk",
             "legacyChip": "ohne Lage (alt)",
             "test": {

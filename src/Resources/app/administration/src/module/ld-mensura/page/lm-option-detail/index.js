@@ -324,7 +324,7 @@ export default {
             const fixed = HOLE_FIXED_COUNT[item.holePattern];
             const count = fixed !== undefined
                 ? this.$tc('ld-mensura.holes.perPiece', { count: item.holeCount || fixed })
-                : this.$tc('ld-mensura.holes.countByCustomer');
+                : this.$tc(item.holePattern === 'contour' ? 'ld-mensura.holes.countFromFileOrCustomer' : 'ld-mensura.holes.countByCustomer');
 
             return `${pattern} · ${count}`;
         },
