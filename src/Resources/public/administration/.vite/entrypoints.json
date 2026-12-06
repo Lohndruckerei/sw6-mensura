@@ -3,50 +3,50 @@
   "entryPoints": {
     "ld-mensura": {
       "css": [
-        "/bundles/ldmensura/administration/assets/ld-mensura-CpNpC49R.css"
+        "/bundles/ldmensura/administration/assets/ld-mensura-DYOcZsv4.css"
       ],
       "dynamic": [
         "/bundles/ldmensura/administration/assets/index-fWrDJYRY.js",
-        "/bundles/ldmensura/administration/assets/index-B3JqudWf.js",
-        "/bundles/ldmensura/administration/assets/index-MYQ5KN5N.js",
-        "/bundles/ldmensura/administration/assets/index-BghL-2cq.js",
+        "/bundles/ldmensura/administration/assets/index-BzFE8pT7.js",
+        "/bundles/ldmensura/administration/assets/index-Daa-v4bO.js",
+        "/bundles/ldmensura/administration/assets/index-C_QbseXz.js",
         "/bundles/ldmensura/administration/assets/index-Dn1bjRKw.js",
         "/bundles/ldmensura/administration/assets/index-DuZ1wxwd.js",
         "/bundles/ldmensura/administration/assets/index-DTyriqlJ.js",
         "/bundles/ldmensura/administration/assets/index-CQVC80GM.js",
         "/bundles/ldmensura/administration/assets/index-B_XKIthG.js",
-        "/bundles/ldmensura/administration/assets/index-ByZuL9XO.js",
+        "/bundles/ldmensura/administration/assets/index-CwVI8mdQ.js",
         "/bundles/ldmensura/administration/assets/index-OFdTLoqR.js",
         "/bundles/ldmensura/administration/assets/index-BaTDBWhT.js",
         "/bundles/ldmensura/administration/assets/index-DhTomRs_.js",
         "/bundles/ldmensura/administration/assets/index-tzq2Ol5I.js",
         "/bundles/ldmensura/administration/assets/index-DjMvAqiT.js",
         "/bundles/ldmensura/administration/assets/index-lIE6BGGN.js",
-        "/bundles/ldmensura/administration/assets/index-TEcHZF_d.js",
-        "/bundles/ldmensura/administration/assets/index--Inwe1Y5.js",
+        "/bundles/ldmensura/administration/assets/index-po-PCI5Y.js",
+        "/bundles/ldmensura/administration/assets/index-kU7PDrPj.js",
         "/bundles/ldmensura/administration/assets/index-D6DN_BEs.js",
         "/bundles/ldmensura/administration/assets/index-Dg8lgFwM.js",
         "/bundles/ldmensura/administration/assets/index-BFPT6Fp7.js",
         "/bundles/ldmensura/administration/assets/index-DzSE-vxU.js",
-        "/bundles/ldmensura/administration/assets/index-CwT7eFcn.js",
+        "/bundles/ldmensura/administration/assets/index-Ccgg7QPt.js",
         "/bundles/ldmensura/administration/assets/index-CbxCUehW.js",
         "/bundles/ldmensura/administration/assets/index-ClWxjTj2.js",
         "/bundles/ldmensura/administration/assets/index-C6IILbnZ.js",
-        "/bundles/ldmensura/administration/assets/index-DQSCS1Qu.js",
-        "/bundles/ldmensura/administration/assets/index-bAMIoaez.js",
+        "/bundles/ldmensura/administration/assets/index-9tiDJmbo.js",
+        "/bundles/ldmensura/administration/assets/index-DPRNlLtw.js",
         "/bundles/ldmensura/administration/assets/index-BQOBXVeP.js",
-        "/bundles/ldmensura/administration/assets/index-CpLtUhL_.js",
+        "/bundles/ldmensura/administration/assets/index-W0ESfNsP.js",
         "/bundles/ldmensura/administration/assets/index-BFK1_krD.js",
-        "/bundles/ldmensura/administration/assets/index-C9ZQonf7.js",
+        "/bundles/ldmensura/administration/assets/index-D1lU7POQ.js",
         "/bundles/ldmensura/administration/assets/index-BXNqOnkl.js",
-        "/bundles/ldmensura/administration/assets/index-CbWn1Nd4.js",
+        "/bundles/ldmensura/administration/assets/index-C2PNTMqE.js",
         "/bundles/ldmensura/administration/assets/index-BBVipQUk.js",
         "/bundles/ldmensura/administration/assets/index-CRtsr1EX.js",
         "/bundles/ldmensura/administration/assets/index-CkQ9AZ-N.js",
-        "/bundles/ldmensura/administration/assets/index-gUjQH7W_.js"
+        "/bundles/ldmensura/administration/assets/index-BBNxHNrp.js"
       ],
       "js": [
-        "/bundles/ldmensura/administration/assets/ld-mensura-LraqyONf.js"
+        "/bundles/ldmensura/administration/assets/ld-mensura-SSag2A6B.js"
       ],
       "legacy": false,
       "preload": []

@@ -1,4 +1,4 @@
-import{H as r}from"./ld-mensura-LraqyONf.js";const u=["defaultDiameterMm","minDiameterMm","edgeMm","edgeMinFactor"],o=["freeDiameter","autoRequiresFile"],d={template:`
+import{H as r}from"./ld-mensura-SSag2A6B.js";const u=["defaultDiameterMm","minDiameterMm","edgeMm","edgeMinFactor"],o=["freeDiameter","autoRequiresFile"],d={template:`
 <div class="lm-holes">
     <p v-if="level !== 'group' && !isLoading && !group" class="lm-muted">
         {{ $tc('ld-mensura.holes.noGroup') }}
