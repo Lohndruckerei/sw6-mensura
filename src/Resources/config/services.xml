@@ -170,6 +170,10 @@
         </service>
         <!-- LieferLotse (optional): attributes und Lieferanten-Artikelnummer in Lieferantenbestellungen -->
         <service id="Lohndruckerei\Mensura\Service\Integration\SupplierOrderSubscriber"/>
+        <!-- Vokabular (Kalkulationen, Materialien, Optionen) für Opus u. a.; öffentlich, lose einbinden (on-invalid="null"), INTEGRATION.md 5.1 -->
+        <service id="Lohndruckerei\Mensura\Service\Integration\VocabularyProvider" public="true">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+        </service>
         <service id="Lohndruckerei\Mensura\Controller\StoreApi\MensuraStoreApiController" public="true">
             <tag name="controller.service_arguments"/>
         </service>
