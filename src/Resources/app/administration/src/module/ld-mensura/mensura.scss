@@ -720,6 +720,12 @@ a.lm-header__stat {
     }
 }
 
+.lm-group-tiers__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
 // Bohrungen (I8): Durchmesser-Zeilen, Lage mit Piktogramm
 .lm-holes__row {
     display: grid;

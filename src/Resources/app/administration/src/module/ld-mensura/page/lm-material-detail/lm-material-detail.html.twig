@@ -215,6 +215,8 @@
                     level="material"
                     :owner-id="material.id"
                     :base-price="material.priceSale"
+                    :base-tiers="material.tiers"
+                    :base-legacy-basis="material.tierBasis"
                     :disabled="!canEdit"
                 />
             </mt-card>

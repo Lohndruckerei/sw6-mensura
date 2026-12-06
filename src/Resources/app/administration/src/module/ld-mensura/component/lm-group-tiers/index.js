@@ -3,7 +3,15 @@
  * an Material oder Kalkulation, gespeichert mit der Seite (Assoziation `customerGroupTiers`).
  * Material: VK je Einheit + Staffel; Kalkulation: nur Staffel. Nur VK, kein EK.
  * Zum Herausnehmen: diese Komponente, ihre Registrierung, die beiden Karten und `addAssociation('customerGroupTiers')`.
+ *
+ * Assistent „Gewerbe = Wiederverkäufer + x %“ (G13-W c): füllt die Staffel einer Gruppe (Vorgabe Gewerbe) aus der
+ * Wiederverkäufer-Staffel plus Prozentsatz. Quelle ist eine eigene Zeile der Gruppe „Wiederverkäufer“, sonst der
+ * Basis-VK (Material: VK je Einheit + Staffel, Kalkulation: Staffel im Reiter Preise). Preise werden auf Cent
+ * gerundet, Rabattstufen (%) bleiben gleich. Vorschau vor dem Übernehmen; vorhandene Werte nur nach Bestätigung.
+ * Danach bleibt die Zeile normal editierbar.
  */
+import { normalizeTiers } from '../lm-tier-editor';
+
 export default {
     template: `
 <div class="lm-group-tiers">
@@ -17,6 +25,9 @@ export default {
         <template #actions>
             <mt-button variant="secondary" :disabled="disabled || undefined" @click="add">
                 {{ $tc('ld-mensura.groupTiers.add') }}
+            </mt-button>
+            <mt-button variant="secondary" :disabled="disabled || undefined" @click="openWizard">
+                <mt-icon name="regular-calculator" size="14px" /> {{ $tc('ld-mensura.groupTiers.wizard.open') }}
             </mt-button>
         </template>
     </sw-empty-state>
@@ -59,10 +70,90 @@ export default {
                 @update:value="row.tiers = $event && $event.sale && $event.sale.basis !== 'none' ? $event.sale : null"
             />
         </div>
-        <mt-button size="small" variant="secondary" :disabled="disabled || undefined" @click="add">
-            <mt-icon name="regular-plus-circle" size="14px" /> {{ $tc('ld-mensura.groupTiers.add') }}
-        </mt-button>
+        <div class="lm-group-tiers__actions">
+            <mt-button size="small" variant="secondary" :disabled="disabled || undefined" @click="add">
+                <mt-icon name="regular-plus-circle" size="14px" /> {{ $tc('ld-mensura.groupTiers.add') }}
+            </mt-button>
+            <mt-button size="small" variant="secondary" :disabled="disabled || undefined" @click="openWizard">
+                <mt-icon name="regular-calculator" size="14px" /> {{ $tc('ld-mensura.groupTiers.wizard.open') }}
+            </mt-button>
+        </div>
     </template>
+
+    <sw-modal
+        v-if="wizard"
+        :title="$tc('ld-mensura.groupTiers.wizard.title')"
+        variant="large"
+        @modal-close="wizard = null"
+    >
+        <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.groupTiers.wizard.intro') }}</p>
+        <sw-container columns="repeat(auto-fit, minmax(220px, 1fr))" gap="0 30px">
+            <sw-entity-single-select
+                v-model:value="wizard.targetGroupId"
+                entity="customer_group"
+                label-property="name"
+                :label="$tc('ld-mensura.groupTiers.wizard.target')"
+                :help-text="$tc('ld-mensura.groupTiers.wizard.helpTarget')"
+            />
+            <mt-number-field
+                v-model="wizard.percent"
+                :digits="2"
+                :label="$tc('ld-mensura.groupTiers.wizard.percent')"
+                :help-text="$tc('ld-mensura.groupTiers.wizard.helpPercent')"
+                :placeholder="$tc('ld-mensura.groupTiers.wizard.placeholderPercent')"
+            />
+        </sw-container>
+        <p class="lm-muted">
+            <mt-icon name="regular-info-circle" size="14px" />
+            {{ preview.sourceLabel }}
+        </p>
+
+        <mt-banner v-if="!preview.hasSource" variant="attention">
+            {{ $tc('ld-mensura.groupTiers.wizard.noSource') }}
+        </mt-banner>
+        <template v-else>
+            <table class="lm-breakdown lm-group-tiers__preview">
+                <thead>
+                    <tr>
+                        <th>{{ $tc('ld-mensura.groupTiers.wizard.colStep') }}</th>
+                        <th>{{ $tc('ld-mensura.groupTiers.wizard.colSource') }}</th>
+                        <th>{{ $tc('ld-mensura.groupTiers.wizard.colNew', { group: targetName }) }}</th>
+                        <th v-if="targetRow">{{ $tc('ld-mensura.groupTiers.wizard.colOld') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="(line, index) in preview.lines" :key="index">
+                        <td>{{ line.label }}</td>
+                        <td>{{ line.source }}</td>
+                        <td><strong>{{ line.result }}</strong></td>
+                        <td v-if="targetRow">{{ line.old }}</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p v-if="preview.hasDiscount" class="lm-muted">{{ $tc('ld-mensura.groupTiers.wizard.hintDiscount') }}</p>
+        </template>
+
+        <template v-if="targetHasValues">
+            <mt-banner variant="attention">
+                {{ $tc('ld-mensura.groupTiers.wizard.warnOverwrite', { group: targetName }) }}
+            </mt-banner>
+            <mt-checkbox
+                :checked="wizard.confirmOverwrite"
+                :label="$tc('ld-mensura.groupTiers.wizard.confirmOverwrite', { group: targetName })"
+                :help-text="$tc('ld-mensura.groupTiers.wizard.helpConfirmOverwrite')"
+                @update:checked="wizard.confirmOverwrite = $event"
+            />
+        </template>
+
+        <template #modal-footer>
+            <mt-button variant="secondary" @click="wizard = null">
+                {{ $tc('global.default.cancel') }}
+            </mt-button>
+            <mt-button variant="primary" :disabled="!canApply || undefined" @click="applyWizard">
+                {{ $tc('ld-mensura.groupTiers.wizard.apply', { group: targetName }) }}
+            </mt-button>
+        </template>
+    </sw-modal>
 </div>`,
 
     inject: ['repositoryFactory'],
@@ -74,13 +165,125 @@ export default {
         level: { type: String, required: true },
         ownerId: { type: String, required: true },
         basePrice: { type: Number, required: false, default: null },
+        /** Staffel der Seite (Wiederverkäufer = Basis), Format wie lm-tier-editor */
+        baseTiers: { type: [Object, Array], required: false, default: null },
+        baseLegacyBasis: { type: String, required: false, default: null },
         unit: { type: String, required: false, default: '€/m²' },
         disabled: { type: Boolean, required: false, default: false },
+    },
+
+    data() {
+        return {
+            /** offener Assistent: { targetGroupId, percent, confirmOverwrite } */
+            wizard: null,
+            /** id → Name der Kundengruppen (für Vorschau und Quelle) */
+            groupNames: {},
+            resellerGroupId: null,
+        };
     },
 
     computed: {
         rows() {
             return [...this.tiers];
+        },
+
+        targetRow() {
+            return this.wizard?.targetGroupId
+                ? this.rows.find((row) => row.customerGroupId === this.wizard.targetGroupId) || null
+                : null;
+        },
+
+        targetName() {
+            return this.groupNames[this.wizard?.targetGroupId] || this.$tc('ld-mensura.groupTiers.wizard.targetFallback');
+        },
+
+        targetHasValues() {
+            const row = this.targetRow;
+
+            return !!row && ((row.priceSale !== null && row.priceSale !== undefined) || !!row.tiers?.steps?.length);
+        },
+
+        /** Quelle: eigene Zeile „Wiederverkäufer“, sonst Basis der Seite */
+        source() {
+            const own = this.resellerGroupId ? this.rows.find((row) => row.customerGroupId === this.resellerGroupId) : null;
+            const sale = normalizeTiers(this.baseTiers, this.baseLegacyBasis).sale;
+            const base = sale.basis !== 'none' ? sale : null;
+            if (own && own.customerGroupId !== this.wizard?.targetGroupId) {
+                // leere Felder der eigenen Zeile erben wie im Shop die Basis
+                return {
+                    own: true,
+                    price: own.priceSale ?? this.basePrice,
+                    tiers: own.tiers && own.tiers.basis !== 'none' ? own.tiers : base,
+                };
+            }
+
+            return { own: false, price: this.basePrice, tiers: base };
+        },
+
+        preview() {
+            const factor = this.factor;
+            const lines = [];
+            const fmt = (value) => this.formatPrice(value);
+            const old = this.targetRow;
+            const oldSteps = old?.tiers?.steps || [];
+            let hasDiscount = false;
+            let price = null;
+            let tiers = null;
+
+            if (this.level === 'material' && this.source.price !== null && this.source.price !== undefined) {
+                price = this.round(this.source.price * factor);
+                lines.push({
+                    label: this.$tc('ld-mensura.groupTiers.priceSale', { unit: this.unit }),
+                    source: fmt(this.source.price),
+                    result: factor === null ? '–' : fmt(price),
+                    old: old ? fmt(old.priceSale) : '',
+                });
+            }
+            if (this.source.tiers) {
+                const basis = this.$tc(`ld-mensura.tiers.bases.${this.source.tiers.basis}`);
+                tiers = {
+                    basis: this.source.tiers.basis,
+                    steps: this.source.tiers.steps.map((step, index) => {
+                        const discount = step.discount !== undefined && step.discount !== null;
+                        hasDiscount = hasDiscount || discount;
+                        const result = discount
+                            ? { from: step.from, discount: step.discount }
+                            : { from: step.from, price: step.price === null || step.price === undefined ? null : this.round(step.price * factor) };
+                        const oldStep = oldSteps[index];
+                        lines.push({
+                            label: this.$tc('ld-mensura.groupTiers.wizard.stepLabel', { from: this.formatNumber(step.from), basis }),
+                            source: discount ? `−${this.formatNumber(step.discount)} %` : fmt(step.price),
+                            result: factor === null ? '–' : (discount ? `−${this.formatNumber(step.discount)} %` : fmt(result.price)),
+                            old: oldStep ? (oldStep.discount !== undefined && oldStep.discount !== null
+                                ? `−${this.formatNumber(oldStep.discount)} %` : fmt(oldStep.price)) : '',
+                        });
+
+                        return result;
+                    }),
+                };
+            }
+
+            const sourceLabel = this.source.own
+                ? this.$tc('ld-mensura.groupTiers.wizard.sourceOwn', { group: this.groupNames[this.resellerGroupId] || '' })
+                : this.$tc(this.level === 'material' ? 'ld-mensura.groupTiers.wizard.sourceBaseMaterial' : 'ld-mensura.groupTiers.wizard.sourceBaseCalculation');
+
+            return { lines, hasDiscount, hasSource: lines.length > 0, price, tiers, sourceLabel };
+        },
+
+        factor() {
+            const percent = this.wizard?.percent;
+
+            return percent === null || percent === undefined || percent === '' ? null : 1 + Number(percent) / 100;
+        },
+
+        canApply() {
+            return !!this.wizard
+                && !!this.wizard.targetGroupId
+                && this.wizard.targetGroupId !== this.resellerGroupId
+                && this.factor !== null
+                && this.factor > 0
+                && this.preview.hasSource
+                && (!this.targetHasValues || this.wizard.confirmOverwrite);
         },
     },
 
@@ -97,6 +300,59 @@ export default {
             return criteria;
         },
 
+        async openWizard() {
+            this.wizard = { targetGroupId: null, percent: null, confirmOverwrite: false };
+            const Criteria = Shopware.Data.Criteria;
+            const criteria = new Criteria(1, 100);
+            const groups = await this.repositoryFactory.create('customer_group').search(criteria);
+            const names = {};
+            let business = null;
+            groups.forEach((group) => {
+                const name = group.translated?.name || group.name || '';
+                names[group.id] = name;
+                if (name === 'Gewerbe') {
+                    business = group.id;
+                }
+                if (name === 'Wiederverkäufer') {
+                    this.resellerGroupId = group.id;
+                }
+            });
+            this.groupNames = names;
+            if (this.wizard && !this.wizard.targetGroupId) {
+                this.wizard.targetGroupId = business;
+            }
+        },
+
+        applyWizard() {
+            if (!this.canApply) {
+                return;
+            }
+            const row = this.targetRow || this.add();
+            row.customerGroupId = this.wizard.targetGroupId;
+            if (this.level === 'material') {
+                row.priceSale = this.preview.price;
+            }
+            row.tiers = this.preview.tiers;
+            this.wizard = null;
+        },
+
+        /** auf Cent runden */
+        round(value) {
+            return Math.round(Number(value) * 100) / 100;
+        },
+
+        formatNumber(value) {
+            return value === null || value === undefined || value === ''
+                ? '–'
+                : Number(value).toLocaleString('de-DE', { maximumFractionDigits: 4 });
+        },
+
+        formatPrice(value) {
+            return value === null || value === undefined || value === ''
+                ? '–'
+                : `${Number(value).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 4 })} €`;
+        },
+
         add() {
             const row = this.repositoryFactory.create('ld_mensura_customer_group_tier').create();
             Object.assign(row, {
@@ -107,6 +363,8 @@ export default {
                 tiers: null,
             });
             this.tiers.add(row);
+
+            return row;
         },
     },
 };

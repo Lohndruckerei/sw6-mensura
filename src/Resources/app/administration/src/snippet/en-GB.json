@@ -713,7 +713,32 @@
             "helpGroup": "Which customer group the prices apply to, e.g. trade. Only one row per group.",
             "priceSale": "Sale price per unit ({unit})",
             "helpPriceSale": "Replaces the material's base sale price for this group, e.g. €92.30 instead of €49.30. Empty = base price. The group's % surcharge does not apply to it again.",
-            "placeholderBase": "Base: {price}"
+            "placeholderBase": "Base: {price}",
+            "wizard": {
+                "open": "Business = reseller + %",
+                "title": "Calculate group prices from reseller",
+                "intro": "Fills a customer group's tiers from the reseller tiers plus a percentage, e.g. business = reseller + 87 %: €49.30 → €92.19. Prices are rounded to cents. Nothing is entered until you click “Apply”; afterwards you can adjust each tier and save the page as usual.",
+                "target": "For customer group",
+                "helpTarget": "Which group gets the calculated prices, e.g. business. If it already has a row, it is replaced after confirmation.",
+                "targetFallback": "group",
+                "percent": "Surcharge on reseller (%)",
+                "helpPercent": "How many percent more the group pays than resellers, e.g. 87 for €49.30 → €92.19. A minus gives a discount, e.g. −5.",
+                "placeholderPercent": "e.g. 87",
+                "sourceOwn": "Source: own row of customer group “{group}” in this card.",
+                "sourceBaseMaterial": "Source: base sales price of the material (applies to resellers), price per unit and tiers in the Prices tab.",
+                "sourceBaseCalculation": "Source: tiers of the calculation in the Prices tab (applies to resellers).",
+                "noSource": "No reseller prices to copy: first enter a sales price or tiers in the Prices tab.",
+                "colStep": "Tier",
+                "colSource": "Reseller",
+                "colNew": "{group} new",
+                "colOld": "before",
+                "stepLabel": "from {from} ({basis})",
+                "hintDiscount": "Discount tiers in % stay unchanged; only prices are increased by the surcharge.",
+                "warnOverwrite": "“{group}” already has its own prices. Applying replaces the price and tiers of this row.",
+                "confirmOverwrite": "Yes, replace the previous prices for “{group}”",
+                "helpConfirmOverwrite": "Needed because the row already has values, e.g. manually maintained tiers. Without the tick everything stays as it is.",
+                "apply": "Apply for {group}"
+            }
         },
         "holes": {
             "card": "Holes",
@@ -754,7 +779,7 @@
                 "autoRequiresFile": "For “by hole contour, automatic” the line item can only be ordered with a print file; the count comes from the file, e.g. 6 holes."
             },
             "labelPattern": "Hole position",
-            "helpPattern": "Where holes are drilled, e.g. “4 corners” for signs. “Even” and “by hole contour”: the customer enters the count or it comes from the file. Without position an old value calculates as before.",
+            "helpPattern": "Where holes are drilled, e.g. “4 corners” for signs. “Even”: the customer enters the count. “By hole contour”: the count comes from the file or from the customer, e.g. 6 holes according to the hole contour in the print file. Without position an old value calculates as before.",
             "patterns": {
                 "unset": "No position (old value)",
                 "none": "No holes",
@@ -768,6 +793,7 @@
             "helpCount": "Only for corners, top, bottom: if the count differs, e.g. 6 instead of 4 for long signs. Empty = default.",
             "countDefault": "Default: {count}",
             "countByCustomer": "entered by the customer",
+            "countFromFileOrCustomer": "from the file or from the customer",
             "perPiece": "{count} per pc",
             "legacyChip": "no position (old)",
             "test": {
