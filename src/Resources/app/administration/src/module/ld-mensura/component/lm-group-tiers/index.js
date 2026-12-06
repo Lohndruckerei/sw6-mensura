@@ -12,6 +12,29 @@
  */
 import { normalizeTiers } from '../lm-tier-editor';
 
+/** Namen der Gruppen in allen Sprachen, klein geschrieben */
+const GROUP_NAMES = {
+    business: ['gewerbe', 'business'],
+    reseller: ['wiederverkäufer', 'reseller'],
+};
+
+/** klein, ohne Leerraum am Rand; falsch kodiertes UTF-8 („WiederverkÃ¤ufer“) wird repariert */
+export function normalizeName(name) {
+    if (typeof name !== 'string') {
+        return '';
+    }
+    let value = name.trim();
+    if (/[\u00c2-\u00c3][\u0080-\u00bf]/.test(value)) {
+        try {
+            value = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from([...value].map((char) => char.charCodeAt(0))));
+        } catch (e) {
+            // kein reparierbares Muster: Wert bleibt
+        }
+    }
+
+    return value.toLowerCase();
+}
+
 export default {
     template: `
 <div class="lm-group-tiers">
@@ -304,16 +327,19 @@ export default {
             this.wizard = { targetGroupId: null, percent: null, confirmOverwrite: false };
             const Criteria = Shopware.Data.Criteria;
             const criteria = new Criteria(1, 100);
+            criteria.addAssociation('translations');
             const groups = await this.repositoryFactory.create('customer_group').search(criteria);
             const names = {};
             let business = null;
+            this.resellerGroupId = null;
             groups.forEach((group) => {
-                const name = group.translated?.name || group.name || '';
-                names[group.id] = name;
-                if (name === 'Gewerbe') {
+                names[group.id] = group.translated?.name || group.name || '';
+                // sprachunabhängig: Namen aller Übersetzungen prüfen
+                const all = [group.translated?.name, group.name, ...[...(group.translations || [])].map((tr) => tr.name)];
+                if (!business && all.some((name) => GROUP_NAMES.business.includes(normalizeName(name)))) {
                     business = group.id;
                 }
-                if (name === 'Wiederverkäufer') {
+                if (!this.resellerGroupId && all.some((name) => GROUP_NAMES.reseller.includes(normalizeName(name)))) {
                     this.resellerGroupId = group.id;
                 }
             });
