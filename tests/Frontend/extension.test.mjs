@@ -74,6 +74,26 @@ test('configurationChange: veraltetes Ergebnis (Auswahl inzwischen geändert) me
     assert.equal(events.length, 0);
 });
 
+test('configurationChange: holes aus dem Ergebnis mitgeben (festes Bohrbild), ohne Bohrung null', () => {
+    const calls = [];
+    const watch = createConfigurationWatcher((cfg, holes) => calls.push({ cfg, holes }));
+    const state = S.createState(alu, {});
+    const key = S.configKey(S.toConfiguration(state));
+    const holes = { pattern: 'corners', perPiece: 4, total: 40, countSource: 'fixed', diameterMm: 5.5, edgeMm: 11 };
+    assert.equal(watch({ ...state, result: { price: null, holes }, resultKey: key }), true);
+    assert.deepEqual(calls[0].holes, holes);
+    assert.deepEqual(calls[0].cfg, S.toConfiguration(state));
+    const other = { ...state, config: { ...state.config, perMotif: state.config.perMotif + 1 } };
+    const otherKey = S.configKey(S.toConfiguration(other));
+    assert.equal(watch({ ...other, result: { price: null }, resultKey: otherKey }), true);
+    assert.equal(calls[1].holes, null);
+});
+
+test('mount.js: Ereignis ldMensura:configurationChange trägt detail.holes', () => {
+    const src = readSource('src/Resources/app/storefront/src/ld-mensura-configurator/mount.js');
+    assert.match(src, /detail: \{ productId: [^}]*configuration, holes \}/);
+});
+
 test('Twig: Block ld_mensura_configurator_artwork steht leer nach #lm-configurator, innerhalb des Konfigurator-Blocks', () => {
     const twig = readSource('src/Resources/views/storefront/component/ld-mensura/configurator.html.twig');
     const host = twig.indexOf('id="lm-configurator"');
