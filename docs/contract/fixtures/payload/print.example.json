@@ -1,0 +1,13 @@
+{
+  "ldMensura": {
+    "schema": 1,
+    "calculation": "aluverbund",
+    "material": { "id": "0194e1a0000070008000000000000b01", "key": "alu-3mm", "name": "Aluverbund 3 mm" },
+    "format": { "width": 1000, "height": 500, "rotated": false, "unit": "mm" },
+    "motifs": 1, "perMotif": 5,
+    "options": [
+      { "group": "farbigkeit", "groupName": "Farbigkeit", "value": "5-5-partiell", "valueName": "5/5 beidseitig (4C + weiß partiell)" }
+    ],
+    "print": { "sides": 2, "white": "partial", "whiteOrder": "under" }
+  }
+}
