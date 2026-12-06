@@ -29,7 +29,10 @@ export async function createClient(options) {
 /**
  * Meldet eine geänderte Konfiguration, sobald eine Berechnung fertig ist und ihr Ergebnis zur Auswahl passt (frisch).
  * Die Berechnung selbst ist schon entprellt; dieselbe Konfiguration (z. B. nur Darstellung gewechselt, „Erneut
- * versuchen“, Neuzeichnen) wird nicht noch einmal gemeldet. `emit(configuration)` bekommt den Body von calculate/cart/add.
+ * versuchen“, Neuzeichnen) wird nicht noch einmal gemeldet. `emit(configuration, holes)` bekommt den Body von
+ * calculate/cart/add und `holes` aus dem Ergebnis dieser Berechnung (wie `result.holes`, ohne Bohrung `null`).
+ * `holes` hängt nur von der Konfiguration ab (bei Bohrkontur über `configuration.holes.count`), deshalb genügt der
+ * Vergleich über die Konfiguration.
  */
 export function createConfigurationWatcher(emit) {
     let lastKey = null;
@@ -39,7 +42,7 @@ export function createConfigurationWatcher(emit) {
         const key = configKey(configuration);
         if (key === lastKey) return false;
         lastKey = key;
-        emit(configuration);
+        emit(configuration, state.result?.holes ?? null);
         return true;
     };
 }
@@ -98,8 +101,8 @@ export async function mountConfigurator(el, options = {}) {
     }
     let frame = null;
     // Erweiterungspunkt (docs/INTEGRATION.md): z. B. LdProba hört auf ldMensura:configurationChange
-    const watchConfiguration = createConfigurationWatcher((configuration) => {
-        el.dispatchEvent(new CustomEvent('ldMensura:configurationChange', { bubbles: true, detail: { productId: options.productId ?? configuration.productId, configuration } }));
+    const watchConfiguration = createConfigurationWatcher((configuration, holes) => {
+        el.dispatchEvent(new CustomEvent('ldMensura:configurationChange', { bubbles: true, detail: { productId: options.productId ?? configuration.productId, configuration, holes } }));
     });
 
     const controller = new MensuraController({
