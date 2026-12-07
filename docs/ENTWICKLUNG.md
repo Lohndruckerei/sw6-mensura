@@ -103,6 +103,23 @@ HTTP-Cache von Shopware, auch für angemeldete Kunden. Damit dort nichts Falsche
   greifen erst beim nächsten Verwerfen bzw. nach Ablauf des Caches.
 - Prüfen: `tests/Backend/ConfiguratorCacheTest.php` (Regeln) und `tests/Backend/Shop/produktseite-daten.php` (im Shop).
 
+## Katalog-Cache (M26-1 a, 07.12.2026)
+
+`CatalogLoader::loadForSalesChannel()` (Store-API, Konfigurator, Produktseite, Warenkorb) hält den Teil des Katalogs
+**ohne Einkaufspreise** in Shopwares `cache.object` (`CatalogCache`):
+- **Gespeichert:** Produkt (ID, Steuer-ID), Produktprofil, alle Optionsgruppen, -werte und -sets. Vor dem Speichern
+  entfernt `CatalogCache::shareable()` jeden Schlüssel mit `purchase`, `margin` oder `cost` und weist Objekte und andere
+  Teile ab. **Nie gespeichert**, bei jedem Aufruf frisch: Kalkulationen (mit Zuordnungen und Preistabellen), Materialien,
+  Kundengruppen-Aufschläge und -Staffeln, Logistikregeln. Den Preis rechnet weiter die Engine auf dem Server.
+- **Schlüssel:** Produkt, Verkaufskanal, Sprachkette, Kundengruppe, Version und Stand der Mensura-Migrationen (Tabelle
+  `migration`; `database:migrate` schreibt per SQL ohne DAL-Ereignis). Lebensdauer höchstens 1 Stunde.
+- **Verworfen** über das Tag `ld-mensura-catalog`, **sofort** (`CacheInvalidator::invalidate(…, force: true)`, ohne
+  Shopwares verzögerte Invalidierung): bei jedem Schreiben oder Löschen einer `ld_mensura_*`-Entity außer den
+  Bestellungs-Schnappschüssen (Admin, Sortiment-Import, Demo-Befehle), dazu bei `product` (Steuer, auch geerbt) und `media`.
+- **Ohne Cache:** Administration, Testrechner, Bestellungs-Schnappschuss und Listenpreise (`load`, `loadForCalculation`).
+- Prüfen: `tests/Backend/CatalogCacheTest.php` (Regeln, kein EK) und `tests/Backend/Shop/katalog-cache.php` (im Shop:
+  Cache greift, Admin-Änderung wirkt sofort auf den Preis).
+
 ## Frontend: Konfigurator im Shop (kompakt/geführt)
 
 **Aufbau** (`src/Resources/app/storefront/src/ld-mensura-configurator/`, ES-Module ohne Abhängigkeiten):
