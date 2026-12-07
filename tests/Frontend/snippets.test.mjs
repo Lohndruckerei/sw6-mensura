@@ -11,7 +11,7 @@ const TWIG_ONLY = (k) => k.startsWith('buybox.');
 
 function usedKeys() {
     const keys = new Set(['steps.material', 'steps.format', 'steps.delivery', 'steps.finish']); // dynamisch: steps.${kind}
-    for (const file of ['render.js', 'mount.js']) {
+    for (const file of ['render.js', 'mount.js', 'render-repeat.js']) {
         const src = readSource(`src/Resources/app/storefront/src/ld-mensura-configurator/${file}`);
         for (const m of src.matchAll(/\bt(?:\.html)?\(\s*'([a-zA-Z0-9.]+)'/g)) keys.add(m[1]);
         for (const m of src.matchAll(/\?\s*'((?:help|field)\.[a-zA-Z]+)'\s*:\s*'((?:help|field)\.[a-zA-Z]+)'/g)) { keys.add(m[1]); keys.add(m[2]); }

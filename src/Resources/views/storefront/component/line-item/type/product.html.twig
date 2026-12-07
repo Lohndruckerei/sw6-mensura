@@ -31,6 +31,10 @@
                 {% if lm.reference ?? false %}
                     <dt>{{ 'ldMensura.lineItem.reference'|trans|sw_sanitize }}</dt><dd>{{ lm.reference }}</dd>
                 {% endif %}
+                {# „Gleiche Einstellungen wie Best.-Nr. …“ (N3): nur geprüft vom Server gesetzt; verworfen = Feld fehlt #}
+                {% if (lm.repeatOf.orderNumber ?? null) and (lm.repeatOf.position ?? null) %}
+                    <dt>{{ 'ldMensura.lineItem.repeatOf'|trans|sw_sanitize }}</dt><dd class="lm-line-repeat">{{ lm.repeatOf.orderNumber }} - {{ lm.repeatOf.position }}</dd>
+                {% endif %}
             </dl>
             {% block ld_mensura_line_item_duplicate %}
                 {# Gleiche Konfiguration mehrfach im Warenkorb (z. B. nach dem Anmelden zusammengeführt): ruhiger Hinweis,
@@ -77,6 +81,10 @@
                 {% endif %}
                 {% if lmHoles.edgeMm ?? null %}
                     {% set lmHash = lmHash ~ '&he=' ~ lmHoles.edgeMm %}
+                {% endif %}
+                {# „Gleiche Einstellungen wie …“ (wie state.js encodeHash: rp=<Best.-Nr.>-<Pos.>) #}
+                {% if (lm.repeatOf.orderNumber ?? null) and (lm.repeatOf.position ?? null) %}
+                    {% set lmHash = lmHash ~ '&rp=' ~ (lm.repeatOf.orderNumber ~ '-' ~ lm.repeatOf.position)|url_encode %}
                 {% endif %}
                 {# In Bestellungen (Konto, Abschluss: displayMode „order“) = Wiederbestellen: Konfiguration übernehmen (KONZEPT 3c) #}
                 <a class="lm-line-edit" href="{{ seoUrl('frontend.detail.page', { productId: lineItem.referencedId }) }}{{ lmHash }}">{{ ((displayMode ?? 'default') == 'order' ? 'ldMensura.lineItem.reorder' : 'ldMensura.lineItem.edit')|trans|sw_sanitize }}</a>

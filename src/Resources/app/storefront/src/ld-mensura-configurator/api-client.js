@@ -54,6 +54,11 @@ export class StoreApiClient {
         return r.json;
     }
 
+    /** Frühere Positionen des angemeldeten Kunden (N3); {status, ok, json} – 401 bei Gast/abgemeldet */
+    async repeatPositions(params = {}) {
+        return this.request('GET', `/ld-mensura/repeat/positions${repeatQuery(params)}`);
+    }
+
     async addToCart(configuration) {
         const r = await this.request('POST', '/ld-mensura/cart/add', { configuration });
         if (r.status === 400 && r.json) return { ok: false, result: r.json };
@@ -132,12 +137,27 @@ export class StorefrontClient {
         return this.fallback.calculate(configuration, { matrix, signal });
     }
 
+    /** Frühere Positionen (N3) über die Storefront-Route im Sitzungskontext; nie über die Store-API ohne Token */
+    async repeatPositions(params = {}) {
+        return this.request('GET', `/ld-mensura/repeat/positions${repeatQuery(params)}`);
+    }
+
     async addToCart(configuration) {
         const r = await this.request('POST', '/ld-mensura/cart/add', { configuration });
         if (r.status === 400 && r.json?.apiVersion) return { ok: false, result: r.json };
         if (!r.ok) throw new Error(`cart ${r.status}`);
         return { ok: true, cart: r.json };
     }
+}
+
+/** Query der Positionsliste (store-api.yaml mensuraRepeatPositions): limit, page, orderNumber + position nur zusammen */
+export function repeatQuery({ page, limit, orderNumber, position } = {}) {
+    const p = new URLSearchParams();
+    if (limit) p.set('limit', String(limit));
+    if (page) p.set('page', String(page));
+    if (orderNumber != null && position != null) { p.set('orderNumber', String(orderNumber)); p.set('position', String(position)); }
+    const q = p.toString();
+    return q ? `?${q}` : '';
 }
 
 /** n Werktage (Mo–Fr) nach `from` als YYYY-MM-DD – nur für den Fixture-Client (Liefertermine rechnet sonst das Backend). */
@@ -160,8 +180,11 @@ export function addWorkdays(from, days) {
  * - Liefertermine und Preismatrix: Termine aus `deliveryDays`, Matrixpreise nur dort, wo ein Beispielfall passt.
  */
 export class FixtureClient {
-    constructor({ configurators = [], cases = [], now = () => new Date(), delayMs = 0 } = {}) {
+    constructor({ configurators = [], cases = [], now = () => new Date(), delayMs = 0, repeat = null } = {}) {
         this.configurators = configurators;
+        // frühere Positionen (N3): {positions: [...]} = angemeldet, null = Gast (401)
+        this.repeat = repeat;
+        this.repeatCalls = [];
         // ein Beispielfall passt auf seine Anfrage und auf die normalisierte Konfiguration seines Sollergebnisses
         // (Normalisierung ist idempotent: schickt das Frontend schon normalisiert, z. B. mit Vorgabe-Überlappung)
         this.cases = cases.map((c) => ({ ...c, key: configKey(c.request), normalizedKey: c.expected?.configuration ? configKey(c.expected.configuration) : null }));
@@ -279,6 +302,21 @@ export class FixtureClient {
             }
         }
         return rows;
+    }
+
+    /** wie GET /ld-mensura/repeat/positions (repeat-positions.schema.json); Filter mit Grund `not_found` */
+    async repeatPositions({ page = 1, limit = 10, orderNumber = null, position = null } = {}) {
+        this.repeatCalls.push({ page, limit, orderNumber, position });
+        await this.wait();
+        if (!this.repeat) return { status: 401, ok: false, json: { errors: [{ status: '401', code: 'customer.not_logged_in' }] } };
+        const all = this.repeat.positions || [];
+        if (orderNumber != null && position != null) {
+            const hit = all.filter((p) => String(p.orderNumber) === String(orderNumber) && Number(p.position) === Number(position));
+            const reason = hit.length ? undefined : (this.repeat.reasons?.[`${orderNumber}-${position}`] || 'not_found');
+            return { status: 200, ok: true, json: { apiVersion: 1, total: hit.length, page: 1, limit, positions: hit, ...(reason ? { reason } : {}) } };
+        }
+        const start = (page - 1) * limit;
+        return { status: 200, ok: true, json: { apiVersion: 1, total: all.length, page, limit, positions: all.slice(start, start + limit) } };
     }
 
     async addToCart(configuration) {

@@ -15,6 +15,8 @@ import { cutoffStatus, esc } from './util.js';
 import { materialPictogram, nonePictogram, pictogramFor } from './pictograms.js';
 import { isPanelGroup, maxSizeHint, panelizationFields, panelPreviewSvg, previewToggles } from './render-panelization.js';
 import { holeMarksSvg, holesFields, sketchHoles } from './render-holes.js';
+import { repeatField, repeatFieldShown } from './render-repeat.js';
+import { chosenEntry, repeatLabel } from './repeat.js';
 
 /* ---------- kleine Bausteine ---------- */
 
@@ -37,7 +39,7 @@ export function helpIcon(ctx, text, id) {
 const help = helpIcon;
 
 /** Konfigurationspfad (Fehler-`field`) → id des Eingabefelds, als Ablageort für den Fokus */
-const FIELD_IDS = { 'format.width': 'width', 'format.height': 'height', motifs: 'motifs', perMotif: 'perMotif', 'panelization.panels': 'ppan', 'panelization.overlap': 'pover', 'panelization.comment': 'pcom', 'holes.count': 'hcount', 'holes.diameterMm': 'hdia', 'holes.edgeMm': 'hedge', reference: 'reference', deliveryValue: 'delivery', materialId: 'material' };
+const FIELD_IDS = { 'format.width': 'width', 'format.height': 'height', motifs: 'motifs', perMotif: 'perMotif', 'panelization.panels': 'ppan', 'panelization.overlap': 'pover', 'panelization.comment': 'pcom', 'holes.count': 'hcount', 'holes.diameterMm': 'hdia', 'holes.edgeMm': 'hedge', reference: 'reference', repeatOf: 'rp', deliveryValue: 'delivery', materialId: 'material' };
 export const fieldIdForPath = (ctx, path) => {
     const p = String(path || '');
     if (FIELD_IDS[p]) return `${ctx.uid}-${FIELD_IDS[p]}`;
@@ -367,7 +369,7 @@ export function renderCompact(ctx, state) {
       ${sec(1, ctx.t('section.material'), `${materialSelect(ctx, state, ctx.t('help.material'))}
         ${material?.description ? `<p class="lm-muted">${esc(material.description)} ${badges(material.badges)}</p>` : badges(material?.badges)}`, 'material')}
       ${sec(2, ctx.t('section.format'), formatQuantityFields(ctx, state), 'format')}
-      ${sec(3, ctx.t('section.options'), `<div class="lm-opts">${options}${deliverySelect(ctx, state)}</div>${holeFields(ctx, state)}${panelFields(ctx, state)}${referenceField(ctx, state)}`, 'options')}
+      ${sec(3, ctx.t('section.options'), `<div class="lm-opts">${options}${deliverySelect(ctx, state)}</div>${holeFields(ctx, state)}${panelFields(ctx, state)}${referenceField(ctx, state)}${repeatField(ctx, state, { help })}`, 'options')}
     </div>`;
 }
 
@@ -476,7 +478,8 @@ export function renderSimple(baseCtx, state) {
         return `<section class="lm-s is-open${key === current ? ' is-current' : ''}${hasErrors[key] ? ' is-bad' : ''}" data-lm-section="${key}" aria-labelledby="${titleId}"${key === current ? ' aria-current="step"' : ''}>${head}
           <div class="lm-s__body">${bodies[key]()}</div>${nextBtn}</section>`;
     }).join('');
-    return liftInfos(ctx, `<div class="lm-simple${current === 'done' ? ' is-done' : ''}">${sections}</div>`);
+    // „Gleiche Einstellungen wie …“: zuklappbarer Zusatz am Ende (nur angemeldet)
+    return liftInfos(ctx, `<div class="lm-simple${current === 'done' ? ' is-done' : ''}">${sections}${repeatField(ctx, state, { help, collapsible: true })}</div>`);
 }
 
 /** Kacheln einer Optionsgruppe mit Piktogrammen (geführt; bei „einfach“ für Gruppen mit Kacheln bzw. Radio) */
@@ -586,7 +589,7 @@ export function renderGuided(ctx, state) {
           <details class="lm-more"><summary${focusKey('matrix:more')}>${esc(ctx.t('guided.matrixCompare'))}</summary><div class="lm-g-group">
             <p class="lm-muted">${esc(ctx.t('guided.matrixHelp', { mode: ctx.t(state.gross ? 'price.grossShort' : 'price.netShort') }))}</p>
             ${renderMatrix(ctx, state)}</div></details>
-          ${referenceField(ctx, state)}`;
+          ${referenceField(ctx, state)}${repeatField(ctx, state, { help })}`;
     }
     // Überschrift des Schritts: Ziel für den Fokus beim automatischen Weiter (tabindex -1, nicht in der Tab-Reihenfolge);
     // die unsichtbare Ansage „Schritt n von m:“ liest der Screenreader beim Fokussieren mit
@@ -612,6 +615,8 @@ const CART_SLOT = '<!--lm-cart-->';
 
 /** Hinweise, die schon am Feld stehen (Bohrungen: Zählung aus der Datei unter dem Schalter) – nicht noch einmal im Preis */
 const SHOWN_AT_FIELD = new Set(['hole.count_pending']);
+/** … dazu „Bezug verworfen“, wenn das Wahlfeld gerade offen dasteht (bei „einfach“ kann es zugeklappt sein) */
+const shownAtField = (state, h) => SHOWN_AT_FIELD.has(h.code) || (h.code === 'repeat.dropped' && state.layout !== 'simple' && repeatFieldShown(state));
 
 export function renderPrice(ctx, state) {
     const fresh = isFresh(state);
@@ -631,7 +636,7 @@ export function renderPrice(ctx, state) {
         body = `<div class="lm-blocked text-danger">${esc(ctx.t('price.blocked'))}</div>${messageList(ctx, state, errs, 'lm-msgs--error', 'price')}`;
     } else if (price && result.valid) {
         const minimum = price.minimumApplied ? hints.find((h) => h.code === 'price.minimum_applied') : null;
-        const other = hints.filter((h) => h.code !== 'price.minimum_applied' && !/^option\./.test(h.code) && !SHOWN_AT_FIELD.has(h.code));
+        const other = hints.filter((h) => h.code !== 'price.minimum_applied' && !/^option\./.test(h.code) && !shownAtField(state, h));
         const kv = `<dl class="lm-kv">
             ${shows(state, 'showPerPiece') ? `<dt>${esc(ctx.t('price.perPiece'))}</dt><dd>${ctx.fmt.money4(price.perPiece * factor)}</dd>` : ''}
             ${shows(state, 'showPerSqm') ? `<dt>${esc(ctx.t('price.perSqm'))}</dt><dd>${ctx.fmt.money(price.perSqm * factor)}</dd>` : ''}
@@ -650,7 +655,7 @@ export function renderPrice(ctx, state) {
         // auch während des Tippens, solange die Meldung zum Feld noch zurückgehalten wird
         body = `<div class="lm-pending" aria-busy="true">${esc(ctx.t('price.pending'))}</div>`;
     } else {
-        const info = hints.filter((h) => !/^option\./.test(h.code) && !SHOWN_AT_FIELD.has(h.code));
+        const info = hints.filter((h) => !/^option\./.test(h.code) && !shownAtField(state, h));
         body = `<div class="lm-none">${esc(ctx.t('price.none'))}</div>${info.length ? `<ul class="lm-msgs lm-msgs--hint">${info.map((h) => `<li data-lm-code="${esc(h.code)}">${esc(h.message)}</li>`).join('')}</ul>` : ''}`;
     }
     const dg = deliveryGroup(state.data);
@@ -690,6 +695,7 @@ export function renderSummary(ctx, state) {
     ];
     if (dv) rows.push([ctx.t('summary.delivery'), dv.name, link('delivery', 'delivery')]);
     if (config.reference) rows.push([ctx.t('field.reference'), config.reference, link('delivery', 'reference')]);
+    if (config.repeatOf) rows.push([ctx.t('summary.repeat'), repeatLabel(chosenEntry(state) || config.repeatOf), state.repeat?.enabled ? link('delivery', 'rp') : '']);
     // einklappbar (mount.js merkt sich den Zustand über das Neuzeichnen), damit die mitlaufende Spalte niedrig bleiben kann
     return `<details class="lm-card card card-body lm-summary" data-lm-details="summary" open><summary${focusKey('details:summary')}><h3>${esc(ctx.t('summary.title'))}</h3></summary><dl>${rows.map(([k, v, l]) => `<dt>${esc(k)}</dt><dd>${esc(v)}${l}</dd>`).join('')}</dl></details>`;
 }

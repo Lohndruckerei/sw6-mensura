@@ -11,6 +11,8 @@ import { configKey, decodeHash, encodeHash, FIELD_PATHS, getGroup, isFresh, next
 import { focusStepTitle, isKeepable, redrawKeepingFocus } from './redraw.js';
 import { createFormatter, createTranslator } from './util.js';
 import { browserStorage, rememberChoice, resolveLayout } from './layout-test.js';
+import { checkRepeatInput, chosenEntry, loadRepeatPositions, pickRepeat, startRepeat } from './repeat.js';
+import { repeatAnnouncement } from './render-repeat.js';
 
 let counter = 0;
 
@@ -137,6 +139,8 @@ export async function mountConfigurator(el, options = {}) {
     let redrawing = false;
     let pendingStepTitle = false;
     let pendingCart = false;
+    // nach „Bezug entfernen“: Fokus auf die Auswahlliste (der Knopf verschwindet)
+    let pendingFocusId = null;
     // Hilfesymbole: Hilfetext erscheint bei Hover/Fokus; Enter/Leertaste/Klick hält ihn offen bzw. schließt ihn,
     // Escape blendet ihn aus, solange der Fokus bleibt. Zustand je Kennung, damit er das Neuzeichnen übersteht.
     const helpState = { open: null, dismissed: null };
@@ -213,7 +217,10 @@ export async function mountConfigurator(el, options = {}) {
     function announce() {
         if (controller.state.editing) return;
         const notice = noticeText(app);
-        const say = [notice, announcementFor(ctx, controller.state) || ''].filter(Boolean).join(' ');
+        // „Gleiche Einstellungen wie …“: Ergebnis von Auswahl/Prüfung einmal ansagen, dann verbrauchen
+        const repeatSay = repeatAnnouncement(ctx, controller.state);
+        if (controller.state.repeat?.say) controller.dispatch({ type: 'repeat', patch: { say: null } }, { render: false });
+        const say = [repeatSay, notice, announcementFor(ctx, controller.state) || ''].filter(Boolean).join(' ');
         if (!say || say === lastSaid) return;
         lastSaid = say;
         live.textContent = say;
@@ -237,6 +244,7 @@ export async function mountConfigurator(el, options = {}) {
             // automatisch weiter (Kachel gewählt): im neuen Schritt bei der Überschrift beginnen
             if (pendingStepTitle) { pendingStepTitle = false; focusStepTitle(app, document); }
             if (pendingCart) { pendingCart = false; app.querySelector('[data-lm-action="cart"]')?.focus({ preventScroll: false }); }
+            if (pendingFocusId) { document.getElementById(pendingFocusId)?.focus(); pendingFocusId = null; }
         } finally { redrawing = false; }
         applyHelpState();
         applyInfoState();
@@ -331,6 +339,12 @@ export async function mountConfigurator(el, options = {}) {
             case 'retry': controller.lastRequestKey = null; controller.calculateNow(); break;
             case 'focus': document.getElementById(value)?.focus(); break;
             case 'cart': addToCart(); break;
+            case 'repeatMore': loadRepeatPositions(controller, client, { page: (s.repeat?.page || 0) + 1 }); break;
+            case 'repeatCheck': checkRepeatInput(controller, client, app.querySelector(`#${ctx.uid}-rp-in`)?.value ?? s.repeat?.input); break;
+            case 'repeatClear':
+                pickRepeat(controller, null);
+                pendingFocusId = `${ctx.uid}-rp`;
+                break;
             case 'share': {
                 const url = window.location.href.split('#')[0] + encodeHash(controller.state);
                 const done = () => showToast(t('share.copied'));
@@ -362,6 +376,8 @@ export async function mountConfigurator(el, options = {}) {
             case 'holeDiameterFree': return { type: 'holes', patch: { diameterMm: value } };
             case 'holeEdge': return { type: 'holes', patch: { edgeMm: value } };
             case 'preview': return { type: 'preview', key: target.getAttribute('data-lm-key'), value: target.checked };
+            // Eingabe von Hand „Best.-Nr. - Pos.“: nur merken; geprüft wird mit „Übernehmen“ bzw. Enter
+            case 'repeatInput': return { type: 'repeat', patch: { input: value } };
             default: return null;
         }
     };
@@ -378,6 +394,7 @@ export async function mountConfigurator(el, options = {}) {
         if (redrawing) return;
         const target = event.target.closest('[data-lm-field]');
         if (!target) return;
+        if (target.getAttribute('data-lm-field') === 'repeatPick') { pickRepeat(controller, target.value === '__ref' ? controller.state.config.repeatOf?.lineItemId : target.value); return; }
         if (isKeepable(target)) { commitField(target); return; }
         const action = fieldAction(target.getAttribute('data-lm-field'), target.value, target);
         if (action) controller.dispatch(action);
@@ -388,6 +405,7 @@ export async function mountConfigurator(el, options = {}) {
         const target = event.target.closest?.('input[data-lm-field]');
         if (!target || !isKeepable(target)) return;
         event.preventDefault();
+        if (target.getAttribute('data-lm-field') === 'repeatInput') { checkRepeatInput(controller, client, target.value); return; }
         commitField(target);
     });
 
@@ -414,7 +432,12 @@ export async function mountConfigurator(el, options = {}) {
 
     window.addEventListener('hashchange', () => {
         const parsed = decodeHash(data, window.location.hash);
-        if (parsed && window.location.hash !== encodeHash(controller.state)) controller.dispatch({ type: 'restore', config: parsed.config, layout: parsed.layout, step: parsed.step });
+        if (parsed && window.location.hash !== encodeHash(controller.state)) {
+            controller.dispatch({ type: 'restore', config: parsed.config, layout: parsed.layout, step: parsed.step });
+            // neuer Bezug aus dem Link (rp=): Einstellungen der Position holen bzw. Grund zeigen
+            const ref = controller.state.config.repeatOf;
+            if (controller.state.repeat?.enabled && ref && !chosenEntry(controller.state)) checkRepeatInput(controller, client, `${ref.orderNumber} - ${ref.position}`, { fromLink: true });
+        }
     });
 
     draw();
@@ -422,5 +445,7 @@ export async function mountConfigurator(el, options = {}) {
     // Bohrungen „automatisch ermitteln“: Zahl aus der Bohrkontur der Druckdatei (LdProba) übernehmen
     const stopAnalysis = listenForAnalysis(document, artworkProductId, (value) => controller.dispatch({ type: 'holeAnalysis', value }));
     controller.calculateNow();
-    return { controller, ctx, el, stopArtwork, stopAnalysis };
+    // „Gleiche Einstellungen wie …“ (N3): nur angemeldet (Twig: loggedIn); 401 der Liste blendet das Feld still aus
+    const repeatReady = startRepeat(controller, client, { loggedIn: options.loggedIn === true });
+    return { controller, repeatReady, ctx, el, stopArtwork, stopAnalysis };
 }
