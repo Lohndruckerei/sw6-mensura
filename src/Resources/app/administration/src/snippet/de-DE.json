@@ -895,7 +895,7 @@
                 "cardSupplier": "Lieferant",
                 "introSupplier": "Optionaler Vorschlag, wer das Material fertigt. Der Vorschlag am Material geht vor dem der Kalkulation.",
                 "labelLayout": "Konfigurator-Darstellung",
-                "helpLayout": "Wie der Konfigurator aussieht, wenn dieses Material gewählt ist; geht vor Produktprofil und Plugin-Einstellung. Z. B. Platten in „Einfach“, Folien in „Kompakt“. Leer = wie Produkt bzw. Standard.",
+                "helpLayout": "Wie der Konfigurator aussieht, wenn dieses Material gewählt ist; geht vor Produktprofil und Plugin-Einstellung. Z. B. Platten in „Einfach“, Folien in „Kompakt“, wenige gut bebilderte Varianten in „Kacheln“ (Bildkacheln mit Preis je Kachel; Aufpreise nur, wenn am Profil bzw. an der Gruppe eingeschaltet). Leer = wie Produkt bzw. Standard.",
                 "layoutInherit": "Wie Produkt bzw. Standard",
                 "labelPickupAllowed": "Abholung möglich",
                 "helpPickupAllowed": "Kunden dürfen dieses Material selbst abholen, z. B. große Platten. Die Abholung gilt nur, wenn die Position intern produziert wird; das entscheiden LieferLotse bzw. Ordo, nicht Mensura.",
@@ -929,7 +929,7 @@
             "labelType": "Art",
             "helpType": "Nur zur Übersicht: allgemein (z. B. Plattendirektdruck, alle Materialien) oder speziell (z. B. Duschrückwände mit festen Vorgaben).",
             "labelLayout": "Darstellung im Shop",
-            "helpLayout": "Darstellung im Shop: kompakt (eine Seite, für Profis), geführt (Schritt für Schritt, für Neukunden) oder einfach (wenige klare Schritte). Standard = Plugin-Einstellung, z. B. Duschrückwände geführt. Ein Layout am Material geht vor.",
+            "helpLayout": "Darstellung im Shop: kompakt (eine Seite, für Profis), geführt (Schritt für Schritt, für Neukunden) einfach (wenige klare Schritte) oder Kacheln (Material und Optionen als Bildkacheln mit Preis je Kachel – gut für wenige, gut bebilderte Varianten). Aufpreise erscheinen in Kacheln nur, wenn sie unter „Anzeige → Aufpreise an Optionen“ bzw. an der Optionsgruppe („Aufpreise anzeigen“) eingeschaltet sind. Standard = Plugin-Einstellung, z. B. Duschrückwände geführt. Ein Layout am Material geht vor.",
             "types": {
                 "general": "Allgemein",
                 "special": "Speziell"
@@ -938,7 +938,8 @@
                 "default": "Standard (Einstellung)",
                 "compact": "Kompakt",
                 "guided": "Geführt",
-                "simple": "Einfach"
+                "simple": "Einfach",
+                "tiles": "Kacheln"
             },
             "modes": {
                 "inherit": "Übernehmen",
