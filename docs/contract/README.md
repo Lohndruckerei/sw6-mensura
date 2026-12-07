@@ -135,6 +135,33 @@ Beispiel `fixtures/payload/repeat-of.example.json`.
 |---|---|---|
 | `repeat.dropped` | Hinweis, `field: repeatOf`, dazu `reason` | `not_found` (Bestellung/Position gibt es nicht oder kein Bezug angegeben), `foreign` (anderer Kunde, Gast, nicht angemeldet), `not_configurable` (Position ohne `ldMensura`, z. B. Klassiko 3) |
 
+## Darstellung „Kacheln“ – `tiles` (P1 c, P2 a, Vertrag 07.12.2026)
+
+Vierte Darstellung neben `compact`, `guided` und `simple`, nach dem Bedienprinzip von Probo. **Nur Darstellung und Führung:**
+dieselben Gruppen, Werte, Regeln, Preise und Reihenfolge wie heute, keine neuen Optionen (Vorgabe des Benutzers 06.12.).
+Gilt für jedes Produkt mit Konfigurator; Standard bleibt `simple` („Einfach“). Konzept: Fragenkatalog
+`KONFIGURATOR-PROBO-ART.md` Abschnitt 3 (ohne Zubehör, das kommt später).
+
+- **Auswahl der Darstellung:** `layout`, `profileLayout` und `materials[].layout` kennen zusätzlich `tiles` – wie bisher
+  Material vor Produktprofil vor Plugin-Einstellung `storefrontLayout`. Ältere Clients behandeln unbekannte Werte wie `compact`.
+- **Daten je Kachel** kommen aus Feldern, die es schon gibt: `image`, `description`, `badges`, `deliveryDays` an Material und
+  Wert, `fromPricePerSqm` am Material, `delivery` aus calculate für die Lieferzeit-Kacheln.
+- **Preis je Kachel (P2 a):** `POST …/calculate` mit `alternatives: true` liefert `alternatives`:
+  - `materials[]` = Gesamtpreis der Position, wenn nur das Material gewechselt wird (`total`, sonst `null` + `reason`),
+  - `options.<gruppe>[]` = Aufpreis je Wert gegenüber der aktuellen Wahl (`delta`; 0 = aktuelle Wahl, negativ = günstiger,
+    `null` + `reason` = nicht bestellbar).
+  - Nur bei `valid: true`, nur für Gruppen aus `activeGroups` mit Auswahlwerten (keine Zahlenfelder, nicht die Lieferzeit).
+  - Gruppen mit `showPriceHint: false` bzw. `display.showPriceHints: false` fehlen in `options` – der Server gibt diese Aufpreise
+    dann gar nicht heraus.
+  - Rechnet der Server mit derselben Engine wie `price` (keine Näherung). Preise immer nur anzeigen, nie im Frontend
+    weiterrechnen; der Warenkorb rechnet neu.
+  - Ohne `alternatives: true` ändert sich die Antwort nicht. Das Frontend fragt es nur in der Darstellung `tiles` an.
+- **Führung (nur Frontend):** Maße zuerst, dann eine Frage je Schritt, nach der Wahl automatisch weiter; eine einzige
+  Möglichkeit wird automatisch gewählt und nur als Zeile gezeigt; fertige Schritte als Zeile „Material: Alu-Verbund 3 mm ✓
+  ändern“; Listen-/Kartenansicht umschaltbar (gemerkt im Gerät), am Handy Liste; Zusammenfassung mit „ändern“ je Zeile.
+- **Zuständig:** Kern (`alternatives`, `tiles` in Layout und Einstellung), Frontend (Darstellung), Arbeitsplatz (Auswahl
+  „Kacheln“ an Produktprofil und Material), Theme (CI der Kacheln).
+
 ## Angebote (Entscheidung des Benutzers, 03.12.2026)
 
 Angebote und Angebots-PDF gehören zu LdOrdo, nicht zu Mensura. Die frühere Route `offer` (Stand 01.12.2026) ist aus dem

@@ -8,8 +8,8 @@
   "properties": {
     "apiVersion": { "const": 1 },
     "productId": { "$ref": "#/$defs/id" },
-    "layout": { "enum": ["compact", "guided", "simple"], "description": "Darstellung beim Start: Material (materials[].layout) vor Produktprofil vor Plugin-Einstellung. simple = „einfach“ (seit 04.12.2026). Unbekannte Werte wie compact behandeln" },
-    "profileLayout": { "enum": ["compact", "guided", "simple"], "description": "optional (seit 04.12.2026): Darstellung ohne Material, also Produktprofil vor Plugin-Einstellung. Gilt beim Materialwechsel für Materialien ohne eigenes materials[].layout. Fehlt = layout" },
+    "layout": { "enum": ["compact", "guided", "simple", "tiles"], "description": "Darstellung beim Start: Material (materials[].layout) vor Produktprofil vor Plugin-Einstellung. simple = „einfach“ (seit 04.12.2026), tiles = „Kacheln“ (seit 07.12.2026, P1 c). Unbekannte Werte wie compact behandeln" },
+    "profileLayout": { "enum": ["compact", "guided", "simple", "tiles"], "description": "optional (seit 04.12.2026): Darstellung ohne Material, also Produktprofil vor Plugin-Einstellung. Gilt beim Materialwechsel für Materialien ohne eigenes materials[].layout. Fehlt = layout" },
     "allowLayoutSwitch": { "type": "boolean" },
     "steps": {
       "type": "array",
@@ -40,7 +40,7 @@
             }
           },
           "optionSet": { "type": "string", "description": "technischer Name des Folge-Sets" },
-          "layout": { "enum": ["compact", "guided", "simple", null], "description": "optional: eigene Darstellung für dieses Material (Admin bzw. Import-Spalte „Layout“); null = Produktprofil bzw. Plugin-Einstellung. Wechselt der Kunde das Material, wechselt die Darstellung mit, die Konfiguration bleibt; hat der Kunde selbst umgeschaltet, gilt seine Wahl" },
+          "layout": { "enum": ["compact", "guided", "simple", "tiles", null], "description": "optional: eigene Darstellung für dieses Material (Admin bzw. Import-Spalte „Layout“); null = Produktprofil bzw. Plugin-Einstellung. Wechselt der Kunde das Material, wechselt die Darstellung mit, die Konfiguration bleibt; hat der Kunde selbst umgeschaltet, gilt seine Wahl" },
           "fromPricePerSqm": { "type": ["number", "null"], "description": "„ab“-Preis netto je m² für Kacheln" },
           "defaults": {
             "type": "object",
