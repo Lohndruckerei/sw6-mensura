@@ -1,4 +1,4 @@
-import{N as a}from"./ld-mensura-BuYEf4zz.js";const m={template:`
+import{N as a}from"./ld-mensura-EOHS1RiW.js";const m={template:`
 <sw-page class="lm-page" :class="lmDesignClass">
     <template v-if="$slots['search-bar']" #search-bar>
         <slot name="search-bar" />
