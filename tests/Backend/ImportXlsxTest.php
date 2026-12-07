@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Mensura\Tests\Backend;
 
+use Lohndruckerei\Mensura\Service\Calculation\PrintSpec;
 use Lohndruckerei\Mensura\Service\Import\ImportPlan;
 use Lohndruckerei\Mensura\Service\Import\SortimentImport;
 use Lohndruckerei\Mensura\Service\Import\XlsxReader;
@@ -373,6 +374,81 @@ final class ImportXlsxTest extends TestCase
             $plan->sheets()['Optionen']['errors'],
         );
         self::assertSame(['folie-test: Spalte „Bohrungen gleichmäßig“ erwartet von–bis, z. B. 2-40, nicht „viele“'], $plan->sheets()['Kalkulationen']['errors']);
+    }
+
+    public function testPrintSpec(): void
+    {
+        $sheets = $this->printSheets(['mehrseitig' => ['1', '', ''], 'weiss-unter' => ['', 'partial', 'under'], 'ohne' => ['', '', '']]);
+        $plan = (new SortimentImport($this->state(), $this->ids()))->plan($sheets);
+        self::assertSame(0, $plan->errorCount(), implode("\n", $plan->lines()));
+        $values = array_column($this->writes($plan)['ld_mensura_option_value'], null, 'technicalName');
+        self::assertSame(1, $values['mehrseitig']['printSides'], 'Seiten als Zahl');
+        self::assertSame(['partial', 'under'], [$values['weiss-unter']['printWhite'], $values['weiss-unter']['printWhiteOrder']]);
+        foreach (['printSides', 'printWhite', 'printWhiteOrder'] as $field) {
+            self::assertArrayNotHasKey($field, $values['ohne'], 'leere Zelle = keine Angabe, Feld wird nicht gesetzt');
+        }
+        self::assertArrayNotHasKey('printWhite', $values['mehrseitig']);
+
+        // zweiter Lauf auf dem geschriebenen Stand: nichts zu tun
+        $state = $this->apply($this->state(), $plan);
+        $again = (new SortimentImport($state, $this->ids()))->plan($sheets);
+        self::assertSame([], $again->writes(), implode("\n", $again->lines()));
+
+        // gepflegter Bestand: leere Zelle lässt ihn stehen, geänderte Zelle schreibt nur dieses Feld
+        $state['values']['druck']['ohne'] += ['printSides' => 2, 'printWhite' => 'none'];
+        $changed = $this->printSheets(['mehrseitig' => ['2', '', ''], 'weiss-unter' => ['', 'partial', 'under'], 'ohne' => ['', '', '']]);
+        $writes = $this->writes((new SortimentImport($state, $this->ids()))->plan($changed))['ld_mensura_option_value'];
+        self::assertCount(1, $writes);
+        self::assertSame(['id' => $state['values']['druck']['mehrseitig']['id'], 'printSides' => 2], $writes[0]);
+    }
+
+    public function testPrintSpecErrors(): void
+    {
+        $plan = (new SortimentImport($this->state(), $this->ids()))->plan(
+            $this->printSheets(['mehrseitig' => ['3', '', ''], 'weiss-unter' => ['', 'Partial', 'unten'], 'ohne' => ['zwei', '', '']]),
+        );
+        self::assertSame([
+            'Optionswert druck|mehrseitig: Spalte „Druck Seiten“: Ungültige Angabe „3“ für Seiten. Erlaubt: 1, 2 oder leer.',
+            'Optionswert druck|weiss-unter: Spalte „Druck Weiß“: Ungültige Angabe „Partial“ für Weißdruck. Erlaubt: none, partial, full oder leer.',
+            'Optionswert druck|weiss-unter: Spalte „Druck Weiß-Reihenfolge“: Ungültige Angabe „unten“ für Weiß-Reihenfolge. Erlaubt: under, over, only oder leer.',
+            'Optionswert druck|ohne: Spalte „Druck Seiten“: Ungültige Angabe „zwei“ für Seiten. Erlaubt: 1, 2 oder leer.',
+        ], $plan->sheets()['Optionen']['errors']);
+        // gleiche Regeln wie beim Schreiben über die DAL (PrintSpecValidator)
+        self::assertNull(PrintSpec::violation('print_sides', 2));
+        self::assertNull(PrintSpec::violation('print_white', null));
+        self::assertNotNull(PrintSpec::violation('print_white_order', 'Over'));
+    }
+
+    /**
+     * Mini-Template mit Gruppe druck und den Spalten der Druckangaben (M25-1).
+     *
+     * @param array<string, array{0: string, 1: string, 2: string}> $values Wert => [Seiten, Weiß, Reihenfolge]
+     *
+     * @return array<string, list<list<mixed>>>
+     */
+    private function printSheets(array $values): array
+    {
+        $sheets = $this->sheets();
+        $columns = ['Druck Seiten', 'Druck Weiß', 'Druck Weiß-Reihenfolge'];
+        $optionen = &$sheets['Optionen'];
+        foreach ($columns as $column) {
+            $optionen[0][] = $column;
+            $optionen[1][] = '–';
+            for ($i = 2; $i < \count($optionen); ++$i) {
+                $optionen[$i][] = '';
+            }
+        }
+        $first = true;
+        foreach ($values as $value => $print) {
+            $cells = ['Gruppe' => 'druck', 'Wert' => $value, 'Wert Name' => $value, 'Status' => SortimentImport::STATUS_CONFIRMED]
+                + array_combine($columns, $print)
+                + ($first ? ['Gruppe Name' => 'Druck', 'Typ' => 'standard', 'Darstellung' => 'radio', 'Pflicht' => 'nein', 'Geltung' => 'position'] : []);
+            $optionen[] = array_map(static fn (string $column) => $cells[$column] ?? '', $optionen[0]);
+            $first = false;
+        }
+        unset($optionen);
+
+        return $sheets;
     }
 
     /**

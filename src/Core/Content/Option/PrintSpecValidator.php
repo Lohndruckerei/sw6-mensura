@@ -35,17 +35,11 @@ class PrintSpecValidator implements EventSubscriberInterface
             }
             $payload = $command->getPayload();
             $violations = new ConstraintViolationList();
-            $checks = [
-                ['print_sides', '/printSides', 'Seiten', PrintSpec::isSides(...), PrintSpec::SIDES],
-                ['print_white', '/printWhite', 'Weißdruck', PrintSpec::isWhite(...), PrintSpec::WHITE],
-                ['print_white_order', '/printWhiteOrder', 'Weiß-Reihenfolge', PrintSpec::isWhiteOrder(...), PrintSpec::WHITE_ORDER],
-            ];
-            foreach ($checks as [$column, $path, $label, $isValid, $allowed]) {
-                if (!\array_key_exists($column, $payload) || $payload[$column] === null || $isValid($payload[$column])) {
-                    continue;
+            foreach (PrintSpec::FIELDS as $column => [$field]) {
+                $message = \array_key_exists($column, $payload) ? PrintSpec::violation($column, $payload[$column]) : null;
+                if ($message !== null) {
+                    $violations->add(new ConstraintViolation($message, $message, [], null, '/' . $field, $payload[$column]));
                 }
-                $message = \sprintf('Ungültige Angabe „%s“ für %s. Erlaubt: %s oder leer.', (string) $payload[$column], $label, implode(', ', $allowed));
-                $violations->add(new ConstraintViolation($message, $message, [], null, $path, $payload[$column]));
             }
             if ($violations->count() > 0) {
                 $event->getExceptions()->add(new WriteConstraintViolationException($violations, $command->getPath()));
