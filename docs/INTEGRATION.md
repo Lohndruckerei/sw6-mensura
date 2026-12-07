@@ -118,6 +118,11 @@ Kunde ─► Mensura-Konfigurator ─► Warenkorb (Produktposition + Konfigurat
   - Beispiel-Payload: `docs/contract/fixtures/payload/print.example.json`.
   - **Umsetzung:** Kern (drei Felder am Optionswert mit Migration und Startwerten, Ermittlung, Payload und Schnappschuss),
     Arbeitsplatz (drei Auswahlfelder mit Hilfetext am Optionswert).
+  - **Umgesetzt (Kern, 07.12.2026, Merge kern/print-angaben a4c94b5):** Migration `1794200700PrintSpec` (Spalten
+    `print_sides`, `print_white`, `print_white_order` am Optionswert, Startwerte für die Demo-Gruppen farbigkeit, druck,
+    weissdruck), Ermittlung `Service/Calculation/PrintSpec`, Prüfung `PrintSpecValidator`; `print` steht im Payload
+    und im Schnappschuss unter `configuration.print`. Geprüft im Shop: 4/4 → `{sides: 2, white: "none"}`,
+    4/0 → `{sides: 1, white: "none"}`. Offen: Arbeitsplatz-Felder, Spalten im Sortiment-Import, Startwerte (M26-2).
 - **„Einstellungen wie Best.-Nr. …“ – `repeatOf` (N3, Vertrag 04.12.2026, Benutzerentscheidung N3 a + b):** optionales Feld
   im Payload `ldMensura` und in der `configuration` (Schema `configuration.schema.json`). Es verweist auf **genau eine
   Position** einer früheren Bestellung desselben Kunden, damit die Produktion (Opus) deren Einstellungen (Druckprofil,
@@ -188,7 +193,9 @@ Kunde ─► Mensura-Konfigurator ─► Warenkorb (Produktposition + Konfigurat
       - Je Eintrag `label` = „Best.-Nr. - Pos.“, keine Preise.
       - Mit Filter ohne Treffer: `positions: []` und `reason`.
       - Schema: `docs/contract/schema/repeat-positions.schema.json`.
-    - Offen (Frontend): Auswahl, Eingabe von Hand, `rp=` im Link, Hinweis im Warenkorb, wenn der Bezug verworfen wird.
+  - **Umgesetzt (Frontend, 07.12.2026, Merge frontend/repeat-of 0ba2b1f):** Auswahl der früheren Positionen und Eingabe
+    von Hand im Konfigurator nur für angemeldete Kunden (`loggedIn` in den Optionen), `rp=` im Link, Hinweis bei verworfenem Bezug
+    (`repeat.dropped`) im Konfigurator, Bezug in der Warenkorbzeile. Geprüft: angemeldet Liste „10362 - 1“, als Gast 401 und kein Feld.
 - `ldDeliveryDate` setzt Mensura, wenn die Kalkulation eine Lieferzeit-Gruppe hat (Wert mit Werktagen; Annahmeschluss
   und Arbeitstage-Kalender beachtet). Der `DeliveryDateResolver` des LieferLotse übernimmt den Termin dann in die
   Lieferantenbestellung („Quelle Termin: lineItem.payload.ldDeliveryDate“). Ohne Lieferzeit-Gruppe fällt der LieferLotse
