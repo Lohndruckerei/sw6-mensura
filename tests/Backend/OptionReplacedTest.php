@@ -13,6 +13,13 @@ use PHPUnit\Framework\TestCase;
  * Hinweis `option.replaced` (M27-1 a, Vertrag README „Ersetzte Option“): Werte, die das Produkt nicht anbietet, werden wie
  * bisher ersetzt, aber immer gemeldet – nie zusätzlich zu `option.reset`/`option.excluded` für dieselbe Gruppe.
  * Dieselbe Engine rechnet calculate, cart/add und die Warenkorbberechnung.
+ *
+ * Abgrenzung (mit Mensura-Entwicklung abgestimmt, 07.12.2026):
+ * - `option.reset`: Den Wert bietet ein anderes Material des Produkts an (Zuordnung der Kalkulation und Profilregel),
+ *   es geht also um einen Kalkulations- bzw. Materialwechsel.
+ * - `option.replaced`: Kein Material des Produkts bietet den Wert an (das Profil schränkt ein, der Wert ist unbekannt oder
+ *   nicht mehr vorhanden), die Gruppe ist ausgeblendet oder sie hat keine Vorauswahl (dann `taken: null`).
+ * - `option.excluded` (Ausschlussregel) und `option.fixed` (Profil fest) bleiben unverändert.
  */
 final class OptionReplacedTest extends TestCase
 {

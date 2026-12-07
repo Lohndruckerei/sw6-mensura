@@ -407,6 +407,8 @@ final class PriceEngine
     /**
      * Hinweis `option.replaced` (M27-1 a, Vertrag README „Ersetzte Option“): Das Produkt bietet den gewünschten Wert nicht
      * an; gerechnet wird wie bisher mit `taken` (null = Gruppe bleibt offen). `requested`/`taken` sind technische Namen.
+     * Abgrenzung: Bietet ein anderes Material des Produkts den Wert an, gilt `option.reset` (Wechsel, offeredByOtherMaterial),
+     * sonst `option.replaced`; dazu ausgeblendete Gruppen und Gruppen ohne Vorauswahl. `option.excluded`/`option.fixed` bleiben.
      *
      * @param array<string, mixed> $group
      *
