@@ -3,7 +3,8 @@
  * Schnittstelle gegen docs/contract/fixtures bedient, für Prüfungen ohne Shop
  * (statische Testseite, Node-Tests). Beide Clients haben dieselben Methoden:
  *   configurator(productId) → Konfigurator-Daten
- *   calculate(configuration, {matrix, signal}) → Ergebnis (calculation-result.schema.json)
+ *   calculate(configuration, {matrix, alternatives, signal}) → Ergebnis (calculation-result.schema.json);
+ *     alternatives = Preise je Kachel (nur Darstellung Kacheln), wird nur bei true mitgeschickt
  *   addToCart(configuration) → {ok: true, cart} bzw. {ok: false, result}
  */
 
@@ -48,8 +49,8 @@ export class StoreApiClient {
         return r.json;
     }
 
-    async calculate(configuration, { matrix = false, signal } = {}) {
-        const r = await this.request('POST', '/ld-mensura/calculate', { configuration, matrix }, signal);
+    async calculate(configuration, { matrix = false, alternatives = false, signal } = {}) {
+        const r = await this.request('POST', '/ld-mensura/calculate', calculateBody(configuration, matrix, alternatives), signal);
         if (!r.ok || !r.json) throw new Error(`calculate ${r.status}`);
         return r.json;
     }
@@ -127,14 +128,14 @@ export class StorefrontClient {
         return this.fallback.configurator(productId);
     }
 
-    async calculate(configuration, { matrix = false, signal } = {}) {
+    async calculate(configuration, { matrix = false, alternatives = false, signal } = {}) {
         if (!this.useFallback) {
-            const r = await this.request('POST', '/ld-mensura/calculate', { configuration, matrix }, signal);
+            const r = await this.request('POST', '/ld-mensura/calculate', calculateBody(configuration, matrix, alternatives), signal);
             if (r.ok && r.json) return r.json;
             if (r.status !== 404 || !this.fallback) throw new Error(`calculate ${r.status}`);
             this.useFallback = true;
         }
-        return this.fallback.calculate(configuration, { matrix, signal });
+        return this.fallback.calculate(configuration, { matrix, alternatives, signal });
     }
 
     /** Frühere Positionen (N3) über die Storefront-Route im Sitzungskontext; nie über die Store-API ohne Token */
@@ -171,6 +172,9 @@ export function addWorkdays(from, days) {
     }
     return d.toISOString().slice(0, 10);
 }
+
+/** Body für calculate; `alternatives` nur, wenn angefragt – sonst bleibt die Anfrage wie bisher */
+const calculateBody = (configuration, matrix, alternatives) => ({ configuration, matrix, ...(alternatives ? { alternatives: true } : {}) });
 
 /**
  * Fixture-Client: beantwortet Anfragen aus den Beispielfällen des Vertrags.
@@ -210,11 +214,13 @@ export class FixtureClient {
         return this.cases.find((c) => c.key === key) || this.cases.find((c) => c.normalizedKey === key) || null;
     }
 
-    async calculate(configuration, { matrix = false } = {}) {
-        this.calls.push({ configuration: structuredClone(configuration), matrix });
+    async calculate(configuration, { matrix = false, alternatives = false } = {}) {
+        this.calls.push({ configuration: structuredClone(configuration), matrix, ...(alternatives ? { alternatives: true } : {}) });
         await this.wait();
         const result = this.respond(configuration);
         if (matrix) result.matrix = this.matrix(result.configuration);
+        // wie das Backend: Preise je Kachel nur auf Anfrage (sonst ändert sich die Antwort nicht) und nur bei valid
+        if (!alternatives || !result.valid) delete result.alternatives;
         return result;
     }
 

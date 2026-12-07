@@ -273,3 +273,45 @@ details.lm-summary > dl { margin-top: .625rem; }
     .lm-s { padding: .875rem .5rem; grid-template-columns: 2rem minmax(0, 1fr); }
     .lm-s__change { grid-column: 2; grid-row: auto; justify-self: start; }
 }
+
+/*
+ * Kacheln (Vertrag „Kacheln“ – tiles, Bedienprinzip Probo): Schritte untereinander, fertige Schritte als Zeile mit
+ * „ändern“, der aktuelle offen mit Kacheln. Ansicht Karten (Raster) oder Liste (kompakte Zeilen, zwei je Reihe am
+ * Desktop, eine am Handy). Ausgewählt = Rahmen und Haken wie in den anderen Darstellungen; Farben nur aus dem Theme.
+ */
+.lm-tiles-view { display: grid; }
+.lm-tv-head { display: flex; justify-content: flex-end; padding: .75rem 1.125rem 0; }
+.lm-t { padding: .875rem 1.125rem; border-top: 1px solid var(--bs-border-color); min-width: 0; }
+.lm-tv-head + .lm-t { border-top: 0; }
+.lm-t.is-row { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: .25rem .75rem; align-items: center; }
+.lm-t.is-row > .lm-msgs { grid-column: 2 / -1; }
+.lm-t__mark { width: 1.5rem; height: 1.5rem; border-radius: 50%; display: grid; place-items: center; font-size: .8125rem; font-weight: 700; border: 1px solid var(--bs-border-color); }
+.lm-t.is-done .lm-t__mark { background: var(--bs-primary); border-color: var(--bs-primary); color: var(--bs-white, #fff); }
+.lm-t__line { margin: 0; overflow-wrap: anywhere; }
+.lm-t.is-later .lm-t__line { color: var(--bs-secondary-color); }
+.lm-t__auto { font-size: .8125rem; color: var(--bs-secondary-color); }
+.lm-t.is-open { display: grid; }
+.lm-t.is-current { box-shadow: inset 3px 0 0 var(--bs-primary); }
+.lm-t.is-bad { box-shadow: inset 3px 0 0 var(--bs-danger); }
+.lm-t__body { display: grid; gap: 1rem; min-width: 0; }
+.lm-t__nav { display: flex; justify-content: flex-end; gap: .625rem; }
+.lm-t__total { margin: 0; font-size: 1.25rem; font-weight: 700; }
+.lm-tile__na { color: var(--bs-secondary-color); font-style: italic; }
+.lm-tile__price.is-current { color: var(--bs-secondary-color); font-weight: 400; }
+.lm-tile__price.is-cheaper { color: var(--bs-success); }
+.lm-tile__from { opacity: .8; }
+/* Liste: Bild klein links, Text rechts, zwei Zeilen je Reihe */
+.lm-tv--list .lm-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.lm-tv--list .lm-tile { grid-template-columns: 3rem minmax(0, 1fr); column-gap: .75rem; align-items: center; padding-left: 2.25rem; }
+.lm-tv--list .lm-tile > :not(.lm-tile__media):not(.lm-tile__check) { grid-column: 2; }
+.lm-tv--list .lm-tile__media { grid-column: 1; grid-row: 1 / span 5; width: 3rem; height: 3rem; align-self: center; }
+.lm-tv--list .lm-tile__media .lm-tile__img { height: 3rem; }
+.lm-tv--list .lm-pic { width: 2.5rem; height: 2.5rem; }
+.lm-tv--list .lm-tile__check { top: 50%; transform: translateY(-50%); left: .375rem; }
+@container (max-width: 480px) {
+    .lm-t { padding: .75rem .625rem; }
+    .lm-tv-head { padding: .625rem .625rem 0; }
+    .lm-tv--list .lm-tiles { grid-template-columns: minmax(0, 1fr); }
+    .lm-tv--cards .lm-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lm-t__nav .btn { width: 100%; }
+}

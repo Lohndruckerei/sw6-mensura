@@ -461,8 +461,8 @@ function initialConfig(data, partial) {
 
 /* ---------- Darstellungen (Vertrag: layout, materials[].layout; KONZEPT 3c) ---------- */
 
-/** kompakt, geführt, einfach (seit 04.12.2026); weitere können dazukommen, Unbekanntes gilt als kompakt */
-export const LAYOUTS = ['compact', 'guided', 'simple'];
+/** kompakt, geführt, einfach (seit 04.12.2026), Kacheln (seit 07.12.2026); weitere können dazukommen, Unbekanntes gilt als kompakt */
+export const LAYOUTS = ['compact', 'guided', 'simple', 'tiles'];
 export const normalizeLayout = (value) => (LAYOUTS.includes(value) ? value : 'compact');
 
 /** eigene Darstellung des Materials oder null (= Produktprofil bzw. Plugin-Einstellung: data.profileLayout, fehlt es, data.layout) */
@@ -496,8 +496,11 @@ export function createState(data, { initial = null, layout = null, step = null, 
         data,
         layout: use ? wanted : standard,
         layoutChosen: Boolean(use),
-        step: normalizeStep(step) || 'material',
+        // Kacheln beginnen mit den Maßen (Vertrag „Kacheln“: Maße zuerst), die anderen mit dem Material
+        step: normalizeStep(step) || ((use ? wanted : standard) === 'tiles' ? 'format' : 'material'),
         gross: false,
+        // Kacheln: Liste oder Karten (null = nach Breite: am Handy Liste); gemerkt im Gerät (mount.js), nur Anzeige
+        tilesView: null,
         config,
         memory: synced.memory,
         changes: [],
@@ -679,6 +682,8 @@ export function apply(state, action) {
             return { ...state, step: normalizeStep(action.key) };
         case 'gross':
             return { ...state, gross: Boolean(action.value) };
+        case 'tilesView':
+            return { ...state, tilesView: TILES_VIEWS.includes(action.value) ? action.value : null };
         case 'editing':
             // Tippen beginnt (Pfad) bzw. Feld verlassen/Enter (null); ändert die Konfiguration nicht
             return (state.editing || null) === (action.field || null) ? state : { ...state, editing: action.field || null };
@@ -709,7 +714,9 @@ export function apply(state, action) {
             for (const hint of result.hints || []) {
                 if (!/^option\./.test(hint.code)) continue;
                 const group = (hint.field || '').replace(/^options\./, '');
-                if (!changes.some((c) => c.group === group || c.message === hint.message)) changes.push({ code: hint.code, group, message: hint.message, backend: true });
+                // option.replaced (M27-1 a): gewünschter und genommener Wert für einen Text ohne message
+                const extra = hint.code === 'option.replaced' ? { from: hint.requested ?? null, to: hint.taken ?? null } : {};
+                if (!changes.some((c) => c.group === group || c.message === hint.message)) changes.push({ code: hint.code, group, message: hint.message, backend: true, ...extra });
             }
             const next = { ...state, config, changes, result, pending: false, netError: false };
             next.resultKey = configKey(toConfiguration(next));
@@ -758,6 +765,56 @@ export function guidedSteps(data, state) {
     return steps;
 }
 
+/* ---------- Darstellung „Kacheln“: Schritte (Vertrag „Kacheln“ – tiles, Führung nur im Frontend) ---------- */
+
+/** Liste oder Karten (Umschalter in der Darstellung Kacheln) */
+export const TILES_VIEWS = ['list', 'cards'];
+
+/**
+ * Hat die Gruppe nur eine Möglichkeit? Dann wird sie nicht gefragt, sondern nur als Zeile gezeigt (automatisch gewählt):
+ * feste Wahl, oder genau ein erlaubter Wert ohne zusätzliches „keine“.
+ */
+export function tilesAutoGroup(data, state, g) {
+    if (!g) return false;
+    if (g.mode === 'fixed') return true;
+    const material = materialById(data, state.config.materialId);
+    const values = allowedValues(g, material);
+    if (values.length !== 1 || g.type === 'holes') return false;
+    return Boolean(g.required) || Boolean(defaultValue(data, g.technicalName, material));
+}
+
+/**
+ * Schritte der Kacheln: Maße zuerst, dann Material, je sichtbare Optionsgruppe eine Frage, Lieferzeit, Zusammenfassung.
+ * `auto` = nur eine Möglichkeit (Zeile ohne Frage, wird beim Weitergehen übersprungen).
+ */
+export function tilesSteps(data, state) {
+    const steps = [{ key: 'format', kind: 'format' }];
+    if (data.materials.length) steps.push({ key: 'material', kind: 'material', auto: data.materials.length === 1 });
+    for (const g of optionGroups(data, state)) steps.push({ key: `group:${g.technicalName}`, kind: 'group', group: g.technicalName, auto: tilesAutoGroup(data, state, g) });
+    const dg = deliveryGroup(data);
+    if (dg) steps.push({ key: 'delivery', kind: 'delivery', auto: tilesAutoGroup(data, state, dg) });
+    steps.push({ key: 'done', kind: 'done' });
+    return steps;
+}
+
+/** aktueller Schritt der Kacheln; unbekannte bzw. automatische Schritte (alte Links, Wechsel der Darstellung) → nächste Frage */
+export function tilesCurrent(data, state) {
+    const steps = tilesSteps(data, state);
+    const key = normalizeStep(state.step);
+    let i = steps.findIndex((s) => s.key === key);
+    if (i < 0) i = key === 'options' ? steps.findIndex((s) => s.kind === 'group') : (key === 'finish' ? steps.length - 1 : 0);
+    if (i < 0) i = 0;
+    while (steps[i].auto && i < steps.length - 1) i++;
+    return { steps, index: i, step: steps[i] };
+}
+
+/** nächste Frage nach dem aktuellen Schritt (automatische überspringen), am Ende „done“ */
+export function tilesNextKey(data, state) {
+    const { steps, index } = tilesCurrent(data, state);
+    for (let i = index + 1; i < steps.length; i++) if (!steps[i].auto) return steps[i].key;
+    return 'done';
+}
+
 export function currentStep(data, state) {
     const steps = guidedSteps(data, state);
     return steps.find((s) => s.key === normalizeStep(state.step)) || steps[0];
@@ -803,6 +860,7 @@ export function encodeHash(state) {
     // gemerkte andere Wahl den Link, weil v= beim Zurückschreiben verloren ging (Shop-Test 05.12.)
     if (state.layoutChosen || state.layout !== standardLayout(data, config.materialId)) p.set('v', state.layout);
     if (state.layout === 'guided' && state.step && state.step !== 'material') p.set('s', state.step);
+    if (state.layout === 'tiles' && state.step && state.step !== 'format') p.set('s', state.step);
     // „Gleiche Einstellungen wie …“: rp=<Best.-Nr.>-<Pos.> (N3); die Prüfung macht der Server
     const rp = repeatHashValue(config.repeatOf);
     if (rp) p.set('rp', rp);

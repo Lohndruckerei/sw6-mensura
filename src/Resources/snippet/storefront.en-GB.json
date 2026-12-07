@@ -39,7 +39,8 @@
         "label": "View",
         "compact": "Compact",
         "guided": "Guided",
-        "simple": "Simple"
+        "simple": "Simple",
+        "tiles": "Tiles"
       },
       "section": {
         "material": "Material",
@@ -106,7 +107,9 @@
         "added": "New for %material%: %group%.",
         "restored": "%group%: your earlier choice “%value%” has been restored.",
         "formatTitle": "Check size:",
-        "resetChoose": "%group%: “%from%” is not available for %material% – please choose again."
+        "resetChoose": "%group%: “%from%” is not available for %material% – please choose again.",
+        "replaced": "%group%: “%requested%” is not available for this product – now “%taken%”.",
+        "replacedNone": "%group%: “%requested%” is not available for this product – please choose again."
       },
       "steps": {
         "material": "Material",
@@ -264,6 +267,24 @@
         "reasonForeign": "%label%: this order does not belong to your customer account.",
         "reasonNotConfigurable": "%label%: this item was not ordered with the configurator.",
         "error": "The number cannot be checked right now – please try again later."
+      },
+      "tiles": {
+        "viewLabel": "View",
+        "viewList": "List",
+        "viewCards": "Cards",
+        "formatTitle": "What size – and how many?",
+        "total": "%price% in total",
+        "current": "Your choice",
+        "deltaZero": "no extra charge",
+        "deltaPlus": "+ %price%",
+        "deltaMinus": "− %price%",
+        "reasonFormat": "Not possible at this size",
+        "reasonQuantity": "Not possible at this quantity",
+        "reasonHoles": "Price once the holes are specified",
+        "reasonOther": "Cannot be ordered like this",
+        "auto": "only option",
+        "toSummary": "Continue to overview",
+        "sum": "Total: %price% %mode%"
       }
     },
     "lineItem": {

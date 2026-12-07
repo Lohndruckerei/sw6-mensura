@@ -39,7 +39,8 @@
         "label": "Darstellung",
         "compact": "Kompakt",
         "guided": "Geführt",
-        "simple": "Einfach"
+        "simple": "Einfach",
+        "tiles": "Kacheln"
       },
       "section": {
         "material": "Material",
@@ -106,7 +107,9 @@
         "added": "Neu bei %material%: %group%.",
         "restored": "%group%: Ihre frühere Wahl „%value%“ ist wieder eingestellt.",
         "formatTitle": "Format prüfen:",
-        "resetChoose": "%group%: „%from%“ gibt es bei %material% nicht – bitte neu wählen."
+        "resetChoose": "%group%: „%from%“ gibt es bei %material% nicht – bitte neu wählen.",
+        "replaced": "%group%: „%requested%“ gibt es bei diesem Produkt nicht – jetzt „%taken%“.",
+        "replacedNone": "%group%: „%requested%“ gibt es bei diesem Produkt nicht – bitte neu wählen."
       },
       "steps": {
         "material": "Material",
@@ -264,6 +267,24 @@
         "reasonForeign": "%label%: Diese Bestellung gehört nicht zu Ihrem Kundenkonto.",
         "reasonNotConfigurable": "%label%: Diese Position wurde nicht im Konfigurator bestellt.",
         "error": "Die Nummer lässt sich gerade nicht prüfen – bitte später noch einmal versuchen."
+      },
+      "tiles": {
+        "viewLabel": "Ansicht",
+        "viewList": "Liste",
+        "viewCards": "Karten",
+        "formatTitle": "Wie groß – und wie viele?",
+        "total": "%price% gesamt",
+        "current": "Ihre Wahl",
+        "deltaZero": "ohne Aufpreis",
+        "deltaPlus": "+ %price%",
+        "deltaMinus": "− %price%",
+        "reasonFormat": "Bei diesem Format nicht möglich",
+        "reasonQuantity": "Bei dieser Menge nicht möglich",
+        "reasonHoles": "Preis nach Angabe der Bohrungen",
+        "reasonOther": "So nicht bestellbar",
+        "auto": "einzige Möglichkeit",
+        "toSummary": "Weiter zur Übersicht",
+        "sum": "Summe: %price% %mode%"
       }
     },
     "lineItem": {

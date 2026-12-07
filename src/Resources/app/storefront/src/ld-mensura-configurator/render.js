@@ -4,12 +4,13 @@
  *
  * Kompakt (Vorbild Comdatek): eine Seite, Abschnitte 1 Material · 2 Format & Auflage · 3 Druck & Weiterverarbeitung.
  * Geführt (Vorbild flyeralarm): Reiter je Schritt, Kacheln, Preismatrix Menge × Lieferzeit.
+ * Kacheln (Bedienprinzip Probo, Vertrag „Kacheln“ – tiles): Maße zuerst, eine Frage je Schritt, Preis je Kachel.
  * Rechts in beiden: Preis (nur aus der Store-API), „Ihr Produkt“, Vorschau mit Schnittmarken.
  */
 
 import {
     allErrors, allowedValues, canOrder, currentErrors, currentHints, currentStep, defaultValue, deliveryGroup, findValue, formatGroup, getGroup,
-    guidedSteps, isFresh, LAYOUTS, materialById, optionGroups, SIMPLE_STEPS, simpleStep,
+    guidedSteps, isFresh, LAYOUTS, materialById, optionGroups, SIMPLE_STEPS, simpleStep, tilesCurrent,
 } from './state.js';
 import { cutoffStatus, esc } from './util.js';
 import { materialPictogram, nonePictogram, pictogramFor } from './pictograms.js';
@@ -108,6 +109,28 @@ function messageList(ctx, state, list, cls, place = 'field', id = null) {
     return `<ul class="lm-msgs ${cls} ${cls === 'lm-msgs--error' ? 'invalid-feedback d-block' : 'form-text'}"${id ? ` id="${id}"` : ''}>${list.map((e) => `<li data-lm-code="${esc(e.code)}"><span>${esc(errorText(ctx, state, e))}</span> ${fixButton(ctx, e, place)}</li>`).join('')}</ul>`;
 }
 
+/**
+ * Hinweis `option.replaced` (M27-1 a) an der Gruppe: Der Server hat einen gewünschten Wert, den das Produkt nicht
+ * anbietet, ersetzt. In allen Darstellungen direkt an der Gruppe, solange das Ergebnis frisch ist; dauerhaft steht er
+ * zusätzlich in der Hinweis-Box (renderNotice), bis der Kunde sie schließt.
+ */
+export function replacedText(ctx, state, h) {
+    if (h.message) return h.message;
+    const name = String(h.field || h.group || '').replace(/^options\./, '');
+    const g = getGroup(state.data, name);
+    const vName = (v) => findValue(g, v)?.name || v || '';
+    const req = h.requested ?? h.from;
+    const taken = h.taken ?? h.to;
+    return taken
+        ? ctx.t('notice.replaced', { group: g?.name || name, requested: vName(req), taken: vName(taken) })
+        : ctx.t('notice.replacedNone', { group: g?.name || name, requested: vName(req) });
+}
+export function replacedHints(ctx, state, groupName) {
+    const list = currentHints(state).filter((h) => h.code === 'option.replaced' && h.field === `options.${groupName}`);
+    if (!list.length) return '';
+    return `<ul class="lm-msgs lm-msgs--hint lm-msgs--replaced form-text" data-lm-replaced="${esc(groupName)}">${list.map((h) => `<li data-lm-code="option.replaced">${esc(replacedText(ctx, state, h))}</li>`).join('')}</ul>`;
+}
+
 /** aria-describedby/aria-invalid für ein Feld mit Meldungsliste `msgId` */
 const describedBy = (msgId, bad) => ` aria-describedby="${msgId}"${bad ? ' aria-invalid="true"' : ''}`;
 
@@ -161,7 +184,7 @@ export function renderNotice(ctx, state) {
     const gName = (g) => getGroup(data, g)?.name || g;
     const vName = (g, v) => findValue(getGroup(data, g), v)?.name || v;
     const items = state.changes.map((c) => {
-        if (c.backend) return esc(c.message);
+        if (c.backend) return esc(c.code === 'option.replaced' ? replacedText(ctx, state, c) : c.message);
         switch (c.code) {
             case 'option.removed': return ctx.t.html('notice.removed', { group: `<b>${esc(gName(c.group))}</b>`, material: esc(mName), value: esc(vName(c.group, c.from)) });
             case 'option.reset':
@@ -197,7 +220,7 @@ function formatFields(ctx, state) {
     // einfach: „möglich bei …“ nicht als Zusatzzeile, sondern in der Erklärung zu Breite und Höhe
     const possibleText = ctx.simpleInfos ? ` ${ctx.t('format.possible', { material: material?.name || '', width: range(l.widthMin, l.widthMax), height: range(l.heightMin, l.heightMax) })}` : '';
     const rotate = l.allowRotation !== false ? `<button${focusKey('rotate')} type="button" class="lm-rotate btn btn-outline-secondary" data-lm-action="rotate" title="${esc(ctx.t('field.rotateHelp'))}" aria-label="${esc(ctx.t('field.rotate'))}">⇄</button>` : '';
-    return `${fgSelect}
+    return `${fgSelect}${fg ? replacedHints(ctx, state, fg.technicalName) : ''}
       <div class="lm-row">
         <div class="lm-field ${bad('width') ? 'is-bad' : ''}"><label class="form-label" for="${fieldId(ctx, 'width')}">${esc(ctx.t('field.width'))} ${help(ctx, ctx.t('help.width') + possibleText, fieldId(ctx, 'width-h'))}</label>
           <input id="${fieldId(ctx, 'width')}" type="number" inputmode="numeric" min="1" step="1" value="${config.format.width}" data-lm-field="width" class="form-control${bad('width') ? ' is-invalid' : ''}"${describedBy(msgId, bad('width'))}></div>
@@ -356,7 +379,7 @@ function optionFields(ctx, state, only = () => true) {
             ? `<div class="lm-fixed" id="${id}">${esc(findValue(g, config.options[g.technicalName])?.name || '')}</div>`
             : `<select class="form-select" id="${id}" data-lm-field="option" data-lm-group="${esc(g.technicalName)}"${errsOf(g).length ? describedBy(`${id}-msg`, true) : ''}>${empty}${values.map((v) => `<option value="${esc(v.technicalName)}" ${config.options[g.technicalName] === v.technicalName ? 'selected' : ''}>${esc(valueLabel(v, priceHintOf(state, g, v)))}</option>`).join('')}</select>`;
         const errs = errsOf(g);
-        return `<div class="lm-field ${errs.length ? 'is-bad' : ''}" data-lm-group-field="${esc(g.technicalName)}"><label class="form-label" for="${id}">${esc(g.name)} ${help(ctx, g.helpText || ctx.t('help.option'), `${id}-h`)}</label>${ctrl}${messageList(ctx, state, errs, 'lm-msgs--error', 'field', `${id}-msg`)}</div>`;
+        return `<div class="lm-field ${errs.length ? 'is-bad' : ''}" data-lm-group-field="${esc(g.technicalName)}"><label class="form-label" for="${id}">${esc(g.name)} ${help(ctx, g.helpText || ctx.t('help.option'), `${id}-h`)}</label>${ctrl}${replacedHints(ctx, state, g.technicalName)}${messageList(ctx, state, errs, 'lm-msgs--error', 'field', `${id}-msg`)}</div>`;
     }).join('');
 }
 
@@ -450,7 +473,7 @@ export function renderSimple(baseCtx, state) {
     const tileGroup = (g, inner, field) => {
         const id = fieldId(ctx, field);
         const errs = errorsFor(state, g === dg ? 'deliveryValue' : `options.${g.technicalName}`);
-        return `<fieldset class="lm-tilegroup${errs.length ? ' is-bad' : ''}" id="${id}" tabindex="-1" data-lm-group-field="${esc(g.technicalName)}"><legend class="form-label">${esc(g.name)} ${help(ctx, g.helpText || ctx.t('help.option'), `${id}-h`)}</legend>${inner}${messageList(ctx, state, errs, 'lm-msgs--error', 'field', `${id}-msg`)}</fieldset>`;
+        return `<fieldset class="lm-tilegroup${errs.length ? ' is-bad' : ''}" id="${id}" tabindex="-1" data-lm-group-field="${esc(g.technicalName)}"><legend class="form-label">${esc(g.name)} ${help(ctx, g.helpText || ctx.t('help.option'), `${id}-h`)}</legend>${inner}${g === dg ? '' : replacedHints(ctx, state, g.technicalName)}${messageList(ctx, state, errs, 'lm-msgs--error', 'field', `${id}-msg`)}</fieldset>`;
     };
     // in der Reihenfolge der Daten: Kacheln oder (bei vielen Werten bzw. fester Wahl) Auswahlliste
     const groupsInOrder = () => optionGroups(data, state).map((g) => (asTiles(g)
@@ -482,15 +505,21 @@ export function renderSimple(baseCtx, state) {
     return liftInfos(ctx, `<div class="lm-simple${current === 'done' ? ' is-done' : ''}">${sections}${repeatField(ctx, state, { help, collapsible: true })}</div>`);
 }
 
-/** Kacheln einer Optionsgruppe mit Piktogrammen (geführt; bei „einfach“ für Gruppen mit Kacheln bzw. Radio) */
-function optionTiles(ctx, state, g) {
+/**
+ * Kacheln einer Optionsgruppe mit Piktogrammen (geführt; bei „einfach“ für Gruppen mit Kacheln bzw. Radio).
+ * Kacheln-Darstellung: `price(v)` liefert den Preis je Kachel (alternatives), `describe` zeigt Beschreibung und
+ * Liefertage direkt in der Kachel statt hinter „i“.
+ */
+const hintPrice = (state, g) => (v) => (priceHintOf(state, g, v) ? `<span class="lm-tile__price">${esc(priceHintOf(state, g, v))}</span>` : '');
+function optionTiles(ctx, state, g, { price = hintPrice(state, g), describe = false } = {}) {
     const { config } = state;
     const material = materialById(state.data, config.materialId);
     const none = offersNone(state, g, material) ? tile(ctx, { action: 'option', attrs: `data-lm-group="${esc(g.technicalName)}" data-lm-value=""`, pressed: !config.options[g.technicalName], title: ctx.t('option.none'), text: '', picture: nonePictogram(g) }) : '';
     return `<div class="lm-tiles">${none}${allowedValues(g, material).map((v) => tile(ctx, {
         action: 'option', attrs: `data-lm-group="${esc(g.technicalName)}" data-lm-value="${esc(v.technicalName)}"`, pressed: config.options[g.technicalName] === v.technicalName,
-        title: v.name, info: v.description, image: v.image, picture: pictogramFor(g, v).svg, disabled: g.mode === 'fixed' && config.options[g.technicalName] !== v.technicalName,
-        extra: `${badges(v.badges)}${priceHintOf(state, g, v) ? `<span class="lm-tile__price">${esc(priceHintOf(state, g, v))}</span>` : ''}`,
+        title: v.name, info: describe ? '' : v.description, image: v.image, picture: pictogramFor(g, v).svg, disabled: g.mode === 'fixed' && config.options[g.technicalName] !== v.technicalName,
+        text: describe ? [v.description, deliveryDaysText(ctx, v)].filter(Boolean).join(' · ') : '',
+        extra: `${badges(v.badges)}${price(v)}`,
     })).join('')}</div>`;
 }
 
@@ -577,7 +606,7 @@ export function renderGuided(ctx, state) {
         const g = getGroup(data, step.group);
         // Hilfetext hinter „i“ (wie bei „einfach“) statt Tooltip und Zusatzzeile
         body = `<div class="lm-g-head"><h3 class="lm-g-title">${esc(g.name)}</h3>${infoToggle(ctx, fieldId(ctx, `gg-${g.technicalName}-h`), g.helpText || ctx.t('help.option'), g.name)}</div>
-          ${optionTiles(ctx, state, g)}${messageList(ctx, state, errorsFor(state, `options.${g.technicalName}`), 'lm-msgs--error')}
+          ${optionTiles(ctx, state, g)}${replacedHints(ctx, state, g.technicalName)}${messageList(ctx, state, errorsFor(state, `options.${g.technicalName}`), 'lm-msgs--error')}
           ${g.type === 'holes' ? holeFields(ctx, state) : ''}${isPanelGroup(data, g.technicalName) ? panelFields(ctx, state) : ''}`;
     } else {
         // Lieferzeit: Kacheln mit Termin; Staffelpreise (Menge × Lieferzeit) nur noch zum Vergleichen, Klick übernimmt beides
@@ -607,6 +636,162 @@ export function renderGuided(ctx, state) {
         : `<button${focusKey('guided:next')} type="button" class="btn btn-primary" data-lm-action="next" ${formatBlocked ? 'disabled' : ''}>${esc(ctx.t('guided.next'))}</button>`}
       </div>`;
     return `<div class="lm-guided">${nav}<div class="lm-g-body" data-lm-step="${esc(step.key)}">${body}</div>${navBtns}</div>`;
+}
+
+/* ---------- Variante „Kacheln“ (Vertrag „Kacheln“ – tiles, Konzept KONFIGURATOR-PROBO-ART 3) ---------- */
+
+/** Preise je Kachel aus dem frischen, gültigen Ergebnis (calculate mit alternatives) – sonst keine */
+export function tilesAlternatives(state) {
+    return isFresh(state) && state.result?.valid ? state.result.alternatives || null : null;
+}
+
+/** Grund für „nicht bestellbar“ (reason = Code des ersten Fehlers) als kurzer Text */
+export function tileReasonText(ctx, reason) {
+    const r = String(reason || '');
+    if (r.startsWith('format.')) return ctx.t('tiles.reasonFormat');
+    if (r.startsWith('quantity.') || r.startsWith('motifs') || r.startsWith('perMotif')) return ctx.t('tiles.reasonQuantity');
+    if (r.startsWith('hole.')) return ctx.t('tiles.reasonHoles');
+    return ctx.t('tiles.reasonOther');
+}
+
+const naText = (ctx, reason) => `<small class="lm-tile__na" data-lm-reason="${esc(reason || '')}">${esc(tileReasonText(ctx, reason))}</small>`;
+
+/** Gesamtpreis je Material (alternatives.materials); null = mit diesem Material nicht bestellbar */
+function materialTilePrice(ctx, state, alt, m) {
+    const entry = alt?.materials?.find((x) => x.id === m.id);
+    if (!entry) return '';
+    if (entry.total == null) return naText(ctx, entry.reason);
+    return `<span class="lm-tile__price lm-tile__total" data-lm-total="${entry.total}">${esc(ctx.t('tiles.total', { price: ctx.fmt.money(entry.total * matrixFactor(state)) }))}</span>`;
+}
+
+/**
+ * Aufpreis je Wert (alternatives.options.<gruppe>): 0 = aktuelle Wahl bzw. gleich teuer, negativ = günstiger,
+ * null = nicht bestellbar. Fehlt die Gruppe (showPriceHint/showPriceHints aus), zeigt die Kachel keinen Preis.
+ */
+const optionTilePrice = (ctx, state, alt, g) => (v) => {
+    const entry = alt?.options?.[g.technicalName]?.find((x) => x.value === v.technicalName);
+    if (!entry) return '';
+    if (entry.delta == null) return naText(ctx, entry.reason);
+    if (state.config.options[g.technicalName] === v.technicalName) return `<span class="lm-tile__price is-current">${esc(ctx.t('tiles.current'))}</span>`;
+    const amount = ctx.fmt.money(Math.abs(entry.delta) * matrixFactor(state));
+    const key = Math.abs(entry.delta) < 0.005 ? 'tiles.deltaZero' : (entry.delta > 0 ? 'tiles.deltaPlus' : 'tiles.deltaMinus');
+    return `<span class="lm-tile__price${entry.delta < 0 ? ' is-cheaper' : ''}" data-lm-delta="${entry.delta}">${esc(ctx.t(key, { price: amount }))}</span>`;
+};
+
+/** Text der Zeile eines Schritts: die Wahl (auch bei Zahlenfeldern der Wert) */
+function tilesStepValue(ctx, state, s) {
+    const { data, config } = state;
+    if (s.kind === 'format') return simpleSummary(ctx, state, 'format');
+    if (s.kind === 'material') return materialById(data, config.materialId)?.name || '';
+    if (s.kind === 'delivery') {
+        const dg = deliveryGroup(data);
+        const v = dg ? findValue(dg, config.deliveryValue) : null;
+        const info = v ? deliveryInfo(state, v.technicalName) : null;
+        return v ? [v.name, info?.date ? ctx.fmt.date(info.date) : null].filter(Boolean).join(' · ') : '';
+    }
+    const g = getGroup(data, s.group);
+    const v = findValue(g, config.options[s.group]);
+    let text = v?.name || ctx.t(g?.required ? 'option.choose' : 'option.none');
+    if (g?.type === 'holes' && v && config.holes?.count) text += ` · ${ctx.fmt.int(config.holes.count)}`;
+    return text;
+}
+
+/** Fehler eines Schritts – solche Schritte bleiben offen, damit Meldung und Feld sichtbar sind */
+function tilesStepHasErrors(state, s, errs) {
+    const f = (e) => String(e.field || '');
+    if (s.kind === 'format') return errs.some((e) => /^(format|motifs|perMotif|quantity)/.test(f(e) || e.code || ''));
+    if (s.kind === 'material') return errs.some((e) => f(e) === 'materialId');
+    if (s.kind === 'delivery') return errs.some((e) => f(e) === 'deliveryValue');
+    if (s.kind === 'group') {
+        const g = getGroup(state.data, s.group);
+        return errs.some((e) => f(e) === `options.${s.group}` || (g?.type === 'holes' && f(e).startsWith('holes'))
+            || (isPanelGroup(state.data, s.group) && f(e).startsWith('panelization')));
+    }
+    return false;
+}
+
+/**
+ * Kacheln: Schritte untereinander. Fertige Schritte als Zeile „Material: Aluverbund 3 mm ✓ ändern“, der aktuelle offen
+ * mit Kacheln (Bild, Name, Kurztext, Plaketten, Liefertage, Preis je Kachel), nach der Wahl automatisch weiter. Gruppen
+ * mit nur einer Möglichkeit sind schon gewählt und nur eine Zeile. Am Ende die Zusammenfassung mit „ändern“ je Zeile.
+ * Liste/Karten umschaltbar (gemerkt im Gerät); Preise nur aus calculate (alternatives), nie selbst gerechnet.
+ */
+export function renderTiles(ctx, state) {
+    const { data, config } = state;
+    const material = materialById(data, config.materialId);
+    const { steps, index } = tilesCurrent(data, state);
+    const errs = currentErrors(state);
+    const all = allErrors(state);
+    const alt = tilesAlternatives(state);
+    const dg = deliveryGroup(data);
+    const view = state.tilesView || 'cards';
+    const questions = steps.filter((s) => !s.auto && s.kind !== 'done');
+    const title = (s) => {
+        if (s.kind === 'format') return ctx.t('steps.format');
+        if (s.kind === 'material') return ctx.t('steps.material');
+        if (s.kind === 'delivery') return dg?.name || ctx.t('steps.delivery');
+        return getGroup(data, s.group)?.name || s.group;
+    };
+    const stepTitle = (s, text, n) => `<h3 class="lm-t__title lm-g-title" id="${fieldId(ctx, 'step-title')}" tabindex="-1" data-lm-step-title="${esc(s.key)}">${n ? `<span class="lm-sr">${esc(ctx.t('guided.stepOf', { n, total: questions.length }))} </span>` : ''}${text}</h3>`;
+    const nextBtn = (s, blocked) => {
+        const toDone = steps.slice(steps.indexOf(s) + 1).every((x) => x.auto || x.kind === 'done');
+        return `<div class="lm-t__nav"><button${focusKey(`tiles:next:${s.key}`)} type="button" class="btn btn-primary" data-lm-action="tilesNext" ${blocked ? 'disabled' : ''}>${esc(ctx.t(toDone ? 'tiles.toSummary' : 'guided.next'))}</button></div>`;
+    };
+    const body = (s) => {
+        const n = questions.indexOf(s) + 1;
+        if (s.kind === 'format') {
+            const blocked = all.some((e) => /^(format|motifs|perMotif|quantity)/.test(String(e.field || e.code || '')));
+            return `${stepTitle(s, esc(ctx.t('tiles.formatTitle')), n)}<div class="lm-g-group">${formatQuantityFields(ctx, state)}</div>${nextBtn(s, blocked)}`;
+        }
+        if (s.kind === 'material') {
+            const groups = materialsByCalculation(data);
+            const tiles = (c) => `<div class="lm-tiles">${c.items.map((m) => tile(ctx, {
+                action: 'material', attrs: `data-lm-value="${esc(m.id)}"`, pressed: m.id === config.materialId, title: m.name, text: m.description || '', image: m.image, picture: materialPictogram(m),
+                extra: `${badges(m.badges)}${materialTilePrice(ctx, state, alt, m)}${m.fromPricePerSqm != null && shows(state, 'showFromPrice') ? `<small class="lm-tile__from">${esc(ctx.t('guided.fromPrice', { price: ctx.fmt.money(m.fromPricePerSqm) }))}</small>` : ''}`,
+            })).join('')}</div>`;
+            return `${stepTitle(s, `${esc(ctx.t('guided.materialTitle'))} ${help(ctx, ctx.t('help.material'), fieldId(ctx, 'tm-h'))}`, n)}
+              ${groups.length > 1 ? groups.map((c) => `<div class="lm-g-group"><h4>${esc(c.name)}</h4>${tiles(c)}</div>`).join('') : tiles(groups[0])}
+              ${messageList(ctx, state, errorsFor(state, 'materialId'), 'lm-msgs--error')}${nextBtn(s, false)}`;
+        }
+        if (s.kind === 'delivery') {
+            const cutoff = data.orderCutoff ? ctx.t('delivery.cutoff', { time: data.orderCutoff }) : '';
+            return `${stepTitle(s, `${esc(ctx.t('guided.deliveryTitle'))} ${help(ctx, dg.helpText || cutoff || ctx.t('help.delivery'), fieldId(ctx, 'td-h'))}`, n)}
+              ${deliveryTiles(ctx, state)}${messageList(ctx, state, errorsFor(state, 'deliveryValue'), 'lm-msgs--error')}${nextBtn(s, false)}`;
+        }
+        const g = getGroup(data, s.group);
+        const blocked = all.some((e) => e.field === `options.${s.group}`) || (isPanelGroup(data, s.group) && all.some((e) => String(e.field || '').startsWith('panelization')));
+        return `<div class="lm-g-head">${stepTitle(s, esc(g.name), n)}${infoToggle(ctx, fieldId(ctx, `tg-${g.technicalName}-h`), g.helpText || ctx.t('help.option'), g.name)}</div>
+          ${optionTiles(ctx, state, g, { price: optionTilePrice(ctx, state, alt, g), describe: true })}${replacedHints(ctx, state, g.technicalName)}${messageList(ctx, state, errorsFor(state, `options.${g.technicalName}`), 'lm-msgs--error')}
+          ${g.type === 'holes' ? holeFields(ctx, state) : ''}${isPanelGroup(data, g.technicalName) ? panelFields(ctx, state) : ''}${nextBtn(s, blocked)}`;
+    };
+    const rows = steps.filter((s) => s.kind !== 'done').map((s, i) => {
+        const current = i === index;
+        const open = current || tilesStepHasErrors(state, s, errs);
+        const done = i < index;
+        const rowId = fieldId(ctx, `t-${s.key.replace(/[^\w-]/g, '_')}`);
+        if (!open) {
+            // Gruppen mit nur einer Möglichkeit: gewählt, ohne „ändern“ (und ohne Hinweis zum Ersetzen, der steht in der Box)
+            const change = s.auto ? `<span class="lm-t__auto">${esc(ctx.t('tiles.auto'))}</span>`
+                : `<button${focusKey(`tiles:open:${s.key}`)} type="button" class="lm-t__change btn btn-link p-0" data-lm-action="tilesStep" data-lm-value="${esc(s.key)}" aria-describedby="${rowId}">${esc(ctx.t('summary.change'))}</button>`;
+            const replaced = s.kind === 'group' ? replacedHints(ctx, state, s.group) : '';
+            return `<section class="lm-t is-row${done || s.auto ? ' is-done' : ' is-later'}" data-lm-section="${esc(s.key)}">
+              <span class="lm-t__mark" aria-hidden="true">${done || s.auto ? '✓' : ''}</span>
+              <p class="lm-t__line" id="${rowId}"><b>${esc(title(s))}:</b> <span class="lm-t__val">${esc(tilesStepValue(ctx, state, s))}</span></p>${change}${replaced}</section>`;
+        }
+        return `<section class="lm-t is-open${current ? ' is-current' : ''}${tilesStepHasErrors(state, s, errs) ? ' is-bad' : ''}" data-lm-section="${esc(s.key)}"${current ? ' aria-current="step"' : ''}>
+          <div class="lm-t__body">${body(s)}</div></section>`;
+    }).join('');
+    let finish = '';
+    if (steps[index].kind === 'done') {
+        const price = isFresh(state) && state.result?.valid ? state.result.price : null;
+        const total = price ? `<p class="lm-t__total" data-lm-total="${price.total}">${esc(ctx.t('tiles.sum', { price: ctx.fmt.money(price.total * matrixFactor(state)), mode: ctx.t(state.gross ? 'price.grossShort' : 'price.netShort') }))}</p>` : '';
+        finish = `<section class="lm-t lm-t--finish is-open is-current" data-lm-section="done" aria-current="step"><div class="lm-t__body">
+            ${stepTitle({ key: 'done' }, esc(ctx.t('guided.finishTitle')), 0)}${total}
+            ${referenceField(ctx, state)}${repeatField(ctx, state, { help })}
+            <div class="lm-t__nav"><button${focusKey('tiles:cart')} type="button" class="btn btn-primary btn-buy" data-lm-action="cart" ${canOrder(state) ? '' : 'disabled'}>${esc(ctx.t('cart.add'))}</button></div></div></section>`;
+    }
+    const switcher = `<div class="lm-tv-switch btn-group btn-group-sm" role="group" aria-label="${esc(ctx.t('tiles.viewLabel'))}">${['list', 'cards'].map((v) => `<button${focusKey(`tiles:view:${v}`)} type="button" class="btn btn-outline-secondary${view === v ? ' active' : ''}" data-lm-action="tilesView" data-lm-value="${v}" aria-pressed="${view === v}">${esc(ctx.t(`tiles.view${v === 'list' ? 'List' : 'Cards'}`))}</button>`).join('')}</div>`;
+    return `<div class="lm-tiles-view lm-tv--${view}${material ? '' : ' is-empty'}"><div class="lm-tv-head">${switcher}</div>${rows}${finish}</div>`;
 }
 
 /* ---------- rechte Spalte: Preis, Ihr Produkt, Vorschau ---------- */
@@ -791,14 +976,14 @@ export function renderConfigurator(ctx, state) {
     const { data } = state;
     const switcher = data.allowLayoutSwitch ? `<div class="lm-switch btn-group" role="group" aria-label="${esc(ctx.t('layout.label'))}">
         ${LAYOUTS.map((l) => `<button${focusKey(`layout:${l}`)} type="button" class="btn btn-outline-primary${state.layout === l ? ' active' : ''}" data-lm-action="layout" data-lm-value="${l}" aria-pressed="${state.layout === l}">${esc(ctx.t(`layout.${l}`))}</button>`).join('')}</div>` : '';
-    const views = { guided: renderGuided, simple: renderSimple, compact: renderCompact };
+    const views = { guided: renderGuided, simple: renderSimple, compact: renderCompact, tiles: renderTiles };
     const view = (views[state.layout] || renderCompact)(ctx, state);
-    // einfach: die Schritte fassen sich selbst zu Zeilen zusammen, „Ihr Produkt“ wäre doppelt
+    // einfach und Kacheln: die Schritte fassen sich selbst zu Zeilen zusammen, „Ihr Produkt“ wäre doppelt
     return `<div class="lm-cfg lm-cfg--${state.layout}" data-lm-layout="${state.layout}">
       <div class="lm-cfg__head"><h2 class="lm-cfg__title">${esc(ctx.t('title'))}</h2>${switcher}</div>
       <div class="lm-cfg__grid">
         <div class="lm-cfg__main">${renderNotice(ctx, state)}<div class="lm-card card lm-view">${view}</div></div>
-        <aside class="lm-cfg__aside">${renderPrice(ctx, state)}${state.layout === 'simple' ? '' : renderSummary(ctx, state)}${renderPreview(ctx, state)}</aside>
+        <aside class="lm-cfg__aside">${renderPrice(ctx, state)}${state.layout === 'simple' || state.layout === 'tiles' ? '' : renderSummary(ctx, state)}${renderPreview(ctx, state)}</aside>
       </div>
     </div>`;
 }
