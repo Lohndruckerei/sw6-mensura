@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Mensura\Service\Calculation;
 
+use Doctrine\DBAL\Connection;
 use Lohndruckerei\Mensura\Service\Integration\MaterialSuppliers;
 use Shopware\Core\Content\Media\MediaEntity;
 use Shopware\Core\Framework\Context;
@@ -13,11 +14,18 @@ use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\EqualsAnyFilter;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\EqualsFilter;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\MultiFilter;
+use Shopware\Core\System\SalesChannel\SalesChannelContext;
+use Symfony\Contracts\Cache\CacheInterface;
+use Symfony\Contracts\Cache\ItemInterface;
 
 /**
  * Lädt den Katalog eines Produkts aus der Datenbank (Sprache aus dem Context) in die Form, die die Engine
  * erwartet (siehe Catalog). Gleiches Format wie Demo\DemoCatalog::catalog() – so prüft der Vertragstest
  * dieselbe Engine, die im Shop rechnet.
+ *
+ * Store-API, Konfigurator und Warenkorb laden über loadForSalesChannel(): der Teil ohne EK (Profil, Gruppen, Werte, Sets)
+ * kommt aus dem Katalog-Cache (CatalogCache), der Rest frisch aus der Datenbank. Administration, Testrechner,
+ * Bestellungs-Schnappschuss und Listenpreise laden immer ohne Cache (load, loadForCalculation).
  */
 class CatalogLoader
 {
@@ -55,13 +63,67 @@ class CatalogLoader
     public function __construct(
         private readonly DefinitionInstanceRegistry $registry,
         private readonly ?MaterialSuppliers $materialSuppliers = null,
+        private readonly ?CacheInterface $cache = null,
+        private readonly ?Connection $connection = null,
     ) {
+    }
+
+    /**
+     * Katalog für Store-API, Konfigurator und Warenkorb (nur aktive Profile), mit Katalog-Cache (M26-1 a).
+     */
+    public function loadForSalesChannel(string $productId, SalesChannelContext $salesChannelContext): ?Catalog
+    {
+        $context = $salesChannelContext->getContext();
+        $key = $this->cacheKey($productId, $salesChannelContext);
+        if ($this->cache === null || $key === null) {
+            return $this->load($productId, $context);
+        }
+        $shared = $this->cache->get($key, function (ItemInterface $item) use ($productId, $context): array {
+            $item->expiresAfter(CatalogCache::LIFETIME);
+            $item->tag(CatalogCache::tags());
+
+            // auch „kein aktives Profil“ zwischenspeichern (leeres Array)
+            return CatalogCache::shareable($this->shared($productId, $context, true) ?? []);
+        });
+
+        return $shared === [] ? null : $this->complete($shared, $context);
     }
 
     /**
      * @param bool $onlyActive false nur für den Testrechner der Administration (Profil noch nicht freigeschaltet)
      */
     public function load(string $productId, Context $context, bool $onlyActive = true): ?Catalog
+    {
+        $shared = $this->shared($productId, $context, $onlyActive);
+
+        return $shared === null ? null : $this->complete($shared, $context);
+    }
+
+    /**
+     * Katalog für den Testrechner der Administration: eine Kalkulation mit allen ihren Materialien, ohne Produkt.
+     * Das „Profil“ ist neutral (keine Einschränkungen, keine Aufschläge); als Produkt-ID dient die Kalkulations-ID.
+     */
+    public function loadForCalculation(string $calculationId, Context $context): ?Catalog
+    {
+        if ($this->registry->getRepository('ld_mensura_calculation')->searchIds(new Criteria([$calculationId]), $context)->getTotal() === 0) {
+            return null;
+        }
+        $profileData = array_fill_keys(self::PROFILE_FIELDS, null);
+        $profileData['id'] = $calculationId;
+        $profileData['productId'] = $calculationId;
+        $profileData['active'] = true;
+        $profileData['materials'] = [['id' => $calculationId, 'calculationId' => $calculationId, 'materialId' => null, 'position' => 0, 'surchargePercent' => null]];
+        $profileData['options'] = [];
+
+        return $this->complete(['product' => ['id' => $calculationId, 'taxId' => null], 'profile' => $profileData] + $this->options($context), $context);
+    }
+
+    /**
+     * Teil des Katalogs ohne EK (CatalogCache::SHAREABLE): Produktprofil, Steuer-ID, Optionsgruppen, -werte, -sets.
+     *
+     * @return array<string, mixed>|null null = kein (aktives) Profil
+     */
+    private function shared(string $productId, Context $context, bool $onlyActive): ?array
     {
         $criteria = (new Criteria())
             ->addFilter(new EqualsFilter('productId', $productId))
@@ -89,33 +151,82 @@ class CatalogLoader
         $product = $context->enableInheritance(fn (Context $inherited) => $this->registry->getRepository('product')->search(new Criteria([$productId]), $inherited)->first());
         $taxId = $product instanceof Entity && $product->has('taxId') ? $product->get('taxId') : null;
 
-        return $this->build($profileData, $productId, $taxId, $context);
+        return ['product' => ['id' => $productId, 'taxId' => $taxId], 'profile' => $profileData] + $this->options($context);
     }
 
     /**
-     * Katalog für den Testrechner der Administration: eine Kalkulation mit allen ihren Materialien, ohne Produkt.
-     * Das „Profil“ ist neutral (keine Einschränkungen, keine Aufschläge); als Produkt-ID dient die Kalkulations-ID.
+     * Alle Optionsgruppen, -werte und -sets (ohne EK).
+     *
+     * @return array{groups: array<string, mixed>, values: array<string, mixed>, sets: array<string, mixed>}
      */
-    public function loadForCalculation(string $calculationId, Context $context): ?Catalog
+    private function options(Context $context): array
     {
-        if ($this->registry->getRepository('ld_mensura_calculation')->searchIds(new Criteria([$calculationId]), $context)->getTotal() === 0) {
+        $groups = [];
+        foreach ($this->registry->getRepository('ld_mensura_option_group')->search(new Criteria(), $context)->getEntities() as $group) {
+            $groups[$group->getUniqueIdentifier()] = $this->fields($group, self::GROUP_FIELDS);
+        }
+        $values = [];
+        $criteria = (new Criteria())->addAssociation('media');
+        foreach ($this->registry->getRepository('ld_mensura_option_value')->search($criteria, $context)->getEntities() as $value) {
+            $data = $this->fields($value, self::VALUE_FIELDS);
+            $data['mediaUrl'] = $this->mediaUrl($value->get('media'));
+            $values[$data['id']] = $data;
+        }
+        $sets = [];
+        $criteria = (new Criteria())->addAssociation('groups');
+        foreach ($this->registry->getRepository('ld_mensura_option_set')->search($criteria, $context)->getEntities() as $set) {
+            $data = $this->fields($set, ['id', 'technicalName', 'name']);
+            $data['groups'] = [];
+            foreach ($set->get('groups') ?? [] as $row) {
+                $data['groups'][] = $this->fields($row, ['id', 'optionGroupId', 'position', 'required']);
+            }
+            $sets[$data['id']] = $data;
+        }
+
+        return ['groups' => $groups, 'values' => $values, 'sets' => $sets];
+    }
+
+    /** Schlüssel im Katalog-Cache (auch für den Shop-Test tests/Backend/Shop/katalog-cache.php); null = ohne Cache. */
+    public function cacheKey(string $productId, SalesChannelContext $salesChannelContext): ?string
+    {
+        if ($this->cache === null) {
             return null;
         }
-        $profileData = array_fill_keys(self::PROFILE_FIELDS, null);
-        $profileData['id'] = $calculationId;
-        $profileData['productId'] = $calculationId;
-        $profileData['active'] = true;
-        $profileData['materials'] = [['id' => $calculationId, 'calculationId' => $calculationId, 'materialId' => null, 'position' => 0, 'surchargePercent' => null]];
-        $profileData['options'] = [];
+        $context = $salesChannelContext->getContext();
 
-        return $this->build($profileData, $calculationId, null, $context);
+        return CatalogCache::key(
+            $productId,
+            $salesChannelContext->getSalesChannelId(),
+            array_values($context->getLanguageIdChain()),
+            $salesChannelContext->getCurrentCustomerGroup()->getId(),
+            $context->getVersionId(),
+            $this->schema(),
+        );
+    }
+
+    /** Stand der Mensura-Migrationen für den Cache-Schlüssel (eine Migration schreibt ohne DAL-Ereignis). */
+    private function schema(): string
+    {
+        if ($this->connection === null) {
+            return '';
+        }
+
+        return (string) $this->connection->fetchOne(
+            "SELECT CONCAT(COUNT(*), '-', COALESCE(MAX(`update`), '')) FROM `migration` WHERE `class` LIKE :prefix",
+            // PHP-Literal mit vier Backslashes = zwei im String = ein maskierter Backslash im LIKE-Muster
+            ['prefix' => 'Lohndruckerei\\\\Mensura\\\\Migration%'],
+        );
     }
 
     /**
-     * @param array<string, mixed> $profileData
+     * Katalog aus dem Teil ohne EK (shared, ggf. aus dem Cache) und den frisch geladenen Teilen mit EK, Kosten und
+     * Aufschlägen: Kalkulationen, Materialien, Kundengruppen-Regeln und -Staffeln, Logistikregeln.
+     *
+     * @param array<string, mixed> $shared
      */
-    private function build(array $profileData, string $productId, ?string $taxId, Context $context): ?Catalog
+    private function complete(array $shared, Context $context): ?Catalog
     {
+        $profileData = $shared['profile'];
         $calculationIds = array_values(array_unique(array_column($profileData['materials'], 'calculationId')));
         if ($calculationIds === []) {
             return null;
@@ -162,27 +273,6 @@ class CatalogLoader
             }
         }
 
-        $groups = [];
-        foreach ($this->registry->getRepository('ld_mensura_option_group')->search(new Criteria(), $context)->getEntities() as $group) {
-            $groups[$group->getUniqueIdentifier()] = $this->fields($group, self::GROUP_FIELDS);
-        }
-        $values = [];
-        $criteria = (new Criteria())->addAssociation('media');
-        foreach ($this->registry->getRepository('ld_mensura_option_value')->search($criteria, $context)->getEntities() as $value) {
-            $data = $this->fields($value, self::VALUE_FIELDS);
-            $data['mediaUrl'] = $this->mediaUrl($value->get('media'));
-            $values[$data['id']] = $data;
-        }
-        $sets = [];
-        $criteria = (new Criteria())->addAssociation('groups');
-        foreach ($this->registry->getRepository('ld_mensura_option_set')->search($criteria, $context)->getEntities() as $set) {
-            $data = $this->fields($set, ['id', 'technicalName', 'name']);
-            $data['groups'] = [];
-            foreach ($set->get('groups') ?? [] as $row) {
-                $data['groups'][] = $this->fields($row, ['id', 'optionGroupId', 'position', 'required']);
-            }
-            $sets[$data['id']] = $data;
-        }
         $rules = [];
         foreach ($this->registry->getRepository('ld_mensura_customer_group_rule')->search(new Criteria(), $context)->getEntities() as $rule) {
             $rules[] = $this->fields($rule, ['calculationId', 'customerGroupId', 'surchargePercent', 'priceRounding']);
@@ -224,13 +314,13 @@ class CatalogLoader
         }
 
         return new Catalog([
-            'product' => ['id' => $productId, 'taxId' => $taxId],
+            'product' => $shared['product'],
             'profile' => $profileData,
             'calculations' => $calculations,
             'materials' => $materials,
-            'groups' => $groups,
-            'values' => $values,
-            'sets' => $sets,
+            'groups' => $shared['groups'],
+            'values' => $shared['values'],
+            'sets' => $shared['sets'],
             'customerGroupRules' => $rules,
             'customerGroupTiers' => $groupTiers,
             'logisticsRules' => $logisticsRules,

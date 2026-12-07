@@ -128,7 +128,14 @@
         <!-- Preis-Engine, Store-API, Demo-Daten -->
         <service id="Lohndruckerei\Mensura\Service\Calculation\PriceEngine"/>
         <service id="Lohndruckerei\Mensura\Service\Calculation\ConfiguratorBuilder"/>
-        <service id="Lohndruckerei\Mensura\Service\Calculation\CatalogLoader"/>
+        <!-- Katalog-Cache (M26-1 a, CatalogCache): nur der Teil ohne EK in cache.object, verworfen über Tags;
+             public für den Shop-Test tests/Backend/Shop/katalog-cache.php -->
+        <service id="Lohndruckerei\Mensura\Service\Calculation\CatalogLoader" public="true">
+            <argument type="service" id="Shopware\Core\Framework\DataAbstractionLayer\DefinitionInstanceRegistry"/>
+            <argument type="service" id="Lohndruckerei\Mensura\Service\Integration\MaterialSuppliers"/>
+            <argument type="service" id="cache.object"/>
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+        </service>
         <service id="Lohndruckerei\Mensura\Service\Calculation\ContextFactory"/>
         <!-- „Einstellungen wie Best.-Nr. …“ (N3): Prüfung von repeatOf und Liste früherer Positionen -->
         <service id="Lohndruckerei\Mensura\Service\Repeat\DbalRepeatOfLookup"/>

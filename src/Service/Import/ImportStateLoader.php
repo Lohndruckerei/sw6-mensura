@@ -30,7 +30,7 @@ class ImportStateLoader
         'properties', 'supplierCodes', 'shippingClass', 'pickupAllowed', 'layout',
     ];
     private const GROUP_FIELDS = ['type', 'displayType', 'required', 'scope', 'visibleWhen', 'position'];
-    private const VALUE_FIELDS = ['optionGroupId', 'code', 'deliveryDays', 'width', 'height', 'printMargin', 'minDeliveryDays', 'position', 'shippingClass', 'holePattern', 'holeCount'];
+    private const VALUE_FIELDS = ['optionGroupId', 'code', 'deliveryDays', 'width', 'height', 'printMargin', 'minDeliveryDays', 'position', 'shippingClass', 'holePattern', 'holeCount', 'printSides', 'printWhite', 'printWhiteOrder'];
     private const ASSIGNMENT_FIELDS = ['calculationId', 'materialId', 'optionValueId', 'active', 'isDefault', 'position', 'priceComponents', 'conditions', 'tiers'];
     private const PROFILE_FIELDS = [
         'productId', 'active', 'type', 'layout', 'widthMin', 'widthMax', 'heightMin', 'heightMax', 'minQuantity', 'minimumPriceSale',

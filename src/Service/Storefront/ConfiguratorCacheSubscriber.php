@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Mensura\Service\Storefront;
 
+use Lohndruckerei\Mensura\Service\Calculation\CatalogCache;
 use Shopware\Core\Framework\Adapter\Cache\CacheInvalidator;
 use Shopware\Core\Framework\Adapter\Cache\Event\HttpCacheCookieEvent;
 use Shopware\Core\Framework\DataAbstractionLayer\Event\EntityWrittenContainerEvent;
@@ -13,6 +14,8 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 /**
  * HTTP-Cache und Konfigurator-Daten auf der Produktseite (Regeln in ConfiguratorCache, ENTWICKLUNG „Cache“):
  * (a) Kundengruppe in den Cache-Hash, wenn sie von der Standardgruppe abweicht; (b) Tag verwerfen bei Mensura-Schreiben.
+ * Dazu der Katalog-Cache (CatalogCache, M26-1 a): sofort verworfen (`force`, ohne Shopwares verzögerte Invalidierung),
+ * damit ein Preis nach einer Änderung im Admin gleich Schritt hält.
  */
 class ConfiguratorCacheSubscriber implements EventSubscriberInterface
 {
@@ -47,6 +50,9 @@ class ConfiguratorCacheSubscriber implements EventSubscriberInterface
             if ($written instanceof EntityWrittenEvent) {
                 $names[] = $written->getEntityName();
             }
+        }
+        if (CatalogCache::invalidates($names)) {
+            $this->invalidator->invalidate(CatalogCache::tags(), true);
         }
         if (ConfiguratorCache::invalidates($names)) {
             $this->invalidator->invalidate([ConfiguratorCache::TAG]);

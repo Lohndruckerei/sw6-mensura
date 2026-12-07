@@ -22,6 +22,35 @@ final class PrintSpec
     public const WHITE = [self::WHITE_NONE, 'partial', 'full'];
     public const WHITE_ORDER = ['under', 'over', 'only'];
 
+    /**
+     * Prüfregeln je Feld des Optionswerts (Spalte => [Feld, Bezeichnung, erlaubte Werte]), gemeinsam für
+     * PrintSpecValidator (Schreiben über die DAL) und den Sortiment-Import.
+     */
+    public const FIELDS = [
+        'print_sides' => ['printSides', 'Seiten', self::SIDES],
+        'print_white' => ['printWhite', 'Weißdruck', self::WHITE],
+        'print_white_order' => ['printWhiteOrder', 'Weiß-Reihenfolge', self::WHITE_ORDER],
+    ];
+
+    /** Fehlermeldung für einen ungültigen Wert eines Felds (Spalte aus FIELDS) oder null, wenn er gültig oder leer ist. */
+    public static function violation(string $column, mixed $value): ?string
+    {
+        if ($value === null || !isset(self::FIELDS[$column])) {
+            return null;
+        }
+        [, $label, $allowed] = self::FIELDS[$column];
+        $valid = match ($column) {
+            'print_sides' => self::isSides($value),
+            'print_white' => self::isWhite($value),
+            default => self::isWhiteOrder($value),
+        };
+        if ($valid) {
+            return null;
+        }
+
+        return \sprintf('Ungültige Angabe „%s“ für %s. Erlaubt: %s oder leer.', \is_scalar($value) ? (string) $value : get_debug_type($value), $label, implode(', ', $allowed));
+    }
+
     public static function isSides(mixed $value): bool
     {
         return \is_int($value) && \in_array($value, self::SIDES, true);

@@ -28,7 +28,7 @@ class ConfiguratorData
      */
     public function forProduct(string $productId, SalesChannelContext $context): ?array
     {
-        $catalog = $this->loader->load($productId, $context->getContext());
+        $catalog = $this->loader->loadForSalesChannel($productId, $context);
         if ($catalog === null) {
             return null;
         }

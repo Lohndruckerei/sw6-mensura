@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lohndruckerei\Mensura\Tests\Backend;
 
 use Lohndruckerei\Mensura\Migration\Migration1794200700PrintSpec;
+use Lohndruckerei\Mensura\Migration\Migration1794200800PrintSpecDefaults;
 use Lohndruckerei\Mensura\Service\Calculation\Catalog;
 use Lohndruckerei\Mensura\Service\Calculation\CalculationResult;
 use Lohndruckerei\Mensura\Service\Calculation\PriceEngine;
@@ -84,6 +85,33 @@ final class PrintSpecTest extends TestCase
                 self::assertTrue($order === null || PrintSpec::isWhiteOrder($order), $group . '/' . $value);
             }
         }
+    }
+
+    public function testFollowUpDefaultsM26Only(): void
+    {
+        // Benutzerentscheidung Runde 26 a/a/a
+        self::assertSame([
+            'druck' => ['mehrseitig' => ['print_sides' => 1]],
+            'weissdruck' => [
+                'weissdruck-partiell-4c' => ['print_white_order' => 'under'],
+                'weissdruck-flaechig-4c' => ['print_white_order' => 'under'],
+                '4c-weissdruck-flaechig' => ['print_white_order' => 'over'],
+            ],
+        ], Migration1794200800PrintSpecDefaults::DEFAULTS);
+        $checks = ['print_sides' => PrintSpec::isSides(...), 'print_white' => PrintSpec::isWhite(...), 'print_white_order' => PrintSpec::isWhiteOrder(...)];
+        foreach (Migration1794200800PrintSpecDefaults::DEFAULTS as $group => $values) {
+            foreach ($values as $value => $columns) {
+                foreach ($columns as $column => $default) {
+                    self::assertTrue($checks[$column]($default), $group . '/' . $value . '/' . $column);
+                    // nur Felder, die die erste Migration leer ließ
+                    $first = Migration1794200700PrintSpec::DEFAULTS[$group][$value];
+                    self::assertNull($first[array_search($column, array_keys($checks), true)], $group . '/' . $value . '/' . $column);
+                }
+            }
+        }
+        // 5-0-dn bleibt 1/full/over
+        self::assertArrayNotHasKey('farbigkeit', Migration1794200800PrintSpecDefaults::DEFAULTS);
+        self::assertSame([1, 'full', 'over'], Migration1794200700PrintSpec::DEFAULTS['farbigkeit']['5-0-dn']);
     }
 
     /**

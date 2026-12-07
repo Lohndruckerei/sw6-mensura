@@ -161,7 +161,7 @@ class MensuraStoreApiController
         if (!\is_array($configuration) || !\is_string($configuration['productId'] ?? null) || preg_match(self::ID_PATTERN, $configuration['productId']) !== 1) {
             return $this->error(400, 'request.invalid_configuration', 'configuration.productId fehlt oder ist ungültig');
         }
-        $catalog = $this->loader->load($configuration['productId'], $context->getContext());
+        $catalog = $this->loader->loadForSalesChannel($configuration['productId'], $context);
         if ($catalog === null) {
             return $this->error(404, 'product.not_configurable', 'Produkt hat kein Mensura-Profil');
         }

@@ -857,6 +857,11 @@ dann die Kalkulation. Spalte „Abholung“ (ja/nein) in Materialien → `pickup
   „Bohrung auto nur mit Datei“ (ja/nein). Gefüllte Zellen setzen ihren Schlüssel, leere lassen bestehende stehen.
 - Bestehende Werte werden über Gruppe und technischen Namen gefunden (z. B. bohrung|ecken-4), es entsteht nichts doppelt.
 
+**Druckangaben (M25-1, 07.12.2026):** Optionen je Wert „Druck Seiten“ → `printSides` (1 oder 2), „Druck Weiß“ →
+`printWhite` (none, partial, full), „Druck Weiß-Reihenfolge“ → `printWhiteOrder` (under, over, only); feste Werte wie in
+INTEGRATION.md 1 „Druckangaben `print`“, sonst Fehler im Probelauf (gleiche Regeln wie `PrintSpecValidator`).
+Leere Zelle = keine Angabe: neue Werte bleiben leer, gepflegte Angaben bleiben stehen.
+
 **Rechenbarkeit schon im Probelauf:**
 - Jede Pflichtgruppe (Typ `standard` oder `holes`) im Optionsset einer Kalkulation aus dem Template braucht je Material mindestens einen aktiven zugeordneten Wert (Optionspreis ohne Material oder für dieses Material). Sonst ist das ein Fehler im Blatt Optionspreise („nicht rechenbar“). Werte ohne Aufpreis brauchen deshalb trotzdem eine Zeile.
 - Verlangt die Kalkulation feste Formate (`formatMode = fixed`), braucht es ebenso einen zugeordneten Wert einer Format-Gruppe.

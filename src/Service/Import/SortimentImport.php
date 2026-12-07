@@ -6,6 +6,7 @@ namespace Lohndruckerei\Mensura\Service\Import;
 
 use Lohndruckerei\Mensura\Service\Calculation\Holes;
 use Lohndruckerei\Mensura\Service\Calculation\Layout;
+use Lohndruckerei\Mensura\Service\Calculation\PrintSpec;
 use Lohndruckerei\Mensura\Service\Calculation\ShippingClass;
 
 /**
@@ -97,6 +98,10 @@ final class SortimentImport
         // Bohrungen (I8, nur Gruppe vom Typ holes): Bohrbild (Holes::PATTERNS) und feste Anzahl je Stück
         'Bohrbild' => ['holePattern', 'enum:holePattern'],
         'Bohrungen je Stk' => ['holeCount', 'int'],
+        // Druckangaben (M25-1, INTEGRATION.md 1 „print“): leer = keine Angabe; Werte wie PrintSpec::FIELDS
+        'Druck Seiten' => ['printSides', 'print:print_sides'],
+        'Druck Weiß' => ['printWhite', 'print:print_white'],
+        'Druck Weiß-Reihenfolge' => ['printWhiteOrder', 'print:print_white_order'],
     ];
 
     /**
@@ -913,6 +918,18 @@ final class SortimentImport
             $raw = $row[$column];
             if (trim($raw) === '') {
                 // leere Zelle: Feld nicht setzen (neu: Standardwert der Definition, Bestand: bleibt, wie er ist)
+                continue;
+            }
+            if (str_starts_with($type, 'print:')) {
+                // Druckangaben: feste Vertragswerte (PrintSpec, gleiche Regeln wie PrintSpecValidator)
+                $printColumn = substr($type, 6);
+                $value = $printColumn === 'print_sides' ? (self::integer($raw) ?? trim($raw)) : trim($raw);
+                $message = PrintSpec::violation($printColumn, $value);
+                if ($message !== null) {
+                    $this->plan->error($sheet, \sprintf('%s: Spalte „%s“: %s', $record['label'], $column, $message));
+                    continue;
+                }
+                $this->set($record, $sheet, $field, $value);
                 continue;
             }
             $value = match (true) {

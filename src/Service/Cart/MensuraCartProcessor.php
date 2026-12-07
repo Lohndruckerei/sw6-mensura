@@ -72,7 +72,7 @@ class MensuraCartProcessor implements CartProcessorInterface
                 continue;
             }
             $productId = (string) $lineItem->getReferencedId();
-            $catalogs[$productId] ??= $this->loader->load($productId, $context->getContext());
+            $catalogs[$productId] ??= $this->loader->loadForSalesChannel($productId, $context);
             $catalog = $catalogs[$productId];
             $calculationContext ??= $this->contextFactory->fromSalesChannelContext($context);
 
