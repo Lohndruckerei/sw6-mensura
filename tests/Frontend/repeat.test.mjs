@@ -291,7 +291,8 @@ test('jedes fokussierbare Element des Wahlfelds hat eine eindeutige Kennung (all
     P.pickRepeat(c, FIRST.lineItemId);
     await P.checkRepeatInput(c, cl, 'x');
     for (const layout of S.LAYOUTS) {
-        const html = R.renderConfigurator(ctx, { ...c.state, layout, step: 'delivery' });
+        // Kacheln: Wahlfeld in der Übersicht am Ende (Schritt done)
+        const html = R.renderConfigurator(ctx, { ...c.state, layout, step: layout === 'tiles' ? 'done' : 'delivery' });
         const seen = new Set();
         for (const el of parse(createDocument(), html).querySelectorAll('*').filter(isFocusable)) {
             const key = focusKeyOf(el);

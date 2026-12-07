@@ -6,16 +6,17 @@
  */
 
 import { chosenEntry, droppedHint, repeatLabel } from './repeat.js';
-import { currentStep, isFresh } from './state.js';
+import { currentStep, isFresh, tilesCurrent } from './state.js';
 import { esc } from './util.js';
 
 /** Grund (Vertrag) → Snippet-Schlüssel */
 const REASON_KEYS = { not_found: 'repeat.reasonNotFound', foreign: 'repeat.reasonForeign', not_configurable: 'repeat.reasonNotConfigurable' };
 
-/** Steht das Wahlfeld in der aktuellen Ansicht? (kompakt, einfach: immer; geführt: im letzten Schritt) */
+/** Steht das Wahlfeld in der aktuellen Ansicht? (kompakt, einfach: immer; geführt: im letzten Schritt; Kacheln: in der Übersicht) */
 export function repeatFieldShown(state) {
     if (!state.repeat?.enabled) return false;
     if (state.layout === 'guided') return currentStep(state.data, state).kind === 'delivery';
+    if (state.layout === 'tiles') return tilesCurrent(state.data, state).step.kind === 'done';
     return true;
 }
 

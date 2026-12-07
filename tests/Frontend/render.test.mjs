@@ -54,7 +54,8 @@ async function controller(opts = {}) {
 test('Fixture-Client: jeder Beispielfall liefert genau sein Sollergebnis', async () => {
     const fc = client();
     for (const c of cases) {
-        const res = await fc.calculate(c.request);
+        // Preise je Kachel nur auf Anfrage (alternatives: true), wie im Vertrag
+        const res = await fc.calculate(c.request, { alternatives: Boolean(c.expected.alternatives) });
         const { delivery, ...rest } = res;
         assert.deepEqual(rest, c.expected, c.name);
         assert.ok(Array.isArray(delivery));

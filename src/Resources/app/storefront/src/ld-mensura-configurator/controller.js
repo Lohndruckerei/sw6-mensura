@@ -24,8 +24,9 @@ export class MensuraController {
     dispatch(action, { render = true, typing = false } = {}) {
         const before = this.state;
         this.state = apply(this.state, action);
-        // auch beim Materialwechsel, wenn das Material geführt darstellt (materials[].layout)
-        const layoutNeedsMatrix = before.layout !== this.state.layout && this.state.layout === 'guided';
+        // auch beim Materialwechsel, wenn das Material geführt bzw. als Kacheln darstellt (materials[].layout):
+        // geführt braucht die Matrix, Kacheln die Preise je Kachel (alternatives)
+        const layoutNeedsMatrix = before.layout !== this.state.layout && (this.state.layout === 'guided' || this.state.layout === 'tiles');
         if (CONFIG_ACTIONS.has(action.type) || layoutNeedsMatrix) {
             if (typing) { this.scheduled.cancel(); this.scheduledTyping(); } else { this.scheduledTyping.cancel(); this.scheduled(); }
         }
@@ -43,7 +44,9 @@ export class MensuraController {
     async calculate() {
         const configuration = toConfiguration(this.state);
         const matrix = this.state.layout === 'guided';
-        const key = configKey(configuration) + (matrix ? '|m' : '');
+        // Preise je Kachel nur in der Darstellung Kacheln anfragen (Vertrag „Kacheln“ – alternatives)
+        const alternatives = this.state.layout === 'tiles';
+        const key = configKey(configuration) + (matrix ? '|m' : '') + (alternatives ? '|a' : '');
         if (key === this.lastRequestKey && this.state.result && !this.state.netError) return this.state;
         this.lastRequestKey = key;
         const seq = ++this.seq;
@@ -53,7 +56,7 @@ export class MensuraController {
         this.onChange(this.state, { type: 'pending' });
         const run = (async () => {
             try {
-                const result = await this.client.calculate(configuration, { matrix, signal: this.abort?.signal });
+                const result = await this.client.calculate(configuration, { matrix, alternatives, signal: this.abort?.signal });
                 if (seq !== this.seq) return;
                 this.state = apply(this.state, { type: 'result', result });
                 this.onChange(this.state, { type: 'result' });

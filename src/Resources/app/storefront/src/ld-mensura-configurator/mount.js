@@ -7,7 +7,7 @@ import { listenForAnalysis, listenForArtwork } from './artwork.js';
 import { MensuraController } from './controller.js';
 import { FixtureClient, loadFixturesFromUrl, StoreApiClient, StorefrontClient } from './api-client.js';
 import { announcementFor, renderConfigurator } from './render.js';
-import { configKey, decodeHash, encodeHash, FIELD_PATHS, getGroup, isFresh, nextStepKey, guidedSteps, normalizeStep, toConfiguration } from './state.js';
+import { configKey, decodeHash, encodeHash, FIELD_PATHS, findValue, getGroup, isFresh, nextStepKey, guidedSteps, normalizeStep, TILES_VIEWS, tilesNextKey, toConfiguration } from './state.js';
 import { focusStepTitle, isKeepable, redrawKeepingFocus } from './redraw.js';
 import { createFormatter, createTranslator } from './util.js';
 import { browserStorage, rememberChoice, resolveLayout } from './layout-test.js';
@@ -54,6 +54,20 @@ export function noticeText(app) {
     const box = [...app.querySelectorAll('.lm-notice')][0];
     if (!box) return '';
     return [...box.querySelectorAll('*')].filter((e) => e.tagName === 'LI').map((li) => li.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' ');
+}
+
+/** Kacheln: gemerkte Ansicht Liste/Karten (im Gerät) */
+export const TILES_VIEW_KEY = 'ldMensuraTilesView';
+
+/**
+ * Kacheln: nach der Wahl in einer Gruppe automatisch weiter? Nicht bei Teilung (es folgen Eingaben) und nicht bei
+ * Bohrungen mit Lage (Anzahl, Durchmesser, Randabstand folgen) – dort führt „Weiter“.
+ */
+export function tilesAutoNext(data, groupName, value) {
+    const g = getGroup(data, groupName);
+    if (!g || g.visibleWhen) return false;
+    if (g.type === 'holes') return !value || (findValue(g, value)?.holePattern || 'none') === 'none';
+    return true;
 }
 
 /** „Zurück“ in der geführten Darstellung: vorheriger Schritt; `first`, wenn das der erste ist („Zurück“ wird dann gesperrt) */
@@ -132,6 +146,11 @@ export async function mountConfigurator(el, options = {}) {
             frame = { raf: requestAnimationFrame(run), timer: setTimeout(run, 100) };
         },
     });
+
+    // Kacheln: Liste oder Karten – gemerkte Wahl, sonst am Handy Liste, sonst Karten (Vertrag „Kacheln“)
+    const storedView = storage.get(TILES_VIEW_KEY);
+    const narrow = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 575.98px)').matches;
+    controller.dispatch({ type: 'tilesView', value: TILES_VIEWS.includes(storedView) ? storedView : (narrow ? 'list' : 'cards') }, { render: false });
 
     // Vorschau der Druckdatei (LdProba, docs/INTEGRATION.md 8): zuhören, gefragt wird nach dem ersten Zeichnen
     const artworkProductId = options.productId ?? data.productId;
@@ -242,7 +261,12 @@ export async function mountConfigurator(el, options = {}) {
         try {
             redrawKeepingFocus(app, renderConfigurator(ctx, controller.state), { doc: document, keepValue: Boolean(controller.state.editing) });
             // automatisch weiter (Kachel gewählt): im neuen Schritt bei der Überschrift beginnen
-            if (pendingStepTitle) { pendingStepTitle = false; focusStepTitle(app, document); }
+            if (pendingStepTitle) {
+                pendingStepTitle = false;
+                const title = focusStepTitle(app, document);
+                // Kacheln: Schritte stehen untereinander – den neuen Schritt ins Bild holen
+                if (title && controller.state.layout === 'tiles') title.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+            }
             if (pendingCart) { pendingCart = false; app.querySelector('[data-lm-action="cart"]')?.focus({ preventScroll: false }); }
             if (pendingFocusId) { document.getElementById(pendingFocusId)?.focus(); pendingFocusId = null; }
         } finally { redrawing = false; }
@@ -273,6 +297,12 @@ export async function mountConfigurator(el, options = {}) {
         el.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
     }
 
+    /** Kacheln: zur nächsten Frage (Schritte mit nur einer Möglichkeit übersprungen), am Ende die Zusammenfassung */
+    function goTilesNext() {
+        pendingStepTitle = true;
+        controller.dispatch({ type: 'step', key: tilesNextKey(data, controller.state) });
+    }
+
     async function addToCart() {
         try {
             const res = await controller.addToCart();
@@ -300,17 +330,30 @@ export async function mountConfigurator(el, options = {}) {
             case 'material':
                 controller.dispatch({ type: 'material', id: value });
                 if (s.layout === 'guided') goNext({ auto: true });
+                else if (s.layout === 'tiles' && controller.state.layout === 'tiles') goTilesNext();
                 break;
             case 'option':
                 controller.dispatch({ type: 'option', group: btn.getAttribute('data-lm-group'), value });
                 // Teilungsgruppe: nicht automatisch weiter – dort folgen ggf. Eingaben (Bahnen, Kommentar)
                 if (s.layout === 'guided' && !getGroup(data, btn.getAttribute('data-lm-group'))?.visibleWhen) goNext({ auto: true });
+                else if (s.layout === 'tiles' && tilesAutoNext(data, btn.getAttribute('data-lm-group'), value)) goTilesNext();
                 break;
             case 'formatValue':
                 controller.dispatch({ type: 'formatValue', width: Number(btn.getAttribute('data-lm-width')), height: Number(btn.getAttribute('data-lm-height')) });
                 break;
             case 'delivery':
                 controller.dispatch({ type: 'delivery', value });
+                if (s.layout === 'tiles') goTilesNext();
+                break;
+            case 'tilesStep':
+                // Kacheln: „ändern“ klappt den Schritt an Ort und Stelle auf, Fokus auf dessen Überschrift
+                pendingStepTitle = true;
+                controller.dispatch({ type: 'step', key: value });
+                break;
+            case 'tilesNext': goTilesNext(); break;
+            case 'tilesView':
+                controller.dispatch({ type: 'tilesView', value });
+                storage.set(TILES_VIEW_KEY, controller.state.tilesView);
                 break;
             case 'matrix':
                 controller.dispatch({ type: 'matrix', quantity: Number(btn.getAttribute('data-lm-quantity')), delivery: btn.getAttribute('data-lm-delivery') });
