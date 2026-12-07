@@ -206,10 +206,19 @@ Kunde ─► Mensura-Konfigurator ─► Warenkorb (Produktposition + Konfigurat
   - Fehler (`errors`) stehen **nicht** darin; ungültige Konfigurationen behandelt der Warenkorb wie bisher.
   - Wird bei jeder Warenkorbberechnung neu gesetzt (ersetzt, nicht angehängt). `message` ist in der Sprache des
     Verkaufskanal-Kontexts der Berechnung. Keine Preise, kein EK.
+  - **Präzisierung (Benutzer, 07.12.2026): Eingabe-Hinweise bleiben erhalten.** Im Payload steht die bereits bereinigte
+    Konfiguration; eine Neuberechnung im Warenkorb erzeugt Hinweise zur ursprünglichen Eingabe deshalb nicht erneut.
+    Diese Eingabe-Hinweise (`repeat.dropped`, `option.*` wie replaced/reset/fixed/excluded/removed/unknown sowie
+    Zurücksetzen von Material, Format, Menge, Lieferzeit) übernimmt die Neuberechnung aus dem vorigen Payload – je Feld
+    einmal; ein neuer Hinweis desselben Felds geht vor. Ihr Text bleibt in der Sprache von cart/add. Alle übrigen
+    Hinweise werden bei jeder Berechnung ersetzt.
   - Friert mit dem Payload in der Bestellposition ein (Stand der letzten Warenkorbberechnung vor der Bestellung); der
     Schnappschuss `ld_mensura_order_line_item` bleibt unverändert.
   - Leser (Partnerportal, Opus, Proba) nehmen Mensura-Hinweise vorrangig vor eigenen Ableitungen, auch für dasselbe Feld.
   - Beispiel: `docs/contract/fixtures/payload/hints.example.json`.
+  - **Umgesetzt (Kern, 07.12.2026, Merge kern/payload-hints cf4638d):** `Service/Cart/LineItemFactory`, Test
+    `PayloadHintsTest`. Shop-Test SW10100 (Gast): ohne Hinweis `[]`; ungültiges repeatOf → `repeat.dropped` (reason
+    foreign); 5-5-partiell → `option.replaced` (taken 4-0); beide bleiben nach erneutem GET checkout/cart erhalten.
 - `ldDeliveryDate` setzt Mensura, wenn die Kalkulation eine Lieferzeit-Gruppe hat (Wert mit Werktagen; Annahmeschluss
   und Arbeitstage-Kalender beachtet). Der `DeliveryDateResolver` des LieferLotse übernimmt den Termin dann in die
   Lieferantenbestellung („Quelle Termin: lineItem.payload.ldDeliveryDate“). Ohne Lieferzeit-Gruppe fällt der LieferLotse
