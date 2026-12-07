@@ -1,0 +1,18 @@
+{
+  "ldMensura": {
+    "schema": 1,
+    "calculation": "folie-weiss",
+    "material": { "id": "0eab4df54e8230bc4fe24d31950d9ef1", "key": "orajet-3551", "name": "Orajet 3551 weiß glänzend" },
+    "format": { "width": 1000, "height": 500, "rotated": false, "unit": "mm" },
+    "motifs": 1, "perMotif": 10,
+    "options": [
+      { "group": "druck", "groupName": "Druck", "value": "1-motiv", "valueName": "1 Motiv" },
+      { "group": "schnitt", "groupName": "Schnitt", "value": "kontur", "valueName": "Konturschnitt" }
+    ],
+    "delivery": "standard",
+    "hints": [
+      { "code": "repeat.dropped", "field": "repeatOf", "reason": "not_found", "message": "Die gewählte frühere Position wurde nicht gefunden. Die Bestellung läuft ohne Bezug weiter." },
+      { "code": "option.replaced", "field": "options.entgittern", "requested": "nein", "taken": "ja", "message": "„nicht entgittert“ gibt es für dieses Produkt nicht. Wir haben „entgittert“ gewählt." }
+    ]
+  }
+}
