@@ -251,6 +251,10 @@ final class PriceEngine
                 // Pflichtgruppe → Fehler option.choose, kein Preis (docs/contract/README.md „Vorauswahl“)
                 $requestedValid = $requestedId !== null && \in_array($requestedId, $compatible, true);
                 if (!$requestedValid && $mode !== 'fixed' && $mode !== 'hidden' && !$this->preselects($catalog, $config->calculationId, $groupId, $config->materialId)) {
+                    if ($requestedName !== null) {
+                        // bisher still (M27-1 a): gewünschter Wert verworfen, Gruppe bleibt offen
+                        $optionHints[] = $this->replacedHint($catalog, $messages, $group, $requestedName, $requestedId, null);
+                    }
                     $config->pendingGroupIds[] = $groupId;
                     // sichtbar und in Reihenfolge (activeGroups), nur noch ohne Wert
                     $config->activeGroupIds[] = $groupId;
@@ -265,16 +269,23 @@ final class PriceEngine
                     $chosen = $requestedId;
                 } else {
                     $chosen = $default;
-                    if ($requestedName !== null && $mode !== 'hidden') {
+                    if ($requestedName !== null) {
                         $oldName = $requestedId !== null ? ($catalog->value($requestedId)['name'] ?? $requestedName) : $requestedName;
                         $newName = $catalog->value($chosen)['name'] ?? '';
-                        if ($mode === 'fixed') {
+                        if ($mode === 'hidden') {
+                            // ausgeblendete Gruppe: bisher still (M27-1 a)
+                            $optionHints[] = $this->replacedHint($catalog, $messages, $group, $requestedName, $requestedId, $chosen);
+                        } elseif ($mode === 'fixed') {
                             $optionHints[] = $messages->message('option.fixed', ['group' => $group['name'], 'new' => $newName], 'options.' . $technicalName);
                         } elseif ($requestedId !== null && \in_array($requestedId, $base, true)) {
                             $other = $this->conflict($catalog, $config, $requestedId, $chosenValues);
                             $optionHints[] = $messages->message('option.excluded', ['group' => $group['name'], 'old' => $oldName, 'other' => $catalog->value($other)['name'] ?? '', 'new' => $newName], 'options.' . $technicalName);
-                        } else {
+                        } elseif ($requestedId !== null && $this->offeredByOtherMaterial($catalog, $groupId, $requestedId, (string) $config->materialId)) {
+                            // Kalkulations- bzw. Materialwechsel: den Wert gibt es bei einem anderen Material des Produkts
                             $optionHints[] = $messages->message('option.reset', ['group' => $group['name'], 'old' => $oldName, 'calculation' => $calculationName, 'new' => $newName], 'options.' . $technicalName);
+                        } else {
+                            // das Produkt bietet den Wert gar nicht an (Profil schränkt ein, unbekannt, nicht mehr vorhanden)
+                            $optionHints[] = $this->replacedHint($catalog, $messages, $group, $requestedName, $requestedId, $chosen);
                         }
                     }
                 }
@@ -391,6 +402,46 @@ final class PriceEngine
         $hint['reason'] = $decision['reason'];
 
         return $hint;
+    }
+
+    /**
+     * Hinweis `option.replaced` (M27-1 a, Vertrag README „Ersetzte Option“): Das Produkt bietet den gewünschten Wert nicht
+     * an; gerechnet wird wie bisher mit `taken` (null = Gruppe bleibt offen). `requested`/`taken` sind technische Namen.
+     * Abgrenzung: Bietet ein anderes Material des Produkts den Wert an, gilt `option.reset` (Wechsel, offeredByOtherMaterial),
+     * sonst `option.replaced`; dazu ausgeblendete Gruppen und Gruppen ohne Vorauswahl. `option.excluded`/`option.fixed` bleiben.
+     *
+     * @param array<string, mixed> $group
+     *
+     * @return array<string, mixed>
+     */
+    private function replacedHint(Catalog $catalog, Messages $messages, array $group, string $requestedName, ?string $requestedId, ?string $takenId): array
+    {
+        $params = ['group' => $group['name'], 'old' => $requestedId !== null ? ($catalog->value($requestedId)['name'] ?? $requestedName) : $requestedName];
+        $taken = $takenId !== null ? $catalog->value($takenId) : null;
+        $hint = $messages->message('option.replaced', $params + ['new' => $taken['name'] ?? ''], 'options.' . $group['technicalName']);
+        if ($taken === null) {
+            $hint['message'] = $messages->text('option.replaced_choose', $params);
+        }
+        $hint['requested'] = $requestedName;
+        $hint['taken'] = $taken['technicalName'] ?? null;
+
+        return $hint;
+    }
+
+    /** Bietet ein anderes Material des Produktprofils diesen Wert an (Zuordnung der Kalkulation und Profilregel)? */
+    private function offeredByOtherMaterial(Catalog $catalog, string $groupId, string $valueId, string $materialId): bool
+    {
+        foreach ($catalog->profileMaterials() as $entry) {
+            if ($entry['materialId'] === $materialId) {
+                continue;
+            }
+            if ($catalog->assignment($entry['calculationId'], $valueId, $entry['materialId']) !== null
+                && $this->allowedByProfile($catalog, $groupId, $entry['materialId'], $valueId)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Gruppen, deren Werte der Kunde wählt (über Optionssets): standard und holes (Bohrungen, I8). */

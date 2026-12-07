@@ -454,6 +454,8 @@ Datenmodell (v0.4.0): Feld `layout` am Produktprofil (`compact`/`guided`/leer = 
 Seit 04.12.2026: Wert `simple` überall erlaubt (Klasse `Layout`, Prüfung beim Schreiben `LayoutValidator`) und Feld
 `layout` am Material (`ld_mensura_material.layout`, Migration1794200400MaterialLayout). Konfigurator-Daten: `materials[].layout`;
 `layout` beim Start = Startmaterial vor Produktprofil vor Plugin-Einstellung (unbekannte Werte zählen als nicht gesetzt).
+Seit 07.12.2026 (P1 c): Wert `tiles` („Kacheln“, Bedienprinzip Probo) überall erlaubt, auch in der Import-Spalte „Layout“ und
+in `storefrontLayout`; Preise je Kachel liefert calculate mit `alternatives: true` (Vertrag README „Kacheln“).
 
 **Anzeige-Schalter** (Freigabe 07.11.2026, „Fokus auf den Gesamtpreis, nicht auf den Aufpreis“): Plugin-Einstellungen
 `showPriceHints`, `showArea`, `showPerSqm`, `showPerPiece`, `showFromPrice` (Standard: alles anzeigen), je Produktprofil
@@ -843,7 +845,7 @@ Gelesen wird ohne Fremdbibliothek, mit ZipArchive und SimpleXML. Shopware bringt
 nur `plate`, `flat`, `roll` oder `parcel` (sonst Fehler im Probelauf); es gewinnt der gewählte Optionswert, dann das Material,
 dann die Kalkulation. Spalte „Abholung“ (ja/nein) in Materialien → `pickupAllowed`. Leere Zelle: Feld wird nicht gesetzt.
 
-**Darstellung je Material (KONZEPT 3c):** Spalte „Layout“ in Materialien → `layout`, nur `compact`, `guided` oder `simple`
+**Darstellung je Material (KONZEPT 3c):** Spalte „Layout“ in Materialien → `layout`, nur `compact`, `guided`, `simple` oder `tiles`
 (feste Werte, das Blatt Listen zählt hier nicht; sonst Fehler im Probelauf). Leere Zelle: Feld wird nicht gesetzt.
 
 **Bohrungen (I8, 05.12.2026):**

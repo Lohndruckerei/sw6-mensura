@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Mensura\Tests\Backend;
 
+use Lohndruckerei\Mensura\Service\Calculation\Alternatives;
 use Lohndruckerei\Mensura\Service\Calculation\CalculationContext;
 use Lohndruckerei\Mensura\Service\Calculation\Catalog;
 use Lohndruckerei\Mensura\Service\Calculation\ConfiguratorBuilder;
@@ -23,7 +24,7 @@ final class ContractTest extends TestCase
     private const BUILD = __DIR__ . '/../../build/contract';
 
     /** Felder, die das Backend zusätzlich liefern darf, wenn ein Beispielfall sie nicht vorgibt. */
-    private const OPTIONAL = ['delivery', 'matrix'];
+    private const OPTIONAL = ['delivery', 'matrix', 'alternatives'];
 
     /** @return iterable<string, array{string}> */
     public static function calculateFixtures(): iterable
@@ -40,7 +41,14 @@ final class ContractTest extends TestCase
         $request = self::json(self::CONTRACT . "/fixtures/calculate/$name.request.json");
         $expected = self::json(self::CONTRACT . "/fixtures/calculate/$name.expected.json");
 
-        $result = (new PriceEngine())->calculate($request, new Catalog(DemoCatalog::catalog('de', $request['productId'])), self::context(DemoCatalog::CUSTOMER_GROUP_GEWERBE), true);
+        $catalog = new Catalog(DemoCatalog::catalog('de', $request['productId']));
+        $context = self::context(DemoCatalog::CUSTOMER_GROUP_GEWERBE);
+        $result = (new PriceEngine())->calculate($request, $catalog, $context, true);
+        // Preise je Kachel (alternatives: true) – geprüft, wo der Beispielfall sie vorgibt
+        $alternatives = (new Alternatives())->build($result, $catalog, $context);
+        if ($alternatives !== null) {
+            $result->setAlternatives($alternatives);
+        }
         $actual = self::roundTrip($result->toStoreApi());
         self::write("calculate/$name.json", $result->toStoreApi());
 

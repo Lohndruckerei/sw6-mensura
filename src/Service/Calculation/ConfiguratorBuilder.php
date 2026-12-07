@@ -251,7 +251,7 @@ final class ConfiguratorBuilder
             'defaults' => $normalized->toArray($catalog),
             'quantitySteps' => array_values(array_map('intval', $quantitySteps)),
             'orderCutoff' => $context->orderCutoff,
-            'display' => $this->display($profile, $context),
+            'display' => self::display($profile, $context),
             // Testbetrieb der Darstellungen (Plugin-Einstellung layoutTestShare, 0 = kein Test)
             'layoutTest' => ['share' => max(0, min(100, $context->layoutTestShare))],
         ];
@@ -264,7 +264,7 @@ final class ConfiguratorBuilder
      *
      * @return array<string, bool>
      */
-    private function display(array $profile, CalculationContext $context): array
+    public static function display(array $profile, CalculationContext $context): array
     {
         $display = [];
         $override = \is_array($profile['display'] ?? null) ? $profile['display'] : [];
@@ -274,6 +274,18 @@ final class ConfiguratorBuilder
         }
 
         return $display;
+    }
+
+    /**
+     * Vorbelegung eines Materials (materials[].defaults), z. B. für die Preise je Kachel beim Materialwechsel (Alternatives).
+     *
+     * @param array{materialId: string, calculationId: string} $entry Eintrag aus Catalog::profileMaterials()
+     *
+     * @return array<string, string> Gruppe (technischer Name) → Wert (technischer Name)
+     */
+    public function materialDefaults(Catalog $catalog, array $entry): array
+    {
+        return $this->cheapestDefaults($catalog, $entry, $this->reachable($catalog, $entry['calculationId'], $entry['materialId'])[1]);
     }
 
     /**

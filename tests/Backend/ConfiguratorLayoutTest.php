@@ -50,6 +50,16 @@ final class ConfiguratorLayoutTest extends TestCase
         self::assertSame([null, 'simple'], array_column($data['materials'], 'layout'), 'Wechsel auf Acryl: Frontend schaltet auf simple');
     }
 
+    public function testTilesEverywhere(): void
+    {
+        // P1 c (07.12.2026): vierte Darstellung „Kacheln“ an Material, Produktprofil und Plugin-Einstellung
+        $plugin = $this->build([], null, Layout::TILES);
+        self::assertSame(['tiles', 'tiles'], [$plugin['layout'], $plugin['profileLayout']]);
+        $data = $this->build([self::ACRYL => 'tiles'], 'tiles', Layout::SIMPLE);
+        self::assertSame(['tiles', 'tiles'], [$data['layout'], $data['profileLayout']]);
+        self::assertSame([null, 'tiles'], array_column($data['materials'], 'layout'));
+    }
+
     public function testUnknownValuesCountAsNotSet(): void
     {
         $data = $this->build([self::ALU => 'kachel'], 'kachel', 'kachel');

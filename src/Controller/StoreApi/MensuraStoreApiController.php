@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Mensura\Controller\StoreApi;
 
+use Lohndruckerei\Mensura\Service\Calculation\Alternatives;
 use Lohndruckerei\Mensura\Service\Calculation\Catalog;
 use Lohndruckerei\Mensura\Service\Calculation\CatalogLoader;
 use Lohndruckerei\Mensura\Service\Calculation\ContextFactory;
@@ -37,6 +38,7 @@ class MensuraStoreApiController
         private readonly CartService $cartService,
         private readonly ConfiguratorData $configuratorData,
         private readonly RepeatOfLookup $repeatOfLookup,
+        private readonly Alternatives $alternatives,
     ) {
     }
 
@@ -58,7 +60,14 @@ class MensuraStoreApiController
     #[Route(path: '/store-api/ld-mensura/calculate', name: 'store-api.ld-mensura.calculate', methods: ['POST'])]
     public function calculate(Request $request, SalesChannelContext $context): JsonResponse
     {
-        return $this->run($request, $context, $request->toArray()['matrix'] ?? false);
+        try {
+            $body = $request->toArray();
+        } catch (\Throwable) {
+            $body = [];
+        }
+
+        // alternatives: Preise je Kachel (Darstellung tiles, P1 c/P2 a)
+        return $this->run($request, $context, $body['matrix'] ?? false, ($body['alternatives'] ?? false) === true);
     }
 
     /**
@@ -134,14 +143,22 @@ class MensuraStoreApiController
         ]);
     }
 
-    private function run(Request $request, SalesChannelContext $context, mixed $matrix): JsonResponse
+    private function run(Request $request, SalesChannelContext $context, mixed $matrix, bool $alternatives = false): JsonResponse
     {
         $loaded = $this->loadConfiguration($request, $context);
         if ($loaded instanceof JsonResponse) {
             return $loaded;
         }
         [$configuration, $catalog] = $loaded;
-        $result = $this->engine->calculate($configuration, $catalog, $this->contextFactory->fromSalesChannelContext($context, $catalog->productTaxId()), $matrix === true);
+        $calculationContext = $this->contextFactory->fromSalesChannelContext($context, $catalog->productTaxId());
+        $result = $this->engine->calculate($configuration, $catalog, $calculationContext, $matrix === true);
+        if ($alternatives) {
+            // derselbe, einmal geladene Katalog (Katalog-Cache) für alle Möglichkeiten
+            $tiles = $this->alternatives->build($result, $catalog, $calculationContext);
+            if ($tiles !== null) {
+                $result->setAlternatives($tiles);
+            }
+        }
 
         return $this->json($result->toStoreApi());
     }

@@ -52,6 +52,20 @@ for (const name of names) {
     const hasMinHint = exp.hints.some((h) => h.code === 'price.minimum_applied');
     if (p.minimumApplied !== hasMinHint) fail(expFile, 'minimumApplied und Hinweis price.minimum_applied passen nicht zusammen');
   }
+  // Preise je Kachel (alternatives, P1 c/P2 a): aktuelles Material = price.total, aktuelle Wahl = delta 0, null nur mit reason
+  if (exp.alternatives) {
+    const a = exp.alternatives;
+    if (!exp.valid) fail(expFile, 'alternatives nur bei valid=true');
+    const own = (a.materials || []).find((m) => m.id === exp.configuration.materialId);
+    if (!own || own.total !== exp.price?.total) fail(expFile, 'alternatives.materials: aktuelles Material ≠ price.total');
+    for (const m of a.materials || []) if (m.total === null && !m.reason) fail(expFile, `alternatives.materials ${m.id}: null ohne reason`);
+    for (const [group, rows] of Object.entries(a.options || {})) {
+      if (!exp.activeGroups.includes(group)) fail(expFile, `alternatives.options.${group} ist keine aktive Gruppe`);
+      const current = rows.find((r) => r.value === exp.configuration.options[group]);
+      if (current && current.delta !== 0) fail(expFile, `alternatives.options.${group}: aktuelle Wahl hat delta ${current.delta}`);
+      for (const r of rows) if (r.delta === null && !r.reason) fail(expFile, `alternatives.options.${group}.${r.value}: null ohne reason`);
+    }
+  }
 }
 
 if (failures) { console.error(`\n${failures} Fehler im Vertrag.`); process.exit(1); }
