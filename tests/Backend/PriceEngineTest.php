@@ -159,7 +159,12 @@ final class PriceEngineTest extends TestCase
 
         self::assertSame(['farbigkeit', 'veredelung', 'schnitt'], $api['activeGroups']);
         self::assertSame(['farbigkeit' => '4-0', 'veredelung' => 'lam-matt', 'schnitt' => 'recht', 'bohrung' => 'nein'], $api['configuration']['options']);
-        self::assertSame(['option.fixed', 'option.reset'], array_column($api['hints'], 'code'));
+        // Schnitt „kontur“ (Profil schränkt ein) und Bohrung „ja“ (ausgeblendet) bietet das Produkt nicht an: option.replaced (M27-1 a)
+        self::assertSame(['option.fixed', 'option.replaced', 'option.replaced'], array_column($api['hints'], 'code'));
+        self::assertSame(
+            [['options.bohrung', 'ja', 'nein'], ['options.schnitt', 'kontur', 'recht']],
+            array_map(static fn (array $h) => [$h['field'], $h['requested'], $h['taken']], \array_slice($api['hints'], 1)),
+        );
         self::assertSame(41.25, $api['price']['total']); // (29 + 8) × 1 + 0,50 = 37,50 × 1,10
     }
 

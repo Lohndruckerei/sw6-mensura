@@ -1,0 +1,64 @@
+{
+  "apiVersion": 1,
+  "valid": true,
+  "errors": [],
+  "hints": [
+    {
+      "code": "option.replaced",
+      "message": "Farbigkeit „5-5-partiell“ gibt es bei diesem Produkt nicht – jetzt „4/0 einseitig“",
+      "field": "options.farbigkeit",
+      "requested": "5-5-partiell",
+      "taken": "4-0"
+    }
+  ],
+  "configuration": {
+    "schema": 1,
+    "productId": "0194e1a0000070008000000000000a01",
+    "materialId": "0194e1a0000070008000000000000b01",
+    "format": {
+      "width": 500,
+      "height": 500
+    },
+    "motifs": 1,
+    "perMotif": 1,
+    "options": {
+      "farbigkeit": "4-0",
+      "veredelung": "keine",
+      "schnitt": "recht",
+      "bohrung": "nein",
+      "datencheck": "check"
+    },
+    "deliveryValue": "at-5"
+  },
+  "activeGroups": [
+    "farbigkeit",
+    "veredelung",
+    "schnitt",
+    "bohrung",
+    "datencheck"
+  ],
+  "price": {
+    "total": 19.37,
+    "perPiece": 19.37,
+    "perSqm": 77.48,
+    "quantity": 1,
+    "area": 0.25,
+    "areas": {
+      "piece": 0.25,
+      "total": 0.25,
+      "billed": 0.25,
+      "minArea": null,
+      "rounding": null
+    },
+    "minimumApplied": false,
+    "currency": "EUR"
+  },
+  "panelization": {
+    "required": false,
+    "allowed": false,
+    "maxSize": {
+      "width": 1500,
+      "length": 3050
+    }
+  }
+}
