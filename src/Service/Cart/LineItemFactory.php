@@ -21,6 +21,21 @@ final class LineItemFactory
 {
     public const PAYLOAD_KEY = 'ldMensura';
 
+    /**
+     * Hinweise, die eine Abweichung von der Eingabe des Kunden melden (verworfener Bezug, ersetzte Werte usw.). Sie
+     * entstehen nur bei der ersten Berechnung aus der Eingabe (cart/add); danach steht im Payload die bereinigte
+     * Konfiguration, und die Neuberechnung im Warenkorb kennt die ursprüngliche Eingabe nicht mehr. Damit sie in
+     * `hints` erhalten bleiben (M29-1 a), übernimmt `hints()` sie aus dem vorigen Payload – je Feld höchstens einmal,
+     * ein neu berechneter Hinweis desselben Felds geht vor.
+     */
+    public const INPUT_HINT_CODES = [
+        'repeat.dropped', 'option.replaced', 'option.reset', 'option.fixed', 'option.excluded', 'option.removed',
+        'option.unknown', 'material.reset', 'format.value_reset', 'quantity.reset', 'delivery.reset',
+    ];
+
+    /** Felder eines Hinweises im Payload (calculation-result.schema.json → $defs/message) */
+    private const HINT_KEYS = ['code', 'message', 'field', 'fix', 'reason', 'requested', 'taken'];
+
     public static function create(CalculationResult $result, Catalog $catalog): LineItem
     {
         $lineItem = new LineItem(Uuid::randomHex(), LineItem::PRODUCT_LINE_ITEM_TYPE, $catalog->productId(), self::quantity($result, $catalog));
@@ -38,15 +53,21 @@ final class LineItemFactory
         if ($lineItem->getQuantity() !== $quantity) {
             $lineItem->setQuantity($quantity);
         }
-        $lineItem->setPayloadValue(self::PAYLOAD_KEY, self::payload($result, $catalog));
+        $previous = $lineItem->getPayloadValue(self::PAYLOAD_KEY);
+        $previousHints = \is_array($previous) && \is_array($previous['hints'] ?? null) ? $previous['hints'] : [];
+        $lineItem->setPayloadValue(self::PAYLOAD_KEY, self::payload($result, $catalog, $previousHints));
         $deliveryDate = self::deliveryDate($result, $catalog);
         if ($deliveryDate !== null) {
             $lineItem->setPayloadValue('ldDeliveryDate', $deliveryDate);
         }
     }
 
-    /** @return array<string, mixed> */
-    public static function payload(CalculationResult $result, Catalog $catalog): array
+    /**
+     * @param array<mixed> $previousHints `hints` aus dem bisherigen Payload der Position (fehlend = [])
+     *
+     * @return array<string, mixed>
+     */
+    public static function payload(CalculationResult $result, Catalog $catalog, array $previousHints = []): array
     {
         $config = $result->getConfiguration();
         $api = $result->toStoreApi();
@@ -110,8 +131,56 @@ final class LineItemFactory
             // „Einstellungen wie Best.-Nr. …“ (N3): nur geprüft und vom Server gesetzt; verworfen = Feld fehlt
             'repeatOf' => $config->repeatOf,
         ] : []) + [
+            // Hinweise der letzten Berechnung (M29-1 a): ersetzt bei jeder Warenkorbberechnung, nie null; keine errors
+            'hints' => self::hints($api['hints'], $previousHints),
             'configuration' => json_decode((string) json_encode($api['configuration']), true),
         ];
+    }
+
+    /**
+     * `hints` für den Payload: alle Hinweise dieser Berechnung, davor die Eingabe-Hinweise (INPUT_HINT_CODES) der
+     * vorigen Berechnung, sofern diese Berechnung für dasselbe Feld keinen eigenen Eingabe-Hinweis hat. Nur die Felder
+     * aus dem Vertrag; ohne Hinweise [].
+     *
+     * @param array<mixed> $current  Hinweise dieser Berechnung (toStoreApi()['hints'])
+     * @param array<mixed> $previous `hints` aus dem bisherigen Payload
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function hints(array $current, array $previous = []): array
+    {
+        $current = array_values(array_filter(array_map(self::cleanHint(...), $current)));
+        // Felder, für die diese Berechnung selbst einen Eingabe-Hinweis hat
+        $covered = [];
+        foreach ($current as $hint) {
+            if (\in_array($hint['code'], self::INPUT_HINT_CODES, true)) {
+                $covered[(string) $hint['field']] = true;
+            }
+        }
+        $carried = [];
+        $seen = [];
+        foreach (array_filter(array_map(self::cleanHint(...), $previous)) as $hint) {
+            $key = $hint['code'] . '|' . $hint['field'];
+            if (!\in_array($hint['code'], self::INPUT_HINT_CODES, true) || isset($covered[(string) $hint['field']]) || isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
+            $carried[] = $hint;
+        }
+
+        return [...$carried, ...$current];
+    }
+
+    /** @return array<string, mixed>|null */
+    private static function cleanHint(mixed $hint): ?array
+    {
+        if (!\is_array($hint) || !\is_string($hint['code'] ?? null) || !\is_string($hint['message'] ?? null)) {
+            return null;
+        }
+        $hint = array_intersect_key($hint, array_flip(self::HINT_KEYS));
+        $hint['field'] ??= null;
+
+        return $hint;
     }
 
     private static function quantity(CalculationResult $result, Catalog $catalog): int
