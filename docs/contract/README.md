@@ -173,6 +173,12 @@ Gilt für jedes Produkt mit Konfigurator; Standard bleibt `simple` („Einfach�
 - **Zuständig:** Kern (`alternatives`, `tiles` in Layout und Einstellung), Frontend (Darstellung), Arbeitsplatz (Auswahl
   „Kacheln“ an Produktprofil und Material), Theme (CI der Kacheln).
 
+Umgesetzt (07.12.2026): Kern Merge b850171 (tiles, `alternatives`, `option.replaced`), Arbeitsplatz Merge a718c66
+(Auswahl „Kacheln“ an Profil und Material), Frontend Merge da6859b (Kachel-Führung, Preise je Kachel nur in tiles,
+`option.replaced` in allen Darstellungen; Browser-Test SW10100 Desktop und 380 px). Hinweis: Steht
+`LdMensura.config.showPriceHints` shopweit auf false, zeigen Kacheln keine Aufpreise (M28-1 a); einschalten je Profil über
+`display.showPriceHints`. Offen (keine Datenfelder): „Versand ab“ und Hinweis Mengenrabatt (Konzept Punkt 7).
+
 ## Angebote (Entscheidung des Benutzers, 03.12.2026)
 
 Angebote und Angebots-PDF gehören zu LdOrdo, nicht zu Mensura. Die frühere Route `offer` (Stand 01.12.2026) ist aus dem
