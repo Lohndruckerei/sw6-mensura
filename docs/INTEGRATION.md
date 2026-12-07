@@ -123,6 +123,10 @@ Kunde ─► Mensura-Konfigurator ─► Warenkorb (Produktposition + Konfigurat
     weissdruck), Ermittlung `Service/Calculation/PrintSpec`, Prüfung `PrintSpecValidator`; `print` steht im Payload
     und im Schnappschuss unter `configuration.print`. Geprüft im Shop: 4/4 → `{sides: 2, white: "none"}`,
     4/0 → `{sides: 1, white: "none"}`. Arbeitsplatz: drei Auswahlfelder am Optionswert (Merge 0c28639). Startwerte M26-2 (Migration, nur leere Felder) und Spalten `print_sides`, `print_white`, `print_white_order` im Sortiment-Import: Merge 70f779a.
+  - **Gemeinsamer Weiß-Test mit Opus (o29-1 b, 07.12.2026):** Testbestellung 260047 (8 Positionen) – 4-0w-*, 5-5-voll,
+    weissdruck-*-4c → `under`; 5-0-dn → `over`; weissdruck-*-kein-4c → `only`; 4-0 → `none`; folie-weiss druck/1-motiv →
+    `white: null`. Opus routet allein über die Druckangabe (null und none ohne Weiß-Weg); die alte Weiß-Option als
+    Routing-Weg (S1d) ist in LD-DEV entfernt.
 - **„Einstellungen wie Best.-Nr. …“ – `repeatOf` (N3, Vertrag 04.12.2026, Benutzerentscheidung N3 a + b):** optionales Feld
   im Payload `ldMensura` und in der `configuration` (Schema `configuration.schema.json`). Es verweist auf **genau eine
   Position** einer früheren Bestellung desselben Kunden, damit die Produktion (Opus) deren Einstellungen (Druckprofil,
