@@ -128,6 +128,8 @@
         <!-- Preis-Engine, Store-API, Demo-Daten -->
         <service id="Lohndruckerei\Mensura\Service\Calculation\PriceEngine"/>
         <service id="Lohndruckerei\Mensura\Service\Calculation\ConfiguratorBuilder"/>
+        <!-- Preise je Kachel (calculate mit alternatives: true, P1 c/P2 a) -->
+        <service id="Lohndruckerei\Mensura\Service\Calculation\Alternatives"/>
         <!-- Katalog-Cache (M26-1 a, CatalogCache): nur der Teil ohne EK in cache.object, verworfen über Tags;
              public für den Shop-Test tests/Backend/Shop/katalog-cache.php -->
         <service id="Lohndruckerei\Mensura\Service\Calculation\CatalogLoader" public="true">

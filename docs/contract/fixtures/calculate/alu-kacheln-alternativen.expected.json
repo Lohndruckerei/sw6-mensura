@@ -1,0 +1,162 @@
+{
+  "apiVersion": 1,
+  "valid": true,
+  "errors": [],
+  "hints": [],
+  "configuration": {
+    "schema": 1,
+    "productId": "0194e1a0000070008000000000000a01",
+    "materialId": "0194e1a0000070008000000000000b01",
+    "format": {
+      "width": 1000,
+      "height": 500
+    },
+    "motifs": 1,
+    "perMotif": 10,
+    "options": {
+      "farbigkeit": "4-0",
+      "veredelung": "keine",
+      "schnitt": "recht",
+      "bohrung": "nein",
+      "datencheck": "check"
+    },
+    "deliveryValue": "at-5"
+  },
+  "activeGroups": [
+    "farbigkeit",
+    "veredelung",
+    "schnitt",
+    "bohrung",
+    "datencheck"
+  ],
+  "price": {
+    "total": 239.6,
+    "perPiece": 23.96,
+    "perSqm": 47.92,
+    "quantity": 10,
+    "area": 5.0,
+    "areas": {
+      "piece": 0.5,
+      "total": 5.0,
+      "billed": 5.0,
+      "minArea": null,
+      "rounding": null
+    },
+    "minimumApplied": false,
+    "currency": "EUR"
+  },
+  "panelization": {
+    "required": false,
+    "allowed": false,
+    "maxSize": {
+      "width": 1500,
+      "length": 3050
+    }
+  },
+  "alternatives": {
+    "materials": [
+      {
+        "id": "0194e1a0000070008000000000000b01",
+        "total": 239.6
+      },
+      {
+        "id": "0194e1a0000070008000000000000b02",
+        "total": 562.4
+      }
+    ],
+    "options": {
+      "farbigkeit": [
+        {
+          "value": "4-0",
+          "delta": 0.0
+        },
+        {
+          "value": "4-4",
+          "delta": 51.0
+        },
+        {
+          "value": "0-0",
+          "delta": 0.0
+        },
+        {
+          "value": "4-0w-partiell",
+          "delta": 33.35
+        }
+      ],
+      "veredelung": [
+        {
+          "value": "keine",
+          "delta": 0.0
+        },
+        {
+          "value": "uv-1",
+          "delta": 37.5
+        },
+        {
+          "value": "uv-2",
+          "delta": 66.65
+        },
+        {
+          "value": "lam-1",
+          "delta": 114.4
+        },
+        {
+          "value": "ag-1",
+          "delta": 150.0
+        }
+      ],
+      "schnitt": [
+        {
+          "value": "recht",
+          "delta": 0.0
+        },
+        {
+          "value": "kontur",
+          "delta": 40.3
+        }
+      ],
+      "bohrung": [
+        {
+          "value": "nein",
+          "delta": 0.0
+        },
+        {
+          "value": "ja",
+          "delta": 0.0
+        },
+        {
+          "value": "ecken-4",
+          "delta": 10.0
+        },
+        {
+          "value": "oben-2",
+          "delta": 5.0
+        },
+        {
+          "value": "gleichmaessig",
+          "delta": null,
+          "reason": "hole.count_required"
+        },
+        {
+          "value": "kontur",
+          "delta": null,
+          "reason": "hole.count_required"
+        }
+      ],
+      "datencheck": [
+        {
+          "value": "kein",
+          "delta": -4.9
+        },
+        {
+          "value": "check",
+          "delta": 0.0
+        },
+        {
+          "value": "offen",
+          "delta": 24.1
+        }
+      ]
+    }
+  }
+}

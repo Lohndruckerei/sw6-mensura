@@ -20,6 +20,8 @@ final class CalculationResult
     private array $delivery = [];
     /** @var list<array<string, mixed>>|null */
     private ?array $matrix = null;
+    /** @var array<string, mixed>|null Preise je Kachel (Alternatives, nur auf Anfrage) */
+    private ?array $alternatives = null;
 
     public function __construct(
         private readonly NormalizedConfiguration $configuration,
@@ -48,6 +50,12 @@ final class CalculationResult
     public function setMatrix(array $matrix): void
     {
         $this->matrix = $matrix;
+    }
+
+    /** @param array<string, mixed> $alternatives */
+    public function setAlternatives(array $alternatives): void
+    {
+        $this->alternatives = $alternatives;
     }
 
     public function isValid(): bool
@@ -239,6 +247,9 @@ final class CalculationResult
         }
         if ($this->matrix !== null) {
             $response['matrix'] = $this->matrix;
+        }
+        if ($this->alternatives !== null) {
+            $response['alternatives'] = $this->alternatives;
         }
 
         return $response;
