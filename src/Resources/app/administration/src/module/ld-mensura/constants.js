@@ -17,7 +17,8 @@ export const OVERVIEW = { name: 'overview', route: 'ld.mensura.overview', icon: 
 export const NAV_ITEMS = [OVERVIEW, ...AREAS];
 
 /** Konfigurator-Layouts (configurator.schema.json, KONZEPT 3c); leer/null = erben */
-export const LAYOUTS = ['compact', 'guided', 'simple'];
+/** Darstellungen im Shop (Vertrag configurator.schema.json); Standard bleibt `simple`. */
+export const LAYOUTS = ['compact', 'guided', 'simple', 'tiles'];
 
 /**
  * Bohrungen (I8, docs/contract/README.md „Bohrungen“, Service\Calculation\Holes): Lage am Optionswert und Grundwerte

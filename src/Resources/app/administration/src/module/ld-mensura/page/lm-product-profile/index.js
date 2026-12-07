@@ -1,5 +1,6 @@
 import template from './lm-product-profile.html.twig';
 import { profileWarnings } from '../../service/profile-checks';
+import { LAYOUTS } from '../../constants';
 
 const { Mixin } = Shopware;
 const { Criteria } = Shopware.Data;
@@ -138,9 +139,7 @@ export default {
         layoutOptions() {
             return [
                 { value: '', label: this.$tc('ld-mensura.profile.layouts.default') },
-                { value: 'compact', label: this.$tc('ld-mensura.profile.layouts.compact') },
-                { value: 'guided', label: this.$tc('ld-mensura.profile.layouts.guided') },
-                { value: 'simple', label: this.$tc('ld-mensura.profile.layouts.simple') },
+                ...LAYOUTS.map((value) => ({ value, label: this.$tc(`ld-mensura.profile.layouts.${value}`) })),
             ];
         },
 
