@@ -10,8 +10,8 @@
             <name>storefrontLayout</name>
             <label>Default layout</label>
             <label lang="de-DE">Standard-Darstellung</label>
-            <helpText>Used when neither the material nor the product profile chooses a layout. Example: "Compact" for regular customers who know what they want (one page like Comdatek); "Simple" for few clear steps.</helpText>
-            <helpText lang="de-DE">Gilt, wenn weder Material noch Produktprofil eine Darstellung festlegen. Beispiel: „Kompakt“ für Stammkunden, die wissen, was sie wollen (eine Seite wie bei Comdatek); „Einfach“ für wenige klare Schritte.</helpText>
+            <helpText>Used when neither the material nor the product profile chooses a layout. Example: "Compact" for regular customers who know what they want (one page like Comdatek); "Simple" for few clear steps; "Tiles" for one question per step with pictures and prices on tiles (like Probo).</helpText>
+            <helpText lang="de-DE">Gilt, wenn weder Material noch Produktprofil eine Darstellung festlegen. Beispiel: „Kompakt“ für Stammkunden, die wissen, was sie wollen (eine Seite wie bei Comdatek); „Einfach“ für wenige klare Schritte; „Kacheln“ für eine Frage je Schritt mit Bild und Preis auf jeder Kachel (wie bei Probo).</helpText>
             <defaultValue>compact</defaultValue>
             <options>
                 <option>
@@ -28,6 +28,11 @@
                     <id>simple</id>
                     <name>Simple – few clear steps, help behind "i"</name>
                     <name lang="de-DE">Einfach – wenige klare Schritte, Hilfe hinter „i“</name>
+                </option>
+                <option>
+                    <id>tiles</id>
+                    <name>Tiles – one question per step, price on each tile</name>
+                    <name lang="de-DE">Kacheln – eine Frage je Schritt, Preis auf jeder Kachel</name>
                 </option>
             </options>
         </input-field>

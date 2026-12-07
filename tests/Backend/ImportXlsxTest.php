@@ -267,10 +267,15 @@ final class ImportXlsxTest extends TestCase
         self::assertArrayNotHasKey('layout', $b, 'leere Zelle setzt das Feld nicht');
 
         $sheets = $this->sheets();
+        $sheets['Materialien'][2][18] = 'tiles'; // Kacheln (P1 c, 07.12.2026)
+        $plan = (new SortimentImport($this->state(), $this->ids()))->plan($sheets);
+        self::assertSame([], $plan->sheets()['Materialien']['errors']);
+        self::assertSame('tiles', $this->writes($plan)['ld_mensura_material'][0]['layout']);
+
         $sheets['Materialien'][2][18] = 'kachel'; // Layout mat-a unbekannt
         $plan = (new SortimentImport($this->state(), $this->ids()))->plan($sheets);
         self::assertSame(
-            ['Material mat-a: Spalte „Layout“ hat unbekannten Wert „kachel“ (erlaubt: compact, guided, simple)'],
+            ['Material mat-a: Spalte „Layout“ hat unbekannten Wert „kachel“ (erlaubt: compact, guided, simple, tiles)'],
             $plan->sheets()['Materialien']['errors'],
         );
     }
