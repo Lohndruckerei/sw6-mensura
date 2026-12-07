@@ -377,4 +377,39 @@ class OptionValueEntity extends Entity
     {
         $this->holeCount = $holeCount;
     }
+
+    // Druckangaben (Migration1794200700PrintSpec, INTEGRATION.md 1 „print“)
+    protected ?int $printSides = null;
+    protected ?string $printWhite = null;
+    protected ?string $printWhiteOrder = null;
+
+    public function getPrintSides(): ?int
+    {
+        return $this->printSides;
+    }
+
+    public function setPrintSides(?int $printSides): void
+    {
+        $this->printSides = $printSides;
+    }
+
+    public function getPrintWhite(): ?string
+    {
+        return $this->printWhite;
+    }
+
+    public function setPrintWhite(?string $printWhite): void
+    {
+        $this->printWhite = $printWhite;
+    }
+
+    public function getPrintWhiteOrder(): ?string
+    {
+        return $this->printWhiteOrder;
+    }
+
+    public function setPrintWhiteOrder(?string $printWhiteOrder): void
+    {
+        $this->printWhiteOrder = $printWhiteOrder;
+    }
 }

@@ -270,7 +270,9 @@ final class CalculationResult
             // je Lieferant (LieferLotse wählt beim Bestellen den passenden): supplierId => „124-29.1-57-3“
             'supplierProductNumbers' => $numbers,
             'customerGroupId' => $this->context->customerGroupId,
-            'configuration' => json_decode((string) json_encode($this->configuration->toArray($this->catalog)), true),
+            // Konfiguration wie in der Store-API, dazu die ermittelten Druckangaben (M25-1) für Proba und Opus
+            'configuration' => json_decode((string) json_encode($this->configuration->toArray($this->catalog)), true)
+                + (($print = PrintSpec::forConfiguration($this->configuration, $this->catalog)) !== null ? ['print' => $print] : []),
             // Teilung für Produktion, Lieferant, Proba und Ordo (Plan, Prüfung bei individueller Teilung)
             'panelization' => $this->configuration->panelization,
             // Bohrungen für Produktion, Proba und Ordo (Lage, Anzahl, Durchmesser, Randabstand)
