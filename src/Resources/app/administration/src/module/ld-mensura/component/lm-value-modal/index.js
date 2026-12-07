@@ -4,6 +4,7 @@ import { HOLE_PATTERNS, HOLE_FIXED_COUNT } from '../../constants';
  * Optionswert bearbeiten (KONZEPT 3.3): Bibliotheksdaten des Werts. Preise je Kalkulation pflegt man in der Kalkulation.
  * Felder je Gruppentyp: Lieferzeit → Werktage + Verfügbarkeit, Festformat → Breite/Höhe, Standard → Produktion & Teilung
  * (nicht bedruckbarer Rand, Art der Teilung, empfohlene Mindest-Produktionszeit; docs/FOLIEN.md).
+ * Für alle Typen: Druckangaben (Seiten, Weißdruck, Reihenfolge; M25-1, docs/INTEGRATION.md §1 „print“).
  */
 export default {
     template: `
@@ -104,6 +105,34 @@ export default {
         </sw-container>
     </template>
 
+    <h4 class="lm-tiers__title">{{ $tc('ld-mensura.option.value.headingPrint') }}</h4>
+    <sw-container columns="repeat(auto-fit, minmax(220px, 1fr))" gap="0 30px">
+        <sw-single-select
+            :value="value.printSides ?? ''"
+            :options="printSidesOptions"
+            :label="$tc('ld-mensura.option.value.labelPrintSides')"
+            :help-text="$tc('ld-mensura.option.value.helpPrintSides')"
+            :disabled="disabled || undefined"
+            @update:value="value.printSides = $event === '' || $event === null || $event === undefined ? null : Number($event)"
+        />
+        <sw-single-select
+            :value="value.printWhite || ''"
+            :options="printWhiteOptions"
+            :label="$tc('ld-mensura.option.value.labelPrintWhite')"
+            :help-text="$tc('ld-mensura.option.value.helpPrintWhite')"
+            :disabled="disabled || undefined"
+            @update:value="value.printWhite = $event || null"
+        />
+        <sw-single-select
+            :value="value.printWhiteOrder || ''"
+            :options="printWhiteOrderOptions"
+            :label="$tc('ld-mensura.option.value.labelPrintWhiteOrder')"
+            :help-text="$tc('ld-mensura.option.value.helpPrintWhiteOrder')"
+            :disabled="disabled || undefined"
+            @update:value="value.printWhiteOrder = $event || null"
+        />
+    </sw-container>
+
     <h4 class="lm-tiers__title">{{ $tc('ld-mensura.shippingClass.card') }}</h4>
     <lm-shipping-class
         v-model:value="value.shippingClass"
@@ -192,6 +221,19 @@ export default {
                 : this.$tc(this.value.holePattern === 'contour' ? 'ld-mensura.holes.countFromFileOrCustomer' : 'ld-mensura.holes.countByCustomer');
         },
 
+        /** Druckangaben (M25-1, INTEGRATION §1 „print“): leer = keine Angabe, Standard */
+        printSidesOptions() {
+            return this.printOptions('printSidesValues', ['1', '2'], (side) => Number(side));
+        },
+
+        printWhiteOptions() {
+            return this.printOptions('printWhiteValues', ['none', 'partial', 'full']);
+        },
+
+        printWhiteOrderOptions() {
+            return this.printOptions('printWhiteOrderValues', ['under', 'over', 'only']);
+        },
+
         panelModeOptions() {
             return [
                 { value: '', label: this.$tc('ld-mensura.option.value.panelModes.none') },
@@ -201,6 +243,13 @@ export default {
     },
 
     methods: {
+        printOptions(key, entries, toValue = (entry) => entry) {
+            return [
+                { value: '', label: this.$tc('ld-mensura.option.value.printUnset') },
+                ...entries.map((entry) => ({ value: toValue(entry), label: this.$tc(`ld-mensura.option.value.${key}.${entry}`) })),
+            ];
+        },
+
         setAvailability(key, entry) {
             const next = { ...this.availability, [key]: entry };
             Object.keys(next).forEach((name) => {

@@ -1,4 +1,4 @@
-import{b as a,c as n}from"./ld-mensura-EOHS1RiW.js";const u={template:`
+import{b as i,c as n}from"./ld-mensura-DLepYYkj.js";const s={template:`
 <sw-modal
     :title="value.translated?.name || value.name || $tc('ld-mensura.option.value.newTitle')"
     variant="large"
@@ -96,6 +96,34 @@ import{b as a,c as n}from"./ld-mensura-EOHS1RiW.js";const u={template:`
         </sw-container>
     </template>
 
+    <h4 class="lm-tiers__title">{{ $tc('ld-mensura.option.value.headingPrint') }}</h4>
+    <sw-container columns="repeat(auto-fit, minmax(220px, 1fr))" gap="0 30px">
+        <sw-single-select
+            :value="value.printSides ?? ''"
+            :options="printSidesOptions"
+            :label="$tc('ld-mensura.option.value.labelPrintSides')"
+            :help-text="$tc('ld-mensura.option.value.helpPrintSides')"
+            :disabled="disabled || undefined"
+            @update:value="value.printSides = $event === '' || $event === null || $event === undefined ? null : Number($event)"
+        />
+        <sw-single-select
+            :value="value.printWhite || ''"
+            :options="printWhiteOptions"
+            :label="$tc('ld-mensura.option.value.labelPrintWhite')"
+            :help-text="$tc('ld-mensura.option.value.helpPrintWhite')"
+            :disabled="disabled || undefined"
+            @update:value="value.printWhite = $event || null"
+        />
+        <sw-single-select
+            :value="value.printWhiteOrder || ''"
+            :options="printWhiteOrderOptions"
+            :label="$tc('ld-mensura.option.value.labelPrintWhiteOrder')"
+            :help-text="$tc('ld-mensura.option.value.helpPrintWhiteOrder')"
+            :disabled="disabled || undefined"
+            @update:value="value.printWhiteOrder = $event || null"
+        />
+    </sw-container>
+
     <h4 class="lm-tiers__title">{{ $tc('ld-mensura.shippingClass.card') }}</h4>
     <lm-shipping-class
         v-model:value="value.shippingClass"
@@ -130,4 +158,4 @@ import{b as a,c as n}from"./ld-mensura-EOHS1RiW.js";const u={template:`
     <template #modal-footer>
         <mt-button size="small" variant="secondary" @click="$emit('close')">{{ $tc('ld-mensura.option.value.buttonDone') }}</mt-button>
     </template>
-</sw-modal>`,inject:["repositoryFactory"],emits:["close"],props:{value:{type:Object,required:!0},groupType:{type:String,required:!0},disabled:{type:Boolean,required:!1,default:!1}},computed:{materialRepository(){return this.repositoryFactory.create("ld_mensura_material")},valueRepository(){return this.repositoryFactory.create("ld_mensura_option_value")},exclusionCriteria(){const e=new Shopware.Data.Criteria(1,25);return e.addFilter(Shopware.Data.Criteria.not("AND",[Shopware.Data.Criteria.equals("id",this.value.id)])),e.addAssociation("optionGroup"),e},availability(){return this.value.availability??{}},holePatternOptions(){return[{value:"",label:this.$tc("ld-mensura.holes.patterns.unset")},...n.map(e=>({value:e,label:this.$tc(`ld-mensura.holes.patterns.${e}`)}))]},fixedHoleCount(){return a[this.value.holePattern]!==void 0},holeCountPlaceholder(){const e=a[this.value.holePattern];return e!==void 0?this.$tc("ld-mensura.holes.countDefault",{count:e}):this.$tc(this.value.holePattern==="contour"?"ld-mensura.holes.countFromFileOrCustomer":"ld-mensura.holes.countByCustomer")},panelModeOptions(){return[{value:"",label:this.$tc("ld-mensura.option.value.panelModes.none")},...["auto","custom","individual"].map(e=>({value:e,label:this.$tc(`ld-mensura.option.value.panelModes.${e}`)}))]}},methods:{setAvailability(e,i){const l={...this.availability,[e]:i};Object.keys(l).forEach(t=>{(l[t]===null||l[t]===void 0||Array.isArray(l[t])&&l[t].length===0)&&delete l[t]}),this.value.availability=Object.keys(l).length?l:null}}};export{u as default};
+</sw-modal>`,inject:["repositoryFactory"],emits:["close"],props:{value:{type:Object,required:!0},groupType:{type:String,required:!0},disabled:{type:Boolean,required:!1,default:!1}},computed:{materialRepository(){return this.repositoryFactory.create("ld_mensura_material")},valueRepository(){return this.repositoryFactory.create("ld_mensura_option_value")},exclusionCriteria(){const e=new Shopware.Data.Criteria(1,25);return e.addFilter(Shopware.Data.Criteria.not("AND",[Shopware.Data.Criteria.equals("id",this.value.id)])),e.addAssociation("optionGroup"),e},availability(){return this.value.availability??{}},holePatternOptions(){return[{value:"",label:this.$tc("ld-mensura.holes.patterns.unset")},...n.map(e=>({value:e,label:this.$tc(`ld-mensura.holes.patterns.${e}`)}))]},fixedHoleCount(){return i[this.value.holePattern]!==void 0},holeCountPlaceholder(){const e=i[this.value.holePattern];return e!==void 0?this.$tc("ld-mensura.holes.countDefault",{count:e}):this.$tc(this.value.holePattern==="contour"?"ld-mensura.holes.countFromFileOrCustomer":"ld-mensura.holes.countByCustomer")},printSidesOptions(){return this.printOptions("printSidesValues",["1","2"],e=>Number(e))},printWhiteOptions(){return this.printOptions("printWhiteValues",["none","partial","full"])},printWhiteOrderOptions(){return this.printOptions("printWhiteOrderValues",["under","over","only"])},panelModeOptions(){return[{value:"",label:this.$tc("ld-mensura.option.value.panelModes.none")},...["auto","custom","individual"].map(e=>({value:e,label:this.$tc(`ld-mensura.option.value.panelModes.${e}`)}))]}},methods:{printOptions(e,a,l=t=>t){return[{value:"",label:this.$tc("ld-mensura.option.value.printUnset")},...a.map(t=>({value:l(t),label:this.$tc(`ld-mensura.option.value.${e}.${t}`)}))]},setAvailability(e,a){const l={...this.availability,[e]:a};Object.keys(l).forEach(t=>{(l[t]===null||l[t]===void 0||Array.isArray(l[t])&&l[t].length===0)&&delete l[t]}),this.value.availability=Object.keys(l).length?l:null}}};export{s as default};
