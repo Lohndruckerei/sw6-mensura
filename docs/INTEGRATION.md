@@ -196,6 +196,20 @@ Kunde ─► Mensura-Konfigurator ─► Warenkorb (Produktposition + Konfigurat
   - **Umgesetzt (Frontend, 07.12.2026, Merge frontend/repeat-of 0ba2b1f):** Auswahl der früheren Positionen und Eingabe
     von Hand im Konfigurator nur für angemeldete Kunden (`loggedIn` in den Optionen), `rp=` im Link, Hinweis bei verworfenem Bezug
     (`repeat.dropped`) im Konfigurator, Bezug in der Warenkorbzeile. Geprüft: angemeldet Liste „10362 - 1“, als Gast 401 und kein Feld.
+- **Hinweise im Payload – `hints` (M29-1 a, Vertrag 07.12.2026, Wunsch des Partnerportals):** Pflichtfeld im Payload
+  `ldMensura` jeder Mensura-Position, neuer Schlüssel ohne Erhöhung von `schema`.
+  - Inhalt: **alle** Hinweise (`hints`) der **letzten** Berechnung dieser Position durch den `MensuraCartProcessor`, in
+    derselben Form wie `hints` in calculate (`calculation-result.schema.json` → `$defs/message`: `code`, `message`, `field`,
+    optional `fix`, `reason`, `requested`, `taken`), z. B. `repeat.dropped`, `option.replaced`, `option.reset`,
+    `price.minimum_applied`. Ohne Hinweise `[]`, nie `null` und nie fehlend (ältere Positionen ohne Schlüssel: Leser
+    behandeln fehlend wie `[]`).
+  - Fehler (`errors`) stehen **nicht** darin; ungültige Konfigurationen behandelt der Warenkorb wie bisher.
+  - Wird bei jeder Warenkorbberechnung neu gesetzt (ersetzt, nicht angehängt). `message` ist in der Sprache des
+    Verkaufskanal-Kontexts der Berechnung. Keine Preise, kein EK.
+  - Friert mit dem Payload in der Bestellposition ein (Stand der letzten Warenkorbberechnung vor der Bestellung); der
+    Schnappschuss `ld_mensura_order_line_item` bleibt unverändert.
+  - Leser (Partnerportal, Opus, Proba) nehmen Mensura-Hinweise vorrangig vor eigenen Ableitungen, auch für dasselbe Feld.
+  - Beispiel: `docs/contract/fixtures/payload/hints.example.json`.
 - `ldDeliveryDate` setzt Mensura, wenn die Kalkulation eine Lieferzeit-Gruppe hat (Wert mit Werktagen; Annahmeschluss
   und Arbeitstage-Kalender beachtet). Der `DeliveryDateResolver` des LieferLotse übernimmt den Termin dann in die
   Lieferantenbestellung („Quelle Termin: lineItem.payload.ldDeliveryDate“). Ohne Lieferzeit-Gruppe fällt der LieferLotse
