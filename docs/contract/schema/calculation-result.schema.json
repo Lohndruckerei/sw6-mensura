@@ -159,11 +159,13 @@
       "type": "object",
       "required": ["code", "message"],
       "properties": {
-        "code": { "type": "string", "pattern": "^[a-z_]+(\\.[a-z_]+)+$", "description": "z. B. format.height_max, option.removed, price.minimum_applied" },
+        "code": { "type": "string", "pattern": "^[a-z_]+(\\.[a-z_]+)+$", "description": "z. B. format.height_max, option.removed, option.replaced, price.minimum_applied" },
         "message": { "type": "string" },
         "field": { "type": ["string", "null"], "description": "z. B. format.height oder options.veredelung" },
         "fix": { "description": "Vorschlag zum Übernehmen, z. B. {\"format.height\": 2000}" },
-        "reason": { "type": "string", "description": "nur repeat.dropped: not_found | foreign | not_configurable (N3)" }
+        "reason": { "type": "string", "description": "nur repeat.dropped: not_found | foreign | not_configurable (N3)" },
+        "requested": { "type": ["string", "null"], "description": "nur option.replaced (M27-1): gewünschter Wert (technicalName), den das Produkt nicht anbietet" },
+        "taken": { "type": ["string", "null"], "description": "nur option.replaced: genommener Wert (technicalName); null = Gruppe bleibt leer" }
       }
     }
   }

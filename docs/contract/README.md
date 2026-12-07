@@ -135,6 +135,17 @@ Beispiel `fixtures/payload/repeat-of.example.json`.
 |---|---|---|
 | `repeat.dropped` | Hinweis, `field: repeatOf`, dazu `reason` | `not_found` (Bestellung/Position gibt es nicht oder kein Bezug angegeben), `foreign` (anderer Kunde, Gast, nicht angemeldet), `not_configurable` (Position ohne `ldMensura`, z. B. Klassiko 3) |
 
+## Ersetzte Option – `option.replaced` (M27-1 a, Vertrag 07.12.2026)
+
+Schickt ein Client einen Wert, den das Produkt nicht anbietet (Produktprofil schränkt ein, Wert ausgeblendet oder nicht
+mehr vorhanden), rechnet Mensura **wie bisher** mit dem ersten erlaubten Wert bzw. dem Standard weiter – meldet das aber
+jetzt immer in `hints`:
+`{"code": "option.replaced", "field": "options.<gruppe>", "requested": "<gewünscht>", "taken": "<genommen>|null", "message": "…"}`.
+- Gilt für calculate, cart/add und die Warenkorbberechnung (auch `repeatOf` und alte Links mit `#…`). `valid` ändert sich nicht.
+- Vorhandene, genauere Hinweise bleiben (`option.reset` beim Kalkulationswechsel, `option.excluded` bei Ausschlussregeln);
+  `option.replaced` deckt die bisher stillen Fälle ab und erscheint nicht zusätzlich zu ihnen für dieselbe Gruppe.
+- Frontend zeigt den Hinweis an der Gruppe; das Partnerportal kann ihn bei Nachbestellungen anzeigen.
+
 ## Darstellung „Kacheln“ – `tiles` (P1 c, P2 a, Vertrag 07.12.2026)
 
 Vierte Darstellung neben `compact`, `guided` und `simple`, nach dem Bedienprinzip von Probo. **Nur Darstellung und Führung:**
