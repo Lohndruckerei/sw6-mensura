@@ -33,6 +33,8 @@ paths:
         Mit `matrix: true` zusätzlich Preise für `quantitySteps` × Lieferzeiten (geführte Darstellung). `matrix[].quantity`
         ist der Wert für `perMotif` (Stück je Motiv; bei `motifMode: split` die Gesamtmenge), `total: null` = Lieferzeit
         für diese Menge nicht verfügbar. `delivery` listet jede Lieferzeit mit Termin bzw. Grund (z. B. „nur bis 50 Stück“).
+        Mit `alternatives: true` zusätzlich Preise je Kachel: Gesamtpreis je Material und Aufpreis je Optionswert für die
+        aktuelle Konfiguration (Darstellung `tiles`, siehe README „Kacheln“).
       operationId: mensuraCalculate
       requestBody:
         required: true
@@ -44,6 +46,7 @@ paths:
               properties:
                 configuration: { $ref: 'schema/configuration.schema.json' }
                 matrix: { type: boolean, default: false }
+                alternatives: { type: boolean, default: false, description: 'Preise je Kachel (alternatives), seit 07.12.2026' }
       responses:
         '200':
           description: Ergebnis (auch bei ungültiger Konfiguration 200 mit valid=false)

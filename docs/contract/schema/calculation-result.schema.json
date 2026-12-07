@@ -106,6 +106,44 @@
         }
       }
     },
+    "alternatives": {
+      "type": "object",
+      "description": "optional (Anfrage alternatives=true, seit 07.12.2026, P1 c/P2 a): Preise je Kachel für die aktuelle Konfiguration. Nur bei valid=true. Netto, Kundengruppe des Kontexts, keine Einkaufspreise.",
+      "additionalProperties": false,
+      "properties": {
+        "materials": {
+          "type": "array",
+          "description": "je Material des Produkts: Gesamtpreis der Position (wie price.total), wenn nur das Material gewechselt wird; Optionen normalisiert wie beim echten Wechsel",
+          "items": {
+            "type": "object",
+            "required": ["id", "total"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[0-9a-f]{32}$", "description": "materials[].id aus configurator" },
+              "total": { "type": ["number", "null"], "description": "null = mit diesem Material nicht bestellbar (Format, Menge …)" },
+              "reason": { "type": ["string", "null"], "description": "bei total null: Code des ersten Fehlers, z. B. format.width_max" }
+            }
+          }
+        },
+        "options": {
+          "type": "object",
+          "description": "je sichtbarer Gruppe aus activeGroups (ohne Lieferzeit, ohne Zahlenfelder): Aufpreis je Wert gegenüber der aktuellen Wahl. Gruppen mit showPriceHint false bzw. display.showPriceHints false fehlen",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["value", "delta"],
+              "additionalProperties": false,
+              "properties": {
+                "value": { "type": "string", "description": "values[].technicalName" },
+                "delta": { "type": ["number", "null"], "description": "Gesamtpreis mit diesem Wert minus price.total; 0 = aktuelle Wahl bzw. gleich teuer, negativ = günstiger; null = nicht bestellbar" },
+                "reason": { "type": ["string", "null"], "description": "bei delta null: Code des ersten Fehlers" }
+              }
+            }
+          }
+        }
+      }
+    },
     "matrix": {
       "type": "array",
       "description": "optional (Anfrage matrix=true): Preise für quantitySteps × Lieferzeiten",
@@ -121,11 +159,13 @@
       "type": "object",
       "required": ["code", "message"],
       "properties": {
-        "code": { "type": "string", "pattern": "^[a-z_]+(\\.[a-z_]+)+$", "description": "z. B. format.height_max, option.removed, price.minimum_applied" },
+        "code": { "type": "string", "pattern": "^[a-z_]+(\\.[a-z_]+)+$", "description": "z. B. format.height_max, option.removed, option.replaced, price.minimum_applied" },
         "message": { "type": "string" },
         "field": { "type": ["string", "null"], "description": "z. B. format.height oder options.veredelung" },
         "fix": { "description": "Vorschlag zum Übernehmen, z. B. {\"format.height\": 2000}" },
-        "reason": { "type": "string", "description": "nur repeat.dropped: not_found | foreign | not_configurable (N3)" }
+        "reason": { "type": "string", "description": "nur repeat.dropped: not_found | foreign | not_configurable (N3)" },
+        "requested": { "type": ["string", "null"], "description": "nur option.replaced (M27-1): gewünschter Wert (technicalName), den das Produkt nicht anbietet" },
+        "taken": { "type": ["string", "null"], "description": "nur option.replaced: genommener Wert (technicalName); null = Gruppe bleibt leer" }
       }
     }
   }
