@@ -424,6 +424,89 @@ final class ImportXlsxTest extends TestCase
         self::assertNotNull(PrintSpec::violation('print_white_order', 'Over'));
     }
 
+    public function testFullImportOnEmptyStockNumbersInSheetOrder(): void
+    {
+        $writes = $this->writes($this->plan($this->state()));
+        self::assertSame([1], array_column($writes['ld_mensura_option_group'], 'position'), 'laminat, Entwurfsgruppe zählt nicht');
+        self::assertSame(['kein-laminat' => 1, 'matt' => 2], array_column($writes['ld_mensura_option_value'], 'position', 'technicalName'));
+        self::assertSame([1, 2], array_column($writes['ld_mensura_calculation_option_value'], 'position'));
+    }
+
+    public function testPartialFileKeepsPositionsOfAllGroups(): void
+    {
+        // Bestand: laminat steht an Stelle 2 zwischen zwei Gruppen, die die Datei nicht enthält; Werte und Preise umsortiert
+        $state = $this->apply($this->state(), $this->plan($this->state()));
+        $state['groups']['vorn'] = ['id' => 'c0000000000000000000000000000001', 'position' => 1];
+        $state['groups']['hinten'] = ['id' => 'c0000000000000000000000000000003', 'position' => 3];
+        $state['groups']['laminat']['position'] = 2;
+        $state['values']['laminat']['kein-laminat']['position'] = 7;
+        $state['values']['laminat']['matt']['position'] = 4;
+        foreach ($state['assignments'] as $key => $row) {
+            $state['assignments'][$key]['position'] = $row['position'] + 10;
+        }
+
+        $plan = (new SortimentImport($state, $this->ids()))->plan($this->sheets());
+
+        self::assertSame(0, $plan->changeCount(), implode("\n", $plan->lines()));
+        self::assertSame([], $plan->writes());
+    }
+
+    public function testNewGroupIsAppendedOrPlacedByColumn(): void
+    {
+        $state = $this->apply($this->state(), $this->plan($this->state()));
+        $state['groups']['hinten'] = ['id' => 'c0000000000000000000000000000007', 'position' => 7];
+        // neue IDs zufällig, damit sie nicht mit dem Bestand aus der festen Folge zusammenfallen
+        $neu = ['Gruppe' => 'neu', 'Gruppe Name' => 'Neu', 'Typ' => 'standard', 'Darstellung' => 'radio', 'Pflicht' => 'nein', 'Geltung' => 'position', 'Wert' => 'a', 'Wert Name' => 'A', 'Status' => SortimentImport::STATUS_CONFIRMED];
+
+        // ohne Spalte: hinten angefügt (höchste Position 7 → 8), Werte der neuen Gruppe ab 1; Bestand unverändert
+        $plan = (new SortimentImport($state))->plan($this->optionSheets([], [$neu]));
+        $groups = array_column($this->writes($plan)['ld_mensura_option_group'], null, 'technicalName');
+        self::assertSame(['neu'], array_keys($groups), implode("\n", $plan->lines()));
+        self::assertSame(8, $groups['neu']['position']);
+        self::assertSame([1], array_column($this->writes($plan)['ld_mensura_option_value'], 'position'));
+        self::assertContains('  i neu, hinten angefügt (Position) (2): neu → 8, neu|a → 1', $plan->lines());
+
+        // mit Spalte: neue Gruppe an vorgegebener Stelle, vorhandene Gruppe nur, wenn die Zelle gefüllt ist
+        $plan = (new SortimentImport($state))->plan($this->optionSheets(['laminat' => '5'], [$neu + ['Gruppe Position' => '3']]));
+        $groups = array_column($this->writes($plan)['ld_mensura_option_group'], null, 'id');
+        self::assertSame(3, array_column($groups, 'position', 'technicalName')['neu']);
+        self::assertSame(['id' => $state['groups']['laminat']['id'], 'position' => 5], $groups[$state['groups']['laminat']['id']], 'Bestand: nur die Position');
+        self::assertSame([['field' => 'position', 'old' => 1, 'new' => 5]], $plan->sheets()['Optionen']['changed']['Optionsgruppe laminat']);
+        self::assertContains('  i Position aus Spalte „Gruppe Position“ geändert (1): laminat: 1 → 5', $plan->lines());
+
+        // ungültige Position ist ein Fehler
+        $plan = (new SortimentImport($state))->plan($this->optionSheets(['laminat' => 'vorne'], []));
+        self::assertSame(['Optionsgruppe laminat: Spalte „Gruppe Position“ erwartet eine ganze Zahl ab 0, nicht „vorne“'], $plan->sheets()['Optionen']['errors']);
+    }
+
+    /**
+     * Mini-Template mit Spalte „Gruppe Position“ (Positionen, M31-1 a): Position je vorhandener Gruppenzeile und weitere Zeilen.
+     *
+     * @param array<string, string>             $positions Gruppe => Zelle „Gruppe Position“
+     * @param list<array<string, string>>       $extra     zusätzliche Zeilen (Spalte => Wert)
+     *
+     * @return array<string, list<list<mixed>>>
+     */
+    private function optionSheets(array $positions, array $extra): array
+    {
+        $sheets = $this->sheets();
+        $optionen = &$sheets['Optionen'];
+        $optionen[0][] = 'Gruppe Position';
+        $optionen[1][] = 'position';
+        $seen = [];
+        for ($i = 2; $i < \count($optionen); ++$i) {
+            $group = $optionen[$i][0];
+            $optionen[$i][] = !isset($seen[$group]) ? ($positions[$group] ?? '') : '';
+            $seen[$group] = true;
+        }
+        foreach ($extra as $cells) {
+            $optionen[] = array_map(static fn (string $column) => $cells[$column] ?? '', $optionen[0]);
+        }
+        unset($optionen);
+
+        return $sheets;
+    }
+
     /**
      * Mini-Template mit Gruppe druck und den Spalten der Druckangaben (M25-1).
      *
