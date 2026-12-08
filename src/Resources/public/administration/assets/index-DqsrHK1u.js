@@ -16,11 +16,11 @@ const a={template:`
     <mt-switch v-model="assignment.isDefault" :label="$tc('ld-mensura.calculation.assignment.labelDefault')" :help-text="$tc('ld-mensura.calculation.assignment.helpDefault')" :disabled="disabled || undefined" bordered />
 
     <h4 class="lm-tiers__title">{{ $tc('ld-mensura.calculation.assignment.headingPrice') }}</h4>
-    <lm-price-components v-model:value="assignment.priceComponents" :show-purchase="showPurchase" :disabled="disabled" :empty-text="$tc('ld-mensura.calculation.assignment.noSurcharge')" />
+    <lm-price-components v-model:value="assignment.priceComponents" :show-purchase="showPurchase" :rule="rule" :disabled="disabled" :empty-text="$tc('ld-mensura.calculation.assignment.noSurcharge')" />
 
     <h4 class="lm-tiers__title">{{ $tc('ld-mensura.calculation.assignment.headingTiers') }}</h4>
     <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.calculation.assignment.introTiers') }}</p>
-    <lm-tier-editor v-model:value="assignment.tiers" :legacy-basis="legacyBasis" :show-purchase="showPurchase" :disabled="disabled" />
+    <lm-tier-editor v-model:value="assignment.tiers" :legacy-basis="legacyBasis" :show-purchase="showPurchase" :rule="rule" :disabled="disabled" />
 
     <h4 class="lm-tiers__title">{{ $tc('ld-mensura.calculation.assignment.headingConditions') }}</h4>
     <sw-entity-multi-id-select
@@ -45,4 +45,4 @@ const a={template:`
     <template #modal-footer>
         <mt-button size="small" variant="secondary" @click="$emit('close')">{{ $tc('ld-mensura.option.value.buttonDone') }}</mt-button>
     </template>
-</sw-modal>`,inject:["repositoryFactory"],emits:["close"],props:{assignment:{type:Object,required:!0},valueName:{type:String,required:!0},materials:{type:Array,required:!1,default:()=>[]},legacyBasis:{type:String,required:!1,default:null},showPurchase:{type:Boolean,required:!1,default:!0},disabled:{type:Boolean,required:!1,default:!1}},computed:{valueRepository(){return this.repositoryFactory.create("ld_mensura_option_value")},title(){return this.$tc("ld-mensura.calculation.assignment.title",{value:this.valueName})},materialOptions(){return[{value:"__all",label:this.$tc("ld-mensura.calculation.assignment.allMaterials")},...this.materials.map(e=>{var t;return{value:e.id,label:((t=e.translated)==null?void 0:t.name)||e.technicalName}})]},conditions(){return this.assignment.conditions??{}}},methods:{setCondition(e,t){const l={...this.conditions,[e]:t};t.length||delete l[e],this.assignment.conditions=Object.keys(l).length?l:null}}};export{a as default};
+</sw-modal>`,inject:["repositoryFactory"],emits:["close"],props:{assignment:{type:Object,required:!0},valueName:{type:String,required:!0},materials:{type:Array,required:!1,default:()=>[]},legacyBasis:{type:String,required:!1,default:null},showPurchase:{type:Boolean,required:!1,default:!0},disabled:{type:Boolean,required:!1,default:!1},rule:{type:Object,required:!1,default:void 0}},computed:{valueRepository(){return this.repositoryFactory.create("ld_mensura_option_value")},title(){return this.$tc("ld-mensura.calculation.assignment.title",{value:this.valueName})},materialOptions(){return[{value:"__all",label:this.$tc("ld-mensura.calculation.assignment.allMaterials")},...this.materials.map(e=>{var t;return{value:e.id,label:((t=e.translated)==null?void 0:t.name)||e.technicalName}})]},conditions(){return this.assignment.conditions??{}}},methods:{setCondition(e,t){const l={...this.conditions,[e]:t};t.length||delete l[e],this.assignment.conditions=Object.keys(l).length?l:null}}};export{a as default};

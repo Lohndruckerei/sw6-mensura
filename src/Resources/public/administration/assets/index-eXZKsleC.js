@@ -1,4 +1,4 @@
-import{D as t,f as s,s as l,m as i}from"./margin-fIe6izj8.js";const u={template:`
+import{D as t,f as s,s as l,m as i}from"./margin-BUCfLC9B.js";const u={template:`
 <div class="lm-price-pair">
     <div class="lm-price-pair__fields" :class="{ 'is--single': !showPurchase }">
         <mt-number-field
@@ -25,6 +25,7 @@ import{D as t,f as s,s as l,m as i}from"./margin-fIe6izj8.js";const u={template:
         <template v-if="info">
             <lm-status :state="info.state" :label="statusLabel" />
             <span class="lm-muted">{{ $tc('ld-mensura.price.marginLine', { margin: fmt(info.margin, 1), markup: fmt(info.markup, 1) }) }}</span>
+            <span class="lm-muted">{{ $tc('ld-mensura.margin.thresholds', { min: fmt(rule.marginMin, 0), target: fmt(rule.marginMax, 0) }) }}</span>
         </template>
         <mt-button
             v-if="suggestion !== null && suggestion !== Number(sale)"
@@ -36,4 +37,4 @@ import{D as t,f as s,s as l,m as i}from"./margin-fIe6izj8.js";const u={template:
             {{ $tc('ld-mensura.price.applySuggestion', { price: fmt(suggestion, digits) }) }}
         </mt-button>
     </div>
-</div>`,emits:["update:purchase","update:sale"],props:{purchase:{type:Number,required:!1,default:null},sale:{type:Number,required:!1,default:null},label:{type:String,required:!0},unit:{type:String,required:!1,default:""},helpPurchase:{type:String,required:!1,default:""},helpSale:{type:String,required:!1,default:""},rule:{type:Object,required:!1,default:()=>t},showPurchase:{type:Boolean,required:!1,default:!0},disabled:{type:Boolean,required:!1,default:!1},digits:{type:Number,required:!1,default:2}},computed:{info(){return i(this.purchase,this.sale,this.rule)},suggestion(){return l(this.purchase,this.rule)},statusLabel(){if(!this.info)return"";const e={ok:"marginOk",warn:"marginLow",err:"marginNegative"};return this.$tc(`ld-mensura.price.${e[this.info.state]}`)}},methods:{fmt(e,a){return s(e,a)}}};export{u as default};
+</div>`,emits:["update:purchase","update:sale"],props:{purchase:{type:Number,required:!1,default:null},sale:{type:Number,required:!1,default:null},label:{type:String,required:!0},unit:{type:String,required:!1,default:""},helpPurchase:{type:String,required:!1,default:""},helpSale:{type:String,required:!1,default:""},rule:{type:Object,required:!1,default:()=>t},showPurchase:{type:Boolean,required:!1,default:!0},disabled:{type:Boolean,required:!1,default:!1},digits:{type:Number,required:!1,default:2}},computed:{info(){return i(this.purchase,this.sale,this.rule)},suggestion(){return l(this.purchase,this.rule,this.sale)},statusLabel(){return this.info?this.$tc(`ld-mensura.margin.states.${this.info.state}`):""}},methods:{fmt(e,a){return s(e,a)}}};export{u as default};

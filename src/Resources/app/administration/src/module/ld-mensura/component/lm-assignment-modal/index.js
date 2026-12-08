@@ -21,11 +21,11 @@ export default {
     <mt-switch v-model="assignment.isDefault" :label="$tc('ld-mensura.calculation.assignment.labelDefault')" :help-text="$tc('ld-mensura.calculation.assignment.helpDefault')" :disabled="disabled || undefined" bordered />
 
     <h4 class="lm-tiers__title">{{ $tc('ld-mensura.calculation.assignment.headingPrice') }}</h4>
-    <lm-price-components v-model:value="assignment.priceComponents" :show-purchase="showPurchase" :disabled="disabled" :empty-text="$tc('ld-mensura.calculation.assignment.noSurcharge')" />
+    <lm-price-components v-model:value="assignment.priceComponents" :show-purchase="showPurchase" :rule="rule" :disabled="disabled" :empty-text="$tc('ld-mensura.calculation.assignment.noSurcharge')" />
 
     <h4 class="lm-tiers__title">{{ $tc('ld-mensura.calculation.assignment.headingTiers') }}</h4>
     <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.calculation.assignment.introTiers') }}</p>
-    <lm-tier-editor v-model:value="assignment.tiers" :legacy-basis="legacyBasis" :show-purchase="showPurchase" :disabled="disabled" />
+    <lm-tier-editor v-model:value="assignment.tiers" :legacy-basis="legacyBasis" :show-purchase="showPurchase" :rule="rule" :disabled="disabled" />
 
     <h4 class="lm-tiers__title">{{ $tc('ld-mensura.calculation.assignment.headingConditions') }}</h4>
     <sw-entity-multi-id-select
@@ -63,6 +63,8 @@ export default {
         legacyBasis: { type: String, required: false, default: null },
         showPurchase: { type: Boolean, required: false, default: true },
         disabled: { type: Boolean, required: false, default: false },
+        /** Schwellen der Margen-Ampel (ruleOf der Kalkulation) */
+        rule: { type: Object, required: false, default: undefined },
     },
 
     computed: {

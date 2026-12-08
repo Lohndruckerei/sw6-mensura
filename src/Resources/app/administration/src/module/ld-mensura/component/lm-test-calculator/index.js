@@ -117,6 +117,54 @@ export default {
                     </tr>
                 </tbody>
             </table>
+            <div v-if="margins" class="lm-testcalc__margins">
+                <h4 class="lm-tiers__title">{{ $tc('ld-mensura.margin.testTitle') }}</h4>
+                <p class="lm-muted">
+                    {{ $tc('ld-mensura.margin.ruleLine', 0, { min: num(margins.minMargin, 0), target: num(margins.targetMargin, 0), minSource: $tc('ld-mensura.margin.sources.' + margins.minSource), targetSource: $tc('ld-mensura.margin.sources.' + margins.targetSource) }) }}
+                    <lm-status :state="margins.floorActive ? 'ok' : 'off'" :label="$tc(margins.floorActive ? 'ld-mensura.margin.floorOn' : 'ld-mensura.margin.floorOff')" />
+                </p>
+                <p v-if="margins.basisMismatch" class="lm-tiers__warn">
+                    <mt-icon name="regular-exclamation-triangle" size="14px" />
+                    {{ $tc('ld-mensura.margin.testBasisMismatch', 0, { bases: basisList(margins.basisMismatch) }) }}
+                </p>
+                <p v-if="margins.level && margins.level !== 'material'" class="lm-muted">{{ $tc('ld-mensura.margin.testLevel', 0, { level: margins.level }) }}</p>
+                <table v-if="margins.tiers && margins.tiers.length" class="lm-breakdown">
+                    <thead>
+                        <tr>
+                            <th>{{ $tc('ld-mensura.tiers.from') }}</th>
+                            <th class="lm-num">{{ $tc('ld-mensura.price.purchase') }}</th>
+                            <th class="lm-num">{{ $tc('ld-mensura.price.sale') }}</th>
+                            <th>{{ $tc('ld-mensura.price.margin') }}</th>
+                            <th class="lm-num">{{ $tc('ld-mensura.margin.suggestion') }}</th>
+                            <th v-if="hasGroupMargins">{{ $tc('ld-mensura.margin.colGroup') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="(tier, index) in margins.tiers" :key="index" :class="{ 'is--current': tier.current }">
+                            <td>{{ num(tier.from, 2) }} {{ margins.basis && margins.basis !== 'none' ? $tc('ld-mensura.tiers.bases.' + margins.basis) : '' }}<template v-if="tier.current"> · {{ $tc('ld-mensura.margin.current') }}</template></td>
+                            <td class="lm-num">{{ num(tier.purchase, 2) }}</td>
+                            <td class="lm-num">{{ num(tier.sale, 2) }}</td>
+                            <td>
+                                <lm-status v-if="tier.state" :state="stateKey(tier.state)" :label="num(tier.marginPercent, 1) + ' % · ' + $tc('ld-mensura.margin.states.' + stateKey(tier.state))" />
+                                <span v-else class="lm-muted">–</span>
+                            </td>
+                            <td class="lm-num">{{ tier.suggestion !== null && tier.suggestion !== tier.sale ? num(tier.suggestion, 2) : '–' }}</td>
+                            <td v-if="hasGroupMargins">
+                                <template v-if="tier.customerGroup">
+                                    {{ num(tier.customerGroup.sale, 2) }}
+                                    <lm-status v-if="tier.customerGroup.state" :state="stateKey(tier.customerGroup.state)" :label="num(tier.customerGroup.marginPercent, 1) + ' %'" />
+                                    <lm-status
+                                        v-if="tier.customerGroup.floorApplies"
+                                        :state="margins.floorActive ? 'warn' : 'off'"
+                                        :label="$tc(margins.floorActive ? 'ld-mensura.margin.floorActive' : 'ld-mensura.margin.floorInactive', 0, { rate: num(tier.customerGroup.sale, 2), floor: num(tier.customerGroup.floor, 2), min: num(margins.minMargin, 0) })"
+                                    />
+                                </template>
+                                <span v-else class="lm-muted">–</span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
             <p class="lm-muted">
                 {{ $tc('ld-mensura.calculation.test.areaLine', { piece: num(response.areas?.piece, 4), total: num(response.areas?.total, 4), billed: num(response.areas?.billed, 4) }) }}
                 <template v-if="response.weight"> · {{ $tc('ld-mensura.calculation.test.weightLine', { total: num(response.weight.total, 2) }) }}</template>
@@ -260,12 +308,23 @@ export default {
             };
         },
 
+        /** Prüfung je Stufe aus dem Kern (KONZEPT 3.5a), nur mit EK-Recht geliefert, sonst null */
+        margins() {
+            return this.response?.margins ?? null;
+        },
+
+        hasGroupMargins() {
+            return (this.margins?.tiers ?? []).some((tier) => !!tier.customerGroup);
+        },
+
         margin() {
             if (!this.response?.purchase) {
                 return null;
             }
 
-            return marginInfo(this.response.purchase.total, this.response.sale.total);
+            const rule = this.margins ? { marginMin: this.margins.minMargin, marginMax: this.margins.targetMargin } : undefined;
+
+            return marginInfo(this.response.purchase.total, this.response.sale.total, rule);
         },
 
         rows() {
@@ -334,6 +393,15 @@ export default {
     },
 
     methods: {
+        /** Kern-Ampel (red/yellow/green) → Status-Schlüssel des Admin-Designs */
+        stateKey(state) {
+            return { red: 'err', yellow: 'warn', green: 'ok' }[state] ?? 'off';
+        },
+
+        basisList(bases) {
+            return Object.entries(bases).map(([side, basis]) => `${this.$tc(`ld-mensura.margin.sides.${side}`)}: ${this.$tc(`ld-mensura.tiers.bases.${basis}`)}`).join(' · ');
+        },
+
         tierSourceText(info) {
             const level = (name) => {
                 const entry = info[name] ?? {};
@@ -345,6 +413,12 @@ export default {
             const parts = [level('material'), level('calculation')];
             if (info.surchargeExempt && info.rate !== null && info.rate !== undefined) {
                 parts.push(this.$tc('ld-mensura.calculation.test.tierExempt', { rate: this.num(info.rate, 4) }));
+            }
+            // Untergrenze (KONZEPT 3.5a Punkt 4), nur mit EK-Recht im Rechenweg
+            const floor = info.floor;
+            if (floor && floor.below) {
+                const values = { rate: this.num(info.rate, 2), floor: this.num(floor.floor, 2), min: this.num(floor.minMargin, 0) };
+                parts.push(this.$tc(floor.applied ? 'ld-mensura.margin.floorApplied' : 'ld-mensura.margin.floorInactive', 0, values));
             }
 
             return parts.join(' · ');

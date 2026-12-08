@@ -1,4 +1,4 @@
-import{f as a}from"./margin-fIe6izj8.js";const{Criteria:l}=Shopware.Data,r={template:`
+import{f as a}from"./margin-BUCfLC9B.js";const{Criteria:l}=Shopware.Data,r={template:`
 <lm-entity-list
     entity="ld_mensura_calculation"
     area="calculation"

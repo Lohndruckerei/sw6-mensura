@@ -1,5 +1,6 @@
 import template from './lm-material-detail.html.twig';
-import { marginInfo, ruleOf, formatNumber } from '../../service/margin';
+import { marginInfo, ruleOf, formatNumber, loadMarginSettings, GLOBAL_MARGINS } from '../../service/margin';
+import { materialPrices, redLabels } from '../../service/price-list';
 import { ensureTechnicalName } from '../../service/technical-name';
 import saveErrorMessage from '../../service/save-error';
 import { LAYOUTS } from '../../constants';
@@ -15,7 +16,7 @@ const { mapPropertyErrors } = Shopware.Component.getComponentHelper();
 export default {
     template,
 
-    inject: ['repositoryFactory', 'acl'],
+    inject: ['repositoryFactory', 'acl', 'systemConfigApiService'],
 
     mixins: [
         Mixin.getByName('placeholder'),
@@ -38,6 +39,9 @@ export default {
             isLoading: false,
             isSaveSuccessful: false,
             activeTab: 'base',
+            /** Plugin-Einstellungen Mindest-/Zielmarge und Untergrenze (KONZEPT 3.5a) */
+            marginSettings: { ...GLOBAL_MARGINS },
+            suggestOpen: false,
         };
     },
 
@@ -111,7 +115,7 @@ export default {
 
         /** VK-Regel der ersten zugeordneten Kalkulation (Material kann in mehreren stehen). */
         rule() {
-            return ruleOf(this.material?.calculations?.first?.() ?? null);
+            return ruleOf(this.material?.calculations?.first?.() ?? null, this.marginSettings);
         },
 
         ruleLabel() {
@@ -120,7 +124,7 @@ export default {
                 return this.$tc('ld-mensura.material.detail.ruleDefault');
             }
 
-            return `${calculation.name}: ${this.$tc(`ld-mensura.saleRule.${this.rule.saleRule}`)} ${this.rule.saleRuleValue ?? ''}`;
+            return `${calculation.name}: ${this.$tc(`ld-mensura.saleRule.${this.rule.saleRule}`)} ${this.rule.saleRuleValue ?? ''} · ${this.$tc('ld-mensura.margin.thresholds', 0, { min: formatNumber(this.rule.marginMin, 0), target: formatNumber(this.rule.marginMax, 0) })}`;
         },
 
         margin() {
@@ -166,6 +170,7 @@ export default {
 
     created() {
         this.createdComponent();
+        loadMarginSettings(this.systemConfigApiService).then((settings) => { this.marginSettings = settings; });
     },
 
     methods: {
@@ -200,14 +205,35 @@ export default {
             if (this.material.priceSale === null || this.material.priceSale === undefined) {
                 warnings.push(this.$tc('ld-mensura.material.warnings.noPrice'));
             }
-            if (this.showPurchase && this.margin?.state === 'err') {
-                warnings.push(this.$tc('ld-mensura.material.warnings.saleBelowPurchase'));
+            if (this.showPurchase) {
+                // Margen-Ampel rot (KONZEPT 3.5a): warnen, Speichern bleibt möglich
+                const tc = (...args) => this.$tc(...args);
+                const red = redLabels(this.suggestionPrices(), [{
+                    owner: this.material,
+                    basePurchase: this.material.pricePurchase,
+                    baseSale: this.material.priceSale,
+                    label: `${tc('ld-mensura.material.detail.cardTiers')}: `,
+                }], this.rule, marginInfo, tc);
+                if (red.length) {
+                    warnings.push(this.$tc('ld-mensura.margin.warnRed', 0, { min: formatNumber(this.rule.marginMin, 0), prices: red.join(', ') }));
+                }
             }
             if (!this.material.calculations || this.material.calculations.length === 0) {
                 warnings.push(this.$tc('ld-mensura.material.warnings.noCalculation'));
             }
 
             return warnings;
+        },
+
+        /** Preise des Materials für Sammelfunktion und Speicher-Warnung (service/price-list.js) */
+        suggestionPrices() {
+            return materialPrices(this.material, (...args) => this.$tc(...args));
+        },
+
+        onSuggestApplied(count) {
+            if (count) {
+                this.createNotificationInfo({ message: this.$tc('ld-mensura.margin.suggestApplied', count, { count }) });
+            }
         },
 
         async onSave() {

@@ -234,8 +234,19 @@ a.lm-header__stat {
     }
 }
 
+.lm-components__row {
+    grid-template-columns: 2fr 1fr 1fr 80px auto;
+}
+
 .lm-components__row.is--single {
     grid-template-columns: 2fr 1fr auto;
+}
+
+// Margen-Ampel (KONZEPT 3.5a): Zelle neben EK/VK, auf Höhe der Felder
+.lm-components__margin,
+.lm-tiers__margin {
+    margin-bottom: 30px;
+    white-space: nowrap;
 }
 
 .lm-tiers__row {
@@ -780,4 +791,53 @@ a.lm-header__stat {
     width: 26px;
     height: 18px;
     flex: none;
+}
+
+// Margenschutz (KONZEPT 3.5a): Ampel je Stufe, Sammelfunktion, Untergrenze der Gruppenstaffel
+.lm-margin-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    align-items: center;
+    margin: 4px 0 16px;
+    font-size: 13px;
+}
+
+.lm-tiers__check {
+    display: grid;
+    gap: 8px;
+    grid-column: 1 / -1;
+    justify-items: start;
+
+    .lm-tiers__table {
+        width: 100%;
+    }
+}
+
+.lm-suggest__margin {
+    white-space: nowrap;
+
+    .mt-icon {
+        margin: 0 4px;
+        color: var(--color-icon-primary-default, #52667a);
+    }
+}
+
+.lm-group-tiers__floor {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    margin: -24px 0 16px;
+}
+
+.lm-testcalc__margins {
+    margin: 16px 0;
+
+    tr.is--current td {
+        font-weight: 600;
+    }
+
+    .lm-status {
+        margin-left: 6px;
+    }
 }

@@ -1,5 +1,6 @@
 import template from './lm-calculation-detail.html.twig';
-import { formatNumber, marginInfo, ruleOf } from '../../service/margin';
+import { formatNumber, marginInfo, ruleOf, loadMarginSettings, AMOUNT_COMPONENTS, GLOBAL_MARGINS } from '../../service/margin';
+import { calculationPrices, redLabels } from '../../service/price-list';
 import { ensureTechnicalName } from '../../service/technical-name';
 import saveErrorMessage from '../../service/save-error';
 
@@ -55,7 +56,7 @@ const TEMPLATES = [
 export default {
     template,
 
-    inject: ['repositoryFactory', 'acl'],
+    inject: ['repositoryFactory', 'acl', 'systemConfigApiService'],
 
     mixins: [Mixin.getByName('notification'), Mixin.getByName('discard-detail-page-changes')('calculation')],
 
@@ -83,6 +84,9 @@ export default {
             areaScopes: ['total', 'piece'],
             saleRules: ['margin', 'markup', 'factor', 'free'],
             templates: TEMPLATES,
+            /** Plugin-Einstellungen Mindest-/Zielmarge und Untergrenze (KONZEPT 3.5a) */
+            marginSettings: { ...GLOBAL_MARGINS },
+            suggestOpen: false,
         };
     },
 
@@ -120,8 +124,9 @@ export default {
             return !!this.calculationId && this.acl.can('ld_mensura.logistics');
         },
 
+        /** VK-Regel und Schwellen: Kalkulation vor Plugin-Einstellung (leer = global) */
         rule() {
-            return ruleOf(this.calculation);
+            return ruleOf(this.calculation, this.marginSettings);
         },
 
         status() {
@@ -191,6 +196,7 @@ export default {
     created() {
         this.createdComponent();
         this.loadGroups();
+        loadMarginSettings(this.systemConfigApiService).then((settings) => { this.marginSettings = settings; });
     },
 
     methods: {
@@ -203,7 +209,8 @@ export default {
             }
             this.calculation = this.repository.create();
             Object.assign(this.calculation, {
-                active: true, saleRule: 'margin', saleRuleValue: 25, marginMin: 20, marginMax: 30,
+                // Mindest-/Zielmarge leer = Shop-Vorgabe (KONZEPT 3.5a)
+                active: true, saleRule: 'margin', saleRuleValue: 25, marginMin: null, marginMax: null,
                 ...TEMPLATES[0].values,
             });
         },
@@ -350,6 +357,38 @@ export default {
             return marginInfo(material.pricePurchase, material.priceSale, this.rule);
         },
 
+        /** Ampel eines Optionspreises (KONZEPT 3.5a): schlechteste Marge der Beträge, null ohne EK */
+        rowMargin(row) {
+            const order = { err: 0, warn: 1, ok: 2 };
+            const infos = (Array.isArray(row?.priceComponents) ? row.priceComponents : [])
+                .filter((component) => AMOUNT_COMPONENTS.includes(component.type))
+                .map((component) => marginInfo(component.purchase, component.sale, this.rule))
+                .filter(Boolean)
+                .sort((a, b) => order[a.state] - order[b.state] || a.margin - b.margin);
+            if (!infos.length) {
+                return null;
+            }
+
+            return { state: infos[0].state, label: `${this.fmt(infos[0].margin, 1)} %` };
+        },
+
+        valueName(id) {
+            const value = (this.groups ?? []).flatMap((group) => [...(group.values ?? [])]).find((entry) => entry.id === id);
+
+            return value ? value.translated?.name || value.technicalName : id;
+        },
+
+        /** Preise der Kalkulation für Sammelfunktion und Speicher-Warnung (service/price-list.js) */
+        suggestionPrices() {
+            return calculationPrices(this.calculation, (id) => this.valueName(id), (id) => this.materialName(id), (...args) => this.$tc(...args));
+        },
+
+        onSuggestApplied(count) {
+            if (count) {
+                this.createNotificationInfo({ message: this.$tc('ld-mensura.margin.suggestApplied', count, { count }) });
+            }
+        },
+
         /** Kurzfassung der Preisanteile wie im Shop („+ 9,00 €/m²“), EK in Klammern mit Recht. */
         priceSummary(row) {
             if (!row) {
@@ -384,12 +423,20 @@ export default {
                 warnings.push(this.$tc('ld-mensura.calculation.warnings.noDefault', { groups: this.missingDefaults.map((group) => group.translated?.name).join(', ') }));
             }
             if (this.showPurchase) {
-                const rows = [...(this.calculation.optionValues ?? [])];
-                const below = rows.some((row) => (row.priceComponents ?? []).some((component) => component.sale !== null && component.purchase !== null
-                    && component.purchase > 0 && Number(component.sale) <= Number(component.purchase)));
-                if (below || (this.calculation.minimumPriceSale !== null && this.calculation.minimumPricePurchase !== null
-                    && Number(this.calculation.minimumPriceSale) <= Number(this.calculation.minimumPricePurchase))) {
-                    warnings.push(this.$tc('ld-mensura.calculation.warnings.saleBelowPurchase'));
+                // Margen-Ampel rot (KONZEPT 3.5a): warnen, Speichern bleibt möglich
+                const tc = (...args) => this.$tc(...args);
+                const owners = [
+                    { owner: this.calculation, basePurchase: null, baseSale: null, label: `${tc('ld-mensura.material.detail.cardTiers')}: ` },
+                    ...[...(this.calculation.optionValues ?? [])].map((row) => ({
+                        owner: row, basePurchase: null, baseSale: null,
+                        label: `${this.valueName(row.optionValueId)}${row.materialId ? ` · ${this.materialName(row.materialId)}` : ''}: `,
+                    })),
+                ];
+                const red = redLabels(this.suggestionPrices(), owners, this.rule, marginInfo, tc);
+                this.materialList.filter((material) => this.materialMargin(material)?.state === 'err')
+                    .forEach((material) => red.push(material.translated?.name || material.technicalName));
+                if (red.length) {
+                    warnings.push(this.$tc('ld-mensura.margin.warnRed', 0, { min: this.fmt(this.rule.marginMin, 0), prices: red.join(', ') }));
                 }
             }
             const materialWithoutPrice = this.materialList.filter((material) => material.priceSale === null || material.priceSale === undefined);

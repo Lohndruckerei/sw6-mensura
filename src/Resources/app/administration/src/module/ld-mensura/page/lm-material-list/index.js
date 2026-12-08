@@ -1,4 +1,4 @@
-import { marginInfo, ruleOf, formatNumber } from '../../service/margin';
+import { marginInfo, ruleOf, formatNumber, loadMarginSettings, GLOBAL_MARGINS } from '../../service/margin';
 
 const { Criteria } = Shopware.Data;
 
@@ -39,7 +39,15 @@ export default {
     </template>
 </lm-entity-list>`,
 
-    inject: ['acl'],
+    inject: ['acl', 'systemConfigApiService'],
+
+    data() {
+        return { marginSettings: { ...GLOBAL_MARGINS } };
+    },
+
+    created() {
+        loadMarginSettings(this.systemConfigApiService).then((settings) => { this.marginSettings = settings; });
+    },
 
     metaInfo() {
         return { title: this.$createTitle() };
@@ -88,7 +96,7 @@ export default {
         },
 
         marginOf(item) {
-            return marginInfo(item.pricePurchase, item.priceSale, ruleOf(item.calculations?.first?.() ?? null));
+            return marginInfo(item.pricePurchase, item.priceSale, ruleOf(item.calculations?.first?.() ?? null, this.marginSettings));
         },
 
         priceLabel(item) {

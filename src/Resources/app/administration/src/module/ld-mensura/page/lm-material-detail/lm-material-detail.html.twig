@@ -166,6 +166,19 @@
                     :show-purchase="showPurchase"
                     :disabled="!canEdit"
                 />
+                <div v-if="showPurchase" class="lm-margin-actions">
+                    <span class="lm-muted">{{ $tc('ld-mensura.margin.suggestHint') }}</span>
+                    <mt-button size="small" variant="secondary" :disabled="!canEdit || undefined" @click="suggestOpen = true">
+                        <mt-icon name="regular-lightbulb" size="14px" /> {{ $tc('ld-mensura.margin.suggestButton') }}
+                    </mt-button>
+                </div>
+                <lm-suggest-modal
+                    v-if="suggestOpen"
+                    :prices="suggestionPrices()"
+                    :rule="rule"
+                    @applied="onSuggestApplied"
+                    @close="suggestOpen = false"
+                />
                 <sw-container columns="repeat(auto-fit, minmax(250px, 1fr))" gap="0 30px">
                     <mt-number-field
                         v-model="material.minArea"
@@ -188,6 +201,7 @@
                 <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.material.detail.introComponents') }}</p>
                 <lm-price-components
                     v-model:value="material.priceComponents"
+                    :rule="rule"
                     :show-purchase="showPurchase"
                     :disabled="!canEdit"
                 />
@@ -199,6 +213,9 @@
                     v-model:value="material.tiers"
                     :legacy-basis="material.tierBasis"
                     :show-purchase="showPurchase"
+                    :rule="rule"
+                    :base-purchase="material.pricePurchase"
+                    :base-sale="material.priceSale"
                     :disabled="!canEdit"
                 />
             </mt-card>
@@ -217,6 +234,9 @@
                     :base-price="material.priceSale"
                     :base-tiers="material.tiers"
                     :base-legacy-basis="material.tierBasis"
+                    :show-purchase="showPurchase"
+                    :rule="rule"
+                    :base-purchase="material.pricePurchase"
                     :disabled="!canEdit"
                 />
             </mt-card>

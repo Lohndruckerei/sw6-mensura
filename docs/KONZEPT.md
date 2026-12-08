@@ -399,6 +399,39 @@ Gewerbe-Preise im Shop angehoben (z. B. stadur-19mm 41,90 → 60,40 €/m²). De
   GitHub-Prüfung; im Container fehlt `pdo_sqlite`, dort prüft der Test die Anweisung selbst). Die Store-API-Form und
   die Vertrags-Fixtures sind unverändert.
 
+**Umgesetzt (Arbeitsplatz, 08.12.2026, Branch `arbeitsplatz/margen-ampel`):** Alles nur mit dem EK-Recht (3b), nur
+Anzeige und Formular; gespeichert wird erst mit der Seite, kein Preis ändert sich automatisch.
+- **Regeln an einer Stelle:** `service/margin.js` (ohne Imports, getestet in `tests/Backend/margin.test.mjs`) rechnet
+  wie `MarginGuard`: Schwellen (`ruleOf(Kalkulation, Einstellungen)`, Einstellungen per `loadMarginSettings` aus
+  `LdMensura.config`, leer = 25/30), Ampel `marginState` (rot `err` < Mindestmarge, gelb `warn` < Zielmarge, grün `ok`;
+  Status-Tokens aus dem Admin-Design), Vorschlag `suggestSale`, Prüfung je Stufe `tierCheck`, Angleichen
+  `alignSaleToPurchase`, Untergrenze `groupFloorCheck`. Abweichung: Die Ampel vergleicht die angezeigte Marge (eine
+  Nachkommastelle), damit ein übernommener Vorschlag grün ist (38,57 bei EK 27,00 = 29,997 % → „30,0 %“, grün).
+- **Ampel** an `lm-price-pair` (Grund-, Mindest-, Einrichtungspreis), an jedem Betrag in `lm-price-components`
+  (nicht bei Prozent/Faktor), an den Optionspreisen der Kalkulation (schlechtester Anteil je Wert, auch je Material),
+  in Material- und Kalkulations-Materialliste und je Stufe unter dem `lm-tier-editor` („Marge je Stufe“ über die
+  Vereinigung der EK- und VK-Schwellen; Rabattstufen der Kalkulation brauchen den Materialpreis, dafür der Testrechner).
+- **Warnung beim Speichern** (Material, Kalkulation): „Marge unter der Mindestmarge von 25 %: …“ mit allen roten
+  Preisen und Stufen; gespeichert wird trotzdem.
+- **Kalkulation, Reiter Preise:** Beschriftung „Mindestmarge (%)“ / „Zielmarge (%)“ mit Hilfetext und Beispiel
+  („leer = Shop-Vorgabe 25 % / 30 %“), Platzhalter mit dem Wert der Einstellung, Zeile mit den geltenden Schwellen und
+  ihrer Herkunft. Neue Kalkulationen legen beide Felder leer an (vorher 20/30).
+- **Vorschlag:** MAX(bisheriger VK; EK ÷ (1 − Zielmarge)) auf Cent (aufgerundet, wenn kaufmännisch gerundet die
+  Zielmarge verfehlt würde: EK 0,10 → 0,15 statt 0,14) bzw. auf die Rundung der Kalkulation aufgerundet;
+  ohne bisherigen VK zählt der Vorschlag der VK-Regel mit (Aufschlag 60 % auf 27,00 → 43,20). Sammelfunktion
+  „VK neu vorschlagen“ (`lm-suggest-modal`, Daten aus `service/price-list.js`) für ein Material (Grund-, Mindestpreis,
+  Preisanteile, VK-Preisstufen mit dem EK der Stufe) bzw. eine Kalkulation (Preisanteile, Mindest-, Einrichtungspreis,
+  VK-Preisstufen, Optionspreise; Materialpreise am Material). Vorschau alt → neu mit Marge alt → neu, einzeln abwählbar,
+  „Übernehmen“ setzt nur die Formularfelder.
+- **Stufen:** Hinweis bei verschiedener Basis bzw. verschiedenen Schwellen; Knopf „VK-Stufen an EK-Stufen angleichen“
+  mit Vorschau (VK bisher → neu). Gleiche Basis: jede neue Stufe behält den VK, der dort galt (Preis oder Rabatt);
+  andere Basis: Preise bleiben leer. Der Testrechner zeigt `margins` (Schwellen und Herkunft, Schalter Untergrenze,
+  `basisMismatch`, `level`, Tabelle je Stufe mit Vorschlag und Kundengruppe) und `tierSource.floor` im Rechenweg.
+- **Untergrenze** in `lm-group-tiers` (Material und Kalkulation): je Gruppensatz (Gruppen-`priceSale`, Stufen-`price`)
+  gegen EK derselben Stufe ÷ (1 − Mindestmarge). Schalter aus: „Untergrenze aus – würde 41,90 → 60,40 heben“ (grau),
+  an: „Untergrenze hebt …“ (gelb), sonst „Untergrenze greift nicht“. Rabatt auf den Basis-VK ohne Untergrenze; auf
+  Kalkulationsebene zählt nur die EK-Preisstaffel der Kalkulation (der Materialpreis steht im Testrechner).
+
 ### 3.6 Produktprofile: allgemeine und spezielle Produkte
 
 **Grundidee: Kalkulationen rechnen, Produkte wählen aus.** Preise, Optionen und Abhängigkeiten werden nur

@@ -12,6 +12,7 @@ Shopware.Component.register('lm-tier-editor', () => import('./component/lm-tier-
 Shopware.Component.register('lm-supplier-codes', () => import('./component/lm-supplier-codes'));
 Shopware.Component.register('lm-shipping-class', () => import('./component/lm-shipping-class'));
 Shopware.Component.register('lm-group-tiers', () => import('./component/lm-group-tiers'));
+Shopware.Component.register('lm-suggest-modal', () => import('./component/lm-suggest-modal'));
 Shopware.Component.register('lm-hole-settings', () => import('./component/lm-hole-settings'));
 Shopware.Component.register('lm-hole-pattern', () => import('./component/lm-hole-pattern'));
 Shopware.Component.register('lm-raw-formats', () => import('./component/lm-raw-formats'));
