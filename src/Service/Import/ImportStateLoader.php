@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Mensura\Service\Import;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\DefinitionInstanceRegistry;
@@ -22,15 +23,17 @@ class ImportStateLoader
         'areaScope', 'tierBasis', 'motifMode', 'tierScope', 'bestPriceMode', 'minimumPricePurchase', 'minimumPriceSale',
         'setupPricePurchase', 'setupPriceSale', 'saleRule', 'saleRuleValue', 'marginMin', 'marginMax', 'quantitySteps',
         'priceComponents', 'tiers', 'supplierId', 'supplierCodes', 'optionSetId', 'shippingClass', 'startWidth', 'startHeight',
-        'holeSettings',
+        'holeSettings', 'areaRounding', 'priceRounding', 'maxMotifs', 'maxQuantity', 'formula',
     ];
     private const MATERIAL_FIELDS = [
         'active', 'position', 'code', 'pricePurchase', 'priceSale', 'minimumPricePurchase', 'minimumPriceSale', 'minArea', 'tierBasis',
         'tiers', 'priceComponents', 'rawFormats', 'panelization', 'panelOverlap', 'widthMax', 'heightMax', 'weightPerSqm',
-        'properties', 'supplierCodes', 'shippingClass', 'pickupAllowed', 'layout',
+        'properties', 'supplierCodes', 'shippingClass', 'pickupAllowed', 'layout', 'holeSettings', 'areaRounding',
     ];
-    private const GROUP_FIELDS = ['type', 'displayType', 'required', 'scope', 'visibleWhen', 'position'];
-    private const VALUE_FIELDS = ['optionGroupId', 'code', 'deliveryDays', 'width', 'height', 'printMargin', 'minDeliveryDays', 'position', 'shippingClass', 'holePattern', 'holeCount', 'printSides', 'printWhite', 'printWhiteOrder'];
+    private const GROUP_FIELDS = ['type', 'displayType', 'required', 'scope', 'visibleWhen', 'position', 'holeSettings'];
+    private const VALUE_FIELDS = ['optionGroupId', 'code', 'deliveryDays', 'width', 'height', 'printMargin', 'minDeliveryDays', 'position', 'shippingClass', 'holePattern', 'holeCount', 'printSides', 'printWhite', 'printWhiteOrder',
+        'widthAdd', 'heightAdd', 'widthFactor', 'heightFactor', 'availability', 'mediaId', 'supplierCodes',
+    ];
     private const ASSIGNMENT_FIELDS = ['calculationId', 'materialId', 'optionValueId', 'active', 'isDefault', 'position', 'priceComponents', 'conditions', 'tiers'];
     private const PROFILE_FIELDS = [
         'productId', 'active', 'type', 'layout', 'widthMin', 'widthMax', 'heightMin', 'heightMax', 'minQuantity', 'minimumPriceSale',
@@ -48,10 +51,11 @@ class ImportStateLoader
 
     /**
      * @param list<string> $productNumbers Artikelnummern aus dem Template (nur diese Produkte werden gelesen)
+     * @param list<string> $mediaFiles     Dateinamen aus „Wert Bild“ (SortimentImport::mediaFile, nur diese Medien)
      *
      * @return array<string, mixed>
      */
-    public function load(array $productNumbers, Context $context): array
+    public function load(array $productNumbers, Context $context, array $mediaFiles = []): array
     {
         $this->locales = [];
         foreach ($this->connection->fetchAllAssociative('SELECT LOWER(HEX(l.id)) AS id, lo.code FROM language l JOIN locale lo ON lo.id = l.locale_id') as $row) {
@@ -72,7 +76,7 @@ class ImportStateLoader
                 continue;
             }
             $valueKeys[$value->getUniqueIdentifier()] = [$group, (string) $value->get('technicalName')];
-            $values[$group][(string) $value->get('technicalName')] = $this->flat($value, self::VALUE_FIELDS, ['name']);
+            $values[$group][(string) $value->get('technicalName')] = $this->flat($value, self::VALUE_FIELDS, ['name', 'badges']);
         }
 
         $sets = [];
@@ -146,6 +150,31 @@ class ImportStateLoader
             }
         }
 
+        // Kundengruppen (Name in jeder Sprache, klein) und Aufschlagsregeln je Kalkulation (KONZEPT 2c), nur lesen
+        $customerGroups = [];
+        foreach ($this->connection->fetchAllAssociative('SELECT LOWER(HEX(customer_group_id)) AS id, name FROM customer_group_translation WHERE name IS NOT NULL') as $row) {
+            $customerGroups[mb_strtolower(trim((string) $row['name']))] ??= (string) $row['id'];
+        }
+        $groupRules = [];
+        foreach ($this->search('ld_mensura_customer_group_rule', $context, []) as $rule) {
+            if ($rule->get('calculationId') !== null) {
+                $groupRules[$rule->get('calculationId') . '|' . $rule->get('customerGroupId')] = $this->flat($rule, ['calculationId', 'customerGroupId', 'surchargePercent', 'priceRounding'], []);
+            }
+        }
+
+        // Shopware-Medien nur für die Dateinamen aus „Wert Bild“ (Dateiname.Endung, klein → IDs; mehrere = mehrdeutig)
+        $media = [];
+        if ($mediaFiles !== []) {
+            $rows = $this->connection->fetchAllAssociative(
+                "SELECT LOWER(HEX(id)) AS id, LOWER(CONCAT(file_name, '.', file_extension)) AS file FROM media WHERE LOWER(CONCAT(file_name, '.', file_extension)) IN (:files)",
+                ['files' => array_values(array_unique($mediaFiles))],
+                ['files' => ArrayParameterType::STRING],
+            );
+            foreach ($rows as $row) {
+                $media[(string) $row['file']][] = (string) $row['id'];
+            }
+        }
+
         $suppliers = [];
         if ($this->registry->has('ld_supplier')) {
             foreach ($this->connection->fetchAllAssociative('SELECT LOWER(HEX(id)) AS id, supplier_number FROM ld_supplier WHERE supplier_number IS NOT NULL') as $row) {
@@ -212,6 +241,9 @@ class ImportStateLoader
             'featureValues' => $featureValues,
             'businessGroupId' => $businessGroupId,
             'groupTiers' => $groupTiers,
+            'customerGroups' => $customerGroups,
+            'groupRules' => $groupRules,
+            'media' => $media,
             'suppliers' => $suppliers,
             'products' => $products,
         ];
