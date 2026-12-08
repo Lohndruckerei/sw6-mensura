@@ -67,7 +67,10 @@
       },
       "option": {
         "none": "keine",
-        "choose": "Bitte wählen"
+        "choose": "Bitte wählen",
+        "minBoth": "ab %width% × %height% mm",
+        "minWidth": "ab %width% mm Breite",
+        "minHeight": "ab %height% mm Höhe"
       },
       "delivery": {
         "title": "Lieferung",
@@ -96,7 +99,10 @@
         "format": "Auf %value% mm setzen",
         "quantity": "Auf %value% setzen",
         "generic": "Vorschlag übernehmen",
-        "panels": "Auf %value% Bahnen setzen"
+        "panels": "Auf %value% Bahnen setzen",
+        "formatBoth": "Format auf %width% × %height% mm setzen",
+        "width": "Breite auf %value% mm setzen",
+        "height": "Höhe auf %value% mm setzen"
       },
       "notice": {
         "title": "Ihre Auswahl wurde angepasst",

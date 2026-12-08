@@ -79,20 +79,29 @@ function errorText(ctx, state, err) {
     return err.message || err.code;
 }
 
-function fixButton(ctx, err, place = 'field') {
+/**
+ * Fix-Knopf zu einer Meldung. `fallback` = Ablageort für den Fokus, wenn der Knopf nach dem Klick verschwindet
+ * (sonst das Feld zu `err.field`). Mindestformat einer Option (`option.format_min`, Vertrag „Mindestformat je Option“):
+ * „Format auf 150 × 150 mm setzen“ bzw. „Höhe auf 150 mm setzen“ – gesetzt werden nur die Maße aus `fix`.
+ */
+function fixButton(ctx, err, place = 'field', fallback = null) {
     if (!err.fix || typeof err.fix !== 'object') return '';
     const entries = Object.entries(err.fix);
     if (!entries.length) return '';
     const [path, value] = entries[0];
+    const fw = err.fix['format.width'];
+    const fh = err.fix['format.height'];
     let label;
-    if (entries.length === 1 && path.startsWith('format.')) label = ctx.t('fix.format', { value: ctx.fmt.int(value) });
+    if (entries.length === 2 && fw != null && fh != null) label = ctx.t('fix.formatBoth', { width: ctx.fmt.int(fw), height: ctx.fmt.int(fh) });
+    else if (entries.length === 1 && err.code === 'option.format_min' && (fw != null || fh != null)) label = ctx.t(fw != null ? 'fix.width' : 'fix.height', { value: ctx.fmt.int(fw ?? fh) });
+    else if (entries.length === 1 && path.startsWith('format.')) label = ctx.t('fix.format', { value: ctx.fmt.int(value) });
     else if (entries.length === 1 && (path === 'motifs' || path === 'perMotif')) label = ctx.t('fix.quantity', { value: ctx.fmt.int(value) });
     else if (entries.length === 1 && path === 'panelization.panels') label = ctx.t('fix.panels', { value: ctx.fmt.int(value) });
     else if (entries.length === 1 && path === 'holes.count') label = ctx.t('fix.quantity', { value: ctx.fmt.int(value) });
     else if (entries.length === 1 && path.startsWith('holes.')) label = ctx.t('fix.format', { value: ctx.fmt.num(value, 1) });
     else label = ctx.t('fix.generic');
     // verschwindet nach dem Klick (Fehler behoben) → Fokus aufs zugehörige Feld
-    return `<button${focusKey(`fix:${place}:${err.code || ''}:${Object.keys(err.fix).join(',')}`, fieldIdForPath(ctx, err.field || entries[0][0]))} type="button" class="lm-fix btn btn-sm btn-outline-primary" data-lm-action="fix" data-lm-fix="${esc(JSON.stringify(err.fix))}">${esc(label)}</button>`;
+    return `<button${focusKey(`fix:${place}:${err.code || ''}:${Object.keys(err.fix).join(',')}`, fallback || fieldIdForPath(ctx, err.field || entries[0][0]))} type="button" class="lm-fix btn btn-sm btn-outline-primary" data-lm-action="fix" data-lm-fix="${esc(JSON.stringify(err.fix))}">${esc(label)}</button>`;
 }
 
 function errorsFor(state, field) {
@@ -104,9 +113,9 @@ function errorsFor(state, field) {
  * dabei jedes Mal neu vorgelesen. Angesagt wird zentral über die feste Live-Region in mount.js (announcementFor);
  * am Feld hängt die Liste per aria-describedby (`id`).
  */
-function messageList(ctx, state, list, cls, place = 'field', id = null) {
+function messageList(ctx, state, list, cls, place = 'field', id = null, fallback = null) {
     if (!list.length) return '';
-    return `<ul class="lm-msgs ${cls} ${cls === 'lm-msgs--error' ? 'invalid-feedback d-block' : 'form-text'}"${id ? ` id="${id}"` : ''}>${list.map((e) => `<li data-lm-code="${esc(e.code)}"><span>${esc(errorText(ctx, state, e))}</span> ${fixButton(ctx, e, place)}</li>`).join('')}</ul>`;
+    return `<ul class="lm-msgs ${cls} ${cls === 'lm-msgs--error' ? 'invalid-feedback d-block' : 'form-text'}"${id ? ` id="${id}"` : ''}>${list.map((e) => `<li data-lm-code="${esc(e.code)}"><span>${esc(errorText(ctx, state, e))}</span> ${fixButton(ctx, e, place, fallback)}</li>`).join('')}</ul>`;
 }
 
 /**
@@ -158,8 +167,27 @@ export function priceHintOf(state, group, value) {
     return value.priceHint;
 }
 
-function valueLabel(v, hint) {
-    return hint ? `${v.name} · ${hint}` : v.name;
+/**
+ * Mindestformat eines Werts (`values[].minFormat`, Vertrag „Mindestformat je Option“) als kurzer Text:
+ * „ab 150 × 150 mm“, mit nur einem Maß „ab 150 mm Höhe“ bzw. „ab 150 mm Breite“; ohne Grenze null.
+ * Nur Anzeige – geprüft wird serverseitig (Fehler option.format_min).
+ */
+export function minFormatText(ctx, value) {
+    const mf = value?.minFormat;
+    if (!mf || typeof mf !== 'object') return null;
+    const w = Number(mf.width) > 0 ? ctx.fmt.int(mf.width) : null;
+    const h = Number(mf.height) > 0 ? ctx.fmt.int(mf.height) : null;
+    if (w && h) return ctx.t('option.minBoth', { width: w, height: h });
+    if (w) return ctx.t('option.minWidth', { width: w });
+    if (h) return ctx.t('option.minHeight', { height: h });
+    return null;
+}
+
+/** Fokus-Ablage für Fix-Knöpfe an einer Kachelgruppe (geführt, Kacheln): die Kachel des gewählten Werts */
+const groupTileFallback = (state, g) => `tile:option:${g.technicalName}:${state.config.options[g.technicalName] || ''}`;
+
+function valueLabel(v, hint, min = null) {
+    return [v.name, hint, min].filter(Boolean).join(' · ');
 }
 
 /** Materialien nach Kalkulation gruppiert (Plattenart), wie bei Comdatek: [{name, items}] */
@@ -377,7 +405,7 @@ function optionFields(ctx, state, only = () => true) {
             : (g.required && !config.options[g.technicalName] ? `<option value="" selected disabled>${esc(ctx.t('option.choose'))}</option>` : '');
         const ctrl = g.mode === 'fixed'
             ? `<div class="lm-fixed" id="${id}">${esc(findValue(g, config.options[g.technicalName])?.name || '')}</div>`
-            : `<select class="form-select" id="${id}" data-lm-field="option" data-lm-group="${esc(g.technicalName)}"${errsOf(g).length ? describedBy(`${id}-msg`, true) : ''}>${empty}${values.map((v) => `<option value="${esc(v.technicalName)}" ${config.options[g.technicalName] === v.technicalName ? 'selected' : ''}>${esc(valueLabel(v, priceHintOf(state, g, v)))}</option>`).join('')}</select>`;
+            : `<select class="form-select" id="${id}" data-lm-field="option" data-lm-group="${esc(g.technicalName)}"${errsOf(g).length ? describedBy(`${id}-msg`, true) : ''}>${empty}${values.map((v) => `<option value="${esc(v.technicalName)}" ${config.options[g.technicalName] === v.technicalName ? 'selected' : ''}>${esc(valueLabel(v, priceHintOf(state, g, v), minFormatText(ctx, v)))}</option>`).join('')}</select>`;
         const errs = errsOf(g);
         return `<div class="lm-field ${errs.length ? 'is-bad' : ''}" data-lm-group-field="${esc(g.technicalName)}"><label class="form-label" for="${id}">${esc(g.name)} ${help(ctx, g.helpText || ctx.t('help.option'), `${id}-h`)}</label>${ctrl}${replacedHints(ctx, state, g.technicalName)}${messageList(ctx, state, errs, 'lm-msgs--error', 'field', `${id}-msg`)}</div>`;
     }).join('');
@@ -515,12 +543,17 @@ function optionTiles(ctx, state, g, { price = hintPrice(state, g), describe = fa
     const { config } = state;
     const material = materialById(state.data, config.materialId);
     const none = offersNone(state, g, material) ? tile(ctx, { action: 'option', attrs: `data-lm-group="${esc(g.technicalName)}" data-lm-value=""`, pressed: !config.options[g.technicalName], title: ctx.t('option.none'), text: '', picture: nonePictogram(g) }) : '';
-    return `<div class="lm-tiles">${none}${allowedValues(g, material).map((v) => tile(ctx, {
+    // Mindestformat als eigene Zeile – außer der Preis-Platz zeigt es schon (Kacheln: alternatives mit option.format_min)
+    const minLine = (v, priceHtml) => {
+        const min = minFormatText(ctx, v);
+        return min && !priceHtml.includes('lm-tile__min') ? `<small class="lm-tile__min" data-lm-min-format="1">${esc(min)}</small>` : '';
+    };
+    return `<div class="lm-tiles">${none}${allowedValues(g, material).map((v) => { const p = price(v); return tile(ctx, {
         action: 'option', attrs: `data-lm-group="${esc(g.technicalName)}" data-lm-value="${esc(v.technicalName)}"`, pressed: config.options[g.technicalName] === v.technicalName,
         title: v.name, info: describe ? '' : v.description, image: v.image, picture: pictogramFor(g, v).svg, disabled: g.mode === 'fixed' && config.options[g.technicalName] !== v.technicalName,
         text: describe ? [v.description, deliveryDaysText(ctx, v)].filter(Boolean).join(' · ') : '',
-        extra: `${badges(v.badges)}${price(v)}`,
-    })).join('')}</div>`;
+        extra: `${badges(v.badges)}${minLine(v, p)}${p}`,
+    }); }).join('')}</div>`;
 }
 
 /* ---------- Variante „geführt“ ---------- */
@@ -606,7 +639,7 @@ export function renderGuided(ctx, state) {
         const g = getGroup(data, step.group);
         // Hilfetext hinter „i“ (wie bei „einfach“) statt Tooltip und Zusatzzeile
         body = `<div class="lm-g-head"><h3 class="lm-g-title">${esc(g.name)}</h3>${infoToggle(ctx, fieldId(ctx, `gg-${g.technicalName}-h`), g.helpText || ctx.t('help.option'), g.name)}</div>
-          ${optionTiles(ctx, state, g)}${replacedHints(ctx, state, g.technicalName)}${messageList(ctx, state, errorsFor(state, `options.${g.technicalName}`), 'lm-msgs--error')}
+          ${optionTiles(ctx, state, g)}${replacedHints(ctx, state, g.technicalName)}${messageList(ctx, state, errorsFor(state, `options.${g.technicalName}`), 'lm-msgs--error', 'field', null, groupTileFallback(state, g))}
           ${g.type === 'holes' ? holeFields(ctx, state) : ''}${isPanelGroup(data, g.technicalName) ? panelFields(ctx, state) : ''}`;
     } else {
         // Lieferzeit: Kacheln mit Termin; Staffelpreise (Menge × Lieferzeit) nur noch zum Vergleichen, Klick übernimmt beides
@@ -648,7 +681,7 @@ export function tilesAlternatives(state) {
 /** Grund für „nicht bestellbar“ (reason = Code des ersten Fehlers) als kurzer Text */
 export function tileReasonText(ctx, reason) {
     const r = String(reason || '');
-    if (r.startsWith('format.')) return ctx.t('tiles.reasonFormat');
+    if (r.startsWith('format.') || r === 'option.format_min') return ctx.t('tiles.reasonFormat');
     if (r.startsWith('quantity.') || r.startsWith('motifs') || r.startsWith('perMotif')) return ctx.t('tiles.reasonQuantity');
     if (r.startsWith('hole.')) return ctx.t('tiles.reasonHoles');
     return ctx.t('tiles.reasonOther');
@@ -671,7 +704,11 @@ function materialTilePrice(ctx, state, alt, m) {
 const optionTilePrice = (ctx, state, alt, g) => (v) => {
     const entry = alt?.options?.[g.technicalName]?.find((x) => x.value === v.technicalName);
     if (!entry) return '';
-    if (entry.delta == null) return naText(ctx, entry.reason);
+    if (entry.delta == null) {
+        // Mindestformat (Vertrag „Mindestformat je Option“): statt Preis „ab 150 × 150 mm“
+        const min = entry.reason === 'option.format_min' ? minFormatText(ctx, v) : null;
+        return min ? `<small class="lm-tile__na lm-tile__min" data-lm-reason="option.format_min">${esc(min)}</small>` : naText(ctx, entry.reason);
+    }
     if (state.config.options[g.technicalName] === v.technicalName) return `<span class="lm-tile__price is-current">${esc(ctx.t('tiles.current'))}</span>`;
     const amount = ctx.fmt.money(Math.abs(entry.delta) * matrixFactor(state));
     const key = Math.abs(entry.delta) < 0.005 ? 'tiles.deltaZero' : (entry.delta > 0 ? 'tiles.deltaPlus' : 'tiles.deltaMinus');
@@ -761,7 +798,7 @@ export function renderTiles(ctx, state) {
         const g = getGroup(data, s.group);
         const blocked = all.some((e) => e.field === `options.${s.group}`) || (isPanelGroup(data, s.group) && all.some((e) => String(e.field || '').startsWith('panelization')));
         return `<div class="lm-g-head">${stepTitle(s, esc(g.name), n)}${infoToggle(ctx, fieldId(ctx, `tg-${g.technicalName}-h`), g.helpText || ctx.t('help.option'), g.name)}</div>
-          ${optionTiles(ctx, state, g, { price: optionTilePrice(ctx, state, alt, g), describe: true })}${replacedHints(ctx, state, g.technicalName)}${messageList(ctx, state, errorsFor(state, `options.${g.technicalName}`), 'lm-msgs--error')}
+          ${optionTiles(ctx, state, g, { price: optionTilePrice(ctx, state, alt, g), describe: true })}${replacedHints(ctx, state, g.technicalName)}${messageList(ctx, state, errorsFor(state, `options.${g.technicalName}`), 'lm-msgs--error', 'field', null, groupTileFallback(state, g))}
           ${g.type === 'holes' ? holeFields(ctx, state) : ''}${isPanelGroup(data, g.technicalName) ? panelFields(ctx, state) : ''}${nextBtn(s, blocked)}`;
     };
     const rows = steps.filter((s) => s.kind !== 'done').map((s, i) => {
