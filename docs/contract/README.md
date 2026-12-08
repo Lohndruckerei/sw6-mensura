@@ -179,6 +179,24 @@ Umgesetzt (07.12.2026): Kern Merge b850171 (tiles, `alternatives`, `option.repla
 `LdMensura.config.showPriceHints` shopweit auf false, zeigen Kacheln keine Aufpreise (M28-1 a); einschalten je Profil über
 `display.showPriceHints`. Offen (keine Datenfelder): „Versand ab“ und Hinweis Mengenrabatt (Konzept Punkt 7).
 
+## Mindestformat je Option – `minFormat` (M31-1 Punkt 1, Vertrag 08.12.2026, vom Benutzer freigegeben)
+
+Manche Werte gehen erst ab einer Größe, z. B. Konturschnitt erst ab 100 × 100 mm.
+- **configurator:** `groups[].values[].minFormat` = `{"width": 100, "height": 100}` (mm, Endformat je Stück ohne
+  Zugaben). Fehlt oder `null` = keine Grenze; ein Maß `null` = nur das andere zählt. Erlaubt die Kalkulation das Drehen
+  (`allowRotation`), reicht es, wenn das gedrehte Format passt (80 × 120 erfüllt 100 × 80).
+- **calculate, cart/add, Warenkorbberechnung:** Ist ein gewählter Wert für das Format zu klein, kommt ein **Fehler**
+  `{"code": "option.format_min", "field": "options.<gruppe>", "message": "Konturschnitt: erst ab 100 × 100 mm", "fix": {"format.width": 100, "format.height": 100}}`
+  – `valid` false, kein Preis, kein Warenkorb (wie `format.width_min`). Mensura ersetzt den Wert **nicht** still,
+  weil sich sonst das Produkt ändert. `fix` enthält nur die Maße, die zu klein sind.
+- **alternatives:** Werte, die am aktuellen Format scheitern, haben `delta` `null` und `reason` `option.format_min`;
+  Materialien entsprechend `total` `null`.
+- **Frontend:** zeigt die Grenze am Wert (z. B. „ab 100 × 100 mm“) und den Fehler an der Gruppe; ein zu kleiner Wert
+  darf wählbar bleiben, damit der Kunde das Format anpassen kann.
+- **Payload, Schnappschuss, Positions-Hinweise:** unverändert (eine bestellte Position erfüllt die Grenze immer).
+- Gepflegt am Optionswert (Admin, Import-Spalte „Wert Mindestformat“, z. B. `100x100`), optional je Material über die
+  Zuordnung überschreibbar. Beispielfall (Kern): Alu-Verbund mit `schnitt: kontur` bei 80 × 80 mm.
+
 ## Angebote (Entscheidung des Benutzers, 03.12.2026)
 
 Angebote und Angebots-PDF gehören zu LdOrdo, nicht zu Mensura. Die frühere Route `offer` (Stand 01.12.2026) ist aus dem

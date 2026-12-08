@@ -115,6 +115,15 @@
                 "optionSet": { "type": ["string", "null"], "description": "Folge-Set nach Wahl dieses Werts" },
                 "panelMode": { "enum": ["auto", "custom", "individual"], "description": "optional: Art der Teilung dieses Werts – custom = Kunde gibt Bahnen und Richtung an, individual = Kommentar, Prüfung durch Mitarbeiter" },
                 "availableForMaterials": { "type": "array", "items": { "type": "string" }, "description": "technische Namen; leer/fehlt = alle" },
+                "minFormat": {
+                  "type": ["object", "null"],
+                  "description": "optional (Vertrag Mindestformat, M31-1 Punkt 1): kleinstes Endformat je Stück in mm, ab dem dieser Wert wählbar ist, z. B. Konturschnitt ab 100 × 100. Fehlt/null = keine Grenze. Bei allowRotation true der Kalkulation zählt auch das gedrehte Format. Nur Anzeige im Shop; geprüft wird serverseitig (Fehler option.format_min)",
+                  "additionalProperties": false,
+                  "properties": {
+                    "width": { "type": ["integer", "null"], "minimum": 1 },
+                    "height": { "type": ["integer", "null"], "minimum": 1 }
+                  }
+                },
                 "holePattern": { "enum": ["none", "corners", "even", "top", "bottom", "contour"], "description": "nur Gruppe type holes: none = keine, corners = 4 Ecken, even = x gleichmäßig verteilt, top/bottom = 2 oben/unten, contour = frei nach Bohrkontur in der Datei" },
                 "holeCount": { "type": ["integer", "null"], "description": "feste Anzahl je Stück (corners 4, top/bottom 2, none 0); null = Kunde bzw. Datei bestimmt (even, contour)" }
               }
