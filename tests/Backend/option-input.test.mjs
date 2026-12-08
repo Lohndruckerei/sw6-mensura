@@ -41,7 +41,9 @@ test('Einstellung: Pflicht, max. Zeichen 1–200, Muster', () => {
     assert.equal(lib.settingsViolation({ maxLength: 201 }).key, 'maxLength');
     assert.equal(lib.settingsViolation({ maxLength: 200 }), null);
     assert.equal(lib.settingsViolation({ pattern: '(a+)+' }).key, 'patternNested');
-    assert.equal(lib.settingsViolation([]).key, 'settingsObject');
+    assert.equal(lib.settingsViolation([]), null, 'leeres {} kommt aus der API als [] zurück');
+    assert.equal(lib.settingsViolation(['x']).key, 'settingsObject');
+    assert.deepEqual(lib.cleanSettings([]), {});
 });
 
 test('Aufräumen: nur bekannte Angaben, {} = Textfeld ohne Grenzen', () => {

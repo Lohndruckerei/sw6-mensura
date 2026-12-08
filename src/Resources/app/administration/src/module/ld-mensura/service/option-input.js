@@ -238,7 +238,8 @@ export function settingsViolation(input) {
     if (input === null || input === undefined) {
         return null;
     }
-    if (typeof input !== 'object' || Array.isArray(input)) {
+    // leeres Objekt kommt aus der API als [] zurück (PHP-JSON), wie im Kern erlaubt
+    if (typeof input !== 'object' || (Array.isArray(input) && input.length > 0)) {
         return fail('settingsObject');
     }
     if (Object.prototype.hasOwnProperty.call(input, 'required') && input.required !== null && typeof input.required !== 'boolean') {
