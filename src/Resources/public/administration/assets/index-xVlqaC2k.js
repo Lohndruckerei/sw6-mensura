@@ -1,0 +1,45 @@
+import{D as l,f as s,c as a}from"./margin-BUCfLC9B.js";const n={template:`
+<sw-modal :title="$tc('ld-mensura.margin.suggestTitle')" variant="large" @modal-close="$emit('close')">
+    <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.margin.suggestIntro', { target: fmt(rule.marginMax, 0) }) }}</p>
+    <p v-if="note" class="lm-muted">{{ note }}</p>
+    <sw-empty-state
+        v-if="!entries.length"
+        :title="$tc('ld-mensura.margin.suggestEmptyTitle')"
+        :subline="$tc('ld-mensura.margin.suggestEmptySubline', { target: fmt(rule.marginMax, 0) })"
+        icon="regular-checkmark-s"
+        :absolute="false"
+    />
+    <table v-else class="lm-breakdown lm-suggest">
+        <thead>
+            <tr>
+                <th><mt-checkbox :checked="allChecked" :aria-label="$tc('ld-mensura.margin.selectAll')" @update:checked="toggleAll" /></th>
+                <th>{{ $tc('ld-mensura.margin.colPrice') }}</th>
+                <th class="lm-num">{{ $tc('ld-mensura.price.purchase') }}</th>
+                <th class="lm-num">{{ $tc('ld-mensura.margin.colOld') }}</th>
+                <th class="lm-num">{{ $tc('ld-mensura.margin.colNew') }}</th>
+                <th>{{ $tc('ld-mensura.price.margin') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr v-for="entry in entries" :key="entry.key">
+                <td><mt-checkbox :checked="selected[entry.key] !== false" :aria-label="entry.label" @update:checked="selected[entry.key] = $event" /></td>
+                <td>{{ entry.label }}</td>
+                <td class="lm-num">{{ fmt(entry.purchase, 2) }}</td>
+                <td class="lm-num">{{ fmt(entry.old, 2) }}</td>
+                <td class="lm-num"><strong>{{ fmt(entry.suggestion, 2) }}</strong></td>
+                <td class="lm-suggest__margin">
+                    <lm-status v-if="entry.stateOld" :state="entry.stateOld" :label="fmt(entry.marginOld, 1) + ' %'" />
+                    <span v-else class="lm-muted">–</span>
+                    <mt-icon name="regular-long-arrow-right" size="12px" />
+                    <lm-status v-if="entry.stateNew" :state="entry.stateNew" :label="fmt(entry.marginNew, 1) + ' %'" />
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <template #modal-footer>
+        <mt-button size="small" variant="secondary" @click="$emit('close')">{{ $tc('global.default.cancel') }}</mt-button>
+        <mt-button size="small" variant="primary" :disabled="!count || undefined" @click="apply">
+            {{ $tc('ld-mensura.margin.suggestApply', count, { count }) }}
+        </mt-button>
+    </template>
+</sw-modal>`,emits:["close","applied"],props:{prices:{type:Array,required:!0},rule:{type:Object,required:!1,default:()=>l},note:{type:String,required:!1,default:""}},data(){return{selected:{}}},computed:{entries(){return a(this.prices,this.rule)},count(){return this.entries.filter(e=>this.selected[e.key]!==!1).length},allChecked(){return this.count===this.entries.length}},methods:{fmt(e,t){return s(e,t)},toggleAll(e){this.entries.forEach(t=>{this.selected[t.key]=e})},apply(){const e=this.entries.filter(t=>this.selected[t.key]!==!1);e.forEach(t=>t.apply(t.suggestion)),this.$emit("applied",e.length),this.$emit("close")}}};export{n as default};

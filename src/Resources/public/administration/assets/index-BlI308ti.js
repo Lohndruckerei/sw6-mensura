@@ -1,4 +1,4 @@
-const l=["per_area","per_area_net","per_piece","per_motif","per_order","per_perimeter","per_hole","percent","factor","base_area"],n={template:`
+import{D as l,f as r,A as d,m as i}from"./margin-BUCfLC9B.js";const u=["per_area","per_area_net","per_piece","per_motif","per_order","per_perimeter","per_hole","percent","factor","base_area"],o={template:`
 <div class="lm-components">
     <div v-if="rows.length === 0" class="lm-muted lm-components__empty">
         {{ emptyText || $tc('ld-mensura.components.empty') }}
@@ -29,6 +29,14 @@ const l=["per_area","per_area_net","per_piece","per_motif","per_order","per_peri
             :disabled="disabled || undefined"
             @update:model-value="update(index, 'sale', $event)"
         />
+        <span v-if="showPurchase" class="lm-components__margin">
+            <lm-status
+                v-if="margin(row)"
+                :state="margin(row).state"
+                :label="fmt(margin(row).margin, 1) + ' %'"
+                :title="$tc('ld-mensura.margin.states.' + margin(row).state)"
+            />
+        </span>
         <mt-button
             class="lm-components__remove"
             size="small"
@@ -46,4 +54,4 @@ const l=["per_area","per_area_net","per_piece","per_motif","per_order","per_peri
         {{ $tc('ld-mensura.components.add') }}
     </mt-button>
     <p class="lm-muted lm-components__hint">{{ $tc('ld-mensura.components.hint') }}</p>
-</div>`,emits:["update:value"],props:{value:{type:Array,required:!1,default:null},showPurchase:{type:Boolean,required:!1,default:!0},disabled:{type:Boolean,required:!1,default:!1},emptyText:{type:String,required:!1,default:""}},computed:{rows(){return Array.isArray(this.value)?this.value:[]},typeOptions(){return l.map(e=>({value:e,label:this.$tc(`ld-mensura.components.types.${e}`)}))}},methods:{emit(e){this.$emit("update:value",e.length?e:null)},update(e,a,t){const d=this.rows.map(s=>({...s}));d[e][a]=t,this.emit(d)},add(){this.emit([...this.rows.map(e=>({...e})),{type:"per_piece",purchase:null,sale:null}])},remove(e){this.emit(this.rows.filter((a,t)=>t!==e))}}};export{l as COMPONENT_TYPES,n as default};
+</div>`,emits:["update:value"],props:{value:{type:Array,required:!1,default:null},showPurchase:{type:Boolean,required:!1,default:!0},disabled:{type:Boolean,required:!1,default:!1},emptyText:{type:String,required:!1,default:""},rule:{type:Object,required:!1,default:()=>l}},computed:{rows(){return Array.isArray(this.value)?this.value:[]},typeOptions(){return u.map(e=>({value:e,label:this.$tc(`ld-mensura.components.types.${e}`)}))}},methods:{margin(e){return d.includes(e.type)?i(e.purchase,e.sale,this.rule):null},fmt(e,t){return r(e,t)},emit(e){this.$emit("update:value",e.length?e:null)},update(e,t,a){const s=this.rows.map(n=>({...n}));s[e][t]=a,this.emit(s)},add(){this.emit([...this.rows.map(e=>({...e})),{type:"per_piece",purchase:null,sale:null}])},remove(e){this.emit(this.rows.filter((t,a)=>a!==e))}}};export{u as COMPONENT_TYPES,o as default};
