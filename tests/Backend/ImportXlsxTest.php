@@ -255,8 +255,8 @@ final class ImportXlsxTest extends TestCase
         $sheets['Materialien'][3][17] = 'vielleicht'; // Abholung mat-b kein ja/nein
         $plan = (new SortimentImport($this->state(), $this->ids()))->plan($sheets);
         self::assertSame([
-            'Material mat-a: Spalte „Versandklasse“ hat unbekannten Wert „Palette“ (erlaubt: plate, flat, roll, parcel)',
-            'Material mat-b: Spalte „Abholung“ erwartet ja/nein, nicht „vielleicht“',
+            'Material mat-a: Zeile 3, Spalte „Versandklasse“ hat unbekannten Wert „Palette“ (erlaubt: plate, flat, roll, parcel)',
+            'Material mat-b: Zeile 4, Spalte „Abholung“ erwartet ja/nein, nicht „vielleicht“',
         ], $plan->sheets()['Materialien']['errors']);
     }
 
@@ -275,7 +275,7 @@ final class ImportXlsxTest extends TestCase
         $sheets['Materialien'][2][18] = 'kachel'; // Layout mat-a unbekannt
         $plan = (new SortimentImport($this->state(), $this->ids()))->plan($sheets);
         self::assertSame(
-            ['Material mat-a: Spalte „Layout“ hat unbekannten Wert „kachel“ (erlaubt: compact, guided, simple, tiles)'],
+            ['Material mat-a: Zeile 3, Spalte „Layout“ hat unbekannten Wert „kachel“ (erlaubt: compact, guided, simple, tiles)'],
             $plan->sheets()['Materialien']['errors'],
         );
     }
@@ -375,10 +375,10 @@ final class ImportXlsxTest extends TestCase
         $plan = (new SortimentImport($this->state(), $this->ids()))->plan($sheets);
 
         self::assertSame(
-            ['Optionswert bohrung|ecken-4: Spalte „Bohrbild“ hat unbekannten Wert „kreis“ (erlaubt: none, corners, even, top, bottom, contour)'],
+            ['Optionswert bohrung|ecken-4: Zeile 7, Spalte „Bohrbild“ hat unbekannten Wert „kreis“ (erlaubt: none, corners, even, top, bottom, contour)'],
             $plan->sheets()['Optionen']['errors'],
         );
-        self::assertSame(['folie-test: Spalte „Bohrungen gleichmäßig“ erwartet von–bis, z. B. 2-40, nicht „viele“'], $plan->sheets()['Kalkulationen']['errors']);
+        self::assertSame(['folie-test: Zeile 3, Spalte „Bohrungen gleichmäßig“ erwartet von–bis, z. B. 2-40, nicht „viele“'], $plan->sheets()['Kalkulationen']['errors']);
     }
 
     public function testPrintSpec(): void
@@ -413,10 +413,10 @@ final class ImportXlsxTest extends TestCase
             $this->printSheets(['mehrseitig' => ['3', '', ''], 'weiss-unter' => ['', 'Partial', 'unten'], 'ohne' => ['zwei', '', '']]),
         );
         self::assertSame([
-            'Optionswert druck|mehrseitig: Spalte „Druck Seiten“: Ungültige Angabe „3“ für Seiten. Erlaubt: 1, 2 oder leer.',
-            'Optionswert druck|weiss-unter: Spalte „Druck Weiß“: Ungültige Angabe „Partial“ für Weißdruck. Erlaubt: none, partial, full oder leer.',
-            'Optionswert druck|weiss-unter: Spalte „Druck Weiß-Reihenfolge“: Ungültige Angabe „unten“ für Weiß-Reihenfolge. Erlaubt: under, over, only oder leer.',
-            'Optionswert druck|ohne: Spalte „Druck Seiten“: Ungültige Angabe „zwei“ für Seiten. Erlaubt: 1, 2 oder leer.',
+            'Optionswert druck|mehrseitig: Zeile 7, Spalte „Druck Seiten“: Ungültige Angabe „3“ für Seiten. Erlaubt: 1, 2 oder leer.',
+            'Optionswert druck|weiss-unter: Zeile 8, Spalte „Druck Weiß“: Ungültige Angabe „Partial“ für Weißdruck. Erlaubt: none, partial, full oder leer.',
+            'Optionswert druck|weiss-unter: Zeile 8, Spalte „Druck Weiß-Reihenfolge“: Ungültige Angabe „unten“ für Weiß-Reihenfolge. Erlaubt: under, over, only oder leer.',
+            'Optionswert druck|ohne: Zeile 9, Spalte „Druck Seiten“: Ungültige Angabe „zwei“ für Seiten. Erlaubt: 1, 2 oder leer.',
         ], $plan->sheets()['Optionen']['errors']);
         // gleiche Regeln wie beim Schreiben über die DAL (PrintSpecValidator)
         self::assertNull(PrintSpec::violation('print_sides', 2));
@@ -476,7 +476,7 @@ final class ImportXlsxTest extends TestCase
 
         // ungültige Position ist ein Fehler
         $plan = (new SortimentImport($state))->plan($this->optionSheets(['laminat' => 'vorne'], []));
-        self::assertSame(['Optionsgruppe laminat: Spalte „Gruppe Position“ erwartet eine ganze Zahl ab 0, nicht „vorne“'], $plan->sheets()['Optionen']['errors']);
+        self::assertSame(['Optionsgruppe laminat: Zeile 3, Spalte „Gruppe Position“ erwartet eine ganze Zahl ab 0, nicht „vorne“'], $plan->sheets()['Optionen']['errors']);
     }
 
     /**
@@ -535,6 +535,172 @@ final class ImportXlsxTest extends TestCase
             $first = false;
         }
         unset($optionen);
+
+        return $sheets;
+    }
+
+    public function testCalculationRoundingLimitsFactorAndFormula(): void
+    {
+        $sheets = self::withColumns($this->sheets(), 'Kalkulationen', [2 => [
+            'Flächenrundung m²' => '0,1', 'Endpreis runden auf €' => '0,05', 'Max. Motive' => '5', 'Max. Menge' => '1000',
+            'Formel' => 'flaeche * materialpreis', 'Preisfaktor VK' => '1,1',
+        ]]);
+        $sheets = self::withColumns($sheets, 'Materialien', [2 => ['Flächenrundung m²' => '0,25']]);
+        $plan = (new SortimentImport($this->state(), $this->ids()))->plan($sheets);
+        self::assertSame(0, $plan->errorCount(), implode("\n", $plan->lines()));
+
+        $calculation = $this->writes($plan)['ld_mensura_calculation'][0];
+        self::assertSame([0.1, 0.05, 5, 1000, 'flaeche * materialpreis'], [$calculation['areaRounding'], $calculation['priceRounding'], $calculation['maxMotifs'], $calculation['maxQuantity'], $calculation['formula']]);
+        self::assertSame([
+            ['type' => 'per_piece', 'purchase' => 0.5, 'sale' => 1.25],
+            ['type' => 'factor', 'purchase' => null, 'sale' => 1.1],
+        ], $calculation['priceComponents'], 'Faktor neben dem Preis je Stück');
+        self::assertContains('eigene Formel übernommen, die Engine rechnet sie noch nicht (Standardformel gilt, KONZEPT 4) (1): folie-test', $plan->sheets()['Kalkulationen']['hints']);
+        self::assertSame(0.25, array_column($this->writes($plan)['ld_mensura_material'], null, 'technicalName')['mat-a']['areaRounding']);
+
+        $again = (new SortimentImport($this->apply($this->state(), $plan), $this->ids()))->plan($sheets);
+        self::assertSame([], $again->writes(), implode("\n", $again->lines()));
+
+        // vorhandener Faktor: nur die gefüllte Seite ändert sich, der übrige Preisanteil bleibt
+        $state = $this->apply($this->state(), $plan);
+        $state['calculations']['folie-test']['priceComponents'] = [['type' => 'per_piece', 'purchase' => 0.5, 'sale' => 1.25], ['type' => 'factor', 'purchase' => 1.05, 'sale' => 1.2]];
+        $components = $this->writes((new SortimentImport($state, $this->ids()))->plan($sheets))['ld_mensura_calculation'][0]['priceComponents'];
+        self::assertSame(['type' => 'factor', 'purchase' => 1.05, 'sale' => 1.1], $components[1]);
+
+        $broken = self::withColumns($this->sheets(), 'Kalkulationen', [2 => ['Max. Menge' => '0', 'Flächenrundung m²' => '-1', 'Preisfaktor EK' => 'viel']]);
+        self::assertSame([
+            'Kalkulation folie-test: Zeile 3, Spalte „Flächenrundung m²“ erwartet eine Zahl größer 0, nicht „-1“',
+            'Kalkulation folie-test: Zeile 3, Spalte „Max. Menge“ erwartet eine ganze Zahl ab 1, nicht „0“',
+            'folie-test: Zeile 3, Spalte „Preisfaktor EK“ erwartet einen Faktor größer 0 (z. B. 1,1), nicht „viel“',
+        ], (new SortimentImport($this->state(), $this->ids()))->plan($broken)->sheets()['Kalkulationen']['errors']);
+    }
+
+    public function testOptionValueTranslationFormatAvailabilityMediaAndSupplier(): void
+    {
+        $sheets = self::withColumns($this->sheets(), 'Optionen', [3 => [
+            'Wert Name EN' => 'Matte laminate', 'Zugabe Breite mm' => '10', 'Zugabe Höhe mm' => '-2', 'Faktor Höhe' => '2',
+            'Wert Badges' => 'neu; beliebt', 'Verfügbar bis Menge' => '50', 'Verfügbar bis m²' => '12,5', 'Verfügbar nur Material' => 'mat-a',
+            'Wert Bild' => 'https://shop.example/media/ab/Laminat-Matt.jpg?ts=1', 'Lieferant' => 'TESTLIEF', 'Lieferantencode' => 'LM-1',
+        ]]);
+        $state = $this->state() + ['media' => ['laminat-matt.jpg' => ['ee00000000000000000000000000000e']]];
+        $plan = (new SortimentImport($state, $this->ids()))->plan($sheets);
+        self::assertSame(0, $plan->errorCount(), implode("\n", $plan->lines()));
+
+        $writes = $this->writes($plan);
+        $value = array_column($writes['ld_mensura_option_value'], null, 'technicalName')['matt'];
+        $material = array_column($writes['ld_mensura_material'], null, 'technicalName')['mat-a'];
+        self::assertSame([10, -2, 2.0], [$value['widthAdd'], $value['heightAdd'], $value['heightFactor']]);
+        self::assertArrayNotHasKey('widthFactor', $value, 'leere Zelle setzt nichts');
+        self::assertSame(['maxQuantity' => 50, 'maxArea' => 12.5, 'materialIds' => [$material['id']]], $value['availability']);
+        self::assertSame('ee00000000000000000000000000000e', $value['mediaId']);
+        self::assertSame([['supplierId' => self::SUPPLIER, 'code' => 'LM-1']], $value['supplierCodes']);
+        self::assertSame(['name' => 'Laminat matt', 'badges' => ['neu', 'beliebt']], $value['translations']['de-DE']);
+        self::assertSame(['name' => 'Matte laminate', 'badges' => ['neu', 'beliebt']], $value['translations']['en-GB'], 'englischer Name, sonst deutsch');
+
+        $again = (new SortimentImport($this->apply($state, $plan), $this->ids()))->plan($sheets);
+        self::assertSame([], $again->writes(), implode("\n", $again->lines()));
+
+        // vorhandene Verfügbarkeit: leere Zellen lassen die übrigen Schlüssel stehen; Bild fehlt → Hinweis, bleibt
+        $stock = $this->apply($state, $plan);
+        $stock['values']['laminat']['matt']['availability'] = ['maxQuantity' => 50, 'maxArea' => 12.5, 'materialIds' => [$material['id']], 'extra' => 1];
+        $stock['media'] = [];
+        $partial = self::withColumns($sheets, 'Optionen', [3 => ['Verfügbar bis Menge' => '80', 'Verfügbar bis m²' => '', 'Verfügbar nur Material' => '']]);
+        $plan = (new SortimentImport($stock, $this->ids()))->plan($partial);
+        [$value] = $this->writes($plan)['ld_mensura_option_value']; // nur die geänderten Felder, ohne technischen Namen
+        self::assertSame(['maxQuantity' => 80, 'maxArea' => 12.5, 'materialIds' => [$material['id']], 'extra' => 1], $value['availability']);
+        self::assertArrayNotHasKey('mediaId', $value);
+        self::assertContains('Bild nicht in den Shopware-Medien, Bild nicht gesetzt (1): Optionswert laminat|matt (laminat-matt.jpg)', $plan->sheets()['Optionen']['hints']);
+
+        $broken = self::withColumns($this->sheets(), 'Optionen', [3 => ['Verfügbar nur Material' => 'mat-x', 'Verfügbar bis Menge' => 'viele', 'Lieferantencode' => 'LM-1', 'Faktor Breite' => '0']]);
+        self::assertSame([
+            'Optionswert laminat|matt: Zeile 4, Spalte „Faktor Breite“ erwartet eine Zahl größer 0, nicht „0“',
+            'Optionswert laminat|matt: Zeile 4, Spalte „Verfügbar bis Menge“ erwartet eine ganze Zahl ab 1, nicht „viele“',
+            'Optionswert laminat|matt: Zeile 4, Spalte „Lieferantencode“ braucht einen Lieferanten (Spalte „Lieferant“)',
+            'Optionswert laminat|matt: Zeile 4, Spalte „Verfügbar nur Material“: Material fehlt (mat-x)',
+        ], (new SortimentImport($state, $this->ids()))->plan($broken)->sheets()['Optionen']['errors']);
+    }
+
+    public function testInlineTiersAndCustomerGroupRules(): void
+    {
+        $sheets = self::withColumns($this->sheets(), 'Kalkulationen', [2 => [
+            'Staffel EK' => '0:10; 1:9,5; 10:5%', 'Kundengruppen-Aufschlag' => 'Endkunde: 15 @ 0,05; gewerbe: 0',
+        ]]);
+        $sheets = self::withColumns($sheets, 'Materialien', [3 => ['Staffelbasis' => 'quantity', 'Staffel EK' => '5:21,57; 0:23,00']]);
+        $state = $this->state() + ['customerGroups' => ['endkunde' => 'c100000000000000000000000000000c', 'gewerbe' => self::BUSINESS]];
+        $plan = (new SortimentImport($state, $this->ids()))->plan($sheets);
+        self::assertSame(0, $plan->errorCount(), implode("\n", $plan->lines()));
+
+        $writes = $this->writes($plan);
+        $calculation = $writes['ld_mensura_calculation'][0];
+        self::assertSame(['basis' => 'total_area', 'steps' => [['from' => 0.0, 'price' => 10.0], ['from' => 1.0, 'price' => 9.5], ['from' => 10.0, 'discount' => 5.0]]], $calculation['tiers']['purchase']);
+        self::assertArrayHasKey('sale', $calculation['tiers'], 'VK-Seite aus dem Blatt Staffeln bleibt daneben');
+        $material = array_column($writes['ld_mensura_material'], null, 'technicalName')['mat-b'];
+        self::assertSame(['purchase' => ['basis' => 'quantity', 'steps' => [['from' => 0.0, 'price' => 23.0], ['from' => 5.0, 'price' => 21.57]]]], $material['tiers'], 'sortiert, erste Stufe ab 0');
+        self::assertSame('quantity', $material['tierBasis']);
+
+        $rules = $writes['ld_mensura_customer_group_rule'];
+        self::assertSame([
+            ['calculationId' => $calculation['id'], 'customerGroupId' => 'c100000000000000000000000000000c', 'surchargePercent' => 15.0, 'priceRounding' => 0.05],
+            ['calculationId' => $calculation['id'], 'customerGroupId' => self::BUSINESS, 'surchargePercent' => 0.0],
+        ], array_map(static fn (array $r) => array_diff_key($r, ['id' => 0]), $rules));
+        self::assertSame(['ld_mensura_calculation', 'ld_mensura_customer_group_rule'], \array_slice(array_column($plan->writes(), 'entity'), 3, 2), 'Regel nach der Kalkulation');
+        self::assertArrayNotHasKey('purchase', $rules[0], 'kein EK an der Aufschlagsregel');
+
+        $again = (new SortimentImport($this->apply($state, $plan), $this->ids()))->plan($sheets);
+        self::assertSame([], $again->writes(), implode("\n", $again->lines()));
+
+        // Fehler: beide Wege für dieselbe Seite, Schreibweise, unbekannte Gruppe, fehlende Basis
+        $broken = self::withColumns($this->sheets(), 'Materialien', [2 => ['Staffelbasis' => 'total_area', 'Staffel VK' => '0:10'], 3 => ['Staffel EK' => '0:10']]);
+        $broken = self::withColumns($broken, 'Kalkulationen', [2 => ['Staffel EK' => '1:2:3', 'Kundengruppen-Aufschlag' => 'Händler: 5; Endkunde: viel']]);
+        $sheetsOf = (new SortimentImport($state, $this->ids()))->plan($broken)->sheets();
+        self::assertSame([
+            'folie-test: Zeile 3, Spalte „Staffel EK“ erwartet „ab:Preis“ oder „ab:Rabatt%“ mit „;“ getrennt, z. B. 1:23,00; 5:21,57, nicht „1:2:3“',
+            'folie-test: Zeile 3, Spalte „Kundengruppen-Aufschlag“: Kundengruppe „Händler“ fehlt in Shopware',
+            'folie-test: Zeile 3, Spalte „Kundengruppen-Aufschlag“: „Endkunde: viel“ (erwartet Kundengruppe: Prozent, z. B. Endkunde: 15 oder Endkunde: 15 @ 0,05)',
+        ], $sheetsOf['Kalkulationen']['errors']);
+        self::assertSame(['mat-b: Zeile 4, Spalte „Staffel EK“ braucht eine Staffelbasis (Spalte „Staffelbasis“, z. B. quantity)'], $sheetsOf['Materialien']['errors']);
+        self::assertSame(['material mat-a: Staffel VK steht auch in „Staffel EK/VK“ des Blatts Materialien – nur einen Weg nutzen'], $sheetsOf['Staffeln']['errors']);
+    }
+
+    public function testHoleSettingsAtGroupAndMaterial(): void
+    {
+        $sheets = self::withColumns($this->sheets(), 'Optionen', [2 => ['Bohr-Ø mm' => '5;8', 'Bohr-Rand mm' => '10']]);
+        $sheets = self::withColumns($sheets, 'Materialien', [2 => ['Bohr-Ø Standard' => '6,6', 'Bohr-Ø frei' => 'nein']]);
+        $plan = (new SortimentImport($this->state(), $this->ids()))->plan($sheets);
+        self::assertSame(0, $plan->errorCount(), implode("\n", $plan->lines()));
+        $writes = $this->writes($plan);
+        self::assertSame(['diameters' => [5.0, 8.0], 'edgeMm' => 10.0], $writes['ld_mensura_option_group'][0]['holeSettings']);
+        self::assertSame(['defaultDiameterMm' => 6.6, 'freeDiameter' => false], array_column($writes['ld_mensura_material'], null, 'technicalName')['mat-a']['holeSettings']);
+        $again = (new SortimentImport($this->apply($this->state(), $plan), $this->ids()))->plan($sheets);
+        self::assertSame([], $again->writes(), implode("\n", $again->lines()));
+
+        $broken = self::withColumns($this->sheets(), 'Materialien', [3 => ['Bohr-Ø frei' => 'vielleicht']]);
+        self::assertSame(['mat-b: Zeile 4, Spalte „Bohr-Ø frei“ erwartet ja/nein, nicht „vielleicht“'], (new SortimentImport($this->state(), $this->ids()))->plan($broken)->sheets()['Materialien']['errors']);
+    }
+
+    /**
+     * Spalten an ein Blatt anhängen bzw. Zellen setzen: `[Zeilenindex (0-basiert, Daten ab 2) => [Spalte => Wert]]`.
+     *
+     * @param array<string, list<list<mixed>>>      $sheets
+     * @param array<int, array<string, string>>     $byRow
+     *
+     * @return array<string, list<list<mixed>>>
+     */
+    private static function withColumns(array $sheets, string $sheet, array $byRow): array
+    {
+        $rows = $sheets[$sheet];
+        foreach ($byRow as $index => $cells) {
+            foreach ($cells as $column => $value) {
+                $position = array_search($column, $rows[0], true);
+                if ($position === false) {
+                    $rows[0][] = $column;
+                    $rows[1][] = '–';
+                    $position = \count($rows[0]) - 1;
+                }
+                $rows[$index][$position] = $value; // Zeilen sind dünn besetzt (Spaltenindex → Wert), nicht auffüllen
+            }
+        }
+        $sheets[$sheet] = $rows;
 
         return $sheets;
     }
@@ -717,6 +883,9 @@ final class ImportXlsxTest extends TestCase
                     case 'ld_mensura_customer_group_tier':
                         $level = isset($payload['materialId']) ? 'material:' . $payload['materialId'] : 'calculation:' . $payload['calculationId'];
                         $state['groupTiers'][$level] = $flat([], $payload);
+                        break;
+                    case 'ld_mensura_customer_group_rule':
+                        $state['groupRules'][$payload['calculationId'] . '|' . $payload['customerGroupId']] = $flat([], $payload);
                         break;
                     case 'ld_mensura_product_profile':
                         $profile = $flat([], $payload);

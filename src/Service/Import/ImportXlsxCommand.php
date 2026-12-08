@@ -106,6 +106,16 @@ class ImportXlsxCommand extends Command
             }
         }
 
-        return (new SortimentImport($this->stateLoader->load($numbers, $context)))->plan($sheets);
+        // Bildnamen aus Optionen „Wert Bild“ (nur diese Medien werden gelesen)
+        $files = [];
+        $column = array_search('Wert Bild', $sheets['Optionen'][0] ?? [], true);
+        foreach ($column === false ? [] : \array_slice($sheets['Optionen'], 2) as $cells) {
+            $file = SortimentImport::mediaFile((string) ($cells[$column] ?? ''));
+            if ($file !== null) {
+                $files[] = $file;
+            }
+        }
+
+        return (new SortimentImport($this->stateLoader->load($numbers, $context, $files)))->plan($sheets);
     }
 }

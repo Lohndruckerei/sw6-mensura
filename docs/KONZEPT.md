@@ -997,6 +997,33 @@ dann die Kalkulation. Spalte „Abholung“ (ja/nein) in Materialien → `pickup
 INTEGRATION.md 1 „Druckangaben `print`“, sonst Fehler im Probelauf (gleiche Regeln wie `PrintSpecValidator`).
 Leere Zelle = keine Angabe: neue Werte bleiben leer, gepflegte Angaben bleiben stehen.
 
+**Import-Spalten (Import-Lücken 3–6, M31-1 Punkt 4, 08.12.2026):** Alle Spalten sind freiwillig. Eine leere Zelle ändert
+nichts, wie bei den Positionen. Ungültige Werte sind Fehler im Probelauf, mit Blatt, Zeile (wie in Excel) und Spalte, z. B.
+`Kalkulation folie: Zeile 7, Spalte „Max. Menge“ erwartet eine ganze Zahl ab 1, nicht „0“`. Seit diesem Schritt nennen
+auch die übrigen Feldfehler die Zeile.
+
+| Blatt | Spalte | Ziel | Beispiel / Regel |
+|---|---|---|---|
+| Kalkulationen | Flächenrundung m² | `areaRounding` | `0,1` (Zahl > 0) |
+| Kalkulationen | Endpreis runden auf € | `priceRounding` | `0,05` (Zahl > 0) |
+| Kalkulationen | Max. Motive, Max. Menge | `maxMotifs`, `maxQuantity` | `10`, `1000` (ganze Zahl ab 1) |
+| Kalkulationen | Preisfaktor EK, Preisfaktor VK | Preisanteil `factor` in `priceComponents` (Formel 4: × Π factor) | `1,1` (Zahl > 0); nur die gefüllte Seite ändert sich, andere Preisanteile bleiben |
+| Kalkulationen | Formel | `formula` (Text) | `flaeche * materialpreis`; der Bericht weist darauf hin, dass die Engine eigene Formeln noch nicht rechnet |
+| Kalkulationen | Kundengruppen-Aufschlag | `ld_mensura_customer_group_rule` (2c) | `Endkunde: 15; Gewerbe: 0`, mit eigener Endpreis-Rundung `Endkunde: 15 @ 0,05`. Kundengruppe über den Namen (jede Sprache, Groß-/Kleinschreibung egal), unbekannt = Fehler. Genannte Gruppen werden ergänzt bzw. geändert, andere Regeln bleiben. Kein EK |
+| Kalkulationen, Materialien | Staffel EK, Staffel VK | `tiers.purchase` / `tiers.sale` | `0:23,00; 5:21,57` (ab:Preis) oder `10:5%` (ab:Rabatt); erste Stufe darf `0` sein, Stufen werden sortiert. Basis ist die Spalte „Staffelbasis“ der Zeile, sonst die gepflegte Staffelbasis; ohne Basis (oder `none`) Fehler. Die andere Seite bleibt. Steht dieselbe Seite auch im Blatt Staffeln, ist das ein Fehler („nur einen Weg nutzen“) |
+| Materialien | Flächenrundung m² | `areaRounding` | wie bei der Kalkulation |
+| Materialien | Lieferant | wie „Quelle“ | LieferLotse-Nummer für „Lieferantencode“; „Lieferant“ geht vor „Quelle“, „Quelle“ geht weiter |
+| Materialien; Optionen (Gruppenzeile) | die acht Bohr-Spalten („Bohr-Ø mm“ … „Bohrung auto nur mit Datei“) | `holeSettings` von Material bzw. Gruppe | gleiche Schreibweise und Regeln wie bei der Kalkulation (siehe „Bohrungen“) |
+| Optionen (Wertzeile) | Wert Name EN | `translations.en-GB.name` | sonst übernimmt ein neuer Wert den deutschen Namen |
+| Optionen | Zugabe Breite mm, Zugabe Höhe mm | `widthAdd`, `heightAdd` | `10`, auch negativ (ganze Zahl) |
+| Optionen | Faktor Breite, Faktor Höhe | `widthFactor`, `heightFactor` | `2` (Multiplikator, Zahl > 0) |
+| Optionen | Wert Badges | `translations.de-DE.badges` | `neu; beliebt` (wie „Badges“ im Blatt Materialien) |
+| Optionen | Verfügbar bis Menge, Verfügbar bis m², Verfügbar nur Material | `availability {maxQuantity, maxArea, materialIds}` | `50`, `12,5`, `mat-a; mat-b` (technische Namen, auch aus derselben Datei; unbekannt = Fehler). Gefüllte Zellen setzen ihren Schlüssel, die übrigen bleiben |
+| Optionen | Wert Bild | `mediaId` | Dateiname einer vorhandenen Shopware-Mediendatei, z. B. `laminat-matt.jpg`; bei einer URL zählt der letzte Pfadteil. Der Import lädt nichts hoch. Fehlt die Datei oder ist der Name mehrdeutig, bleibt das Bild, wie es ist (Hinweis) |
+| Optionen | Lieferant, Lieferantencode | `supplierCodes` | wie bei der Kalkulation; ein Code ohne Lieferant ist ein Fehler, ein Lieferant ohne LieferLotse-Eintrag nur ein Hinweis |
+
+Noch offen (Import-Lücke 7, eigene Runde): Blätter für Zubehör, Anwendungsfälle und Logistikanteil.
+
 **Rechenbarkeit schon im Probelauf:**
 - Jede Pflichtgruppe (Typ `standard` oder `holes`) im Optionsset einer Kalkulation aus dem Template braucht je Material mindestens einen aktiven zugeordneten Wert (Optionspreis ohne Material oder für dieses Material). Sonst ist das ein Fehler im Blatt Optionspreise („nicht rechenbar“). Werte ohne Aufpreis brauchen deshalb trotzdem eine Zeile.
 - Verlangt die Kalkulation feste Formate (`formatMode = fixed`), braucht es ebenso einen zugeordneten Wert einer Format-Gruppe.

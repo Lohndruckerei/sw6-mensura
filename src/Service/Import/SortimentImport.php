@@ -54,6 +54,12 @@ final class SortimentImport
         'Marge max %' => ['marginMax', 'float'],
         'Mengenstufen' => ['quantitySteps', 'intlist'],
         'Versandklasse' => ['shippingClass', 'enum:shippingClass'],
+        // Rechnen (Import-Lücke 5, KONZEPT 3.1): Flächenrundung (auf x m² aufrunden), Endpreis-Rundung, Grenzen, eigene Formel
+        'Flächenrundung m²' => ['areaRounding', 'posfloat'],
+        'Endpreis runden auf €' => ['priceRounding', 'posfloat'],
+        'Max. Motive' => ['maxMotifs', 'posint'],
+        'Max. Menge' => ['maxQuantity', 'posint'],
+        'Formel' => ['formula', 'string'],
     ];
 
     private const MATERIAL_COLUMNS = [
@@ -75,6 +81,7 @@ final class SortimentImport
         'Abholung' => ['pickupAllowed', 'bool'],
         // Darstellung im Shop für dieses Material (KONZEPT 3c, seit 04.12.2026), leer = Produktprofil bzw. Plugin
         'Layout' => ['layout', 'enum:layout'],
+        'Flächenrundung m²' => ['areaRounding', 'posfloat'],
     ];
 
     private const GROUP_COLUMNS = [
@@ -103,6 +110,20 @@ final class SortimentImport
         'Druck Seiten' => ['printSides', 'print:print_sides'],
         'Druck Weiß' => ['printWhite', 'print:print_white'],
         'Druck Weiß-Reihenfolge' => ['printWhiteOrder', 'print:print_white_order'],
+        // Import-Lücke 3: englischer Name, Formatzugabe (mm) bzw. Multiplikator je Seite, Badges
+        'Wert Name EN' => ['translations.en-GB.name', 'string'],
+        'Zugabe Breite mm' => ['widthAdd', 'int'],
+        'Zugabe Höhe mm' => ['heightAdd', 'int'],
+        'Faktor Breite' => ['widthFactor', 'posfloat'],
+        'Faktor Höhe' => ['heightFactor', 'posfloat'],
+        'Wert Badges' => ['translations.de-DE.badges', 'list'],
+    ];
+
+    /** Verfügbarkeit eines Optionswerts (`availability`, KONZEPT 4 „Lieferzeit“): Spalte → Schlüssel */
+    private const AVAILABILITY_COLUMNS = [
+        'Verfügbar bis Menge' => 'maxQuantity',
+        'Verfügbar bis m²' => 'maxArea',
+        'Verfügbar nur Material' => 'materialIds',
     ];
 
     /**
@@ -158,6 +179,7 @@ final class SortimentImport
         'ld_mensura_material' => 'Material',
         'ld_mensura_calculation_option_value' => 'Optionspreis',
         'ld_mensura_customer_group_tier' => 'Gruppenstaffel Gewerbe',
+        'ld_mensura_customer_group_rule' => 'Kundengruppen-Aufschlag',
         'ld_mensura_product_profile' => 'Produktprofil',
         'ld_mensura_feature' => 'Merkmal',
         'ld_mensura_feature_value' => 'Merkmalswert',
@@ -165,8 +187,8 @@ final class SortimentImport
 
     /** Schreibreihenfolge (Fremdschlüssel zuerst) */
     private const WRITE_ORDER = [
-        'ld_mensura_option_group', 'ld_mensura_option_value', 'ld_mensura_option_set', 'ld_mensura_calculation', 'ld_mensura_feature',
-        'ld_mensura_material', 'ld_mensura_feature_value', 'ld_mensura_calculation_option_value', 'ld_mensura_customer_group_tier', 'ld_mensura_product_profile',
+        'ld_mensura_option_group', 'ld_mensura_option_value', 'ld_mensura_option_set', 'ld_mensura_calculation', 'ld_mensura_customer_group_rule',
+        'ld_mensura_feature', 'ld_mensura_material', 'ld_mensura_feature_value', 'ld_mensura_calculation_option_value', 'ld_mensura_customer_group_tier', 'ld_mensura_product_profile',
     ];
 
     /**
@@ -184,6 +206,7 @@ final class SortimentImport
         'ld_mensura_material' => ['technicalName' => true, 'translations.de-DE.name' => true],
         'ld_mensura_calculation_option_value' => ['calculationId' => true, 'optionValueId' => true],
         'ld_mensura_customer_group_tier' => ['customerGroupId' => true],
+        'ld_mensura_customer_group_rule' => ['customerGroupId' => true, 'surchargePercent' => true],
         'ld_mensura_product_profile' => ['productId' => true, 'type' => false],
     ];
 
@@ -199,6 +222,12 @@ final class SortimentImport
 
     /** @var list<array{calculationId: string, materialId: string}> neue Zuordnungen Kalkulation ↔ Material */
     private array $calculationMaterials = [];
+
+    /** @var array<string, list<string>> Staffeln aus „Staffel EK/VK“ je Besitzer („material|name“) → Seiten (Abgleich mit Blatt Staffeln) */
+    private array $inlineTierOwners = [];
+
+    /** @var list<array{key: string, names: list<string>, where: string}> offene „Verfügbar nur Material“ (Optionswert-Schlüssel) */
+    private array $pendingMaterials = [];
 
     /** @var array<string, array<string, int>> zuletzt vergebene Position je Bereich (siehe position()) */
     private array $positions = [];
@@ -224,12 +253,15 @@ final class SortimentImport
         $this->records = [];
         $this->calculationMaterials = [];
         $this->positions = [];
+        $this->inlineTierOwners = [];
+        $this->pendingMaterials = [];
         $this->lists = $this->readLists($sheets['Listen'] ?? []);
 
         $this->readOnly($sheets, 'Kategorien', 'Kategorie-Pfad', 'Kategorien legt der Mensura-Import nicht an (Shopware Import/Export).');
         $this->options($this->table($sheets, 'Optionen'));
         $this->calculations($this->table($sheets, 'Kalkulationen'));
         $this->materials($this->table($sheets, 'Materialien'));
+        $this->resolvePendingMaterials();
         $this->optionPrices($this->table($sheets, 'Optionspreise'));
         $this->tiers($this->table($sheets, 'Staffeln'));
         $this->articles($this->table($sheets, 'Artikel'));
@@ -266,6 +298,7 @@ final class SortimentImport
                 if ($confirmed) {
                     $record = &$this->record('ld_mensura_option_group', $groupName, $sheet, $this->state['groups'][$groupName] ?? null, ['technicalName' => $groupName]);
                     $this->apply($record, $sheet, $row, self::GROUP_COLUMNS);
+                    $this->holeSettings($record, $sheet, $row, $record['current']['holeSettings'] ?? null, 'Optionsgruppe ' . $groupName);
                     $this->position($record, $sheet, $row, 'Gruppe Position', 'groups', $groupName);
                     unset($record);
                 }
@@ -280,6 +313,9 @@ final class SortimentImport
             }
             $record = &$this->record('ld_mensura_option_value', $groupName . '|' . $valueName, $sheet, $this->state['values'][$groupName][$valueName] ?? null, ['technicalName' => $valueName, 'optionGroupId' => $groupId]);
             $this->apply($record, $sheet, $row, self::VALUE_COLUMNS);
+            $this->availability($record, $sheet, $row);
+            $this->valueMedia($record, $sheet, $row);
+            $this->supplierCode($record, $sheet, $row, $record['label']);
             $this->position($record, $sheet, $row, 'Wert Position', 'values', $groupName, $valueName);
             unset($record);
         }
@@ -301,7 +337,7 @@ final class SortimentImport
         if ($raw !== '') {
             $position = self::integer($raw);
             if ($position === null || $position < 0) {
-                $this->plan->error($sheet, \sprintf('%s: Spalte „%s“ erwartet eine ganze Zahl ab 0, nicht „%s“', $record['label'], $column, $raw));
+                $this->plan->error($sheet, \sprintf('%s: %s erwartet eine ganze Zahl ab 0, nicht „%s“', $record['label'], self::at($row, $column), $raw));
 
                 return;
             }
@@ -354,20 +390,18 @@ final class SortimentImport
             $current = $this->state['calculations'][$name] ?? null;
             $record = &$this->record('ld_mensura_calculation', $name, $sheet, $current, ['technicalName' => $name, 'active' => true]);
             $this->apply($record, $sheet, $row, self::CALCULATION_COLUMNS);
-            $this->set($record, $sheet, 'priceComponents', $this->perPiece($current['priceComponents'] ?? null, $row['Grundpreis/Stk EK'] ?? '', $row['Grundpreis/Stk VK'] ?? '', $sheet, $name));
+            $components = $this->perPiece($current['priceComponents'] ?? null, $row['Grundpreis/Stk EK'] ?? '', $row['Grundpreis/Stk VK'] ?? '', $sheet, $name);
+            $this->set($record, $sheet, 'priceComponents', $this->factor($components, $row, $sheet, $name));
             $this->holeSettings($record, $sheet, $row, $current['holeSettings'] ?? null, $name);
+            $this->inlineTiers($record, $sheet, $row, $name);
+            $this->groupRules($record['id'], $sheet, $row, $name);
+            if (trim($row['Formel'] ?? '') !== '') {
+                $this->plan->collect($sheet, 'eigene Formel übernommen, die Engine rechnet sie noch nicht (Standardformel gilt, KONZEPT 4)', $name);
+            }
 
-            // Lieferant (LieferLotse-Nummer) und Lieferantencode; ohne LieferLotse-Eintrag bleibt das Feld, wie es ist
-            $supplierNumber = trim($row['Lieferant'] ?? '');
-            if ($supplierNumber !== '') {
-                $supplierId = $this->state['suppliers'][$supplierNumber] ?? null;
-                if ($supplierId === null) {
-                    $this->plan->collect($sheet, \sprintf('Lieferant „%s“ nicht im LieferLotse, Lieferant nicht gesetzt', $supplierNumber), $name);
-                } else {
-                    $this->set($record, $sheet, 'supplierId', $supplierId);
-                    $code = trim($row['Lieferantencode'] ?? '');
-                    $this->set($record, $sheet, 'supplierCodes', $code === '' ? null : [['supplierId' => $supplierId, 'code' => $code]]);
-                }
+            $supplierId = $this->supplierCode($record, $sheet, $row, $name);
+            if ($supplierId !== null) {
+                $this->set($record, $sheet, 'supplierId', $supplierId);
             }
 
             // Start-Set: eigenes Optionsset mit dem technischen Namen der Kalkulation
@@ -386,6 +420,276 @@ final class SortimentImport
                 }
             }
             unset($record);
+        }
+    }
+
+    /**
+     * Lieferant (LieferLotse-Nummer, Spalte „Lieferant“) und „Lieferantencode“ → `supplierCodes` (Kalkulation, Optionswert).
+     * Ohne LieferLotse-Eintrag bleibt das Feld, wie es ist (Hinweis). Rückgabe: Lieferanten-ID oder null.
+     *
+     * @param array<string, mixed>  $record
+     * @param array<string, string> $row
+     */
+    private function supplierCode(array &$record, string $sheet, array $row, string $label): ?string
+    {
+        $number = trim($row['Lieferant'] ?? '');
+        if ($number === '') {
+            if (trim($row['Lieferantencode'] ?? '') !== '' && $sheet === 'Optionen') {
+                $this->plan->error($sheet, \sprintf('%s: %s braucht einen Lieferanten (Spalte „Lieferant“)', $label, self::at($row, 'Lieferantencode')));
+            }
+
+            return null;
+        }
+        $supplierId = $this->state['suppliers'][$number] ?? null;
+        if ($supplierId === null) {
+            $this->plan->collect($sheet, \sprintf('Lieferant „%s“ nicht im LieferLotse, Lieferant nicht gesetzt', $number), $label);
+
+            return null;
+        }
+        $code = trim($row['Lieferantencode'] ?? '');
+        $this->set($record, $sheet, 'supplierCodes', $code === '' ? null : [['supplierId' => $supplierId, 'code' => $code]]);
+
+        return $supplierId;
+    }
+
+    /**
+     * Verfügbarkeit eines Optionswerts (`availability {maxQuantity, maxArea, materialIds}`) aus AVAILABILITY_COLUMNS:
+     * gefüllte Zellen setzen ihren Schlüssel, die übrigen bleiben; Materialien über den technischen Namen.
+     *
+     * @param array<string, mixed>  $record
+     * @param array<string, string> $row
+     */
+    private function availability(array &$record, string $sheet, array $row): void
+    {
+        $current = $record['current']['availability'] ?? null;
+        $availability = \is_array($current) ? $current : [];
+        $touched = false;
+        foreach (self::AVAILABILITY_COLUMNS as $column => $key) {
+            $raw = trim($row[$column] ?? '');
+            if ($raw === '') {
+                continue;
+            }
+            if ($key === 'materialIds') {
+                // Materialien kommen erst nach den Optionen (Blatt Materialien): IDs nach materials() auflösen
+                $this->pendingMaterials[] = ['key' => $record['key'], 'names' => self::list($raw), 'where' => self::at($row, $column)];
+                continue;
+            } else {
+                $value = $key === 'maxQuantity' ? self::integer($raw) : self::number($raw);
+                if ($value === null || $value <= 0) {
+                    $this->plan->error($sheet, \sprintf('%s: %s erwartet %s, nicht „%s“', $record['label'], self::at($row, $column), $key === 'maxQuantity' ? 'eine ganze Zahl ab 1' : 'eine Zahl größer 0', $raw));
+                    continue;
+                }
+            }
+            $availability[$key] = $value;
+            $touched = true;
+        }
+        if ($touched) {
+            $this->set($record, $sheet, 'availability', $availability);
+        }
+    }
+
+    /** Verfügbarkeit „Verfügbar nur Material“ nach dem Blatt Materialien in Material-IDs übersetzen (siehe availability()). */
+    private function resolvePendingMaterials(): void
+    {
+        foreach ($this->pendingMaterials as $pending) {
+            $record = &$this->records['ld_mensura_option_value'][$pending['key']];
+            $missing = array_values(array_filter($pending['names'], fn (string $m) => $this->materialId($m) === null));
+            if ($missing !== []) {
+                $this->plan->error('Optionen', \sprintf('%s: %s: Material fehlt (%s)', $record['label'], $pending['where'], implode(', ', $missing)));
+                unset($record);
+                continue;
+            }
+            $current = $record['desired']['availability'] ?? $record['current']['availability'] ?? null;
+            $availability = \is_array($current) ? $current : [];
+            $availability['materialIds'] = array_map(fn (string $m) => (string) $this->materialId($m), $pending['names']);
+            $this->set($record, 'Optionen', 'availability', $availability);
+            unset($record);
+        }
+    }
+
+    /**
+     * Bild eines Optionswerts (Spalte „Wert Bild“): Dateiname einer vorhandenen Shopware-Mediendatei („laminat-matt.jpg“,
+     * auch als URL, dann zählt der letzte Pfadteil). Der Import lädt nichts hoch; fehlt die Datei oder ist der Name
+     * mehrdeutig, bleibt das Bild, wie es ist (Hinweis).
+     *
+     * @param array<string, mixed>  $record
+     * @param array<string, string> $row
+     */
+    private function valueMedia(array &$record, string $sheet, array $row): void
+    {
+        $file = self::mediaFile($row['Wert Bild'] ?? '');
+        if ($file === null) {
+            return;
+        }
+        $ids = $this->state['media'][$file] ?? [];
+        if (\count($ids) !== 1) {
+            $this->plan->collect($sheet, $ids === [] ? 'Bild nicht in den Shopware-Medien, Bild nicht gesetzt' : 'Bildname in den Medien mehrdeutig, Bild nicht gesetzt', $record['label'] . ' (' . $file . ')');
+
+            return;
+        }
+        $this->set($record, $sheet, 'mediaId', $ids[0]);
+    }
+
+    /** Dateiname aus Spalte „Wert Bild“: „laminat-matt.jpg“ oder URL/Pfad → „laminat-matt.jpg“ (klein), null = leer */
+    public static function mediaFile(string $raw): ?string
+    {
+        $raw = trim($raw);
+        if ($raw === '') {
+            return null;
+        }
+        $path = (string) (parse_url($raw, \PHP_URL_PATH) ?? $raw);
+
+        return mb_strtolower(rawurldecode(basename($path)));
+    }
+
+    /**
+     * Preisfaktor der Kalkulation („Preisfaktor EK“/„Preisfaktor VK“) als Preisanteil `factor` (KONZEPT 4: × Π factor);
+     * andere Preisanteile bleiben. Ohne gefüllte Zelle bleibt ein vorhandener Faktor stehen.
+     *
+     * @param list<array<string, mixed>>|null $components
+     * @param array<string, string>           $row
+     *
+     * @return list<array<string, mixed>>|null
+     */
+    private function factor(?array $components, array $row, string $sheet, string $label): ?array
+    {
+        $values = [];
+        foreach (['purchase' => 'Preisfaktor EK', 'sale' => 'Preisfaktor VK'] as $side => $column) {
+            $raw = trim($row[$column] ?? '');
+            if ($raw === '') {
+                continue;
+            }
+            $value = self::number($raw);
+            if ($value === null || $value <= 0) {
+                $this->plan->error($sheet, \sprintf('%s: %s erwartet einen Faktor größer 0 (z. B. 1,1), nicht „%s“', $label, self::at($row, $column), $raw));
+                continue;
+            }
+            $values[$side] = $value;
+        }
+        if ($values === []) {
+            return $components;
+        }
+        $list = $components ?? [];
+        $existing = null;
+        foreach ($list as $index => $component) {
+            if (($component['type'] ?? null) === 'factor') {
+                $existing = $component;
+                unset($list[$index]);
+            }
+        }
+        $list = array_values($list);
+        $list[] = ['type' => 'factor', 'purchase' => $values['purchase'] ?? ($existing['purchase'] ?? null), 'sale' => $values['sale'] ?? ($existing['sale'] ?? null)];
+
+        return $list;
+    }
+
+    /**
+     * Staffeln direkt in der Zeile („Staffel EK“/„Staffel VK“, Import-Lücke 6) → `tiers.purchase`/`tiers.sale` des Besitzers.
+     * Schreibweise „ab:Preis“ oder „ab:Rabatt%“, mehrere mit „;“, z. B. „1:23,00; 5:21,57“ bzw. „10:5%“. Basis ist die
+     * Spalte „Staffelbasis“ der Zeile, sonst die gepflegte Staffelbasis. Die andere Seite bleibt, wie sie ist.
+     *
+     * @param array<string, mixed>  $record
+     * @param array<string, string> $row
+     */
+    private function inlineTiers(array &$record, string $sheet, array $row, string $label): void
+    {
+        $sides = [];
+        foreach (['purchase' => 'Staffel EK', 'sale' => 'Staffel VK'] as $side => $column) {
+            $raw = trim($row[$column] ?? '');
+            if ($raw === '') {
+                continue;
+            }
+            $basis = self::string($row['Staffelbasis'] ?? '') ?? (\is_string($record['current']['tierBasis'] ?? null) ? $record['current']['tierBasis'] : null);
+            if ($basis === null || $basis === 'none') {
+                $this->plan->error($sheet, \sprintf('%s: %s braucht eine Staffelbasis (Spalte „Staffelbasis“, z. B. quantity)', $label, self::at($row, $column)));
+                continue;
+            }
+            $steps = self::tierSteps($raw);
+            if ($steps === null) {
+                $this->plan->error($sheet, \sprintf('%s: %s erwartet „ab:Preis“ oder „ab:Rabatt%%“ mit „;“ getrennt, z. B. 1:23,00; 5:21,57, nicht „%s“', $label, self::at($row, $column), $raw));
+                continue;
+            }
+            $sides[$side] = ['basis' => $basis, 'steps' => $steps];
+        }
+        if ($sides === []) {
+            return;
+        }
+        $key = $sheet === 'Kalkulationen' ? 'calculation' : 'material';
+        $this->inlineTierOwners[$key . '|' . $label] = array_keys($sides);
+        $current = $record['desired']['tiers'] ?? $record['current']['tiers'] ?? null;
+        $tiers = \is_array($current) && !array_is_list($current) ? $current : [];
+        $this->set($record, $sheet, 'tiers', array_merge($tiers, $sides));
+    }
+
+    /**
+     * „1:23,00; 5:21,57“ → [{from: 1, price: 23.0}, {from: 5, price: 21.57}], „10:5%“ → {from: 10, discount: 5}; sortiert.
+     * null = Schreibweise falsch (auch doppelte ab-Werte, negative Zahlen, Rabatt über 100 %).
+     *
+     * @return list<array{from: float, price?: float, discount?: float}>|null
+     */
+    public static function tierSteps(string $raw): ?array
+    {
+        $steps = [];
+        foreach (self::list($raw) as $entry) {
+            if (!preg_match('/^([^:]+):\s*([^%]+?)\s*(%?)$/u', $entry, $match)) {
+                return null;
+            }
+            $from = self::number($match[1]);
+            $amount = self::number($match[2]);
+            if ($from === null || $amount === null || $from < 0 || $amount < 0 || ($match[3] === '%' && $amount > 100)) {
+                return null;
+            }
+            foreach ($steps as $step) {
+                if (abs($step['from'] - $from) < 1e-9) {
+                    return null;
+                }
+            }
+            $steps[] = $match[3] === '%' ? ['from' => $from, 'discount' => $amount] : ['from' => $from, 'price' => $amount];
+        }
+        usort($steps, static fn (array $a, array $b) => $a['from'] <=> $b['from']);
+
+        return $steps === [] ? null : $steps;
+    }
+
+    /**
+     * Kundengruppen-Aufschläge der Kalkulation („Kundengruppen-Aufschlag“, KONZEPT 2c) → `ld_mensura_customer_group_rule`:
+     * „Endkunde: 15; Gewerbe: 0“, optional mit eigener Endpreis-Rundung „Endkunde: 15 @ 0,05“. Kundengruppen über ihren
+     * Namen (jede Sprache). Genannte Gruppen werden ergänzt bzw. geändert, nicht genannte Regeln bleiben.
+     *
+     * @param array<string, string> $row
+     */
+    private function groupRules(string $calculationId, string $sheet, array $row, string $calculation): void
+    {
+        $column = 'Kundengruppen-Aufschlag';
+        $seen = [];
+        foreach (self::list($row[$column] ?? '') as $entry) {
+            $ok = preg_match('/^(.+?)\s*:\s*(-?[\d.,]+)\s*%?\s*(?:@\s*([\d.,]+))?$/u', $entry, $match) === 1;
+            $percent = $ok ? self::number($match[2]) : null;
+            $rounding = $ok && isset($match[3]) && $match[3] !== '' ? self::number($match[3]) : null;
+            if (!$ok || $percent === null || $percent <= -100 || (isset($match[3]) && $match[3] !== '' && ($rounding === null || $rounding <= 0))) {
+                $this->plan->error($sheet, \sprintf('%s: %s: „%s“ (erwartet Kundengruppe: Prozent, z. B. Endkunde: 15 oder Endkunde: 15 @ 0,05)', $calculation, self::at($row, $column), $entry));
+                continue;
+            }
+            $group = trim($match[1]);
+            $groupId = $this->state['customerGroups'][mb_strtolower($group)] ?? null;
+            if ($groupId === null) {
+                $this->plan->error($sheet, \sprintf('%s: %s: Kundengruppe „%s“ fehlt in Shopware', $calculation, self::at($row, $column), $group));
+                continue;
+            }
+            if (isset($seen[$groupId])) {
+                $this->plan->error($sheet, \sprintf('%s: %s: Kundengruppe „%s“ doppelt', $calculation, self::at($row, $column), $group));
+                continue;
+            }
+            $seen[$groupId] = true;
+            $current = $this->state['groupRules'][$calculationId . '|' . $groupId] ?? null;
+            $rule = &$this->record('ld_mensura_customer_group_rule', $calculation . '|' . $group, $sheet, $current, [
+                'calculationId' => $calculationId, 'customerGroupId' => $groupId,
+            ], 'Kundengruppen-Aufschlag ' . $calculation . ' ' . $group);
+            $this->set($rule, $sheet, 'surchargePercent', $percent);
+            if ($rounding !== null) {
+                $this->set($rule, $sheet, 'priceRounding', $rounding);
+            }
+            unset($rule);
         }
     }
 
@@ -414,7 +718,7 @@ final class SortimentImport
             };
             if ($value === null) {
                 $expected = ['bool' => 'ja/nein', 'float' => 'eine Zahl', 'floatlist' => 'Zahlen mit Semikolon getrennt, z. B. 4,5;5,5;6,6;9;11', 'range' => 'von–bis, z. B. 2-40'][$type];
-                $this->plan->error($sheet, \sprintf('%s: Spalte „%s“ erwartet %s, nicht „%s“', $label, $column, $expected, $raw));
+                $this->plan->error($sheet, \sprintf('%s: %s erwartet %s, nicht „%s“', $label, self::at($row, $column), $expected, $raw));
                 continue;
             }
             $settings[$key] = $value;
@@ -446,6 +750,8 @@ final class SortimentImport
                 $this->set($record, $sheet, 'translations.en-GB.name', self::string($row['Name EN']));
             }
             $this->set($record, $sheet, 'priceComponents', $this->perPiece($current['priceComponents'] ?? null, $row['Stückpreis EK'] ?? '', $row['Stückpreis VK'] ?? '', $sheet, $name));
+            $this->holeSettings($record, $sheet, $row, $current['holeSettings'] ?? null, $name);
+            $this->inlineTiers($record, $sheet, $row, $name);
             $this->set($record, $sheet, 'rawFormats', $this->rawFormats($row['Rollenbreiten mm'] ?? '', $sheet, $name));
             $weight = self::number($row['Gewicht g/m²'] ?? '');
             $this->set($record, $sheet, 'weightPerSqm', $weight === null ? null : round($weight / 1000, 4));
@@ -463,10 +769,12 @@ final class SortimentImport
             // Lieferantencode zum Lieferanten der Quelle (Comdatek → COMDATEK)
             $code = trim($row['Lieferantencode'] ?? '');
             if ($code !== '') {
-                $number = strtoupper(trim($row['Quelle'] ?? ''));
+                // „Lieferant“ (LieferLotse-Nummer, wie in Kalkulationen und Optionen) oder wie bisher „Quelle“
+                $source = trim($row['Lieferant'] ?? '') !== '' ? trim($row['Lieferant']) : trim($row['Quelle'] ?? '');
+                $number = strtoupper($source);
                 $supplierId = $this->state['suppliers'][$number] ?? null;
                 if ($supplierId === null) {
-                    $this->plan->collect($sheet, \sprintf('Lieferant zur Quelle „%s“ nicht im LieferLotse, Lieferantencode nicht gesetzt', $row['Quelle'] ?? ''), $name);
+                    $this->plan->collect($sheet, \sprintf('Lieferant zur Quelle „%s“ nicht im LieferLotse, Lieferantencode nicht gesetzt', $source), $name);
                 } else {
                     $this->set($record, $sheet, 'supplierCodes', [['supplierId' => $supplierId, 'code' => $code]]);
                 }
@@ -660,6 +968,11 @@ final class SortimentImport
                 usort($side['steps'], static fn (array $a, array $b) => $a['from'] <=> $b['from']);
             }
             unset($side);
+            $twice = array_intersect(array_keys($sides), $this->inlineTierOwners[$owner . '|' . $key] ?? []);
+            if ($twice !== []) {
+                $this->plan->error($sheet, \sprintf('%s %s: Staffel %s steht auch in „Staffel EK/VK“ des Blatts %s – nur einen Weg nutzen', $owner, $key, implode('/', array_map(static fn (string $s) => $s === 'purchase' ? 'EK' : 'VK', $twice)), $owner === 'calculation' ? 'Kalkulationen' : 'Materialien'));
+                continue;
+            }
             $entity = match ($owner) {
                 'calculation' => 'ld_mensura_calculation',
                 'material' => 'ld_mensura_material',
@@ -682,7 +995,8 @@ final class SortimentImport
                 continue;
             }
             $record = &$this->record($entity, $recordKey, $sheet, $current, []);
-            $tiers = \is_array($record['current']['tiers'] ?? null) && !array_is_list($record['current']['tiers']) ? $record['current']['tiers'] : [];
+            $base = $record['desired']['tiers'] ?? $record['current']['tiers'] ?? null; // „Staffel EK/VK“ der Zeile zuerst
+            $tiers = \is_array($base) && !array_is_list($base) ? $base : [];
             foreach (['purchase', 'sale'] as $side) {
                 if (isset($sides[$side])) {
                     $tiers[$side] = $sides[$side];
@@ -921,6 +1235,7 @@ final class SortimentImport
             $new = $current === null;
             $this->records[$entity][$key] = [
                 'id' => $new ? ($this->newId)() : (string) $current['id'],
+                'key' => $key,
                 'new' => $new,
                 'label' => $label ?? (self::ENTITY_LABELS[$entity] . ' ' . $key),
                 'sheet' => $sheet,
@@ -980,7 +1295,7 @@ final class SortimentImport
                 $value = $printColumn === 'print_sides' ? (self::integer($raw) ?? trim($raw)) : trim($raw);
                 $message = PrintSpec::violation($printColumn, $value);
                 if ($message !== null) {
-                    $this->plan->error($sheet, \sprintf('%s: Spalte „%s“: %s', $record['label'], $column, $message));
+                    $this->plan->error($sheet, \sprintf('%s: %s: %s', $record['label'], self::at($row, $column), $message));
                     continue;
                 }
                 $this->set($record, $sheet, $field, $value);
@@ -989,13 +1304,15 @@ final class SortimentImport
             $value = match (true) {
                 $type === 'int' => self::integer($raw),
                 $type === 'float' => self::number($raw),
+                $type === 'posint' => ($int = self::integer($raw)) !== null && $int >= 1 ? $int : null,
+                $type === 'posfloat' => ($float = self::number($raw)) !== null && $float > 0 ? $float : null,
                 $type === 'bool' => self::bool($raw),
                 $type === 'list' => ($list = self::list($raw)) === [] ? null : $list,
                 $type === 'intlist' => ($list = array_map('intval', self::list($raw))) === [] ? null : $list,
                 default => self::string($raw),
             };
             if (str_starts_with($type, 'enum:') && $value !== null && !$this->allowed(substr($type, 5), (string) $value)) {
-                $this->plan->error($sheet, \sprintf('%s: Spalte „%s“ hat unbekannten Wert „%s“', $record['label'], $column, $value)
+                $this->plan->error($sheet, \sprintf('%s: %s hat unbekannten Wert „%s“', $record['label'], self::at($row, $column), $value)
                     . ($type === 'enum:shippingClass' ? ' (erlaubt: ' . implode(', ', ShippingClass::CLASSES) . ')' : '')
                     . ($type === 'enum:layout' ? ' (erlaubt: ' . implode(', ', Layout::LAYOUTS) . ')' : '')
                     . ($type === 'enum:holePattern' ? ' (erlaubt: ' . implode(', ', Holes::PATTERNS) . ')' : '')
@@ -1003,11 +1320,12 @@ final class SortimentImport
                 continue;
             }
             if ($type === 'bool' && $value === null && trim($raw) !== '') {
-                $this->plan->error($sheet, \sprintf('%s: Spalte „%s“ erwartet ja/nein, nicht „%s“', $record['label'], $column, $raw));
+                $this->plan->error($sheet, \sprintf('%s: %s erwartet ja/nein, nicht „%s“', $record['label'], self::at($row, $column), $raw));
                 continue;
             }
-            if (\in_array($type, ['int', 'float'], true) && $value === null && trim($raw) !== '') {
-                $this->plan->error($sheet, \sprintf('%s: Spalte „%s“ erwartet eine Zahl, nicht „%s“', $record['label'], $column, $raw));
+            if (\in_array($type, ['int', 'float', 'posint', 'posfloat'], true) && $value === null) {
+                $expected = ['int' => 'eine ganze Zahl', 'float' => 'eine Zahl', 'posint' => 'eine ganze Zahl ab 1', 'posfloat' => 'eine Zahl größer 0'][$type];
+                $this->plan->error($sheet, \sprintf('%s: %s erwartet %s, nicht „%s“', $record['label'], self::at($row, $column), $expected, $raw));
                 continue;
             }
             $this->set($record, $sheet, $field, $value);
@@ -1280,11 +1598,12 @@ final class SortimentImport
             $this->plan->hint($name, 'Spalte „Status“ fehlt – alle Zeilen gelten als nicht bestätigt');
         }
         $rows = [];
-        foreach (\array_slice($sheets[$name], 2) as $cells) {
+        foreach (\array_slice($sheets[$name], 2) as $index => $cells) {
             if (implode('', array_map('trim', $cells)) === '') {
                 continue;
             }
-            $row = [];
+            // Zeilennummer wie in Excel (Daten ab Zeile 3) für Fehlermeldungen, siehe at()
+            $row = ['@row' => (string) ($index + 3)];
             foreach ($header as $index => $column) {
                 if ($column !== '') {
                     $row[$column] = trim((string) ($cells[$index] ?? ''));
@@ -1294,6 +1613,16 @@ final class SortimentImport
         }
 
         return $rows;
+    }
+
+    /**
+     * Fundstelle einer Zelle für Fehlermeldungen: „Zeile 7, Spalte „Max. Menge““ (Zeile wie in Excel).
+     *
+     * @param array<string, string> $row
+     */
+    private static function at(array $row, string $column): string
+    {
+        return isset($row['@row']) ? \sprintf('Zeile %s, Spalte „%s“', $row['@row'], $column) : \sprintf('Spalte „%s“', $column);
     }
 
     /** @param array<string, list<array<int, string>>> $sheets */
