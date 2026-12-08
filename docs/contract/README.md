@@ -213,7 +213,7 @@ Wert bleibt gewählt und wählbar. Ansage über die Live-Region wie bei Formatfe
 zeigt „ab 150 × 150 mm“ statt eines Preises. Test: `tests/Frontend/min-format.test.mjs` (Beispielfälle
 `alu-kontur-mindestformat` und `…-hoehe`).
 
-## Farbfelder und freie Eingabe – `swatches`, `input` (M31-1 Punkt 3, Entwurf 08.12.2026)
+## Farbfelder und freie Eingabe – `swatches`, `input` (M31-1 Punkt 3, Vertrag 08.12.2026, vom Benutzer freigegeben)
 
 Beispiel Folienplott: Die Folienfarbe ist eine Optionsgruppe mit vielen Werten (Oracal 751C: 62 Farben). Wer eine Farbe
 außerhalb der Liste braucht, wählt „Sonderfarbe“ und gibt die Nummer ein.

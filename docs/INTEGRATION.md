@@ -223,7 +223,7 @@ Kunde ─► Mensura-Konfigurator ─► Warenkorb (Produktposition + Konfigurat
   - **Umgesetzt (Kern, 07.12.2026, Merge kern/payload-hints cf4638d):** `Service/Cart/LineItemFactory`, Test
     `PayloadHintsTest`. Shop-Test SW10100 (Gast): ohne Hinweis `[]`; ungültiges repeatOf → `repeat.dropped` (reason
     foreign); 5-5-partiell → `option.replaced` (taken 4-0); beide bleiben nach erneutem GET checkout/cart erhalten.
-- **Freie Eingabe – `options[].input` (Vertrag-Entwurf 08.12.2026, M31-1 Punkt 3):** Hat der gewählte Wert eine freie
+- **Freie Eingabe – `options[].input` (Vertrag 08.12.2026, M31-1 Punkt 3):** Hat der gewählte Wert eine freie
   Eingabe (z. B. Folienplott „Sonderfarbe“), trägt der Eintrag in `options[]` zusätzlich `input` mit dem geprüften Text
   des Kunden, z. B. `"input": "751-031"`. Fehlt das Feld, gab es keine Eingabe. Nur Ergänzung, kein `schema`-Bruch;
   der Text ist Kundenangabe (für Produktion und Prüfung), nie Preis. Friert mit der Bestellung ein.
