@@ -179,7 +179,7 @@ Umgesetzt (07.12.2026): Kern Merge b850171 (tiles, `alternatives`, `option.repla
 `LdMensura.config.showPriceHints` shopweit auf false, zeigen Kacheln keine Aufpreise (M28-1 a); einschalten je Profil über
 `display.showPriceHints`. Offen (keine Datenfelder): „Versand ab“ und Hinweis Mengenrabatt (Konzept Punkt 7).
 
-## Mindestformat je Option – `minFormat` (M31-1 Punkt 1, Entwurf 08.12.2026)
+## Mindestformat je Option – `minFormat` (M31-1 Punkt 1, Vertrag 08.12.2026, vom Benutzer freigegeben)
 
 Manche Werte gehen erst ab einer Größe, z. B. Konturschnitt erst ab 100 × 100 mm.
 - **configurator:** `groups[].values[].minFormat` = `{"width": 100, "height": 100}` (mm, Endformat je Stück ohne
