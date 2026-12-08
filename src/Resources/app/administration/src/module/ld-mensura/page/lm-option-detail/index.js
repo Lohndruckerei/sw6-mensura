@@ -2,7 +2,7 @@ import { ensureTechnicalName } from '../../service/technical-name';
 import saveErrorMessage from '../../service/save-error';
 import { HOLE_FIXED_COUNT } from '../../constants';
 import { minFormatOf, minFormatText, unreachableMinFormats } from '../../service/min-format';
-import { colorViolation, settingsViolation } from '../../service/option-input';
+import { colorViolation, normalizeColor, settingsViolation } from '../../service/option-input';
 
 const { Mixin } = Shopware;
 const { Criteria } = Shopware.Data;
@@ -363,6 +363,10 @@ export default {
             const values = this.sortedValues;
             for (let i = 0; i < values.length; i += 1) {
                 const value = values[i];
+                // „D4202C“ oder „#fff“ wie beim Verlassen des Felds vereinheitlichen
+                if (value.color) {
+                    value.color = normalizeColor(value.color);
+                }
                 const name = value.translated?.name || value.name || value.technicalName || '';
                 const violation = colorViolation(value.color) ?? settingsViolation(value.input ?? null);
                 if (violation) {

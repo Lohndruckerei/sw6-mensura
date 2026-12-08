@@ -47,7 +47,8 @@ export default {
                     placeholder="#d4202c"
                     :error="colorError"
                     :disabled="disabled || undefined"
-                    @update:model-value="value.color = normalizeColor($event)"
+                    @update:model-value="value.color = $event === '' ? null : $event"
+                    @change="value.color = normalizeColor(value.color)"
                 />
             </div>
             <mt-text-field v-model="value.colorCode" :label="$tc('ld-mensura.optionInput.labelColorCode')" :help-text="$tc('ld-mensura.optionInput.helpColorCode')" :placeholder="$tc('ld-mensura.optionInput.placeholderColorCode')" :disabled="disabled || undefined" />
