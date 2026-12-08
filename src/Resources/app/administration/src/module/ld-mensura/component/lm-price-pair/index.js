@@ -1,9 +1,9 @@
 import { marginInfo, suggestSale, formatNumber, DEFAULT_RULE } from '../../service/margin';
 
 /**
- * EK und VK eines Preises nebeneinander, darunter Marge % und Aufschlag % in Farbe (KONZEPT 3.5):
- * grün im Zielkorridor, gelb darunter, rot bei VK ≤ EK. „VK übernehmen“ setzt den Vorschlag der VK-Regel –
- * gespeichert wird immer, was im VK-Feld steht.
+ * EK und VK eines Preises nebeneinander, darunter Marge % und Aufschlag % als Ampel (KONZEPT 3.5a):
+ * rot unter der Mindestmarge, gelb unter der Zielmarge, grün ab der Zielmarge (Schwellen aus `rule`, siehe ruleOf).
+ * „VK-Vorschlag übernehmen“ setzt MAX(VK; EK ÷ (1 − Zielmarge)) ins Feld – gespeichert wird erst mit der Seite.
  *
  * EK-Feld und Marge nur mit `showPurchase` (Recht ld_mensura.purchase, KONZEPT 3b).
  *
@@ -37,6 +37,7 @@ export default {
         <template v-if="info">
             <lm-status :state="info.state" :label="statusLabel" />
             <span class="lm-muted">{{ $tc('ld-mensura.price.marginLine', { margin: fmt(info.margin, 1), markup: fmt(info.markup, 1) }) }}</span>
+            <span class="lm-muted">{{ $tc('ld-mensura.margin.thresholds', { min: fmt(rule.marginMin, 0), target: fmt(rule.marginMax, 0) }) }}</span>
         </template>
         <mt-button
             v-if="suggestion !== null && suggestion !== Number(sale)"
@@ -71,16 +72,14 @@ export default {
         },
 
         suggestion() {
-            return suggestSale(this.purchase, this.rule);
+            return suggestSale(this.purchase, this.rule, this.sale);
         },
 
         statusLabel() {
             if (!this.info) {
                 return '';
             }
-            const keys = { ok: 'marginOk', warn: 'marginLow', err: 'marginNegative' };
-
-            return this.$tc(`ld-mensura.price.${keys[this.info.state]}`);
+            return this.$tc(`ld-mensura.margin.states.${this.info.state}`);
         },
     },
 

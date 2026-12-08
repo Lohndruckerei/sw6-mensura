@@ -1,6 +1,9 @@
+import { marginInfo, formatNumber, AMOUNT_COMPONENTS, DEFAULT_RULE } from '../../service/margin';
+
 /**
  * Preisanteile (KONZEPT 3.3): beliebig kombinierbar, je mit EK und VK, z. B. Konturschnitt = 3 €/m² + 0,50 €/Stk.
  * Wert: [{ type, purchase, sale }]; v-model:value
+ * Mit EK-Recht (`showPurchase`) steht an jedem Betrag die Margen-Ampel (KONZEPT 3.5a), nicht bei Prozent und Faktor.
  */
 export const COMPONENT_TYPES = ['per_area', 'per_area_net', 'per_piece', 'per_motif', 'per_order', 'per_perimeter', 'per_hole', 'percent', 'factor', 'base_area'];
 
@@ -36,6 +39,14 @@ export default {
             :disabled="disabled || undefined"
             @update:model-value="update(index, 'sale', $event)"
         />
+        <span v-if="showPurchase" class="lm-components__margin">
+            <lm-status
+                v-if="margin(row)"
+                :state="margin(row).state"
+                :label="fmt(margin(row).margin, 1) + ' %'"
+                :title="$tc('ld-mensura.margin.states.' + margin(row).state)"
+            />
+        </span>
         <mt-button
             class="lm-components__remove"
             size="small"
@@ -62,6 +73,7 @@ export default {
         showPurchase: { type: Boolean, required: false, default: true },
         disabled: { type: Boolean, required: false, default: false },
         emptyText: { type: String, required: false, default: '' },
+        rule: { type: Object, required: false, default: () => DEFAULT_RULE },
     },
 
     computed: {
@@ -75,6 +87,14 @@ export default {
     },
 
     methods: {
+        margin(row) {
+            return AMOUNT_COMPONENTS.includes(row.type) ? marginInfo(row.purchase, row.sale, this.rule) : null;
+        },
+
+        fmt(value, digits) {
+            return formatNumber(value, digits);
+        },
+
         emit(rows) {
             this.$emit('update:value', rows.length ? rows : null);
         },

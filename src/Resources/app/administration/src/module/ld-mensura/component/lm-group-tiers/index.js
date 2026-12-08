@@ -9,8 +9,13 @@
  * Basis-VK (Material: VK je Einheit + Staffel, Kalkulation: Staffel im Reiter Preise). Preise werden auf Cent
  * gerundet, Rabattstufen (%) bleiben gleich. Vorschau vor dem Übernehmen; vorhandene Werte nur nach Bestätigung.
  * Danach bleibt die Zeile normal editierbar.
+ *
+ * Untergrenze (KONZEPT 3.5a Punkt 4, nur mit EK-Recht `showPurchase`): je Zeile, wo der Gruppensatz unter
+ * EK ÷ (1 − Mindestmarge) derselben Stufe liegt. Schalter `minMarginFloorActive` aus: „würde heben“, an: „hebt“.
+ * Nur Anzeige – der Shop rechnet die Untergrenze serverseitig, hier wird kein Preis geändert.
  */
 import { normalizeTiers } from '../lm-tier-editor';
+import { groupFloorCheck, formatNumber, DEFAULT_RULE } from '../../service/margin';
 
 /** Namen der Gruppen in allen Sprachen, klein geschrieben */
 const GROUP_NAMES = {
@@ -92,6 +97,24 @@ export default {
                 :disabled="disabled"
                 @update:value="row.tiers = $event && $event.sale && $event.sale.basis !== 'none' ? $event.sale : null"
             />
+            <div v-if="showPurchase && floorCheck(row)" class="lm-group-tiers__floor">
+                <p v-if="floorCheck(row).basisMismatch" class="lm-tiers__warn">
+                    <mt-icon name="regular-exclamation-triangle" size="14px" />
+                    {{ $tc('ld-mensura.margin.floorBasisMismatch') }}
+                </p>
+                <template v-for="line in floorCheck(row).lines" :key="line.from">
+                    <lm-status
+                        v-if="line.below"
+                        :state="rule.floorActive ? 'warn' : 'off'"
+                        :label="floorText(line, row)"
+                    />
+                </template>
+                <lm-status
+                    v-if="!floorCheck(row).basisMismatch && floorCheck(row).lines.length && !floorCheck(row).lines.some((line) => line.below)"
+                    state="ok"
+                    :label="$tc('ld-mensura.margin.floorNone', { min: fmt(rule.marginMin, 0) })"
+                />
+            </div>
         </div>
         <div class="lm-group-tiers__actions">
             <mt-button size="small" variant="secondary" :disabled="disabled || undefined" @click="add">
@@ -193,6 +216,12 @@ export default {
         baseLegacyBasis: { type: String, required: false, default: null },
         unit: { type: String, required: false, default: '€/m²' },
         disabled: { type: Boolean, required: false, default: false },
+        /** Untergrenze anzeigen (Recht ld_mensura.purchase) */
+        showPurchase: { type: Boolean, required: false, default: false },
+        /** Schwellen und Schalter (ruleOf mit Einstellungen) */
+        rule: { type: Object, required: false, default: () => DEFAULT_RULE },
+        /** EK je Einheit der Seite (Material: pricePurchase; Kalkulation: null) */
+        basePurchase: { type: Number, required: false, default: null },
     },
 
     data() {
@@ -311,6 +340,33 @@ export default {
     },
 
     methods: {
+        /** Untergrenze der Zeile; null, wenn es keinen EK gibt (dann gibt es auch keine Untergrenze) */
+        floorCheck(row) {
+            const purchaseTier = normalizeTiers(this.baseTiers, this.baseLegacyBasis).purchase;
+            const check = groupFloorCheck({ priceSale: row.priceSale, tiers: row.tiers }, this.basePurchase, purchaseTier, this.rule);
+
+            return check.basisMismatch || check.lines.length ? check : null;
+        },
+
+        floorText(line, row) {
+            const values = {
+                from: this.formatNumber(line.from),
+                rate: this.fmt(line.rate, 2),
+                floor: this.fmt(line.floor, 2),
+                min: this.fmt(this.rule.marginMin, 0),
+            };
+
+            const text = this.$tc(this.rule.floorActive ? 'ld-mensura.margin.floorActive' : 'ld-mensura.margin.floorInactive', 0, values);
+            // mit Gruppenstaffel die Stufe nennen („ab 20: …“), sonst gilt der Satz für alle Mengen
+            const basis = row.tiers?.basis && row.tiers.basis !== 'none' ? ` ${this.$tc(`ld-mensura.tiers.bases.${row.tiers.basis}`)}` : '';
+
+            return row.tiers?.steps?.length ? `${this.$tc('ld-mensura.tiers.from')} ${values.from}${basis}: ${text}` : text;
+        },
+
+        fmt(value, digits) {
+            return formatNumber(value, digits);
+        },
+
         /** je Gruppe und Ebene höchstens eine Zeile: schon vergebene Gruppen ausblenden */
         groupCriteria(row) {
             const Criteria = Shopware.Data.Criteria;

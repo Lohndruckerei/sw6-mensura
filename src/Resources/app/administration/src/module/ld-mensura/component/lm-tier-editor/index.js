@@ -5,7 +5,13 @@
  *
  * Beispiel PVC-Banner VK: Basis „Gesamtfläche“, ab 0 m² 5,55 €, ab 10 m² 5,25 €, ab 25 m² 5,05 €.
  * v-model:value
+ *
+ * Mit EK-Recht (`showPurchase`) darunter die Marge je Stufe als Ampel (KONZEPT 3.5a Punkt 1/3) über die Vereinigung
+ * der EK- und VK-Stufen, ein Hinweis, wenn Basis oder Stufen abweichen, und „VK-Stufen an EK-Stufen angleichen“
+ * (Vorschau, erst nach Bestätigung ins Formular; gespeichert wird mit der Seite).
  */
+import { tierCheck, alignSaleToPurchase, tiersAligned, rateAt, formatNumber, DEFAULT_RULE } from '../../service/margin';
+
 export const BASES = ['none', 'quantity', 'total_area', 'piece_area', 'total_price'];
 
 export function normalizeTiers(value, legacyBasis) {
@@ -90,6 +96,76 @@ export default {
             </p>
         </template>
     </div>
+
+    <div v-if="showPurchase && hasTiers" class="lm-tiers__check">
+        <h4 class="lm-tiers__title">{{ $tc('ld-mensura.margin.tierTitle') }}</h4>
+        <p v-if="check.basisMismatch" class="lm-tiers__warn">
+            <mt-icon name="regular-exclamation-triangle" size="14px" />
+            {{ $tc('ld-mensura.margin.basisMismatch', { purchase: basisLabel(check.basisMismatch.purchase), sale: basisLabel(check.basisMismatch.sale) }) }}
+        </p>
+        <p v-else-if="!aligned" class="lm-tiers__warn">
+            <mt-icon name="regular-exclamation-triangle" size="14px" />
+            {{ $tc('ld-mensura.margin.stepsMismatch') }}
+        </p>
+        <table v-if="check.tiers.length" class="lm-breakdown lm-tiers__table">
+            <thead>
+                <tr>
+                    <th>{{ $tc('ld-mensura.tiers.from') }}</th>
+                    <th class="lm-num">{{ $tc('ld-mensura.price.purchase') }}</th>
+                    <th class="lm-num">{{ $tc('ld-mensura.price.sale') }}</th>
+                    <th>{{ $tc('ld-mensura.price.margin') }}</th>
+                    <th class="lm-num">{{ $tc('ld-mensura.margin.suggestion') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr v-for="row in check.tiers" :key="row.from">
+                    <td>{{ fmt(row.from, 2) }} {{ basisLabel(check.basis) }}</td>
+                    <td class="lm-num">{{ fmt(row.purchase, 2) }}</td>
+                    <td class="lm-num">{{ fmt(row.sale, 2) }}</td>
+                    <td>
+                        <lm-status v-if="row.state" :state="row.state" :label="fmt(row.margin, 1) + ' % · ' + $tc('ld-mensura.margin.states.' + row.state)" />
+                        <span v-else class="lm-muted">{{ $tc('ld-mensura.margin.noPurchase') }}</span>
+                    </td>
+                    <td class="lm-num">{{ row.suggestion !== null && row.suggestion !== row.sale ? fmt(row.suggestion, 2) : '–' }}</td>
+                </tr>
+            </tbody>
+        </table>
+        <p v-if="!basePurchase && !baseSale && hasDiscount" class="lm-muted">{{ $tc('ld-mensura.margin.discountNoBase') }}</p>
+        <mt-button
+            v-if="canAlign"
+            size="small"
+            variant="secondary"
+            :disabled="disabled || undefined"
+            @click="openAlign"
+        >
+            <mt-icon name="regular-align-left" size="14px" />
+            {{ $tc('ld-mensura.margin.alignButton') }}
+        </mt-button>
+    </div>
+
+    <sw-modal v-if="alignPreview" :title="$tc('ld-mensura.margin.alignTitle')" @modal-close="alignPreview = null">
+        <p class="lm-muted lm-card-intro">{{ $tc(alignPreview.sameBasis ? 'ld-mensura.margin.alignIntro' : 'ld-mensura.margin.alignIntroBasis') }}</p>
+        <table class="lm-breakdown">
+            <thead>
+                <tr>
+                    <th>{{ $tc('ld-mensura.tiers.from') }}</th>
+                    <th class="lm-num">{{ $tc('ld-mensura.margin.colOld') }}</th>
+                    <th class="lm-num">{{ $tc('ld-mensura.margin.colNew') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr v-for="line in alignPreview.lines" :key="line.from">
+                    <td>{{ fmt(line.from, 2) }} {{ basisLabel(alignPreview.sale.basis) }}</td>
+                    <td class="lm-num">{{ line.old }}</td>
+                    <td class="lm-num"><strong>{{ line.new }}</strong></td>
+                </tr>
+            </tbody>
+        </table>
+        <template #modal-footer>
+            <mt-button size="small" variant="secondary" @click="alignPreview = null">{{ $tc('global.default.cancel') }}</mt-button>
+            <mt-button size="small" variant="primary" @click="applyAlign">{{ $tc('ld-mensura.margin.alignApply') }}</mt-button>
+        </template>
+    </sw-modal>
 </div>`,
 
     emits: ['update:value'],
@@ -99,6 +175,15 @@ export default {
         legacyBasis: { type: String, required: false, default: null },
         showPurchase: { type: Boolean, required: false, default: true },
         disabled: { type: Boolean, required: false, default: false },
+        /** Schwellen für die Ampel (ruleOf) */
+        rule: { type: Object, required: false, default: () => DEFAULT_RULE },
+        /** Grundsätze, auf die Rabattstufen wirken (Material: EK/VK je Einheit; Kalkulation: unbekannt = null) */
+        basePurchase: { type: Number, required: false, default: null },
+        baseSale: { type: Number, required: false, default: null },
+    },
+
+    data() {
+        return { alignPreview: null };
     },
 
     computed: {
@@ -121,6 +206,26 @@ export default {
             ];
         },
 
+        hasTiers() {
+            return this.tiers.sale.basis !== 'none' || this.tiers.purchase.basis !== 'none';
+        },
+
+        check() {
+            return tierCheck(this.basePurchase, this.baseSale, this.tiers, this.rule);
+        },
+
+        aligned() {
+            return tiersAligned(this.tiers);
+        },
+
+        hasDiscount() {
+            return [...this.tiers.sale.steps, ...this.tiers.purchase.steps].some((step) => step.discount !== undefined);
+        },
+
+        canAlign() {
+            return this.tiers.purchase.basis !== 'none' && this.tiers.purchase.steps.length > 0 && !this.aligned;
+        },
+
         /** Warnung „Staffelsprung“: Schwellen nicht aufsteigend oder höhere Schwelle mit höherem Preis. */
         jumps() {
             const check = (steps) => steps.some((step, i) => i > 0 && (Number(step.from) <= Number(steps[i - 1].from)
@@ -131,6 +236,47 @@ export default {
     },
 
     methods: {
+        fmt(value, digits) {
+            return formatNumber(value, digits);
+        },
+
+        basisLabel(basis) {
+            return basis ? this.$tc(`ld-mensura.tiers.bases.${basis}`) : '';
+        },
+
+        stepText(step) {
+            if (!step) {
+                return '–';
+            }
+
+            return step.discount !== undefined ? `−${formatNumber(step.discount, 1)} %` : formatNumber(step.price, 2);
+        },
+
+        openAlign() {
+            const sale = alignSaleToPurchase(this.tiers, this.baseSale);
+            if (!sale) {
+                return;
+            }
+            const old = this.tiers.sale;
+            const sameBasis = old.basis === sale.basis || old.basis === 'none';
+            this.alignPreview = {
+                sale,
+                sameBasis,
+                lines: sale.steps.map((step) => {
+                    const rate = old.basis === sale.basis ? rateAt(this.baseSale, old, step.from) : (old.basis === 'none' ? this.baseSale : null);
+
+                    return { from: step.from, old: formatNumber(rate, 2), new: this.stepText(step) };
+                }),
+            };
+        },
+
+        applyAlign() {
+            const tiers = this.clone();
+            tiers.sale = this.alignPreview.sale;
+            this.alignPreview = null;
+            this.emit(tiers);
+        },
+
         emit(tiers) {
             // leer erst, wenn beide Seiten keine Grundlage haben (Grundlage ohne Stufen bleibt stehen, bis Stufen folgen)
             const isEmpty = (side) => side.basis === 'none';
