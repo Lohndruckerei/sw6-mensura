@@ -183,12 +183,65 @@ final class SortimentImport
         'ld_mensura_product_profile' => 'Produktprofil',
         'ld_mensura_feature' => 'Merkmal',
         'ld_mensura_feature_value' => 'Merkmalswert',
+        'ld_mensura_use_case' => 'Anwendungsfall',
+        'ld_mensura_use_case_assignment' => 'Eignung',
+        'ld_mensura_accessory_rule' => 'Zubehör',
+        'ld_mensura_logistics_rule' => 'Logistikanteil',
+    ];
+
+    /** Blatt Anwendungsfälle (Import-Lücke 7): Felder des Anwendungsfalls, nur in seiner ersten Zeile */
+    private const USE_CASE_COLUMNS = [
+        'Name' => ['translations.de-DE.name', 'string'],
+        'Name EN' => ['translations.en-GB.name', 'string'],
+        'Beschreibung' => ['translations.de-DE.description', 'string'],
+        'Beschreibung EN' => ['translations.en-GB.description', 'string'],
+        'Position' => ['position', 'int'],
+        'Aktiv' => ['active', 'bool'],
+    ];
+
+    /** Blatt Zubehör (Import-Lücke 7, AccessoryRuleDefinition) */
+    private const ACCESSORY_COLUMNS = [
+        'Mengenregel' => ['quantityRule', 'enum:accessoryQuantityRule'],
+        'Faktor' => ['quantityFactor', 'posfloat'],
+        'Stufe' => ['level', 'enum:accessoryLevel'],
+        'Name' => ['translations.de-DE.name', 'string'],
+        'Grund' => ['translations.de-DE.reason', 'string'],
+        'Name EN' => ['translations.en-GB.name', 'string'],
+        'Grund EN' => ['translations.en-GB.reason', 'string'],
+        'Aktiv' => ['active', 'bool'],
+        'Position' => ['position', 'int'],
+    ];
+
+    /** Auswahlwerte wie AccessoryRuleDefinition bzw. LogisticsRuleDefinition (ohne Shopware-Abhängigkeit, feste Werte) */
+    private const FIXED_LISTS = [
+        'accessoryTrigger' => ['material', 'option_value', 'use_case'],
+        'accessoryQuantityRule' => ['fixed', 'per_piece', 'per_hole', 'per_perimeter', 'per_area'],
+        'accessoryLevel' => ['recommended', 'required'],
+        'logisticsCostType' => ['base', 'quantity', 'bulky', 'express', 'multi_source', 'other'],
+        'logisticsForm' => ['percent', 'per_sqm', 'per_piece', 'per_position'],
+        'logisticsThresholdBasis' => ['total_area', 'quantity'],
+        'logisticsMinimumScope' => ['position', 'order'],
+    ];
+
+    /** Blatt Logistik (KONZEPT 3d.2/3d.5): Spalten → Feld der Regel */
+    private const LOGISTICS_COLUMNS = [
+        'Betrag' => ['value', 'float'],
+        'Rampe von mm' => ['rampFrom', 'int'],
+        'Rampe bis mm' => ['rampTo', 'int'],
+        'Schwelle Basis' => ['thresholdBasis', 'enum:logisticsThresholdBasis'],
+        'Schwelle von' => ['thresholdFrom', 'float'],
+        'Schwelle bis' => ['thresholdTo', 'float'],
+        'Mindestbetrag' => ['minimumAmount', 'float'],
+        'Mindest-Geltung' => ['minimumScope', 'enum:logisticsMinimumScope'],
+        'Aktiv' => ['active', 'bool'],
+        'Notiz' => ['note', 'string'],
     ];
 
     /** Schreibreihenfolge (Fremdschlüssel zuerst) */
     private const WRITE_ORDER = [
         'ld_mensura_option_group', 'ld_mensura_option_value', 'ld_mensura_option_set', 'ld_mensura_calculation', 'ld_mensura_customer_group_rule',
         'ld_mensura_feature', 'ld_mensura_material', 'ld_mensura_feature_value', 'ld_mensura_calculation_option_value', 'ld_mensura_customer_group_tier', 'ld_mensura_product_profile',
+        'ld_mensura_use_case', 'ld_mensura_use_case_assignment', 'ld_mensura_accessory_rule', 'ld_mensura_logistics_rule',
     ];
 
     /**
@@ -208,6 +261,11 @@ final class SortimentImport
         'ld_mensura_customer_group_tier' => ['customerGroupId' => true],
         'ld_mensura_customer_group_rule' => ['customerGroupId' => true, 'surchargePercent' => true],
         'ld_mensura_product_profile' => ['productId' => true, 'type' => false],
+        'ld_mensura_use_case' => ['technicalName' => true, 'translations.de-DE.name' => true],
+        'ld_mensura_use_case_assignment' => ['useCaseId' => true],
+        // Zubehör braucht eine Übersetzung (TranslationsAssociationField Required): Name ist deshalb Pflicht bei neuen Regeln
+        'ld_mensura_accessory_rule' => ['triggerType' => true, 'productId' => true, 'quantityRule' => true, 'quantityFactor' => true, 'level' => true, 'translations.de-DE.name' => true],
+        'ld_mensura_logistics_rule' => ['costType' => true, 'form' => true, 'value' => true],
     ];
 
     private ImportPlan $plan;
@@ -265,6 +323,10 @@ final class SortimentImport
         $this->optionPrices($this->table($sheets, 'Optionspreise'));
         $this->tiers($this->table($sheets, 'Staffeln'));
         $this->articles($this->table($sheets, 'Artikel'));
+        // Import-Lücke 7: freiwillige Blätter (fehlen sie, passiert nichts)
+        $this->useCases($this->table($sheets, 'Anwendungsfälle', false));
+        $this->accessories($this->table($sheets, 'Zubehör', false));
+        $this->logistics($this->table($sheets, 'Logistik', false));
         $this->requiredGroups();
         $this->notInTemplate($sheets);
         $this->finish();
@@ -1097,6 +1159,257 @@ final class SortimentImport
         }
     }
 
+
+    /**
+     * Blatt Anwendungsfälle (Import-Lücke 7) → `ld_mensura_use_case` und `ld_mensura_use_case_assignment`. Je Zeile eine
+     * Eignung (Material oder Produktprofil über die Artikelnummer, Eignung 0–5); die Felder des Anwendungsfalls stehen
+     * nur in seiner ersten Zeile. Zuordnungen werden ergänzt bzw. geändert, nie gelöscht.
+     *
+     * @param list<array<string, string>>|null $rows
+     */
+    private function useCases(?array $rows): void
+    {
+        $sheet = 'Anwendungsfälle';
+        $defined = [];
+        foreach ($rows ?? [] as $row) {
+            $confirmed = $this->confirmed($row);
+            $this->plan->countRow($sheet, $confirmed);
+            $name = trim($row['Technischer Name'] ?? '');
+            if (!$confirmed || $name === '') {
+                continue;
+            }
+            if (!isset($defined[$name])) {
+                $defined[$name] = true;
+                $record = &$this->record('ld_mensura_use_case', $name, $sheet, $this->state['useCases'][$name] ?? null, ['technicalName' => $name, 'active' => true]);
+                $this->apply($record, $sheet, $row, self::USE_CASE_COLUMNS);
+                unset($record);
+            }
+            $useCaseId = $this->records['ld_mensura_use_case'][$name]['id'];
+            $material = trim($row['Material'] ?? '');
+            $number = trim($row['Artikelnummer'] ?? '');
+            if ($material === '' && $number === '') {
+                continue; // nur Felder des Anwendungsfalls
+            }
+            if ($material !== '' && $number !== '') {
+                $this->plan->error($sheet, \sprintf('Anwendungsfall %s: Zeile %s: entweder Material oder Artikelnummer, nicht beides', $name, $row['@row'] ?? '?'));
+                continue;
+            }
+            if ($material !== '') {
+                $materialId = $this->materialId($material);
+                if ($materialId === null) {
+                    $this->plan->error($sheet, \sprintf('Anwendungsfall %s: %s: Material „%s“ fehlt', $name, self::at($row, 'Material'), $material));
+                    continue;
+                }
+                $key = $name . '|material:' . $material;
+                $defaults = ['useCaseId' => $useCaseId, 'materialId' => $materialId];
+            } else {
+                $profileId = $this->records['ld_mensura_product_profile'][$number]['id'] ?? ($this->state['products'][$number]['profile']['id'] ?? null);
+                if ($profileId === null) {
+                    $this->plan->error($sheet, \sprintf('Anwendungsfall %s: %s: Artikel „%s“ hat kein Produktprofil (Blatt Artikel)', $name, self::at($row, 'Artikelnummer'), $number));
+                    continue;
+                }
+                $key = $name . '|profile:' . $number;
+                $defaults = ['useCaseId' => $useCaseId, 'productProfileId' => $profileId];
+            }
+            $assignment = &$this->record('ld_mensura_use_case_assignment', $key, $sheet, $this->state['useCaseAssignments'][$key] ?? null, $defaults, 'Eignung ' . str_replace('|', ' ', $key));
+            $raw = trim($row['Eignung'] ?? '');
+            if ($raw !== '') {
+                $suitability = self::integer($raw);
+                if ($suitability === null || $suitability < 0 || $suitability > 5) {
+                    $this->plan->error($sheet, \sprintf('%s: %s erwartet eine ganze Zahl von 0 bis 5, nicht „%s“', $assignment['label'], self::at($row, 'Eignung'), $raw));
+                } else {
+                    $this->set($assignment, $sheet, 'suitability', $suitability);
+                }
+            }
+            unset($assignment);
+        }
+    }
+
+    /**
+     * Blatt Zubehör (Import-Lücke 7) → `ld_mensura_accessory_rule`: Auslöser (Material, Optionswert „gruppe:wert“ oder
+     * Anwendungsfall) → vorhandenes Shopware-Produkt (Artikelnummer). Schlüssel: Auslöser + Auslöser-Schlüssel +
+     * Artikelnummer. Neue Regeln: Mengenregel fixed, Faktor 1, Stufe recommended, wenn die Zellen leer sind.
+     *
+     * @param list<array<string, string>>|null $rows
+     */
+    private function accessories(?array $rows): void
+    {
+        $sheet = 'Zubehör';
+        foreach ($rows ?? [] as $row) {
+            $confirmed = $this->confirmed($row);
+            $this->plan->countRow($sheet, $confirmed);
+            if (!$confirmed) {
+                continue;
+            }
+            $trigger = trim($row['Auslöser'] ?? '');
+            $triggerKey = trim($row['Auslöser-Schlüssel'] ?? '');
+            $number = trim($row['Artikelnummer'] ?? '');
+            $label = \sprintf('%s %s → %s', $trigger, $triggerKey, $number);
+            if (!\in_array($trigger, self::FIXED_LISTS['accessoryTrigger'], true)) {
+                $this->plan->error($sheet, \sprintf('Zubehör %s: %s hat unbekannten Wert „%s“ (erlaubt: %s)', $label, self::at($row, 'Auslöser'), $trigger, implode(', ', self::FIXED_LISTS['accessoryTrigger'])));
+                continue;
+            }
+            [$field, $triggerId] = match ($trigger) {
+                'material' => ['materialId', $this->materialId($triggerKey)],
+                // nur „gruppe:wert“ (stabiler Schlüssel, so findet der nächste Lauf die Regel wieder)
+                'option_value' => ['optionValueId', str_contains($triggerKey, ':') ? $this->valueReference($triggerKey) : null],
+                default => ['useCaseId', $this->records['ld_mensura_use_case'][$triggerKey]['id'] ?? ($this->state['useCases'][$triggerKey]['id'] ?? null)],
+            };
+            if ($triggerId === null) {
+                $this->plan->error($sheet, \sprintf('Zubehör %s: %s: %s „%s“ fehlt%s', $label, self::at($row, 'Auslöser-Schlüssel'), ['material' => 'Material', 'option_value' => 'Optionswert', 'use_case' => 'Anwendungsfall'][$trigger], $triggerKey, $trigger === 'option_value' ? ' (Schreibweise gruppe:wert)' : ''));
+                continue;
+            }
+            $productId = $this->state['products'][$number]['id'] ?? null;
+            if ($productId === null) {
+                $this->plan->error($sheet, \sprintf('Zubehör %s: %s: Artikel „%s“ fehlt in Shopware (Zubehör kommt über den Shopware-Import)', $label, self::at($row, 'Artikelnummer'), $number));
+                continue;
+            }
+            $key = $trigger . '|' . ($trigger === 'option_value' ? implode(':', array_map('trim', explode(':', $triggerKey, 2))) : $triggerKey) . '|' . $number;
+            $record = &$this->record('ld_mensura_accessory_rule', $key, $sheet, $this->state['accessories'][$key] ?? null, [
+                'triggerType' => $trigger, $field => $triggerId, 'productId' => $productId,
+                'quantityRule' => 'fixed', 'quantityFactor' => 1.0, 'level' => 'recommended', 'active' => true,
+            ], 'Zubehör ' . $label);
+            $this->apply($record, $sheet, $row, self::ACCESSORY_COLUMNS);
+            unset($record);
+        }
+    }
+
+    /**
+     * Blatt Logistik (KONZEPT 3d) → `ld_mensura_logistics_rule`. Ziel genau eins: Kalkulation allein, Material allein oder
+     * Optionswert (Gruppe + Wert, optional auf eine Kalkulation beschränkt). Regeln werden nie überschrieben (3d.2):
+     * Schlüssel ist Ziel + Kostenart + Gültig ab (leer = NULL, nicht heute); eine vorhandene Regel darf sich nur in Aktiv
+     * und Notiz ändern, sonst Fehler (neue Zeile mit späterem Gültig ab). Herkunft immer `manual`. Prüfungen wie die
+     * Datenbank (Rampe, Schwelle, Mindest-Geltung), damit der Probelauf sicher schreibt.
+     *
+     * @param list<array<string, string>>|null $rows
+     */
+    private function logistics(?array $rows): void
+    {
+        $sheet = 'Logistik';
+        foreach ($rows ?? [] as $row) {
+            $confirmed = $this->confirmed($row);
+            $this->plan->countRow($sheet, $confirmed);
+            if (!$confirmed) {
+                continue;
+            }
+            $calculation = trim($row['Kalkulation'] ?? '');
+            $material = trim($row['Material'] ?? '');
+            $group = trim($row['Gruppe'] ?? '');
+            $value = trim($row['Wert'] ?? '');
+            $line = 'Logistik Zeile ' . ($row['@row'] ?? '?');
+            if ($group !== '' || $value !== '') {
+                if ($group === '' || $value === '' || $material !== '') {
+                    $this->plan->error($sheet, $line . ': Optionswert braucht Gruppe und Wert, ohne Material (Ziel ist genau eins: Kalkulation, Material oder Optionswert)');
+                    continue;
+                }
+                $target = ['optionValueId' => $this->valueId($group, $value), 'calculationId' => $calculation === '' ? null : $this->calculationId($calculation)];
+                $key = 'option:' . $calculation . '|' . $group . '|' . $value;
+                $missing = $target['optionValueId'] === null ? \sprintf('Optionswert „%s:%s“', $group, $value) : ($calculation !== '' && $target['calculationId'] === null ? \sprintf('Kalkulation „%s“', $calculation) : null);
+            } elseif ($material !== '') {
+                if ($calculation !== '') {
+                    $this->plan->error($sheet, $line . ': Material und Kalkulation zusammen geht nicht (Ziel ist genau eins: Kalkulation, Material oder Optionswert)');
+                    continue;
+                }
+                $target = ['materialId' => $this->materialId($material)];
+                $key = 'material:' . $material;
+                $missing = $target['materialId'] === null ? \sprintf('Material „%s“', $material) : null;
+            } elseif ($calculation !== '') {
+                $target = ['calculationId' => $this->calculationId($calculation)];
+                $key = 'calculation:' . $calculation;
+                $missing = $target['calculationId'] === null ? \sprintf('Kalkulation „%s“', $calculation) : null;
+            } else {
+                $this->plan->error($sheet, $line . ': Ziel fehlt (Kalkulation, Material oder Gruppe + Wert)');
+                continue;
+            }
+            if ($missing !== null) {
+                $this->plan->error($sheet, \sprintf('%s: %s fehlt', $line, $missing));
+                continue;
+            }
+            $costType = trim($row['Kostenart'] ?? '');
+            $form = trim($row['Form'] ?? '');
+            $failed = false;
+            foreach (['Kostenart' => [$costType, 'logisticsCostType'], 'Form' => [$form, 'logisticsForm']] as $column => [$raw, $list]) {
+                if (!\in_array($raw, self::FIXED_LISTS[$list], true)) {
+                    $this->plan->error($sheet, \sprintf('Logistik: %s %s (erlaubt: %s)', self::at($row, $column), $raw === '' ? 'fehlt' : 'hat unbekannten Wert „' . $raw . '“', implode(', ', self::FIXED_LISTS[$list])));
+                    $failed = true;
+                }
+            }
+            $validFrom = self::date($row['Gültig ab'] ?? '');
+            if ($validFrom === false) {
+                $this->plan->error($sheet, \sprintf('Logistik: %s erwartet ein Datum TT.MM.JJJJ, nicht „%s“', self::at($row, 'Gültig ab'), $row['Gültig ab']));
+                $failed = true;
+            }
+            if ($failed) {
+                continue;
+            }
+            $label = \sprintf('Logistikanteil %s %s%s', str_replace('|', ' ', $key), $costType, $validFrom === null ? '' : ' ab ' . $validFrom);
+            $key .= '|' . $costType . '|' . ($validFrom ?? '');
+            $current = $this->state['logistics'][$key] ?? null;
+            $record = &$this->record('ld_mensura_logistics_rule', $key, $sheet, $current, $target + [
+                'costType' => $costType, 'form' => $form, 'validFrom' => $validFrom, 'active' => true, 'source' => 'manual',
+            ], $label);
+            $before = $record['desired'];
+            $errors = $this->plan->errorCount();
+            $this->apply($record, $sheet, $row, self::LOGISTICS_COLUMNS);
+            if ($this->plan->errorCount() !== $errors) {
+                unset($record);
+                continue;
+            }
+            if ($current !== null) {
+                // nie überschreiben (3d.2): außer Aktiv und Notiz muss alles gleich bleiben
+                $changed = [];
+                foreach (['form' => $form] + $record['desired'] as $field => $new) {
+                    if (!\in_array($field, ['active', 'note'], true) && !self::same($current[$field] ?? null, $new)) {
+                        $changed[] = $field;
+                    }
+                }
+                if ($changed !== []) {
+                    $this->plan->error($sheet, \sprintf('%s: Zeile %s: Regel nicht überschreiben (geändert: %s) – neue Zeile mit späterem „Gültig ab“ anlegen', $label, $row['@row'] ?? '?', implode(', ', $changed)));
+                    $record['desired'] = $before;
+                    unset($record);
+                    continue;
+                }
+            }
+            $data = array_merge($current ?? [], $record['desired']);
+            $has = static fn (string $field): bool => ($data[$field] ?? null) !== null;
+            $problem = match (true) {
+                $has('rampFrom') !== $has('rampTo') => 'Rampe braucht „Rampe von mm“ und „Rampe bis mm“',
+                $has('rampFrom') && (int) $data['rampTo'] < (int) $data['rampFrom'] + 100 => '„Rampe bis mm“ muss mindestens 100 mm über „Rampe von mm“ liegen',
+                $has('thresholdBasis') !== $has('thresholdFrom') || $has('thresholdFrom') !== $has('thresholdTo') => 'Schwelle nur vollständig (Schwelle Basis, von und bis) oder ganz leer',
+                $has('thresholdFrom') && (float) $data['thresholdTo'] <= (float) $data['thresholdFrom'] => '„Schwelle bis“ muss größer als „Schwelle von“ sein',
+                $has('minimumScope') && !$has('minimumAmount') => '„Mindest-Geltung“ nur zusammen mit „Mindestbetrag“',
+                default => null,
+            };
+            if ($problem !== null) {
+                $this->plan->error($sheet, \sprintf('%s: Zeile %s: %s', $label, $row['@row'] ?? '?', $problem));
+            }
+            unset($record);
+        }
+    }
+
+    /**
+     * Datum aus einer Zelle: „01.12.2026“, „2026-12-01“ oder Excel-Seriennummer (46357) → „2026-12-01“; null = leer,
+     * false = ungültig.
+     */
+    public static function date(string $raw): string|false|null
+    {
+        $raw = trim($raw);
+        if ($raw === '') {
+            return null;
+        }
+        if (preg_match('/^\d{5}(?:\.0+)?$/', $raw)) {
+            return (new \DateTimeImmutable('1899-12-30'))->modify('+' . (int) $raw . ' days')->format('Y-m-d');
+        }
+        foreach (['!d.m.Y', '!Y-m-d'] as $format) {
+            $date = \DateTimeImmutable::createFromFormat($format, $raw);
+            if ($date !== false && $date->format(substr($format, 1)) === $raw) {
+                return $date->format('Y-m-d');
+            }
+        }
+
+        return false;
+    }
+
     /**
      * Rechenbarkeit (nach dem Plan, Bestand + Template): Jede Pflichtgruppe im Optionsset einer Kalkulation braucht je
      * Material mindestens einen aktiven zugeordneten Wert (Zuordnung ohne Material oder für dieses Material), sonst
@@ -1316,7 +1629,8 @@ final class SortimentImport
                     . ($type === 'enum:shippingClass' ? ' (erlaubt: ' . implode(', ', ShippingClass::CLASSES) . ')' : '')
                     . ($type === 'enum:layout' ? ' (erlaubt: ' . implode(', ', Layout::LAYOUTS) . ')' : '')
                     . ($type === 'enum:holePattern' ? ' (erlaubt: ' . implode(', ', Holes::PATTERNS) . ')' : '')
-                    . ($type === 'enum:groupType' ? ' (erlaubt: ' . implode(', ', self::GROUP_TYPES) . ')' : ''));
+                    . ($type === 'enum:groupType' ? ' (erlaubt: ' . implode(', ', self::GROUP_TYPES) . ')' : '')
+                    . (isset(self::FIXED_LISTS[substr($type, 5)]) ? ' (erlaubt: ' . implode(', ', self::FIXED_LISTS[substr($type, 5)]) . ')' : ''));
                 continue;
             }
             if ($type === 'bool' && $value === null && trim($raw) !== '') {
@@ -1668,6 +1982,9 @@ final class SortimentImport
         // Bohrbild und Gruppentyp sind Vertrag (configurator.schema.json): feste Werte, unabhängig vom Blatt Listen
         if ($list === 'holePattern') {
             return Holes::isPattern($value);
+        }
+        if (isset(self::FIXED_LISTS[$list])) {
+            return \in_array($value, self::FIXED_LISTS[$list], true);
         }
         if ($list === 'groupType') {
             return \in_array($value, self::GROUP_TYPES, true);

@@ -98,11 +98,14 @@ class ImportXlsxCommand extends Command
     /** @param array<string, list<array<int, string>>> $sheets */
     private function plan(array $sheets, Context $context): ImportPlan
     {
+        // Artikelnummern aus Artikel, Zubehör und Anwendungsfällen (nur diese Produkte werden gelesen)
         $numbers = [];
-        foreach (\array_slice($sheets['Artikel'] ?? [], 2) as $cells) {
-            $index = array_search('Artikelnummer', $sheets['Artikel'][0] ?? [], true);
-            if ($index !== false && trim((string) ($cells[$index] ?? '')) !== '') {
-                $numbers[] = trim((string) $cells[$index]);
+        foreach (['Artikel', 'Zubehör', 'Anwendungsfälle'] as $sheet) {
+            $index = array_search('Artikelnummer', $sheets[$sheet][0] ?? [], true);
+            foreach ($index === false ? [] : \array_slice($sheets[$sheet], 2) as $cells) {
+                if (trim((string) ($cells[$index] ?? '')) !== '') {
+                    $numbers[] = trim((string) $cells[$index]);
+                }
             }
         }
 

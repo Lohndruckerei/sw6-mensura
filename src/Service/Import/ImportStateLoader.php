@@ -182,8 +182,51 @@ class ImportStateLoader
             }
         }
 
+        // Import-Lücke 7: Anwendungsfälle mit Eignungen, Zubehör- und Logistikregeln (Schlüssel wie im Template)
+        $useCases = [];
+        $useCaseAssignments = [];
+        foreach ($this->search('ld_mensura_use_case', $context, ['translations', 'assignments']) as $useCase) {
+            $name = (string) $useCase->get('technicalName');
+            $useCases[$name] = $this->flat($useCase, ['technicalName', 'active', 'position'], ['name', 'description']);
+            foreach ($useCase->get('assignments') ?? [] as $assignment) {
+                $profileId = $assignment->get('productProfileId');
+                $materialId = $assignment->get('materialId');
+                $target = $materialId !== null ? 'material:' . ($materialNames[(string) $materialId] ?? '?') : 'profile-id:' . $profileId;
+                $useCaseAssignments[$name . '|' . $target] = $this->flat($assignment, ['useCaseId', 'materialId', 'productProfileId', 'suitability'], []);
+            }
+        }
+        $useCaseNames = array_combine(array_column($useCases, 'id'), array_keys($useCases)) ?: [];
+        $accessoryRows = [];
+        foreach ($this->search('ld_mensura_accessory_rule', $context, ['translations']) as $rule) {
+            $accessoryRows[] = $rule;
+            $productNumbers[] = '#id:' . $rule->get('productId');
+        }
+        $logistics = [];
+        foreach ($this->search('ld_mensura_logistics_rule', $context, []) as $rule) {
+            $calculation = $rule->get('calculationId') !== null ? ($calculationNames[(string) $rule->get('calculationId')] ?? '?') : '';
+            if ($rule->get('optionValueId') !== null) {
+                $value = $valueKeys[(string) $rule->get('optionValueId')] ?? ['?', '?'];
+                $target = 'option:' . $calculation . '|' . $value[0] . '|' . $value[1];
+            } elseif ($rule->get('materialId') !== null) {
+                $target = 'material:' . ($materialNames[(string) $rule->get('materialId')] ?? '?');
+            } else {
+                $target = 'calculation:' . $calculation;
+            }
+            $data = $this->flat($rule, ['calculationId', 'materialId', 'optionValueId', 'costType', 'form', 'value', 'rampFrom', 'rampTo', 'thresholdBasis', 'thresholdFrom', 'thresholdTo', 'minimumAmount', 'minimumScope', 'validFrom', 'active', 'source', 'note'], []);
+            $data['validFrom'] = $data['validFrom'] instanceof \DateTimeInterface ? $data['validFrom']->format('Y-m-d') : null;
+            $logistics[$target . '|' . $data['costType'] . '|' . ($data['validFrom'] ?? '')] = $data;
+        }
+
         $products = [];
-        $productNumbers = array_values(array_filter(array_unique($productNumbers), static fn (string $n) => $n !== ''));
+        $accessoryProductIds = array_values(array_unique(array_map(static fn (string $n) => substr($n, 4), array_filter($productNumbers, static fn (string $n) => str_starts_with($n, '#id:')))));
+        $productNumbers = array_values(array_filter(array_unique($productNumbers), static fn (string $n) => $n !== '' && !str_starts_with($n, '#id:')));
+        // Artikelnummern der vorhandenen Zubehörregeln (Schlüssel Auslöser|Schlüssel|Artikelnummer)
+        $accessoryNumbers = [];
+        if ($accessoryProductIds !== []) {
+            foreach ($this->registry->getRepository('product')->search(new Criteria($accessoryProductIds), $context)->getEntities() as $product) {
+                $accessoryNumbers[$product->getUniqueIdentifier()] = (string) $product->get('productNumber');
+            }
+        }
         if ($productNumbers !== []) {
             $criteria = (new Criteria())->addFilter(new EqualsAnyFilter('productNumber', $productNumbers));
             $productIds = [];
@@ -230,7 +273,41 @@ class ImportStateLoader
             }
         }
 
+        $profileNumbers = [];
+        foreach ($products as $number => $product) {
+            if (\is_array($product['profile'] ?? null)) {
+                $profileNumbers[(string) $product['profile']['id']] = (string) $number;
+            }
+        }
+        foreach ($useCaseAssignments as $key => $assignment) {
+            if (str_contains($key, '|profile-id:')) {
+                unset($useCaseAssignments[$key]);
+                $number = $profileNumbers[(string) $assignment['productProfileId']] ?? null;
+                if ($number !== null) {
+                    $useCaseAssignments[explode('|', $key, 2)[0] . '|profile:' . $number] = $assignment;
+                }
+            }
+        }
+        $accessories = [];
+        foreach ($accessoryRows as $rule) {
+            $type = (string) $rule->get('triggerType');
+            $trigger = match ($type) {
+                'material' => $materialNames[(string) $rule->get('materialId')] ?? null,
+                'option_value' => isset($valueKeys[(string) $rule->get('optionValueId')]) ? implode(':', $valueKeys[(string) $rule->get('optionValueId')]) : null,
+                'use_case' => $useCaseNames[(string) $rule->get('useCaseId')] ?? null,
+                default => null,
+            };
+            $number = $accessoryNumbers[(string) $rule->get('productId')] ?? null;
+            if ($trigger !== null && $number !== null) {
+                $accessories[$type . '|' . $trigger . '|' . $number] = $this->flat($rule, ['triggerType', 'materialId', 'optionValueId', 'useCaseId', 'productId', 'quantityRule', 'quantityFactor', 'level', 'active', 'position'], ['name', 'reason']);
+            }
+        }
+
         return [
+            'useCases' => $useCases,
+            'useCaseAssignments' => $useCaseAssignments,
+            'accessories' => $accessories,
+            'logistics' => $logistics,
             'groups' => $groups,
             'values' => $values,
             'sets' => $sets,
