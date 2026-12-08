@@ -121,6 +121,42 @@
     </card>
 
     <card>
+        <title>Margin protection (internal)</title>
+        <title lang="de-DE">Margenschutz (intern)</title>
+
+        <input-field type="float">
+            <name>targetMargin</name>
+            <label>Target margin (% of the selling price)</label>
+            <label lang="de-DE">Zielmarge (% vom VK)</label>
+            <helpText>Margin = (selling price − purchase price) ÷ selling price. From this margin a price is green; the price suggestion is at least purchase price ÷ (1 − target margin). Example: 30 % – purchase price 27.00 € gives a suggestion of 38.57 €. A calculation can set its own value ("Target margin"), empty = this value.</helpText>
+            <helpText lang="de-DE">Marge = (VK − EK) ÷ VK. Ab dieser Marge ist ein Preis grün; der VK-Vorschlag ist mindestens EK ÷ (1 − Zielmarge). Beispiel: 30 % – EK 27,00 € ergibt den Vorschlag 38,57 €. Eine Kalkulation kann einen eigenen Wert setzen („Zielmarge“), leer = dieser Wert.</helpText>
+            <defaultValue>30</defaultValue>
+            <min>0</min>
+            <max>99</max>
+        </input-field>
+
+        <input-field type="float">
+            <name>minMargin</name>
+            <label>Minimum margin (% of the selling price)</label>
+            <label lang="de-DE">Mindestmarge (% vom VK)</label>
+            <helpText>Below this margin a price is red. With the lower limit switched on, customer group prices never fall below purchase price ÷ (1 − minimum margin) of the same tier; the base selling price is only warned about. Example: 25 % – purchase price 16.10 €/m² gives a lower limit of 21.47 €/m² for group prices. A calculation can set its own value ("Minimum margin"), empty = this value.</helpText>
+            <helpText lang="de-DE">Unter dieser Marge ist ein Preis rot. Mit eingeschalteter Untergrenze fallen Kundengruppen-Preise nie unter EK ÷ (1 − Mindestmarge) derselben Staffelstufe; beim Basis-VK wird nur gewarnt. Beispiel: 25 % – EK 16,10 €/m² ergibt die Untergrenze 21,47 €/m² für Gruppenpreise. Eine Kalkulation kann einen eigenen Wert setzen („Mindestmarge“), leer = dieser Wert.</helpText>
+            <defaultValue>25</defaultValue>
+            <min>0</min>
+            <max>99</max>
+        </input-field>
+
+        <input-field type="bool">
+            <name>minMarginFloorActive</name>
+            <label>Raise customer group prices to the lower limit</label>
+            <label lang="de-DE">Kundengruppen-Preise auf die Untergrenze anheben</label>
+            <helpText>On: a customer group price below purchase price ÷ (1 − minimum margin) is raised to this limit. Off: the traffic light only warns; no group price is raised, the test calculator shows where the limit would apply. Example: Stadur 19 mm for business customers stays at 41.90 €/m² instead of 60.40 €/m².</helpText>
+            <helpText lang="de-DE">Ein: Ein Kundengruppen-Preis unter EK ÷ (1 − Mindestmarge) wird auf diese Grenze angehoben. Aus: Die Ampel warnt nur; kein Gruppenpreis wird angehoben, der Testrechner zeigt, wo die Grenze greifen würde. Beispiel: Stadur 19 mm Gewerbe bleibt 41,90 €/m² statt 60,40 €/m².</helpText>
+            <defaultValue>false</defaultValue>
+        </input-field>
+    </card>
+
+    <card>
         <title>Production and delivery times</title>
         <title lang="de-DE">Produktions- und Lieferzeiten</title>
 

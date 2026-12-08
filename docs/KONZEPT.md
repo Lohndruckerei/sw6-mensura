@@ -316,7 +316,7 @@ schlägt den VK nur vor, er rechnet nicht still im Hintergrund.
 - Der Testrechner zeigt für eine Beispielkonfiguration EK gesamt, VK gesamt, Deckungsbeitrag in € und die Marge in %.
   Bei einer Position mit Mindestpreis ist die Marge oft deutlich höher; das wird dort sichtbar.
 
-### 3.5a Margenschutz (umg-30-5 Punkte 1–4, Fahrplan-Schritt 3, geplant 08.12.2026)
+### 3.5a Margenschutz (umg-30-5 Punkte 1–4, Fahrplan-Schritt 3, 08.12.2026)
 Ziel: Die Kalkulation verliert kein Geld mehr still (Fall Stadur: VK unter EK). Sollwerte von Umgebung (07.12.2026).
 Preise im Shop werden dabei **nicht** geändert; die Beispielwerte dienen nur den Tests.
 
@@ -328,7 +328,7 @@ Preise im Shop werden dabei **nicht** geändert; die Beispielwerte dienen nur de
 | 1 Margen-Ampel | Marge je Stufe im Testrechner/Rechenweg (nur mit EK-Recht) | rot < Mindestmarge, gelb bis < Zielmarge, grün ≥ Zielmarge; an Material, Staffelstufen und Optionspreisen; Warnung beim Speichern (Speichern bleibt möglich) |
 | 2 Zielmarge | Systemeinstellung `targetMargin` 30 % und `minMargin` 25 % (config.xml); Kalkulation überschreibt (leer = global) | Vorschlag = MAX(bisheriger VK; EK ÷ (1 − Zielmarge)), Sammelfunktion „VK neu vorschlagen“ mit Vorschau |
 | 3 EK/VK auf gleichen Stufen | Prüfung: Marge je Stufe über die Vereinigung der EK- und VK-Stufen (Basis gleich) | Knopf „VK-Stufen an EK-Stufen angleichen“; Hinweis, wenn Basis oder Stufen abweichen |
-| 4 Untergrenze Gruppenpreis | Serverseitig: Satz aus Kundengruppen-Staffel/-Preis nie unter EK ÷ (1 − Mindestmarge) derselben Stufe; Rechenweg `tierSource.floor` | Gruppenstaffel zeigt, wo die Untergrenze greift |
+| 4 Untergrenze Gruppenpreis | Schaltbar (`minMarginFloorActive`, Vorgabe aus). Serverseitig: Satz aus Kundengruppen-Staffel/-Preis nie unter EK ÷ (1 − Mindestmarge) derselben Stufe; Rechenweg `tierSource.floor` | Gruppenstaffel zeigt, wo die Untergrenze greift |
 
 Regeln:
 - Marge = (VK − EK) ÷ VK. Ohne EK keine Ampel und keine Untergrenze.
@@ -338,6 +338,66 @@ Regeln:
 - Testwerte: stadur-5mm EK 27,00 → Vorschlag 38,57; hart-pvc-070 EK 16,10/15,10/14,10 (1/5/20 m²) → 23,00/21,57/20,14.
 
 Reihenfolge: zuerst Kern (Einstellungen, Prüfung je Stufe, Untergrenze, Tests), danach Arbeitsplatz.
+
+**Entscheidung Felder (Kern, 08.12.2026):** Es gibt keine neue Spalte und keine Migration. Die vorhandenen Felder der
+Kalkulation bekommen diese Bedeutung:
+
+| Feld | Bedeutung ab 3.5a | vorher |
+|---|---|---|
+| `saleRuleValue` | Wert der VK-Regel (Marge %, Aufschlag % oder Faktor), unverändert | gleich |
+| `marginMin` | **Mindestmarge** der Kalkulation, überschreibt `minMargin`; leer = global | untere Grenze des Korridors (darunter gelb) |
+| `marginMax` | **Zielmarge** der Kalkulation, überschreibt `targetMargin`; leer = global | obere Grenze des Korridors |
+
+Damit bleiben alle gepflegten Werte erhalten (Import-Spalten „Marge min %“/„Marge max %“ unverändert). Die Umbenennung
+der Beschriftungen ist Sache des Arbeitsplatzes.
+
+**Entscheidung Altkorridor (Benutzer über Hauptsitzung, 08.12.2026):** 16 Kalkulationen im Shop, vor allem `cd-*`,
+trugen noch den alten Comdatek-Korridor 20/30. Er war als Vorgabe angelegt, nicht gezielt gepflegt, und hätte mit der
+neuen Bedeutung die globale Mindestmarge von 25 % überschrieben (rot erst unter 20 %). Die Migration
+`Migration1794200900MarginCorridorReset` setzt `margin_min` und `margin_max` **nur dort auf leer, wo genau 20 und 30
+stehen**. Dort gelten danach die globalen Werte. Selbst eingetragene Werte (z. B. `folie-druck-muster` 35/50, aber auch
+20/32 oder 18/30) bleiben.
+
+**Entscheidung Untergrenze schaltbar (Benutzer 08.12.2026, Option a):** Die Untergrenze aus Punkt 4 hätte sofort 6
+Gewerbe-Preise im Shop angehoben (z. B. stadur-19mm 41,90 → 60,40 €/m²). Deshalb gibt es die Systemeinstellung
+`minMarginFloorActive` (Vorgabe **aus**):
+- Aus: Kein Gruppenpreis wird angehoben, auch der „ab“-Preis nicht. Der Testrechner mit EK-Recht zeigt trotzdem, wo
+  die Untergrenze greifen würde (`tierSource.floor.below`, `margins.tiers[].customerGroup.floorApplies`).
+- Ein: Gruppensätze unter EK ÷ (1 − Mindestmarge) werden angehoben (wie unten beschrieben).
+- Ampel, Prüfung je Stufe und VK-Vorschlag wirken in beiden Zuständen.
+
+**Umgesetzt (Kern, 08.12.2026, Branch `kern/margenschutz`):**
+- **Einstellungen:** `config.xml`, Karte „Margenschutz (intern)“, mit `targetMargin` (30), `minMargin` (25) und
+  `minMarginFloorActive` (aus, `CalculationContext::minMarginFloorActive`). Hilfetexte
+  mit Beispiel in de-DE und en-GB. `ContextFactory` liest beide in `CalculationContext::minMargin`/`targetMargin`,
+  `CatalogLoader` lädt `marginMin`/`marginMax` der Kalkulation. Regeln und Zahlen stehen in `Service\Calculation\MarginGuard`:
+  Schwellen, Marge, Ampel, Untergrenze, Vorschlag MAX(VK; EK ÷ (1 − Zielmarge)) auf Cent.
+- **Prüfung je Stufe:** `PriceEngine::marginCheck()` prüft den Materialsatz der Konfiguration. Die Stufen nimmt sie aus
+  Material-Staffel, sonst Kalkulations-Preisstaffel, über die Vereinigung der `from`-Werte von EK, VK und Gruppenstaffel.
+  Je Stufe liefert sie `purchase`, `sale`, `marginPercent`, `state` (red/yellow/green), `suggestion` und `current`
+  (die Stufe der Konfiguration). Mit Kundengruppe kommt `customerGroup` dazu, mit `sale`, `marginPercent`, `state`,
+  `floor` und `floorApplies`.
+  - Verschiedene Basis: `basisMismatch` = {purchase, sale, customerGroup}, nur die Zeile der Konfiguration wird geprüft.
+  - Satz aus `base_area` oder einer Preistabelle: `level` sagt das, ohne Stufen.
+  - Im Testrechner (`/api/_action/ld-mensura/test-calculate`) steht das als `margins`, nur mit `ld_mensura.purchase`.
+    Ohne das Recht ist `margins` null und wird gar nicht erst gerechnet.
+- **Untergrenze** (nur mit `minMarginFloorActive`): `price()` hebt einen Satz aus Gruppen-`priceSale` oder Gruppen-Preisstaffel (Material oder
+  Kalkulation) auf EK ÷ (1 − Mindestmarge). Maßgeblich ist der EK derselben Stufe: der EK-Satz an derselben
+  Konfiguration (Material-EK-Staffel, sonst EK-Preisstaffel der Kalkulation, sonst `pricePurchase`).
+  - Ohne EK gibt es keine Untergrenze. Rabattstufen auf den Basis-VK und der Basis-VK selbst werden nicht angehoben.
+  - `tierSource.rate` und die Zeile `material` zeigen weiter den gepflegten Satz, `effectiveRate` den angewandten.
+  - Der „ab“-Preis (`fromPricePerSqm`) nimmt dieselbe Untergrenze mit dem Grund-EK.
+  - `tierSource.floor` = {purchaseRate, minMargin, minSource, floor, active, below, applied} steht nur im VK-Rechenweg des Testrechners
+    mit EK-Recht. `active` = Schalter, `below` = Gruppensatz liegt unter der Grenze, `applied` = angehoben (beides).
+    `margins.floorActive` zeigt den Schalter. Intern liegt es als `marginFloor` an der VK-Seite, und `CalculationResult`
+    entfernt es aus dem Schnappschuss.
+- **Tests:** `tests/Backend/MarginGuardTest.php` mit den Sollwerten oben (stadur-5mm 38,57; hart-pvc-070
+  23,00/21,57/20,14). Die Untergrenze greift (Gewerbe 40,00 → 47,07 €/m²), greift nicht (92,30) und nimmt den EK der
+  Stufe. Dazu: Kalkulation überschreibt, ohne EK, Basis-VK, Rechte im Testrechner, Schnappschuss ohne Untergrenze,
+  „ab“-Preis. Schalter aus: Preis bleibt (40,00), `below` true, Ampel und Vorschlag wirken; Vorgabe aus, Warenkorb
+  übernimmt den Schalter. `tests/Backend/MarginCorridorResetTest.php`: nur genau 20/30 wird leer (SQLite, läuft in der
+  GitHub-Prüfung; im Container fehlt `pdo_sqlite`, dort prüft der Test die Anweisung selbst). Die Store-API-Form und
+  die Vertrags-Fixtures sind unverändert.
 
 ### 3.6 Produktprofile: allgemeine und spezielle Produkte
 

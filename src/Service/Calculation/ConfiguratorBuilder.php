@@ -405,7 +405,8 @@ final class ConfiguratorBuilder
      * × (1 + Aufschlag Produktprofil % + Aufschlag Profil-Material %) × (1 + Kundengruppen-Aufschlag %).
      * Nur bei Mengeneinheit Fläche; Staffeln und Mindestpreis bleiben außen vor (es ist ein „ab“-Preis).
      * Hat die Kundengruppe eine eigene VK-Staffel am Material mit VK je Einheit (KONZEPT 2c), ersetzt dieser den
-     * Materialpreis und bekommt – wie in der Engine – den Kundengruppen-Aufschlag nicht noch einmal.
+     * Materialpreis und bekommt – wie in der Engine – den Kundengruppen-Aufschlag nicht noch einmal; er fällt nicht unter
+     * die Untergrenze EK ÷ (1 − Mindestmarge) des Grund-EK (KONZEPT 3.5a).
      * Dazu der lineare Logistikanteil je m² von Kalkulation und Material (KONZEPT 3d.4 Nr. 2), wie in der Engine
      * nach dem Profil-Aufschlag und vor dem Kundengruppen-Aufschlag; Rampen u. Ä. wirken erst bei großen Formaten.
      *
@@ -418,6 +419,14 @@ final class ConfiguratorBuilder
         $groupPrice = $catalog->customerGroupTier('material', $entry['materialId'] ?? null, $context->customerGroupId)['priceSale'] ?? null;
         if (($calculation['unit'] ?? 'area') !== 'area' || (!isset($material['priceSale']) && $groupPrice === null)) {
             return null;
+        }
+        if ($groupPrice !== null && $context->minMarginFloorActive) {
+            // Untergrenze wie in der Engine (KONZEPT 3.5a Punkt 4, nur wenn eingeschaltet): Gruppensatz nie unter EK ÷ (1 − Mindestmarge)
+            $floor = MarginGuard::floor(
+                is_numeric($material['pricePurchase'] ?? null) ? (float) $material['pricePurchase'] : null,
+                MarginGuard::thresholds($calculation, $context)['minMargin'],
+            );
+            $groupPrice = $floor !== null ? max($groupPrice, $floor) : $groupPrice;
         }
         $rate = $groupPrice !== null && $customerGroupFactor > 0 ? $groupPrice / $customerGroupFactor : (float) $material['priceSale'];
         $profile = $catalog->profile();

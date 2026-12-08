@@ -79,16 +79,20 @@ class MensuraAdminApiController
         $configuration['schema'] = 1;
         $configuration['productId'] = $catalog->productId();
 
-        $result = $this->engine->calculate($configuration, $catalog, $this->calculationContext($body), true);
+        $calculationContext = $this->calculationContext($body);
+        $result = $this->engine->calculate($configuration, $catalog, $calculationContext, true);
+        $canSeePurchase = self::canSeePurchase($context);
         $warnPercent = (float) ($this->systemConfig->get('LdMensura.config.logisticsWarnPercent') ?? 15);
 
         // EK/DB/Marge nur mit ld_mensura.purchase, Logistikanteil nur mit ld_mensura.logistics – sonst fehlen die
         // Werte ganz und der Anteil steckt unsichtbar in der Zwischensumme
+        // Margenprüfung je Staffelstufe (KONZEPT 3.5a) enthält EK: nur mit Recht überhaupt rechnen
         return new JsonResponse(TestCalculationReport::build(
             $result,
-            self::canSeePurchase($context),
+            $canSeePurchase,
             self::canSeeLogistics($context),
             $warnPercent > 0 ? $warnPercent : 15.0,
+            $canSeePurchase ? $this->engine->marginCheck($result->getConfiguration(), $catalog, $calculationContext) : null,
         ));
     }
 

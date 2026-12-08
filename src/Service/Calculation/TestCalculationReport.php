@@ -5,14 +5,18 @@ declare(strict_types=1);
 namespace Lohndruckerei\Mensura\Service\Calculation;
 
 /**
- * Antwort des Admin-Testrechners (KONZEPT 3a Punkt 4, 3.5, 3b, 3d.3): VK mit Rechenweg für alle, EK gesamt,
- * Deckungsbeitrag und Marge nur mit dem EK-Recht, Logistikanteil samt Warnung nur mit dem Logistik-Recht.
+ * Antwort des Admin-Testrechners (KONZEPT 3a Punkt 4, 3.5, 3.5a, 3b, 3d.3): VK mit Rechenweg für alle, EK gesamt,
+ * Deckungsbeitrag und Marge, Margenprüfung je Staffelstufe (`margins`) und Untergrenze des Gruppensatzes
+ * (`tierSource.floor` im VK-Rechenweg) nur mit dem EK-Recht, Logistikanteil samt Warnung nur mit dem Logistik-Recht.
  * Die Rechte prüft der Aufrufer (Controller); fehlt ein Recht, fehlen die Werte in der Antwort ganz.
  */
 final class TestCalculationReport
 {
     /** @return array<string, mixed> */
-    public static function build(CalculationResult $result, bool $canSeePurchase, bool $canSeeLogistics, float $warnPercent): array
+    /**
+     * @param array<string, mixed>|null $marginCheck PriceEngine::marginCheck(), wird nur mit EK-Recht ausgegeben
+     */
+    public static function build(CalculationResult $result, bool $canSeePurchase, bool $canSeeLogistics, float $warnPercent, ?array $marginCheck = null): array
     {
         $snapshot = $result->toSnapshot();
         $response = [
@@ -24,6 +28,7 @@ final class TestCalculationReport
             'purchaseTotal' => null,
             'contributionMargin' => null,
             'marginPercent' => null,
+            'margins' => null,
         ];
         if ($canSeePurchase) {
             $sale = $snapshot['saleTotal'];
@@ -35,6 +40,13 @@ final class TestCalculationReport
             $response['marginPercent'] = $sale !== null && $purchase !== null && $sale > 0
                 ? round(((float) $sale - (float) $purchase) / (float) $sale * 100, 1)
                 : null;
+            $response['margins'] = $marginCheck;
+            $floor = $result->getMarginFloor();
+            foreach ($response['sale']['lines'] ?? [] as $index => $line) {
+                if (($line['key'] ?? null) === 'tierSource') {
+                    $response['sale']['lines'][$index]['floor'] = $floor;
+                }
+            }
         }
         $logistics = $result->getLogistics();
         if ($canSeeLogistics && $logistics !== null) {
