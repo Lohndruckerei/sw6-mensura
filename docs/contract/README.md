@@ -250,6 +250,10 @@ Schnappschuss `configuration.inputs`, Liste `repeat/positions` mit `options[].in
 (`0194e1a0000070008000000000000a03`), Beispielfälle `fixtures/calculate/folienplott-sonderfarbe-ohne-eingabe` und
 `…-mit-eingabe` (51,00 €, für jeden Text gleich), dazu `fixtures/configurator/folienplott.json`.
 
+Umgesetzt (Arbeitsplatz, 08.12.2026, Branch `arbeitsplatz/freie-eingabe`): Pflege von `swatches`, `color`, `colorCode` und
+`input` mit übersetzbaren Texten in der Administration; Prüfung wie `OptionInput` schon vor dem Speichern, Testrechner
+sendet `inputs` (KONZEPT 3.3).
+
 ## Angebote (Entscheidung des Benutzers, 03.12.2026)
 
 Angebote und Angebots-PDF gehören zu LdOrdo, nicht zu Mensura. Die frühere Route `offer` (Stand 01.12.2026) ist aus dem
