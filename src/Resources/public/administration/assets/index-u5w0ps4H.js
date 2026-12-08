@@ -1,4 +1,4 @@
-import{e as o,s as n}from"./save-error-3onBsN12.js";import{b as r}from"./ld-mensura-BQHS6CUr.js";const{Mixin:i}=Shopware,{Criteria:s}=Shopware.Data,d=["standard","delivery","format","holes"],u=["position","supplier"],p=["select","tiles","radio","checkbox","number","multi"],h={template:`
+import{e as o,s as n}from"./save-error-3onBsN12.js";import{b as r}from"./ld-mensura-BV-1Om4n.js";const{Mixin:i}=Shopware,{Criteria:s}=Shopware.Data,d=["standard","delivery","format","holes"],u=["position","supplier"],p=["select","tiles","radio","checkbox","number","multi"],h={template:`
 <lm-detail-page
     :title="title"
     icon="regular-sliders-v"

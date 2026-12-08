@@ -1,4 +1,4 @@
-import{b as i,c as n}from"./ld-mensura-BQHS6CUr.js";const s={template:`
+import{b as i,c as n}from"./ld-mensura-BV-1Om4n.js";const s={template:`
 <sw-modal
     :title="value.translated?.name || value.name || $tc('ld-mensura.option.value.newTitle')"
     variant="large"
