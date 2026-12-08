@@ -16,6 +16,7 @@ Shopware.Component.register('lm-suggest-modal', () => import('./component/lm-sug
 Shopware.Component.register('lm-hole-settings', () => import('./component/lm-hole-settings'));
 Shopware.Component.register('lm-hole-pattern', () => import('./component/lm-hole-pattern'));
 Shopware.Component.register('lm-raw-formats', () => import('./component/lm-raw-formats'));
+Shopware.Component.register('lm-min-format', () => import('./component/lm-min-format'));
 Shopware.Component.register('lm-entity-list', () => import('./component/lm-entity-list'));
 Shopware.Component.register('lm-detail-page', () => import('./component/lm-detail-page'));
 Shopware.Component.register('lm-value-modal', () => import('./component/lm-value-modal'));

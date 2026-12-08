@@ -1,5 +1,23 @@
 {
     "ld-mensura": {
+        "minFormat": {
+            "heading": "Mindestformat (B × H mm)",
+            "headingOverride": "Mindestformat (B × H mm), abweichend",
+            "labelWidth": "Mindestbreite (mm)",
+            "labelHeight": "Mindesthöhe (mm)",
+            "help": "Kleinstes Endformat je Stück, ab dem der Wert wählbar ist, z. B. Konturschnitt erst ab 100 × 100 mm. Darf das Format gedreht werden, reicht die gedrehte Lage. Leer = keine Grenze; nur ein Maß = nur dieses zählt.",
+            "helpOverride": "Ersetzt die Grenze am Optionswert für diese Kalkulation bzw. dieses Material, z. B. Konturschnitt bei Acryl erst ab 150 × 150 mm. Leer = die Grenze am Wert gilt.",
+            "introOverride": "Ersetzt die Grenze am Optionswert ({limit} mm). Leer lassen, dann gilt sie.",
+            "introOverrideNone": "Der Optionswert hat keine Grenze. Hier eintragen, wenn sie nur in dieser Kalkulation bzw. bei diesem Material gelten soll.",
+            "placeholderNone": "keine Grenze",
+            "chipBoth": "ab {width} × {height}",
+            "chipWidth": "ab Breite {width}",
+            "chipHeight": "ab Höhe {height}",
+            "chipTitle": "Mindestformat in mm: kleinere Formate meldet der Shop als Fehler an der Gruppe.",
+            "chipTitleOverride": "Mindestformat nur für dieses Material, ersetzt die Grenze am Wert.",
+            "warnUnreachable": "Mindestformat über dem größten Format, dort ist der Wert nie wählbar: {items}",
+            "warnItem": "{value} ({limit}, höchstens {width} × {height} mm)"
+        },
         "rowHelp": {
             "componentType": "Worauf sich der Betrag bezieht, z. B. „je m²“ für Konturschnitt 2,00 €/m² oder „Prozent“ für Express +30.",
             "purchase": "Einkaufspreis (EK) netto in Euro, nur mit EK-Recht sichtbar. Beispiel: 1,50",

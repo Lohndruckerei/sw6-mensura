@@ -5,6 +5,7 @@ import { HOLE_PATTERNS, HOLE_FIXED_COUNT } from '../../constants';
  * Felder je Gruppentyp: Lieferzeit → Werktage + Verfügbarkeit, Festformat → Breite/Höhe, Standard → Produktion & Teilung
  * (nicht bedruckbarer Rand, Art der Teilung, empfohlene Mindest-Produktionszeit; docs/FOLIEN.md).
  * Für alle Typen: Druckangaben (Seiten, Weißdruck, Reihenfolge; M25-1, docs/INTEGRATION.md §1 „print“).
+ * Außer Festformat: Mindestformat (Vertrag `minFormat`, KONZEPT 3.3), je Material in der Kalkulation überschreibbar.
  */
 export default {
     template: `
@@ -79,6 +80,11 @@ export default {
                 />
             </sw-container>
         </div>
+    </template>
+
+    <template v-if="groupType !== 'format'">
+        <h4 class="lm-tiers__title">{{ $tc('ld-mensura.minFormat.heading') }}</h4>
+        <lm-min-format v-model:value="value.minFormat" :disabled="disabled" />
     </template>
 
     <h4 class="lm-tiers__title">{{ $tc('ld-mensura.option.value.headingAdditions') }}</h4>

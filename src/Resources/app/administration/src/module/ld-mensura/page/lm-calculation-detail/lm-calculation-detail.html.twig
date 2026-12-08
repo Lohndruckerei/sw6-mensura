@@ -241,6 +241,7 @@
                                 @update:model-value="toggleOffered(value, $event)"
                             />
                             <lm-status v-if="isInactive(generalRow(value))" state="off" :label="$tc('ld-mensura.calculation.options.inactive')" :title="$tc('ld-mensura.calculation.options.inactiveHint')" />
+                            <lm-chip v-if="rowMinFormat(generalRow(value), value)" color="c3" icon="regular-crop" :label="rowMinFormat(generalRow(value), value)" :title="$tc('ld-mensura.minFormat.chipTitle')" />
                             <span class="lm-assign__price">{{ priceSummary(generalRow(value)) }}</span>
                             <lm-status v-if="showPurchase && rowMargin(generalRow(value))" :state="rowMargin(generalRow(value)).state" :label="rowMargin(generalRow(value)).label" />
                             <lm-status v-if="generalRow(value)?.isDefault && preselects(group)" state="ok" :label="$tc('ld-mensura.calculation.options.default')" />
@@ -257,6 +258,7 @@
                         <div v-for="row in materialRows(value)" :key="row.id" class="lm-assign__row lm-assign__row--material" :class="{ 'is--inactive': isInactive(row) }">
                             <lm-chip color="c2" icon="regular-layer-group" :label="materialName(row.materialId)" />
                             <lm-status v-if="isInactive(row)" state="off" :label="$tc('ld-mensura.calculation.options.inactive')" :title="$tc('ld-mensura.calculation.options.inactiveHint')" />
+                            <lm-chip v-if="row.minFormat && rowMinFormat(row, value)" color="c3" icon="regular-crop" :label="rowMinFormat(row, value)" :title="$tc('ld-mensura.minFormat.chipTitleOverride')" />
                             <span class="lm-assign__price">{{ priceSummary(row) }}</span>
                             <lm-status v-if="showPurchase && rowMargin(row)" :state="rowMargin(row).state" :label="rowMargin(row).label" />
                             <mt-button size="small" variant="secondary" @click="openRow(row, value)">{{ $tc('ld-mensura.calculation.options.editPrice') }}</mt-button>
@@ -271,6 +273,7 @@
                 v-if="editRow"
                 :assignment="editRow.row"
                 :value-name="editRow.name"
+                :value-min-format="editRow.minFormat"
                 :materials="materialList"
                 :legacy-basis="calculation.tierBasis"
                 :show-purchase="showPurchase"

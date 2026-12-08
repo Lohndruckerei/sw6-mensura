@@ -1,6 +1,6 @@
 /**
  * Optionswert in einer Kalkulation (KONZEPT 3.3): Preis als Preisanteile EK/VK, eigene Staffel, Bedingungen
- * (setzt voraus / schließt aus) und optional nur für ein Material („Abweichung je Material“).
+ * (setzt voraus / schließt aus), Mindestformat abweichend vom Wert und optional nur für ein Material („Abweichung je Material“).
  */
 export default {
     template: `
@@ -26,6 +26,9 @@ export default {
     <h4 class="lm-tiers__title">{{ $tc('ld-mensura.calculation.assignment.headingTiers') }}</h4>
     <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.calculation.assignment.introTiers') }}</p>
     <lm-tier-editor v-model:value="assignment.tiers" :legacy-basis="legacyBasis" :show-purchase="showPurchase" :rule="rule" :disabled="disabled" />
+
+    <h4 class="lm-tiers__title">{{ $tc('ld-mensura.minFormat.headingOverride') }}</h4>
+    <lm-min-format v-model:value="assignment.minFormat" :inherited="valueMinFormat" :disabled="disabled" />
 
     <h4 class="lm-tiers__title">{{ $tc('ld-mensura.calculation.assignment.headingConditions') }}</h4>
     <sw-entity-multi-id-select
@@ -59,6 +62,8 @@ export default {
     props: {
         assignment: { type: Object, required: true },
         valueName: { type: String, required: true },
+        /** Mindestformat am Optionswert (Vertrag minFormat); die Zuordnung ersetzt es, leer = es gilt */
+        valueMinFormat: { type: Object, required: false, default: null },
         materials: { type: Array, required: false, default: () => [] },
         legacyBasis: { type: String, required: false, default: null },
         showPurchase: { type: Boolean, required: false, default: true },
