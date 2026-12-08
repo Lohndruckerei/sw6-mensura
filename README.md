@@ -14,7 +14,7 @@ Fläche, Staffeln, Mindestpreisen und Optionsaufschlägen, bei Bedarf mit eigene
 
 ## Stand
 
-Version 0.4.0 – Grundgerüst (Hauptmenü mit Untermenüs, Design A/B/C), Datenmodell (26 Tabellen `ld_mensura_*`,
+Version 0.5.0 (08.12.2026, Änderungen in `CHANGELOG_de-DE.md`). Seit 0.4.0 – Grundgerüst (Hauptmenü mit Untermenüs, Design A/B/C), Datenmodell (26 Tabellen `ld_mensura_*`,
 per Admin-API nutzbar, Rechte für die Rollenverwaltung) und **Preis-Engine mit Store-API**:
 
 - Stammdaten: Kalkulationen, Materialien, Optionsgruppen/-werte, Optionssets (Konfigurationsfluss), Produktprofile
