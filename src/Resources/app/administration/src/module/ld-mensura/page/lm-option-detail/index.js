@@ -2,16 +2,19 @@ import { ensureTechnicalName } from '../../service/technical-name';
 import saveErrorMessage from '../../service/save-error';
 import { HOLE_FIXED_COUNT } from '../../constants';
 import { minFormatOf, minFormatText, unreachableMinFormats } from '../../service/min-format';
+import { colorViolation, settingsViolation } from '../../service/option-input';
 
 const { Mixin } = Shopware;
 const { Criteria } = Shopware.Data;
 
 const TYPES = ['standard', 'delivery', 'format', 'holes'];
 const SCOPES = ['position', 'supplier'];
-const DISPLAY_TYPES = ['select', 'tiles', 'radio', 'checkbox', 'number', 'multi'];
+const DISPLAY_TYPES = ['select', 'tiles', 'radio', 'checkbox', 'number', 'multi', 'swatches'];
 
 /**
  * Optionsgruppe mit ihren Werten (KONZEPT 3.3, Bibliothek). Preise je Wert stehen in der Kalkulation.
+ * Farbfelder und freie Eingabe (Vertrag swatches/input): Farbe, Nummer und Eingabe-Chip in der Werteliste; beim Speichern
+ * werden Farbe, Beschriftung, max. Zeichen und Muster geprüft wie im Kern, damit kein Fehler erst von der API kommt.
  */
 export default {
     template: `
@@ -97,7 +100,14 @@ export default {
                             </template>
                             <lm-status v-else state="warn" :label="$tc('ld-mensura.holes.legacyChip')" />
                         </span>
-                        <span v-else class="lm-muted">{{ valueDetail(item) }}</span>
+                        <template v-else>
+                            <span v-if="item.color || item.colorCode" class="lm-swatch-chip" :title="item.color || ''">
+                                <span class="lm-swatch-chip__dot" :class="{ 'is--empty': !swatchColor(item) }" :style="{ background: swatchColor(item) || undefined }" />
+                                <span>{{ item.colorCode || item.color }}</span>
+                            </span>
+                            <span class="lm-muted">{{ valueDetail(item) }}</span>
+                        </template>
+                        <lm-chip v-if="group.type === 'standard' && item.input" color="neutral" icon="regular-keyboard" :label="inputChip(item)" :title="$tc('ld-mensura.optionInput.chipTitle')" />
                         <lm-chip v-if="minFormatChip(item)" color="c3" icon="regular-crop" :label="minFormatChip(item)" :title="$tc('ld-mensura.minFormat.chipTitle')" />
                     </template>
                     <template #column-optionSet="{ item }">
@@ -135,7 +145,7 @@ export default {
             />
         </template>
 
-        <lm-value-modal v-if="editValue" :value="editValue" :group-type="group.type" :disabled="!canEdit" @close="editValue = null" />
+        <lm-value-modal v-if="editValue" :value="editValue" :group-type="group.type" :display-type="group.displayType" :disabled="!canEdit" @close="editValue = null" />
 
         <sw-modal v-if="deleteValue" :title="$tc('global.default.warning')" variant="small" @modal-close="deleteValue = null">
             <p>{{ $tc('ld-mensura.option.detail.confirmDeleteValue', { name: deleteValue.translated?.name || deleteValue.name || deleteValue.technicalName }) }}</p>
@@ -331,6 +341,42 @@ export default {
             return `${pattern} · ${count}`;
         },
 
+        swatchColor(item) {
+            return item.color && colorViolation(item.color) === null ? item.color : null;
+        },
+
+        /** Chip „Eingabe: Farbnummer · Pflicht“ */
+        inputChip(item) {
+            const label = item.translated?.inputLabel || item.inputLabel || '';
+            const parts = [label, item.input?.required ? this.$tc('ld-mensura.optionInput.chipRequired') : ''].filter(Boolean);
+
+            return parts.length
+                ? this.$tc('ld-mensura.optionInput.chipWith', 0, { text: parts.join(' · ') })
+                : this.$tc('ld-mensura.optionInput.chip');
+        },
+
+        /**
+         * Fehler an Farbfeld und freier Eingabe (wie OptionInputValidator im Kern): erster Fehler mit Wert, sonst null.
+         * Die Beschriftung ist im Arbeitsplatz Pflicht (Vertrag: label), der Kern fiele sonst auf den Namen des Werts zurück.
+         */
+        valueProblem() {
+            const values = this.sortedValues;
+            for (let i = 0; i < values.length; i += 1) {
+                const value = values[i];
+                const name = value.translated?.name || value.name || value.technicalName || '';
+                const violation = colorViolation(value.color) ?? settingsViolation(value.input ?? null);
+                if (violation) {
+                    return { value, message: this.$tc('ld-mensura.optionInput.errors.onSave', 0, { name, error: this.$tc(`ld-mensura.optionInput.errors.${violation.key}`, 0, violation.params) }) };
+                }
+                const label = value.inputLabel ?? value.translated?.inputLabel ?? '';
+                if (this.group.type === 'standard' && value.input && String(label).trim() === '') {
+                    return { value, message: this.$tc('ld-mensura.optionInput.errors.onSave', 0, { name, error: this.$tc('ld-mensura.optionInput.errors.label') }) };
+                }
+            }
+
+            return null;
+        },
+
         /** Chip „ab 100 × 100“ (Vertrag minFormat) */
         minFormatChip(item) {
             return minFormatText(minFormatOf(item.minFormat), (...args) => this.$tc(...args));
@@ -402,12 +448,22 @@ export default {
             if (this.group.type === 'format' && [...(this.group.values ?? [])].some((value) => !value.width || !value.height)) {
                 warnings.push(this.$tc('ld-mensura.option.warnings.noFormat'));
             }
+            if (this.group.displayType === 'swatches' && [...(this.group.values ?? [])].some((value) => !value.color && !value.input)) {
+                warnings.push(this.$tc('ld-mensura.optionInput.warnNoColor'));
+            }
 
             return warnings;
         },
 
         async onSave() {
             if (!this.canEdit) {
+                return;
+            }
+            const problem = this.valueProblem();
+            if (problem) {
+                this.createNotificationError({ message: problem.message });
+                this.activeTab = 'values';
+                this.editValue = problem.value;
                 return;
             }
             this.isLoading = true;

@@ -34,6 +34,21 @@ export default {
                 @update:value="setOption(group, $event)"
             />
         </sw-container>
+        <sw-container v-if="inputChoices.length" columns="repeat(auto-fit, minmax(180px, 1fr))" gap="0 24px">
+            <!-- freie Eingabe (Vertrag inputs): Beschriftung und Hilfe kommen aus dem Wert, wie im Shop -->
+            <mt-text-field
+                v-for="choice in inputChoices"
+                :key="'input-' + choice.group"
+                :model-value="input.inputs[choice.group] ?? ''"
+                :label="choice.label"
+                :placeholder="choice.placeholder || ''"
+                :help-text="choice.helpText || $tc('ld-mensura.optionInput.test.help')"
+                :required="choice.required || undefined"
+                :maxlength="choice.maxLength"
+                :error="inputError(choice.group)"
+                @update:model-value="input.inputs = { ...input.inputs, [choice.group]: $event }"
+            />
+        </sw-container>
         <template v-if="holePattern">
             <h4 class="lm-tiers__title">{{ $tc('ld-mensura.holes.test.heading') }}</h4>
             <sw-container columns="repeat(auto-fit, minmax(180px, 1fr))" gap="0 24px">
@@ -74,6 +89,11 @@ export default {
                 {{ $tc('ld-mensura.calculation.test.logisticsWarn', { share: num(response.logistics.sharePercent, 1), limit: num(response.logistics.warnPercent, 0) }) }}
             </mt-banner>
             <mt-banner v-for="hint in result.hints" :key="hint.code" variant="info">{{ hint.message }}</mt-banner>
+            <p v-if="resultInputs.length" class="lm-testcalc__inputs">
+                <mt-icon name="regular-keyboard" size="12px" />
+                {{ $tc('ld-mensura.optionInput.test.taken') }}
+                <span v-for="entry in resultInputs" :key="entry.group"><b>{{ entry.label }}:</b> {{ entry.text }}</span>
+            </p>
 
             <div v-if="panelPlan" class="lm-panelplan">
                 <svg :viewBox="panelSketch.viewBox" class="lm-panelplan__sketch" role="img" :aria-label="$tc('ld-mensura.calculation.test.panel.sketch')">
@@ -196,6 +216,8 @@ export default {
                 perMotif: 1,
                 customerGroupId: null,
                 options: {},
+                // freie Eingabe (Vertrag inputs): Gruppe → Text
+                inputs: {},
                 deliveryValue: null,
                 // Modul Teilung: nur wirksam, wenn das Format in kein Rohformat passt
                 panelization: { direction: 'auto', panels: null, overlap: null, comment: '' },
@@ -264,6 +286,30 @@ export default {
 
         result() {
             return this.response?.result ?? {};
+        },
+
+        /** gewählte Werte mit freier Eingabe (configurator values[].input), in Reihenfolge der Gruppen */
+        inputChoices() {
+            return (this.configurator?.groups ?? [])
+                .filter((group) => group.type === 'standard' && group.mode !== 'hidden')
+                .map((group) => {
+                    const chosen = this.input.options[group.technicalName];
+                    const value = (group.values ?? []).find((entry) => entry.technicalName === chosen);
+
+                    return value?.input ? { group: group.technicalName, ...value.input } : null;
+                })
+                .filter(Boolean);
+        },
+
+        /** vom Backend geprüfte Eingaben (configuration.inputs) mit Beschriftung */
+        resultInputs() {
+            const inputs = this.result.configuration?.inputs ?? {};
+
+            return Object.keys(inputs).map((group) => ({
+                group,
+                label: this.inputChoices.find((choice) => choice.group === group)?.label || group,
+                text: inputs[group],
+            }));
         },
 
         /** Lage des gewählten Werts einer Gruppe vom Typ holes (I8), null = keine Bohrungen bzw. alter Wert ohne Lage */
@@ -473,6 +519,7 @@ export default {
                         motifs: this.input.motifs,
                         perMotif: this.input.perMotif,
                         options: this.input.options,
+                        ...(this.inputsInput() ? { inputs: this.inputsInput() } : {}),
                         deliveryValue: this.input.deliveryValue,
                         panelization: this.panelizationInput(),
                         ...(this.holesInput() ? { holes: this.holesInput() } : {}),
@@ -487,6 +534,25 @@ export default {
             } finally {
                 this.isLoading = false;
             }
+        },
+
+        /** nur Eingaben zu gewählten Werten mit Textfeld; leere weglassen (Pflicht meldet das Backend) */
+        inputsInput() {
+            const out = {};
+            this.inputChoices.forEach((choice) => {
+                const text = String(this.input.inputs[choice.group] ?? '').trim();
+                if (text !== '') {
+                    out[choice.group] = text;
+                }
+            });
+
+            return Object.keys(out).length ? out : null;
+        },
+
+        inputError(group) {
+            const error = (this.result.errors ?? []).find((entry) => entry.field === `inputs.${group}`);
+
+            return error ? { code: error.code, detail: error.message } : null;
         },
 
         holesInput() {
