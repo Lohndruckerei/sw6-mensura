@@ -213,6 +213,30 @@ Wert bleibt gewählt und wählbar. Ansage über die Live-Region wie bei Formatfe
 zeigt „ab 150 × 150 mm“ statt eines Preises. Test: `tests/Frontend/min-format.test.mjs` (Beispielfälle
 `alu-kontur-mindestformat` und `…-hoehe`).
 
+## Farbfelder und freie Eingabe – `swatches`, `input` (M31-1 Punkt 3, Entwurf 08.12.2026)
+
+Beispiel Folienplott: Die Folienfarbe ist eine Optionsgruppe mit vielen Werten (Oracal 751C: 62 Farben). Wer eine Farbe
+außerhalb der Liste braucht, wählt „Sonderfarbe“ und gibt die Nummer ein.
+- **Farbfelder (configurator):** `groups[].displayType` `swatches`; Werte tragen `color` (`#rrggbb`, nur Anzeige) und
+  `code` (Hersteller-Nummer, z. B. `751-031`). Das Frontend zeigt Farbfelder mit Name/Nummer und einer Suche. Sonst
+  verhält sich die Gruppe wie `select`: gewählt wird ein Wert (`options.<gruppe>`), Preis und Regeln wie bisher.
+  Ältere Clients zeigen `swatches` wie `select`.
+- **Freie Eingabe (configurator):** `values[].input` = `{label, placeholder, helpText, required, maxLength, pattern}`.
+  Ist der Wert gewählt, zeigt das Frontend ein Textfeld. Gilt für jede Gruppe vom Typ `standard`, nicht nur für Farben.
+- **Konfiguration:** `inputs` = `{"<gruppe>": "<Text>"}`. Das Backend nimmt nur Eingaben zu Gruppen, deren gewählter
+  Wert `input` hat; andere fallen still weg. Leerzeichen am Rand werden entfernt, Steuerzeichen nicht angenommen.
+- **Prüfung (calculate, cart/add, Warenkorb):**
+  - `required` und leer → Fehler `option.input_required` (field `inputs.<gruppe>`), `valid` false, kein Warenkorb.
+  - zu lang oder passt nicht zu `pattern` → Fehler `option.input_invalid` (field `inputs.<gruppe>`).
+  - Der Preis hängt nie vom Text ab.
+- **Payload/Schnappschuss:** Der Eintrag der Gruppe in `ldMensura.options[]` bekommt `input` (der geprüfte Text), z. B.
+  `{"group": "folienfarbe", "value": "sonderfarbe", "valueName": "Sonderfarbe", "input": "751-031"}` – nur Ergänzung,
+  kein `schema`-Bruch. Leser ohne Kenntnis ignorieren das Feld. `repeatOf` übernimmt die Eingabe mit.
+- **SEO/Artikelnummer:** Der Text geht nicht in die `sku` ein.
+- Gepflegt am Optionswert (Admin; Import-Spalten „Wert Farbe“, „Wert Code“, „Wert Eingabe“ …), die Darstellung
+  `swatches` an der Optionsgruppe. Beispielfälle (Kern): Folienplott mit Sonderfarbe ohne Eingabe (Fehler) und mit
+  Eingabe (gültig, Preis wie ohne Eingabe).
+
 ## Angebote (Entscheidung des Benutzers, 03.12.2026)
 
 Angebote und Angebots-PDF gehören zu LdOrdo, nicht zu Mensura. Die frühere Route `offer` (Stand 01.12.2026) ist aus dem

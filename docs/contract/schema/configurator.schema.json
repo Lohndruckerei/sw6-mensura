@@ -90,7 +90,7 @@
             }
           },
           "scope": { "enum": ["position", "supplier"] },
-          "displayType": { "enum": ["select", "tiles", "radio", "checkbox", "number", "multi"] },
+          "displayType": { "enum": ["select", "tiles", "radio", "checkbox", "number", "multi", "swatches"], "description": "swatches (Vertrag freie Eingabe, M31-1 Punkt 3): Farbfelder mit values[].color und Suche nach Name bzw. code; ältere Clients zeigen sie wie select" },
           "required": { "type": "boolean" },
           "mode": { "enum": ["inherit", "restrict", "fixed", "hidden"], "description": "Regel aus dem Produktprofil; hidden = nicht anzeigen, Wert steht in defaults" },
           "showPriceHint": { "type": "boolean", "description": "optional, Standard true: false = Aufpreise (priceHint) der Werte dieser Gruppe im Shop nicht anzeigen, Fokus auf den Gesamtpreis" },
@@ -125,7 +125,23 @@
                   }
                 },
                 "holePattern": { "enum": ["none", "corners", "even", "top", "bottom", "contour"], "description": "nur Gruppe type holes: none = keine, corners = 4 Ecken, even = x gleichmäßig verteilt, top/bottom = 2 oben/unten, contour = frei nach Bohrkontur in der Datei" },
-                "holeCount": { "type": ["integer", "null"], "description": "feste Anzahl je Stück (corners 4, top/bottom 2, none 0); null = Kunde bzw. Datei bestimmt (even, contour)" }
+                "holeCount": { "type": ["integer", "null"], "description": "feste Anzahl je Stück (corners 4, top/bottom 2, none 0); null = Kunde bzw. Datei bestimmt (even, contour)" },
+                "color": { "type": ["string", "null"], "pattern": "^#[0-9a-fA-F]{6}$", "description": "optional: Farbe des Farbfelds (displayType swatches), z. B. #d4202c; nur Anzeige" },
+                "code": { "type": ["string", "null"], "description": "optional: Hersteller-Farbnummer, z. B. Oracal 751-031; Anzeige und Suche" },
+                "input": {
+                  "type": ["object", "null"],
+                  "description": "optional (Vertrag freie Eingabe): Wird dieser Wert gewählt, gibt der Kunde einen Text ein, z. B. „Sonderfarbe – Oracal-Nummer angeben“. Eingabe in configuration.inputs.<gruppe>",
+                  "required": ["label"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "label": { "type": "string", "description": "Beschriftung des Eingabefelds in der Sprache des Verkaufskanals" },
+                    "placeholder": { "type": ["string", "null"], "description": "Beispiel im Feld, z. B. 751-031" },
+                    "helpText": { "type": ["string", "null"] },
+                    "required": { "type": "boolean", "description": "true = ohne Eingabe Fehler option.input_required" },
+                    "maxLength": { "type": "integer", "minimum": 1, "maximum": 200, "description": "höchstens so viele Zeichen; Standard 60" },
+                    "pattern": { "type": ["string", "null"], "description": "optional: regulärer Ausdruck (ECMAScript-kompatibel, ohne Flags) für die Prüfung; das Backend prüft maßgeblich" }
+                  }
+                }
               }
             }
           }
