@@ -159,7 +159,7 @@
       "type": "object",
       "required": ["code", "message"],
       "properties": {
-        "code": { "type": "string", "pattern": "^[a-z_]+(\\.[a-z_]+)+$", "description": "z. B. format.height_max, option.removed, option.replaced, price.minimum_applied" },
+        "code": { "type": "string", "pattern": "^[a-z_]+(\\.[a-z_]+)+$", "description": "z. B. format.height_max, option.removed, option.replaced, option.format_min, price.minimum_applied" },
         "message": { "type": "string" },
         "field": { "type": ["string", "null"], "description": "z. B. format.height oder options.veredelung" },
         "fix": { "description": "Vorschlag zum Übernehmen, z. B. {\"format.height\": 2000}" },
