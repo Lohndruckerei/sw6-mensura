@@ -49,6 +49,7 @@ class ContextFactory
             holidays: array_values(array_filter(array_map('trim', preg_split('/[\s,;]+/', (string) ($get('holidays') ?? '')) ?: []), static fn (string $d) => preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) === 1)),
             minMargin: MarginGuard::percent($get('minMargin')) ?? MarginGuard::DEFAULT_MIN_MARGIN,
             targetMargin: MarginGuard::percent($get('targetMargin')) ?? MarginGuard::DEFAULT_TARGET_MARGIN,
+            minMarginFloorActive: (bool) ($get('minMarginFloorActive') ?? false),
         );
     }
 
@@ -90,6 +91,7 @@ class ContextFactory
             repeatOf: $this->repeatOfLookup !== null ? new RepeatOfResolver($this->repeatOfLookup, self::repeatOfCustomerId($context)) : null,
             minMargin: MarginGuard::percent($get('minMargin')) ?? MarginGuard::DEFAULT_MIN_MARGIN,
             targetMargin: MarginGuard::percent($get('targetMargin')) ?? MarginGuard::DEFAULT_TARGET_MARGIN,
+            minMarginFloorActive: (bool) ($get('minMarginFloorActive') ?? false),
         );
     }
 }

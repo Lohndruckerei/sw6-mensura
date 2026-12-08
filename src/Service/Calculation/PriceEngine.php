@@ -1237,7 +1237,8 @@ final class PriceEngine
                 $tierInfo['rate'] = $rate;
                 $tierInfo['surchargeExempt'] = true;
                 // Untergrenze (KONZEPT 3.5a Punkt 4): Gruppensatz nie unter EK ÷ (1 − Mindestmarge) derselben Stufe;
-                // ohne EK keine Untergrenze. Nur intern (Admin-Rechenweg mit EK-Recht), nie im Schnappschuss.
+                // ohne EK keine Untergrenze. Schaltbar (`minMarginFloorActive`, Vorgabe aus): aus = nur zeigen, wo sie
+                // greifen würde (`below`), nichts anheben. Nur intern (Admin-Rechenweg mit EK-Recht), nie im Schnappschuss.
                 $thresholds = MarginGuard::thresholds($calculation, $context);
                 $purchaseRate = $this->purchaseRate($calculation, $material, $measure);
                 $floor = MarginGuard::floor($purchaseRate, $thresholds['minMargin']);
@@ -1246,8 +1247,10 @@ final class PriceEngine
                     'minMargin' => $thresholds['minMargin'],
                     'minSource' => $thresholds['minSource'],
                     'floor' => $floor !== null ? round($floor, 6) : null,
-                    'applied' => $floor !== null && $rate < $floor - 1e-9,
+                    'active' => $context->minMarginFloorActive,
+                    'below' => $floor !== null && $rate < $floor - 1e-9,
                 ];
+                $marginFloor['applied'] = $marginFloor['active'] && $marginFloor['below'];
                 if ($marginFloor['applied']) {
                     $rate = $floor;
                 }
@@ -1459,7 +1462,7 @@ final class PriceEngine
         $calculation = $catalog->calculation($config->calculationId) ?? [];
         $material = $catalog->material($config->materialId) ?? [];
         $thresholds = MarginGuard::thresholds($calculation, $context);
-        $head = $thresholds + ['level' => 'material'];
+        $head = $thresholds + ['floorActive' => $context->minMarginFloorActive, 'level' => 'material'];
 
         // Satz aus Optionszuordnung (base_area) oder Preistabelle: kein Materialsatz, keine Prüfung je Stufe
         $sale = $this->price($config, $catalog, $context, 'sale');

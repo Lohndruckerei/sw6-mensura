@@ -104,7 +104,7 @@ final class CalculationResult
     /**
      * Untergrenze des Kundengruppen-Satzes (KONZEPT 3.5a Punkt 4), nur intern: null = kein Satz aus der Gruppe.
      *
-     * @return array{purchaseRate: ?float, minMargin: float, minSource: string, floor: ?float, applied: bool}|null
+     * @return array{purchaseRate: ?float, minMargin: float, minSource: string, floor: ?float, active: bool, below: bool, applied: bool}|null
      */
     public function getMarginFloor(): ?array
     {

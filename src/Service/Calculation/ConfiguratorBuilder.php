@@ -420,8 +420,8 @@ final class ConfiguratorBuilder
         if (($calculation['unit'] ?? 'area') !== 'area' || (!isset($material['priceSale']) && $groupPrice === null)) {
             return null;
         }
-        if ($groupPrice !== null) {
-            // Untergrenze wie in der Engine (KONZEPT 3.5a Punkt 4): Gruppensatz nie unter EK ÷ (1 − Mindestmarge)
+        if ($groupPrice !== null && $context->minMarginFloorActive) {
+            // Untergrenze wie in der Engine (KONZEPT 3.5a Punkt 4, nur wenn eingeschaltet): Gruppensatz nie unter EK ÷ (1 − Mindestmarge)
             $floor = MarginGuard::floor(
                 is_numeric($material['pricePurchase'] ?? null) ? (float) $material['pricePurchase'] : null,
                 MarginGuard::thresholds($calculation, $context)['minMargin'],

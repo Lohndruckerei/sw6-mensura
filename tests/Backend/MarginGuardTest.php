@@ -23,6 +23,9 @@ final class MarginGuardTest extends TestCase
     private const RESELLER = '0194e1a00000700080000000000c9001';
     private const BUSINESS = '0194e1a00000700080000000000c9002';
 
+    /** Untergrenze eingeschaltet (`minMarginFloorActive`); die Vorgabe im Shop ist aus (Benutzer 08.12.2026). */
+    private bool $floorActive = true;
+
     public function testStadurSuggestionFromTargetMargin(): void
     {
         // Fall Stadur: VK unter EK → rot, Vorschlag EK ÷ (1 − 30 %)
@@ -158,7 +161,7 @@ final class MarginGuardTest extends TestCase
     public function testGlobalSettingsFromContext(): void
     {
         $data = $this->catalog(40.0);
-        $context = new CalculationContext(customerGroupId: self::BUSINESS, now: new \DateTimeImmutable('2026-11-06 10:00'), minMargin: 20.0, targetMargin: 35.0);
+        $context = new CalculationContext(customerGroupId: self::BUSINESS, now: new \DateTimeImmutable('2026-11-06 10:00'), minMargin: 20.0, targetMargin: 35.0, minMarginFloorActive: true);
         $result = (new PriceEngine())->calculate($this->config(1000, 1000, 1), new Catalog($data), $context);
         self::assertEqualsWithDelta(44.13, $result->getSaleTotal(), 0.011, '35,30 ÷ 0,8 = 44,125');
         self::assertSame(['minMargin' => 20.0, 'targetMargin' => 35.0, 'minSource' => 'global', 'targetSource' => 'global'], MarginGuard::thresholds([], $context));
@@ -171,7 +174,7 @@ final class MarginGuardTest extends TestCase
         $data = $this->catalog(40.0);
         $engine = new PriceEngine();
         $catalog = new Catalog($data);
-        $context = ContractTest::context(self::BUSINESS);
+        $context = $this->context(self::BUSINESS);
         $result = $engine->calculate($this->config(1000, 1000, 1), $catalog, $context);
         $check = $engine->marginCheck($result->getConfiguration(), $catalog, $context);
 
@@ -199,6 +202,53 @@ final class MarginGuardTest extends TestCase
     {
         self::assertSame(47.07, $this->fromPrice($this->catalog(40.0), self::BUSINESS));
         self::assertSame(92.30, $this->fromPrice($this->catalog(92.30), self::BUSINESS));
+    }
+
+    public function testFloorSwitchedOffOnlyWarns(): void
+    {
+        // Vorgabe aus (Benutzer 08.12.2026, Option a): nichts wird angehoben, der Rechenweg zeigt, wo die Untergrenze greifen würde
+        $this->floorActive = false;
+        $data = $this->catalog(40.0);
+        self::assertSame(40.0, $this->total($data, self::BUSINESS), 'Gewerbe-Preis bleibt 40,00 statt 47,07');
+
+        $floor = $this->calc($data, self::BUSINESS)->getMarginFloor();
+        self::assertFalse($floor['active']);
+        self::assertTrue($floor['below'], 'würde greifen');
+        self::assertFalse($floor['applied']);
+        self::assertEqualsWithDelta(47.066667, $floor['floor'], 1e-6);
+        self::assertSame(40.0, $this->fromPrice($data, self::BUSINESS), '„ab“-Preis ebenfalls ohne Untergrenze');
+
+        // Ampel, Prüfung je Stufe und Vorschlag wirken trotzdem
+        $engine = new PriceEngine();
+        $catalog = new Catalog($data);
+        $context = $this->context(self::BUSINESS);
+        $result = $engine->calculate($this->config(1000, 1000, 1), $catalog, $context);
+        $report = TestCalculationReport::build($result, true, false, 15.0, $engine->marginCheck($result->getConfiguration(), $catalog, $context));
+        $line = $this->reportLine($report, 'tierSource')['floor'];
+        self::assertSame([false, true, false], [$line['active'], $line['below'], $line['applied']]);
+        self::assertFalse($report['margins']['floorActive']);
+        $tier = $report['margins']['tiers'][0];
+        self::assertTrue($tier['customerGroup']['floorApplies'], 'Gruppensatz liegt unter der Untergrenze');
+        self::assertSame(MarginGuard::RED, $tier['customerGroup']['state']);
+        self::assertSame(50.43, $tier['suggestion'], 'MAX(Basis-VK 49,30; 35,30 ÷ 0,7 = 50,43)');
+    }
+
+    public function testFloorSwitchedOffAboveFloorUnchanged(): void
+    {
+        $this->floorActive = false;
+        $data = $this->catalog(92.30);
+        self::assertSame(92.30, $this->total($data, self::BUSINESS));
+        $floor = $this->calc($data, self::BUSINESS)->getMarginFloor();
+        self::assertFalse($floor['below']);
+        self::assertFalse($floor['applied']);
+    }
+
+    public function testDefaultContextHasFloorSwitchedOff(): void
+    {
+        self::assertFalse(ContractTest::context(self::BUSINESS)->minMarginFloorActive);
+        self::assertTrue(ContractTest::context(self::BUSINESS)->forCart(null)->minMarginFloorActive === false);
+        $on = new CalculationContext(customerGroupId: self::BUSINESS, minMarginFloorActive: true);
+        self::assertTrue($on->forCart(null)->minMarginFloorActive, 'Warenkorb übernimmt den Schalter');
     }
 
     /**
@@ -239,6 +289,16 @@ final class MarginGuardTest extends TestCase
         return $data;
     }
 
+    private function context(string $group): CalculationContext
+    {
+        return new CalculationContext(
+            customerGroupId: $group,
+            language: 'de',
+            now: new \DateTimeImmutable('2026-11-06 10:00', new \DateTimeZone('Europe/Berlin')),
+            minMarginFloorActive: $this->floorActive,
+        );
+    }
+
     private function acrylCalculationId(): string
     {
         foreach (EngineCatalog::catalog()['calculations'] as $id => $calculation) {
@@ -266,7 +326,7 @@ final class MarginGuardTest extends TestCase
     /** @param array<string, mixed> $data */
     private function calc(array $data, string $group, int $width = 1000, int $height = 1000, int $quantity = 1): \Lohndruckerei\Mensura\Service\Calculation\CalculationResult
     {
-        $result = (new PriceEngine())->calculate($this->config($width, $height, $quantity), new Catalog($data), ContractTest::context($group));
+        $result = (new PriceEngine())->calculate($this->config($width, $height, $quantity), new Catalog($data), $this->context($group));
         self::assertTrue($result->isValid(), 'Berechnung gültig');
 
         return $result;
@@ -287,7 +347,7 @@ final class MarginGuardTest extends TestCase
     {
         $engine = new PriceEngine();
         $catalog = new Catalog($data);
-        $context = ContractTest::context($group);
+        $context = $this->context($group);
         $config = $engine->calculate($this->config($width, $height, $quantity), $catalog, $context)->getConfiguration();
         $check = $engine->marginCheck($config, $catalog, $context);
         self::assertIsArray($check);
@@ -319,7 +379,7 @@ final class MarginGuardTest extends TestCase
     {
         $engine = new PriceEngine();
         $catalog = new Catalog($data);
-        $context = ContractTest::context($group);
+        $context = $this->context($group);
         $config = $engine->calculate($this->config(1000, 1000, 1), $catalog, $context)->getConfiguration();
         foreach ($engine->price($config, $catalog, $context, 'sale')['lines'] ?? [] as $line) {
             if ($line['key'] === $key) {
@@ -347,7 +407,7 @@ final class MarginGuardTest extends TestCase
     /** @param array<string, mixed> $data */
     private function fromPrice(array $data, string $group): ?float
     {
-        $out = json_decode((string) json_encode((new ConfiguratorBuilder())->build(new Catalog($data), ContractTest::context($group))), true);
+        $out = json_decode((string) json_encode((new ConfiguratorBuilder())->build(new Catalog($data), $this->context($group))), true);
         foreach ($out['materials'] as $material) {
             if ($material['id'] === EngineCatalog::MATERIAL_ACRYL) {
                 return isset($material['fromPricePerSqm']) ? (float) $material['fromPricePerSqm'] : null;

@@ -11,7 +11,8 @@ namespace Lohndruckerei\Mensura\Service\Calculation;
  * - Ampel: rot < Mindestmarge, gelb < Zielmarge, grün ≥ Zielmarge.
  * - Schwellen: Kalkulation (`marginMin` = Mindestmarge, `marginMax` = Zielmarge) vor Plugin-Einstellung
  *   (`minMargin`, `targetMargin`), leer = global.
- * - Untergrenze (nur Kundengruppen-Sätze, KONZEPT 2c): EK ÷ (1 − Mindestmarge) derselben Stufe.
+ * - Untergrenze (nur Kundengruppen-Sätze, KONZEPT 2c): EK ÷ (1 − Mindestmarge) derselben Stufe. Wirkt nur mit der
+ *   Plugin-Einstellung `minMarginFloorActive` (Vorgabe aus); aus = Ampel und Rechenweg zeigen nur, wo sie greifen würde.
  * - VK-Vorschlag: MAX(bisheriger VK; EK ÷ (1 − Zielmarge)), auf Cent gerundet.
  *
  * Alles hier enthält EK-Werte und gehört nur in den Admin-Rechenweg mit EK-Recht (KONZEPT 3b),
@@ -174,7 +175,7 @@ final class MarginGuard
                     'marginPercent' => $groupMargin !== null ? round($groupMargin, 1) : null,
                     'state' => self::state($groupMargin, $min, $target),
                     'floor' => $floor !== null ? round($floor, 4) : null,
-                    // greift serverseitig: der Gruppensatz wird auf die Untergrenze angehoben
+                    // Gruppensatz liegt unter der Untergrenze; angehoben wird nur bei `floorActive` (minMarginFloorActive)
                     'floorApplies' => $floor !== null && $groupRate !== null && $groupRate < $floor - 1e-9,
                 ];
             }

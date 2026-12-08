@@ -58,6 +58,8 @@ final class CalculationContext
         public readonly float $minMargin = MarginGuard::DEFAULT_MIN_MARGIN,
         /** Zielmarge % auf den VK (Plugin-Einstellung `targetMargin`, KONZEPT 3.5a); die Kalkulation überschreibt mit `marginMax` */
         public readonly float $targetMargin = MarginGuard::DEFAULT_TARGET_MARGIN,
+        /** Untergrenze für Kundengruppen-Sätze aktiv (Plugin-Einstellung `minMarginFloorActive`, KONZEPT 3.5a); aus = nur Ampel */
+        public readonly bool $minMarginFloorActive = false,
     ) {
     }
 
@@ -73,6 +75,7 @@ final class CalculationContext
             $this->holidays, $this->storefrontLayout, $this->allowLayoutSwitch, $this->layoutTestShare, $this->display,
             $this->taxRate, $this->currencyFactor, true, $fileHoleCount, $holeFileAnalysed || $fileHoleCount !== null,
             $fileHolePages, $fileDistribution, $this->repeatOf, $this->minMargin, $this->targetMargin,
+            $this->minMarginFloorActive,
         );
     }
 
