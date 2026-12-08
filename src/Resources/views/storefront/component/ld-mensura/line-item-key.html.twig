@@ -24,6 +24,11 @@
         {%- for k in (options is iterable ? options|keys|sort : []) -%}
             {%- set parts = parts|merge(['o.' ~ k ~ '=' ~ options[k]|json_encode]) -%}
         {%- endfor -%}
+        {#- freie Eingaben (z. B. Farbnummer): andere Farbnummer = andere Position -#}
+        {%- set inputs = cfg.inputs ?? [] -%}
+        {%- for k in (inputs is iterable ? inputs|keys|sort : []) -%}
+            {%- set parts = parts|merge(['i.' ~ k ~ '=' ~ inputs[k]|json_encode]) -%}
+        {%- endfor -%}
         {%- set pan = cfg.panelization ?? [] -%}
         {%- for k in (pan is iterable ? pan|keys|sort : []) -%}
             {%- set parts = parts|merge(['p.' ~ k ~ '=' ~ pan[k]|json_encode]) -%}

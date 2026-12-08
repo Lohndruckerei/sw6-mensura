@@ -9,8 +9,8 @@
  */
 
 import {
-    allErrors, allowedValues, canOrder, currentErrors, currentHints, currentStep, defaultValue, deliveryGroup, findValue, formatGroup, getGroup,
-    guidedSteps, isFresh, LAYOUTS, materialById, optionGroups, SIMPLE_STEPS, simpleStep, tilesCurrent,
+    allErrors, allowedValues, canOrder, cleanInput, currentErrors, currentHints, currentStep, defaultValue, deliveryGroup, findValue, formatGroup, getGroup,
+    guidedSteps, inputSpec, isFresh, isSwatchGroup, LAYOUTS, materialById, optionGroups, SIMPLE_STEPS, simpleStep, tilesCurrent,
 } from './state.js';
 import { cutoffStatus, esc } from './util.js';
 import { materialPictogram, nonePictogram, pictogramFor } from './pictograms.js';
@@ -45,6 +45,7 @@ export const fieldIdForPath = (ctx, path) => {
     const p = String(path || '');
     if (FIELD_IDS[p]) return `${ctx.uid}-${FIELD_IDS[p]}`;
     if (p.startsWith('options.')) return `${ctx.uid}-g-${p.slice(8)}`;
+    if (p.startsWith('inputs.')) return `${ctx.uid}-in-${p.slice(7)}`;
     return null;
 };
 
@@ -69,6 +70,14 @@ function errorText(ctx, state, err) {
     if (holeKeys[err.code]) {
         const num = (v) => (v == null ? '' : ctx.fmt.num(v, 1));
         return ctx.t(holeKeys[err.code], { min: num(err.min), max: num(err.max), limit: num(err.limit) });
+    }
+    // freie Eingabe (Vertrag „Farbfelder und freie Eingabe“): Text wie im Backend „Sonderfarbe: Bitte „Farbnummer“ angeben“
+    if (err.code === 'option.input_required' || err.code === 'option.input_invalid') {
+        const name = err.group || String(err.field || '').replace(/^inputs\./, '');
+        const spec = inputSpec(state.data, state.config, name);
+        const vars = { value: err.valueName || spec?.value?.name || '', label: err.label || spec?.label || '', max: err.maxLength ?? spec?.maxLength ?? '' };
+        if (err.code === 'option.input_required') return ctx.t('error.inputRequired', vars);
+        return ctx.t(Number.isInteger(vars.max) ? 'error.inputInvalidMax' : 'error.inputInvalid', vars);
     }
     if (err.code === 'option.choose') {
         const name = err.group || String(err.field || '').replace(/^options\./, '');
@@ -184,7 +193,9 @@ export function minFormatText(ctx, value) {
 }
 
 /** Fokus-Ablage für Fix-Knöpfe an einer Kachelgruppe (geführt, Kacheln): die Kachel des gewählten Werts */
-const groupTileFallback = (state, g) => `tile:option:${g.technicalName}:${state.config.options[g.technicalName] || ''}`;
+const groupTileFallback = (ctx, state, g) => (isSwatchGroup(g) && g.mode !== 'fixed'
+    ? `${fieldId(ctx, `sw-${g.technicalName}`)}-${String(state.config.options[g.technicalName] || 'none').replace(/[^\w-]/g, '_')}`
+    : `tile:option:${g.technicalName}:${state.config.options[g.technicalName] || ''}`);
 
 function valueLabel(v, hint, min = null) {
     return [v.name, hint, min].filter(Boolean).join(' · ');
@@ -228,6 +239,93 @@ export function renderNotice(ctx, state) {
     return `<div class="lm-notice alert alert-warning" data-lm-notice>
         <div class="lm-notice__head"><b>${esc(ctx.t('notice.title'))}</b><button${focusKey('notice:close')} type="button" class="lm-notice__close btn-close" data-lm-action="dismissNotice" aria-label="${esc(ctx.t('notice.close'))}"></button></div>
         <ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul>${keep}</div>`;
+}
+
+/* ---------- Farbfelder und freie Eingabe (Vertrag „Farbfelder und freie Eingabe – swatches, input“) ---------- */
+
+/** ab so vielen Farbfeldern gibt es eine Suche (Name, Nummer) */
+export const SWATCH_SEARCH_MIN = 10;
+
+/** Vergleichstext für die Suche: klein, ohne Leerzeichen/Bindestriche/Punkte („751031“ findet „751-031“) */
+const searchNorm = (text) => String(text ?? '').toLowerCase().replace(/[\s\-_./]+/g, '');
+export const swatchMatches = (v, term) => {
+    const t = searchNorm(term);
+    return !t || [v.name, v.code, v.technicalName].some((x) => searchNorm(x).includes(t));
+};
+
+/** Farbfläche aus `values[].color` (#rrggbb, nur Anzeige); ohne Farbe (z. B. Sonderfarbe) ein Muster */
+function swatchChip(v) {
+    const color = /^#[0-9a-f]{6}$/i.test(String(v.color || '')) ? v.color : null;
+    return color ? `<span class="lm-sw__chip" style="--lm-sw: ${esc(color)}" aria-hidden="true"></span>` : '<span class="lm-sw__chip is-open" aria-hidden="true"></span>';
+}
+
+/** Text des gewählten Werts für Zusammenfassungen: Name, bei Farbfeldern mit Nummer, dazu die freie Eingabe */
+export function chosenValueText(state, g) {
+    const v = findValue(g, state.config.options[g.technicalName]);
+    if (!v) return null;
+    let text = isSwatchGroup(g) && v.code ? `${v.name} (${v.code})` : v.name;
+    const spec = inputSpec(state.data, state.config, g.technicalName);
+    const typed = spec ? cleanInput(state.config.inputs?.[g.technicalName]) : '';
+    if (typed) text += ` · ${spec.label}: ${typed}`;
+    return text;
+}
+
+/**
+ * Farbfelder einer Gruppe als echte Radiogruppe (Pfeiltasten, Name und Nummer im Namen – nicht nur Farbe). Bei vielen
+ * Werten eine Suche; der gewählte Wert bleibt immer sichtbar. `price(v)` = Preis-Platz wie bei den Kacheln.
+ */
+function swatchList(ctx, state, g, { price = hintPrice(state, g), named = false } = {}) {
+    const { config } = state;
+    const material = materialById(state.data, config.materialId);
+    const values = allowedValues(g, material);
+    const chosen = config.options[g.technicalName] || '';
+    const base = fieldId(ctx, `sw-${g.technicalName}`);
+    const term = state.swatchSearch?.[g.technicalName] || '';
+    const withSearch = values.length >= SWATCH_SEARCH_MIN;
+    const hits = withSearch ? values.filter((v) => swatchMatches(v, term)) : values;
+    const shown = withSearch ? values.filter((v) => v.technicalName === chosen || hits.includes(v)) : values;
+    const safe = (x) => String(x).replace(/[^\w-]/g, '_');
+    const radio = (v, { name, chip, code = '', extra = '' }) => {
+        const id = `${base}-${safe(v || 'none')}`;
+        const on = chosen === v;
+        const off = g.mode === 'fixed' && !on;
+        return `<label class="lm-sw${on ? ' is-on' : ''}${off ? ' is-off' : ''}" for="${id}"><input type="radio" class="lm-sw__input" id="${id}" name="${base}" value="${esc(v)}" data-lm-field="option" data-lm-group="${esc(g.technicalName)}"${on ? ' checked' : ''}${off ? ' disabled' : ''}>${chip}<span class="lm-sw__text"><span class="lm-sw__name">${esc(name)}</span>${code ? `<span class="lm-sw__code">${esc(code)}</span>` : ''}${extra}</span></label>`;
+    };
+    const none = offersNone(state, g, material) ? radio('', { name: ctx.t('option.none'), chip: '<span class="lm-sw__chip is-none" aria-hidden="true"></span>' }) : '';
+    const items = shown.map((v) => radio(v.technicalName, { name: v.name, chip: swatchChip(v), code: v.code || '', extra: `${minFormatText(ctx, v) ? `<small class="lm-tile__min" data-lm-min-format="1">${esc(minFormatText(ctx, v))}</small>` : ''}${price(v)}` })).join('');
+    const countId = `${base}-count`;
+    const search = withSearch ? `<div class="lm-sw-search"><input type="search" id="${base}-q" class="form-control form-control-sm" data-lm-field="swatchSearch" data-lm-group="${esc(g.technicalName)}" value="${esc(term)}" placeholder="${esc(ctx.t('swatch.searchPlaceholder'))}" aria-label="${esc(ctx.t('swatch.search', { group: g.name }))}" aria-describedby="${countId}" autocomplete="off" enterkeyhint="search">
+        <small class="lm-sw-search__count" id="${countId}">${esc(ctx.t('swatch.count', { count: ctx.fmt.int(shown.length), total: ctx.fmt.int(values.length) }))}</small></div>` : '';
+    const empty = withSearch && !hits.length ? `<p class="lm-sw__empty lm-muted">${esc(ctx.t('swatch.empty'))}</p>` : '';
+    // ohne umgebende Legende (geführt, Kacheln) bekommt die Radiogruppe selbst den Namen der Gruppe
+    const group = named ? ` role="radiogroup" aria-label="${esc(g.name)}"` : '';
+    return `${search}<div class="lm-swatches${withSearch ? ' is-long' : ''}" data-lm-swatches="${esc(g.technicalName)}"${group}>${none}${items}</div>${empty}`;
+}
+
+/** Farbfelder als eigene Feldgruppe (kompakt, einfach): Legende mit Hilfe, Farbfelder, Meldungen; danach die Eingabe */
+function swatchField(ctx, state, g) {
+    const id = fieldId(ctx, `g-${g.technicalName}`);
+    const errs = errorsFor(state, `options.${g.technicalName}`);
+    return `<fieldset class="lm-field lm-field--swatches lm-tilegroup${errs.length ? ' is-bad' : ''}" id="${id}" tabindex="-1" data-lm-group-field="${esc(g.technicalName)}"${errs.length ? describedBy(`${id}-msg`, true) : ''}><legend class="form-label">${esc(g.name)} ${help(ctx, g.helpText || ctx.t('help.swatches'), `${id}-h`)}</legend>${swatchList(ctx, state, g)}${replacedHints(ctx, state, g.technicalName)}${messageList(ctx, state, errs, 'lm-msgs--error', 'field', `${id}-msg`)}</fieldset>`;
+}
+
+/**
+ * Freie Eingabe zum gewählten Wert (`values[].input`): Textfeld mit Beschriftung, Beispiel (placeholder), Hilfe,
+ * Pflicht-Kennzeichen und Meldungen `inputs.<gruppe>`. Ändert den Preis nie; geprüft wird entprellt beim Server.
+ */
+export function inputField(ctx, state, g) {
+    const spec = inputSpec(state.data, state.config, g.technicalName);
+    if (!spec || g.mode === 'hidden') return '';
+    const id = fieldId(ctx, `in-${g.technicalName}`);
+    const errs = errorsFor(state, `inputs.${g.technicalName}`);
+    const msgId = `${id}-msg`;
+    const max = Number.isInteger(spec.maxLength) && spec.maxLength > 0 ? ` maxlength="${spec.maxLength}"` : '';
+    const mark = spec.required
+        ? ` <span class="lm-req" aria-hidden="true">*</span><span class="lm-sr">${esc(ctx.t('input.required'))}</span>`
+        : ` <span class="lm-optional">${esc(ctx.t('input.optional'))}</span>`;
+    return `<div class="lm-field lm-field--input${errs.length ? ' is-bad' : ''}" data-lm-input="${esc(g.technicalName)}"><label class="form-label" for="${id}">${esc(spec.label)}${mark} ${help(ctx, spec.helpText || ctx.t('help.input', { value: spec.value.name }), `${id}-h`)}</label>
+      <input id="${id}" type="text" class="form-control${errs.length ? ' is-invalid' : ''}" data-lm-field="optionInput" data-lm-group="${esc(g.technicalName)}" value="${esc(state.config.inputs?.[g.technicalName] || '')}"${max}${spec.placeholder ? ` placeholder="${esc(spec.placeholder)}"` : ''} autocomplete="off" spellcheck="false"${spec.required ? ' aria-required="true"' : ''}${errs.length ? describedBy(msgId, true) : ''}>
+      ${messageList(ctx, state, errs, 'lm-msgs--error', 'field', msgId)}</div>`;
 }
 
 /* ---------- Format- und Mengenfelder (beide Varianten) ---------- */
@@ -397,6 +495,7 @@ function optionFields(ctx, state, only = () => true) {
     const groups = optionGroups(data, state).filter(only);
     const errsOf = (g) => errorsFor(state, `options.${g.technicalName}`);
     return groups.map((g) => {
+        if (isSwatchGroup(g) && g.mode !== 'fixed') return swatchField(ctx, state, g) + inputField(ctx, state, g);
         const id = fieldId(ctx, `g-${g.technicalName}`);
         const values = allowedValues(g, material);
         // freiwillig ohne eigenen Nein-Wert: „keine“; Pflicht ohne Vorauswahl: Platzhalter „Bitte wählen“, bis der Kunde wählt
@@ -407,7 +506,7 @@ function optionFields(ctx, state, only = () => true) {
             ? `<div class="lm-fixed" id="${id}">${esc(findValue(g, config.options[g.technicalName])?.name || '')}</div>`
             : `<select class="form-select" id="${id}" data-lm-field="option" data-lm-group="${esc(g.technicalName)}"${errsOf(g).length ? describedBy(`${id}-msg`, true) : ''}>${empty}${values.map((v) => `<option value="${esc(v.technicalName)}" ${config.options[g.technicalName] === v.technicalName ? 'selected' : ''}>${esc(valueLabel(v, priceHintOf(state, g, v), minFormatText(ctx, v)))}</option>`).join('')}</select>`;
         const errs = errsOf(g);
-        return `<div class="lm-field ${errs.length ? 'is-bad' : ''}" data-lm-group-field="${esc(g.technicalName)}"><label class="form-label" for="${id}">${esc(g.name)} ${help(ctx, g.helpText || ctx.t('help.option'), `${id}-h`)}</label>${ctrl}${replacedHints(ctx, state, g.technicalName)}${messageList(ctx, state, errs, 'lm-msgs--error', 'field', `${id}-msg`)}</div>`;
+        return `<div class="lm-field ${errs.length ? 'is-bad' : ''}" data-lm-group-field="${esc(g.technicalName)}"><label class="form-label" for="${id}">${esc(g.name)} ${help(ctx, g.helpText || ctx.t('help.option'), `${id}-h`)}</label>${ctrl}${replacedHints(ctx, state, g.technicalName)}${messageList(ctx, state, errs, 'lm-msgs--error', 'field', `${id}-msg`)}</div>${inputField(ctx, state, g)}`;
     }).join('');
 }
 
@@ -468,7 +567,7 @@ function simpleSummary(ctx, state, key) {
         const size = fg ? findValue(fg, config.options[fg.technicalName])?.name : null;
         return `${size || `${ctx.fmt.int(config.format.width)} × ${ctx.fmt.int(config.format.height)} mm`} · ${ctx.fmt.int(qty)} ${ctx.t('summary.pieces')}`;
     }
-    const parts = optionGroups(data, state).map((g) => findValue(g, config.options[g.technicalName])?.name).filter(Boolean);
+    const parts = optionGroups(data, state).map((g) => chosenValueText(state, g)).filter(Boolean);
     const dg = deliveryGroup(data);
     const dv = dg ? findValue(dg, config.deliveryValue) : null;
     if (dv) parts.push(dv.name);
@@ -492,11 +591,12 @@ export function renderSimple(baseCtx, state) {
     const hasErrors = {
         material: errs.some((e) => e.field === 'materialId'),
         format: errs.some((e) => /^(format|motifs|perMotif|quantity)/.test(e.field || e.code || '')),
-        options: errs.some((e) => /^(options\.|deliveryValue|panelization|reference)/.test(e.field || '')),
+        options: errs.some((e) => /^(options\.|inputs\.|deliveryValue|panelization|reference)/.test(e.field || '')),
     };
     // einheitlich (Shop-Test 04.12.): jede wählbare Gruppe als Kacheln mit Piktogramm; erst bei vielen Werten
     // (mehr als SIMPLE_TILE_MAX inkl. „keine“) eine Auswahlliste, damit der Schritt übersichtlich bleibt
-    const asTiles = (g) => Boolean(g) && g.mode !== 'fixed' && (g.type === 'holes' || allowedValues(g, material).length + (g !== dg && offersNone(state, g, material) ? 1 : 0) <= SIMPLE_TILE_MAX);
+    // Farbfelder haben ihre eigene Darstellung (optionFields → swatchField)
+    const asTiles = (g) => Boolean(g) && g.mode !== 'fixed' && !isSwatchGroup(g) && (g.type === 'holes' || allowedValues(g, material).length + (g !== dg && offersNone(state, g, material) ? 1 : 0) <= SIMPLE_TILE_MAX);
     const dg = deliveryGroup(data);
     const tileGroup = (g, inner, field) => {
         const id = fieldId(ctx, field);
@@ -505,7 +605,7 @@ export function renderSimple(baseCtx, state) {
     };
     // in der Reihenfolge der Daten: Kacheln oder (bei vielen Werten bzw. fester Wahl) Auswahlliste
     const groupsInOrder = () => optionGroups(data, state).map((g) => (asTiles(g)
-        ? tileGroup(g, optionTiles(ctx, state, g), `g-${g.technicalName}`)
+        ? tileGroup(g, optionTiles(ctx, state, g), `g-${g.technicalName}`) + inputField(ctx, state, g)
         : `<div class="lm-opts">${optionFields(ctx, state, (x) => x === g)}</div>`) + (g.type === 'holes' ? holeFields(ctx, state) : '')).join('');
     const bodies = {
         material: () => materialSelect(ctx, state, [material?.description, ctx.t('help.material')].filter(Boolean).join(' ')),
@@ -639,8 +739,8 @@ export function renderGuided(ctx, state) {
         const g = getGroup(data, step.group);
         // Hilfetext hinter „i“ (wie bei „einfach“) statt Tooltip und Zusatzzeile
         body = `<div class="lm-g-head"><h3 class="lm-g-title">${esc(g.name)}</h3>${infoToggle(ctx, fieldId(ctx, `gg-${g.technicalName}-h`), g.helpText || ctx.t('help.option'), g.name)}</div>
-          ${optionTiles(ctx, state, g)}${replacedHints(ctx, state, g.technicalName)}${messageList(ctx, state, errorsFor(state, `options.${g.technicalName}`), 'lm-msgs--error', 'field', null, groupTileFallback(state, g))}
-          ${g.type === 'holes' ? holeFields(ctx, state) : ''}${isPanelGroup(data, g.technicalName) ? panelFields(ctx, state) : ''}`;
+          ${isSwatchGroup(g) && g.mode !== 'fixed' ? swatchList(ctx, state, g, { named: true }) : optionTiles(ctx, state, g)}${replacedHints(ctx, state, g.technicalName)}${messageList(ctx, state, errorsFor(state, `options.${g.technicalName}`), 'lm-msgs--error', 'field', null, groupTileFallback(ctx, state, g))}
+          ${inputField(ctx, state, g)}${g.type === 'holes' ? holeFields(ctx, state) : ''}${isPanelGroup(data, g.technicalName) ? panelFields(ctx, state) : ''}`;
     } else {
         // Lieferzeit: Kacheln mit Termin; Staffelpreise (Menge × Lieferzeit) nur noch zum Vergleichen, Klick übernimmt beides
         const dgroup = deliveryGroup(data);
@@ -660,7 +760,7 @@ export function renderGuided(ctx, state) {
     // „Weiter“ sperren nach allen Fehlern – auch denen zum Feld, in dem gerade getippt wird (Meldung kommt erst danach)
     const all = allErrors(state);
     const formatBlocked = (step.kind === 'format' && all.some((e) => String(e.field || '').startsWith('format')))
-        || (step.kind === 'group' && all.some((e) => e.field === `options.${step.group}`))
+        || (step.kind === 'group' && all.some((e) => e.field === `options.${step.group}` || e.field === `inputs.${step.group}`))
         || (step.kind === 'group' && isPanelGroup(data, step.group) && all.some((e) => String(e.field || '').startsWith('panelization')));
     const navBtns = `<div class="lm-g-nav">
         <button${focusKey('guided:back')} type="button" class="btn btn-outline-secondary" data-lm-action="back" ${idx === 0 ? 'disabled' : ''}>${esc(ctx.t('guided.back'))}</button>
@@ -728,7 +828,7 @@ function tilesStepValue(ctx, state, s) {
     }
     const g = getGroup(data, s.group);
     const v = findValue(g, config.options[s.group]);
-    let text = v?.name || ctx.t(g?.required ? 'option.choose' : 'option.none');
+    let text = (g && chosenValueText(state, g)) || ctx.t(g?.required ? 'option.choose' : 'option.none');
     if (g?.type === 'holes' && v && config.holes?.count) text += ` · ${ctx.fmt.int(config.holes.count)}`;
     return text;
 }
@@ -741,7 +841,7 @@ function tilesStepHasErrors(state, s, errs) {
     if (s.kind === 'delivery') return errs.some((e) => f(e) === 'deliveryValue');
     if (s.kind === 'group') {
         const g = getGroup(state.data, s.group);
-        return errs.some((e) => f(e) === `options.${s.group}` || (g?.type === 'holes' && f(e).startsWith('holes'))
+        return errs.some((e) => f(e) === `options.${s.group}` || f(e) === `inputs.${s.group}` || (g?.type === 'holes' && f(e).startsWith('holes'))
             || (isPanelGroup(state.data, s.group) && f(e).startsWith('panelization')));
     }
     return false;
@@ -796,10 +896,10 @@ export function renderTiles(ctx, state) {
               ${deliveryTiles(ctx, state)}${messageList(ctx, state, errorsFor(state, 'deliveryValue'), 'lm-msgs--error')}${nextBtn(s, false)}`;
         }
         const g = getGroup(data, s.group);
-        const blocked = all.some((e) => e.field === `options.${s.group}`) || (isPanelGroup(data, s.group) && all.some((e) => String(e.field || '').startsWith('panelization')));
+        const blocked = all.some((e) => e.field === `options.${s.group}` || e.field === `inputs.${s.group}`) || (isPanelGroup(data, s.group) && all.some((e) => String(e.field || '').startsWith('panelization')));
         return `<div class="lm-g-head">${stepTitle(s, esc(g.name), n)}${infoToggle(ctx, fieldId(ctx, `tg-${g.technicalName}-h`), g.helpText || ctx.t('help.option'), g.name)}</div>
-          ${optionTiles(ctx, state, g, { price: optionTilePrice(ctx, state, alt, g), describe: true })}${replacedHints(ctx, state, g.technicalName)}${messageList(ctx, state, errorsFor(state, `options.${g.technicalName}`), 'lm-msgs--error', 'field', null, groupTileFallback(state, g))}
-          ${g.type === 'holes' ? holeFields(ctx, state) : ''}${isPanelGroup(data, g.technicalName) ? panelFields(ctx, state) : ''}${nextBtn(s, blocked)}`;
+          ${isSwatchGroup(g) && g.mode !== 'fixed' ? swatchList(ctx, state, g, { price: optionTilePrice(ctx, state, alt, g), named: true }) : optionTiles(ctx, state, g, { price: optionTilePrice(ctx, state, alt, g), describe: true })}${replacedHints(ctx, state, g.technicalName)}${messageList(ctx, state, errorsFor(state, `options.${g.technicalName}`), 'lm-msgs--error', 'field', null, groupTileFallback(ctx, state, g))}
+          ${inputField(ctx, state, g)}${g.type === 'holes' ? holeFields(ctx, state) : ''}${isPanelGroup(data, g.technicalName) ? panelFields(ctx, state) : ''}${nextBtn(s, blocked)}`;
     };
     const rows = steps.filter((s) => s.kind !== 'done').map((s, i) => {
         const current = i === index;
@@ -912,7 +1012,7 @@ export function renderSummary(ctx, state) {
     const rows = [
         [ctx.t('summary.material'), material?.name || '', link('material', 'material')],
         [ctx.t('summary.format'), `${ctx.fmt.int(config.format.width)} × ${ctx.fmt.int(config.format.height)} mm`, link('format', 'width')],
-        ...optionGroups(data, state).map((g) => [g.name, findValue(g, config.options[g.technicalName])?.name || ctx.t(g.required ? 'option.choose' : 'option.none'), link(`group:${g.technicalName}`, `g-${g.technicalName}`)]),
+        ...optionGroups(data, state).map((g) => [g.name, chosenValueText(state, g) || ctx.t(g.required ? 'option.choose' : 'option.none'), link(`group:${g.technicalName}`, `g-${g.technicalName}`)]),
         [ctx.t('summary.quantity'), `${qty} ${ctx.t('summary.pieces')}`, link('format', 'motifs')],
     ];
     if (dv) rows.push([ctx.t('summary.delivery'), dv.name, link('delivery', 'delivery')]);

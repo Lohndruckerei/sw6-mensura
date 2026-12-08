@@ -129,7 +129,8 @@ test('einfach: jede Gruppe bis SIMPLE_TILE_MAX Werte als Kacheln, darüber Auswa
             const allowed = (g.values || []).filter((v) => !material || !(v.materialIds?.length) || v.materialIds.includes(material.id));
             const tiles = new RegExp(`<fieldset class="lm-tilegroup[^"]*"[^>]*data-lm-group-field="${g.technicalName}"`).test(html);
             const select = new RegExp(`<select[^>]*data-lm-group="${g.technicalName}"`).test(html);
-            if (g.mode === 'fixed') continue;
+            // Farbfelder (displayType swatches) haben eine eigene Darstellung – geprüft in swatches.test.mjs
+            if (g.mode === 'fixed' || S.isSwatchGroup(g)) continue;
             if (allowed.length > R.SIMPLE_TILE_MAX) assert.ok(select && !tiles, `${name}/${g.technicalName}: viele Werte → Liste`);
             else if (allowed.length + 1 <= R.SIMPLE_TILE_MAX) assert.ok(tiles && !select, `${name}/${g.technicalName}: Kacheln`);
         }

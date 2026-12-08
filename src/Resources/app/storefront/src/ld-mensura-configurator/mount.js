@@ -7,7 +7,7 @@ import { listenForAnalysis, listenForArtwork } from './artwork.js';
 import { MensuraController } from './controller.js';
 import { FixtureClient, loadFixturesFromUrl, StoreApiClient, StorefrontClient } from './api-client.js';
 import { announcementFor, renderConfigurator } from './render.js';
-import { configKey, decodeHash, encodeHash, FIELD_PATHS, findValue, getGroup, isFresh, nextStepKey, guidedSteps, normalizeStep, TILES_VIEWS, tilesNextKey, toConfiguration } from './state.js';
+import { configKey, decodeHash, encodeHash, fieldPathOf, findValue, getGroup, isFresh, nextStepKey, guidedSteps, normalizeStep, TILES_VIEWS, tilesNextKey, toConfiguration } from './state.js';
 import { focusStepTitle, isKeepable, redrawKeepingFocus } from './redraw.js';
 import { createFormatter, createTranslator } from './util.js';
 import { browserStorage, rememberChoice, resolveLayout } from './layout-test.js';
@@ -66,6 +66,8 @@ export const TILES_VIEW_KEY = 'ldMensuraTilesView';
 export function tilesAutoNext(data, groupName, value) {
     const g = getGroup(data, groupName);
     if (!g || g.visibleWhen) return false;
+    // Wert mit freier Eingabe (z. B. Sonderfarbe): hier folgt noch das Textfeld
+    if (findValue(g, value)?.input) return false;
     if (g.type === 'holes') return !value || (findValue(g, value)?.holePattern || 'none') === 'none';
     return true;
 }
@@ -335,7 +337,7 @@ export async function mountConfigurator(el, options = {}) {
             case 'option':
                 controller.dispatch({ type: 'option', group: btn.getAttribute('data-lm-group'), value });
                 // Teilungsgruppe: nicht automatisch weiter – dort folgen ggf. Eingaben (Bahnen, Kommentar)
-                if (s.layout === 'guided' && !getGroup(data, btn.getAttribute('data-lm-group'))?.visibleWhen) goNext({ auto: true });
+                if (s.layout === 'guided' && !getGroup(data, btn.getAttribute('data-lm-group'))?.visibleWhen && !findValue(getGroup(data, btn.getAttribute('data-lm-group')), value)?.input) goNext({ auto: true });
                 else if (s.layout === 'tiles' && tilesAutoNext(data, btn.getAttribute('data-lm-group'), value)) goTilesNext();
                 break;
             case 'formatValue':
@@ -407,6 +409,7 @@ export async function mountConfigurator(el, options = {}) {
             case 'motifs': return { type: 'motifs', value };
             case 'perMotif': return { type: 'perMotif', value };
             case 'reference': return { type: 'reference', value };
+            case 'optionInput': return { type: 'input', group: target.getAttribute('data-lm-group'), value };
             case 'delivery': return { type: 'delivery', value };
             case 'option': return { type: 'option', group: target.getAttribute('data-lm-group'), value };
             case 'formatValue': return { type: 'formatValue', group: target.getAttribute('data-lm-group'), value };
@@ -437,6 +440,7 @@ export async function mountConfigurator(el, options = {}) {
         if (redrawing) return;
         const target = event.target.closest('[data-lm-field]');
         if (!target) return;
+        if (target.getAttribute('data-lm-field') === 'swatchSearch') return;
         if (target.getAttribute('data-lm-field') === 'repeatPick') { pickRepeat(controller, target.value === '__ref' ? controller.state.config.repeatOf?.lineItemId : target.value); return; }
         if (isKeepable(target)) { commitField(target); return; }
         const action = fieldAction(target.getAttribute('data-lm-field'), target.value, target);
@@ -449,6 +453,7 @@ export async function mountConfigurator(el, options = {}) {
         if (!target || !isKeepable(target)) return;
         event.preventDefault();
         if (target.getAttribute('data-lm-field') === 'repeatInput') { checkRepeatInput(controller, client, target.value); return; }
+        if (target.getAttribute('data-lm-field') === 'swatchSearch') return;
         commitField(target);
     });
 
@@ -456,7 +461,7 @@ export async function mountConfigurator(el, options = {}) {
     app.addEventListener('focusout', (event) => {
         if (redrawing || !controller.state.editing) return;
         const target = event.target.closest?.('[data-lm-field]');
-        if (target && FIELD_PATHS[target.getAttribute('data-lm-field')] === controller.state.editing) controller.dispatch({ type: 'editing', field: null });
+        if (target && fieldPathOf(target.getAttribute('data-lm-field'), target.getAttribute('data-lm-group')) === controller.state.editing) controller.dispatch({ type: 'editing', field: null });
     });
 
     // Tippen in Zahlen-/Textfeldern: Zustand sofort, Preis länger entprellt, neu zeichnen erst mit dem Ergebnis –
@@ -464,7 +469,9 @@ export async function mountConfigurator(el, options = {}) {
     app.addEventListener('input', (event) => {
         const target = event.target.closest('input[data-lm-field], textarea[data-lm-field]');
         if (!target || !isKeepable(target)) return;
-        const path = FIELD_PATHS[target.getAttribute('data-lm-field')] || null;
+        // Suche in Farbfeldern: nur Anzeige, sofort filtern (das Suchfeld bleibt beim Neuzeichnen erhalten)
+        if (target.getAttribute('data-lm-field') === 'swatchSearch') { controller.dispatch({ type: 'swatchSearch', group: target.getAttribute('data-lm-group'), value: target.value }); return; }
+        const path = fieldPathOf(target.getAttribute('data-lm-field'), target.getAttribute('data-lm-group'));
         controller.dispatch({ type: 'editing', field: path }, { render: false });
         // Zahlen erst übernehmen, wenn sinnvoll (Überlappung darf 0 sein)
         const min = target.getAttribute('data-lm-field') === 'panelOverlap' ? 0 : 1;

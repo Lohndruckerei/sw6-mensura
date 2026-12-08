@@ -15,7 +15,8 @@
                     <dt>{{ 'ldMensura.lineItem.format'|trans|sw_sanitize }}</dt><dd>{{ lm.format.width|format_number(locale=app.request.locale) }} × {{ lm.format.height|format_number(locale=app.request.locale) }} mm</dd>
                 {% endif %}
                 {% for option in lm.options ?? [] %}
-                    <dt>{{ option.groupName }}</dt><dd>{{ option.valueName }}</dd>
+                    {# freie Eingabe zum Wert (z. B. Farbnummer bei Sonderfarbe): options[].input, Vertrag „Farbfelder und freie Eingabe“ #}
+                    <dt>{{ option.groupName }}</dt><dd>{{ option.valueName }}{% if option.input ?? false %}: <span class="lm-line-input">{{ option.input }}</span>{% endif %}</dd>
                 {% endfor %}
                 {% if lm.area.total ?? false %}
                     <dt>{{ 'ldMensura.lineItem.area'|trans|sw_sanitize }}</dt>
@@ -57,6 +58,10 @@
                 {% if lmCfg.deliveryValue ?? false %}
                     {% set lmHash = lmHash ~ '&d=' ~ lmCfg.deliveryValue|url_encode %}
                 {% endif %}
+                {# freie Eingaben (wie state.js encodeHash: i.<gruppe>=<Text>), sonst fehlt beim Bearbeiten/Wiederbestellen z. B. die Farbnummer #}
+                {% for group, text in lmCfg.inputs ?? {} %}
+                    {% set lmHash = lmHash ~ '&i.' ~ group|url_encode ~ '=' ~ text|url_encode %}
+                {% endfor %}
                 {# Teilung (wie state.js encodeHash: Richtung, Bahnen, Überlappung; Kommentar nie im Link) #}
                 {% set lmPan = lmCfg.panelization ?? {} %}
                 {% if (lmPan.direction ?? 'auto') in ['vertical', 'horizontal'] %}
