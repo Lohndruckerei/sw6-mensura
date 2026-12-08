@@ -136,7 +136,10 @@ final class RepeatOf
                     'groupName' => $option['groupName'] ?? null,
                     'value' => $option['value'] ?? null,
                     'valueName' => $option['valueName'] ?? null,
-                ];
+                ] + (\is_string($option['input'] ?? null) && $option['input'] !== '' ? [
+                    // freie Eingabe der früheren Position (Vertrag input): „Einstellungen wie …“ übernimmt sie
+                    'input' => $option['input'],
+                ] : []);
             }
         }
         $position = (int) $row['position'];

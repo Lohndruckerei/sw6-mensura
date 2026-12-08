@@ -7,6 +7,7 @@ namespace Lohndruckerei\Mensura\Service\Import;
 use Lohndruckerei\Mensura\Service\Calculation\Holes;
 use Lohndruckerei\Mensura\Service\Calculation\Layout;
 use Lohndruckerei\Mensura\Service\Calculation\MinFormat;
+use Lohndruckerei\Mensura\Service\Calculation\OptionInput;
 use Lohndruckerei\Mensura\Service\Calculation\PrintSpec;
 use Lohndruckerei\Mensura\Service\Calculation\ShippingClass;
 
@@ -120,7 +121,24 @@ final class SortimentImport
         'Wert Badges' => ['translations.de-DE.badges', 'list'],
         // Mindestformat (Vertrag minFormat): „100x100“, nur ein Maß „100x“ bzw. „x100“
         'Wert Mindestformat' => ['minFormat', 'minformat'],
+        // Farbfelder (Vertrag swatches): Farbe #rrggbb und Hersteller-Farbnummer (configurator `code`, nicht das Kürzel)
+        'Wert Farbe' => ['color', 'color'],
+        'Wert Code' => ['colorCode', 'string'],
+        // Freie Eingabe (Vertrag input): Beschriftung DE/EN und Beispiel; Pflicht, Länge, Muster über inputSettings()
+        'Wert Eingabe' => ['translations.de-DE.inputLabel', 'string'],
+        'Wert Eingabe EN' => ['translations.en-GB.inputLabel', 'string'],
+        'Wert Eingabe Beispiel' => ['translations.de-DE.inputPlaceholder', 'string'],
     ];
+
+    /** Freie Eingabe (`input`): Spalte → Schlüssel; leere Zelle = Schlüssel bleibt, wie er ist */
+    private const INPUT_COLUMNS = [
+        'Wert Eingabe Pflicht' => 'required',
+        'Wert Eingabe max. Zeichen' => 'maxLength',
+        'Wert Eingabe Muster' => 'pattern',
+    ];
+
+    /** Darstellungen einer Optionsgruppe wie OptionGroupDefinition::DISPLAY_TYPES (Vertrag configurator.schema.json) */
+    private const DISPLAY_TYPES = ['select', 'tiles', 'radio', 'checkbox', 'number', 'multi', 'swatches'];
 
     /** Verfügbarkeit eines Optionswerts (`availability`, KONZEPT 4 „Lieferzeit“): Spalte → Schlüssel */
     private const AVAILABILITY_COLUMNS = [
@@ -379,6 +397,7 @@ final class SortimentImport
             }
             $record = &$this->record('ld_mensura_option_value', $groupName . '|' . $valueName, $sheet, $this->state['values'][$groupName][$valueName] ?? null, ['technicalName' => $valueName, 'optionGroupId' => $groupId]);
             $this->apply($record, $sheet, $row, self::VALUE_COLUMNS);
+            $this->inputSettings($record, $sheet, $row);
             $this->availability($record, $sheet, $row);
             $this->valueMedia($record, $sheet, $row);
             $this->supplierCode($record, $sheet, $row, $record['label']);
@@ -792,6 +811,54 @@ final class SortimentImport
         }
         if ($touched) {
             $this->set($record, $sheet, 'holeSettings', $settings);
+        }
+    }
+
+    /**
+     * Freie Eingabe am Optionswert (Vertrag input): Pflicht, höchstens Zeichen, Muster in `input`. Ist irgendeine
+     * Eingabe-Spalte gefüllt (auch nur die Beschriftung), hat der Wert danach eine freie Eingabe; leere Zellen ändern
+     * nichts. Ungültige Muster (OptionInput::patternViolation, kein ReDoS) werden abgelehnt.
+     *
+     * @param array<string, mixed>  $record
+     * @param array<string, string> $row
+     */
+    private function inputSettings(array &$record, string $sheet, array $row): void
+    {
+        $current = $record['current']['input'] ?? null;
+        $settings = \is_array($current) ? $current : [];
+        $touched = false;
+        foreach (['Wert Eingabe', 'Wert Eingabe EN', 'Wert Eingabe Beispiel'] as $column) {
+            $touched = $touched || trim($row[$column] ?? '') !== '';
+        }
+        $ok = true;
+        foreach (self::INPUT_COLUMNS as $column => $key) {
+            $raw = trim($row[$column] ?? '');
+            if ($raw === '') {
+                continue;
+            }
+            $value = match ($key) {
+                'required' => self::bool($raw),
+                'maxLength' => ($int = self::integer($raw)) !== null && $int >= 1 && $int <= OptionInput::MAX_LENGTH_LIMIT ? $int : null,
+                default => $raw,
+            };
+            $message = match (true) {
+                $value === null && $key === 'required' => 'ja/nein',
+                $value === null => \sprintf('eine ganze Zahl von 1 bis %d', OptionInput::MAX_LENGTH_LIMIT),
+                $key === 'pattern' => OptionInput::patternViolation($raw),
+                default => null,
+            };
+            if ($message !== null) {
+                $this->plan->error($sheet, $key === 'pattern'
+                    ? \sprintf('%s: %s: %s', $record['label'], self::at($row, $column), $message)
+                    : \sprintf('%s: %s erwartet %s, nicht „%s“', $record['label'], self::at($row, $column), $message, $raw));
+                $ok = false;
+                continue;
+            }
+            $settings[$key] = $value;
+            $touched = true;
+        }
+        if ($touched && $ok) {
+            $this->set($record, $sheet, 'input', $settings + ['required' => false, 'maxLength' => OptionInput::MAX_LENGTH_DEFAULT]);
         }
     }
 
@@ -1676,6 +1743,15 @@ final class SortimentImport
                 $this->set($record, $sheet, $field, $value);
                 continue;
             }
+            if ($type === 'color') {
+                $message = OptionInput::colorViolation(trim($raw));
+                if ($message !== null) {
+                    $this->plan->error($sheet, \sprintf('%s: %s: %s, nicht „%s“', $record['label'], self::at($row, $column), $message, $raw));
+                    continue;
+                }
+                $this->set($record, $sheet, $field, strtolower(trim($raw)));
+                continue;
+            }
             if ($type === 'minformat') {
                 $value = self::minFormat($raw);
                 if ($value === null) {
@@ -1700,6 +1776,7 @@ final class SortimentImport
                     . ($type === 'enum:shippingClass' ? ' (erlaubt: ' . implode(', ', ShippingClass::CLASSES) . ')' : '')
                     . ($type === 'enum:layout' ? ' (erlaubt: ' . implode(', ', Layout::LAYOUTS) . ')' : '')
                     . ($type === 'enum:holePattern' ? ' (erlaubt: ' . implode(', ', Holes::PATTERNS) . ')' : '')
+                    . ($type === 'enum:displayType' ? ' (erlaubt: ' . implode(', ', self::DISPLAY_TYPES) . ')' : '')
                     . ($type === 'enum:groupType' ? ' (erlaubt: ' . implode(', ', self::GROUP_TYPES) . ')' : '')
                     . (isset(self::FIXED_LISTS[substr($type, 5)]) ? ' (erlaubt: ' . implode(', ', self::FIXED_LISTS[substr($type, 5)]) . ')' : ''));
                 continue;
@@ -2051,6 +2128,9 @@ final class SortimentImport
             return Layout::isValid($value);
         }
         // Bohrbild und Gruppentyp sind Vertrag (configurator.schema.json): feste Werte, unabhängig vom Blatt Listen
+        if ($list === 'displayType') {
+            return \in_array($value, self::DISPLAY_TYPES, true);
+        }
         if ($list === 'holePattern') {
             return Holes::isPattern($value);
         }

@@ -110,6 +110,10 @@
         <service id="Lohndruckerei\Mensura\Core\Content\Option\PrintSpecValidator">
             <tag name="kernel.event_subscriber"/>
         </service>
+        <!-- Farbfeld und freie Eingabe je Optionswert (Vertrag swatches/input) -->
+        <service id="Lohndruckerei\Mensura\Core\Content\Option\OptionInputValidator">
+            <tag name="kernel.event_subscriber"/>
+        </service>
 
         <!-- VK-Staffel je Kundengruppe (KONZEPT 2c, Sortiment G12/G13, vorläufig) -->
         <service id="Lohndruckerei\Mensura\Core\Content\CustomerGroupTier\CustomerGroupTierDefinition">

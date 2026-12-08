@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "productId": "0194e1a0000070008000000000000a03",
+  "materialId": "0194e1a0000070008000000000000b04",
+  "format": {
+    "width": 1000,
+    "height": 500
+  },
+  "motifs": 1,
+  "perMotif": 4,
+  "options": {
+    "folienfarbe": "sonderfarbe"
+  }
+}

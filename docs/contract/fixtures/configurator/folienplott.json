@@ -1,0 +1,151 @@
+{
+    "apiVersion": 1,
+    "productId": "0194e1a0000070008000000000000a03",
+    "layout": "compact",
+    "profileLayout": "compact",
+    "allowLayoutSwitch": true,
+    "steps": [
+        {
+            "key": "material",
+            "label": "Material"
+        },
+        {
+            "key": "format",
+            "label": "Format"
+        },
+        {
+            "key": "options",
+            "label": "Ausführung"
+        },
+        {
+            "key": "quantity",
+            "label": "Menge & Lieferzeit"
+        }
+    ],
+    "materials": [
+        {
+            "id": "0194e1a0000070008000000000000b04",
+            "technicalName": "oracal-751c",
+            "name": "Oracal 751C (Plottfolie)",
+            "description": "Beispiel: Farbfelder mit Suche, Sonderfarbe mit Farbnummer.",
+            "image": null,
+            "badges": [
+                "außen"
+            ],
+            "calculation": {
+                "technicalName": "folienplott",
+                "name": "Folienplott",
+                "motifMode": "multiply",
+                "optionSet": "folienplott"
+            },
+            "optionSet": "folienplott",
+            "layout": null,
+            "fromPricePerSqm": 18.0,
+            "limits": {
+                "widthMin": 20,
+                "widthMax": 1200,
+                "heightMin": 20,
+                "heightMax": 5000,
+                "allowRotation": true,
+                "maxMotifs": null,
+                "maxQuantity": null
+            },
+            "defaults": {
+                "folienfarbe": "weiss"
+            }
+        }
+    ],
+    "groups": [
+        {
+            "technicalName": "folienfarbe",
+            "name": "Folienfarbe",
+            "helpText": "Oracal 751C: Farbfeld wählen oder unter „Sonderfarbe“ die Farbnummer angeben.",
+            "type": "standard",
+            "scope": "position",
+            "displayType": "swatches",
+            "required": true,
+            "mode": "inherit",
+            "values": [
+                {
+                    "technicalName": "weiss",
+                    "name": "Weiß",
+                    "priceHint": "ohne Aufpreis",
+                    "color": "#ffffff",
+                    "code": "751-010"
+                },
+                {
+                    "technicalName": "schwarz",
+                    "name": "Schwarz",
+                    "priceHint": "ohne Aufpreis",
+                    "color": "#000000",
+                    "code": "751-070"
+                },
+                {
+                    "technicalName": "rot",
+                    "name": "Verkehrsrot",
+                    "priceHint": "ohne Aufpreis",
+                    "color": "#d4202c",
+                    "code": "751-031"
+                },
+                {
+                    "technicalName": "enzianblau",
+                    "name": "Enzianblau",
+                    "priceHint": "ohne Aufpreis",
+                    "color": "#1f4e9c",
+                    "code": "751-051"
+                },
+                {
+                    "technicalName": "sonderfarbe",
+                    "name": "Sonderfarbe",
+                    "priceHint": "+ 15,00 €",
+                    "input": {
+                        "label": "Farbnummer",
+                        "placeholder": "z. B. 751-031 oder RAL 3020",
+                        "helpText": "Oracal-Nummer, RAL oder Pantone – wir fertigen in dieser Farbe.",
+                        "required": true,
+                        "maxLength": 30,
+                        "pattern": null
+                    }
+                }
+            ]
+        }
+    ],
+    "sets": {
+        "folienplott": [
+            "folienfarbe"
+        ]
+    },
+    "startSet": "folienplott",
+    "defaults": {
+        "schema": 1,
+        "productId": "0194e1a0000070008000000000000a03",
+        "materialId": "0194e1a0000070008000000000000b04",
+        "format": {
+            "width": 1000,
+            "height": 500
+        },
+        "motifs": 1,
+        "perMotif": 4,
+        "options": {
+            "folienfarbe": "weiss"
+        }
+    },
+    "quantitySteps": [
+        1,
+        2,
+        5,
+        10,
+        25
+    ],
+    "orderCutoff": "11:30",
+    "display": {
+        "showPriceHints": true,
+        "showArea": true,
+        "showPerSqm": true,
+        "showPerPiece": true,
+        "showFromPrice": true
+    },
+    "layoutTest": {
+        "share": 0
+    }
+}

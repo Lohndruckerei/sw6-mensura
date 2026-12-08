@@ -427,4 +427,74 @@ class OptionValueEntity extends Entity
     {
         $this->minFormat = $minFormat;
     }
+
+    // Farbfelder und freie Eingabe (Migration1794201100OptionInput)
+    protected ?string $color = null;
+    protected ?string $colorCode = null;
+    protected ?array $input = null;
+    protected ?string $inputLabel = null;
+    protected ?string $inputPlaceholder = null;
+    protected ?string $inputHelpText = null;
+
+    public function getColor(): ?string
+    {
+        return $this->color;
+    }
+
+    public function setColor(?string $color): void
+    {
+        $this->color = $color;
+    }
+
+    public function getColorCode(): ?string
+    {
+        return $this->colorCode;
+    }
+
+    public function setColorCode(?string $colorCode): void
+    {
+        $this->colorCode = $colorCode;
+    }
+
+    /** @return array{required?: bool, maxLength?: int, pattern?: string|null}|null */
+    public function getInput(): ?array
+    {
+        return $this->input;
+    }
+
+    /** @param array{required?: bool, maxLength?: int, pattern?: string|null}|null $input */
+    public function setInput(?array $input): void
+    {
+        $this->input = $input;
+    }
+
+    public function getInputLabel(): ?string
+    {
+        return $this->inputLabel;
+    }
+
+    public function setInputLabel(?string $inputLabel): void
+    {
+        $this->inputLabel = $inputLabel;
+    }
+
+    public function getInputPlaceholder(): ?string
+    {
+        return $this->inputPlaceholder;
+    }
+
+    public function setInputPlaceholder(?string $inputPlaceholder): void
+    {
+        $this->inputPlaceholder = $inputPlaceholder;
+    }
+
+    public function getInputHelpText(): ?string
+    {
+        return $this->inputHelpText;
+    }
+
+    public function setInputHelpText(?string $inputHelpText): void
+    {
+        $this->inputHelpText = $inputHelpText;
+    }
 }

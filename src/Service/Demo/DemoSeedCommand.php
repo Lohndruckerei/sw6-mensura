@@ -69,9 +69,13 @@ class DemoSeedCommand extends Command
                     'printMargin' => $value['printMargin'] ?? null,
                     'holePattern' => $value['holePattern'] ?? null,
                     'holeCount' => $value['holeCount'] ?? null,
+                    // Farbfelder und freie Eingabe (Vertrag swatches/input)
+                    'color' => $value['color'] ?? null,
+                    'colorCode' => $value['colorCode'] ?? null,
+                    'input' => $value['input'] ?? null,
                     'translations' => [
-                        'de-DE' => ['name' => $value['name']],
-                        'en-GB' => ['name' => $english['values'][$valueId]['name']],
+                        'de-DE' => ['name' => $value['name']] + self::inputTexts($value),
+                        'en-GB' => ['name' => $english['values'][$valueId]['name']] + self::inputTexts($english['values'][$valueId]),
                     ],
                 ];
             }
@@ -157,7 +161,7 @@ class DemoSeedCommand extends Command
         if (($skipped = $this->skippedLine()) !== null) {
             $io->note($skipped);
         }
-        $io->success('Mensura-Demo angelegt (Aluverbund ' . DemoCatalog::PRODUCT_ID . ', Folie ' . DemoCatalog::PRODUCT_FOLIE . '). Store-API: GET /store-api/ld-mensura/product/{id}/configurator');
+        $io->success('Mensura-Demo angelegt (Aluverbund ' . DemoCatalog::PRODUCT_ID . ', Folie ' . DemoCatalog::PRODUCT_FOLIE . ', Folienplott ' . DemoCatalog::PRODUCT_PLOTT . '). Store-API: GET /store-api/ld-mensura/product/{id}/configurator');
 
         return self::SUCCESS;
     }
@@ -232,4 +236,20 @@ class DemoSeedCommand extends Command
     }
 
     /** @param list<array<string, mixed>> $payload */
+
+    /**
+     * Texte der freien Eingabe eines Demo-Werts (nur gepflegte).
+     *
+     * @param array<string, mixed> $value
+     *
+     * @return array<string, string>
+     */
+    private static function inputTexts(array $value): array
+    {
+        return array_filter([
+            'inputLabel' => $value['inputLabel'] ?? null,
+            'inputPlaceholder' => $value['inputPlaceholder'] ?? null,
+            'inputHelpText' => $value['inputHelpText'] ?? null,
+        ], static fn ($text) => \is_string($text) && $text !== '');
+    }
 }

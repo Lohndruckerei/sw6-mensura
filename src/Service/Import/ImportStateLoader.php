@@ -33,6 +33,7 @@ class ImportStateLoader
     private const GROUP_FIELDS = ['type', 'displayType', 'required', 'scope', 'visibleWhen', 'position', 'holeSettings'];
     private const VALUE_FIELDS = ['optionGroupId', 'code', 'deliveryDays', 'width', 'height', 'printMargin', 'minDeliveryDays', 'position', 'shippingClass', 'holePattern', 'holeCount', 'printSides', 'printWhite', 'printWhiteOrder',
         'widthAdd', 'heightAdd', 'widthFactor', 'heightFactor', 'availability', 'mediaId', 'supplierCodes', 'minFormat',
+        'color', 'colorCode', 'input',
     ];
     private const ASSIGNMENT_FIELDS = ['calculationId', 'materialId', 'optionValueId', 'active', 'isDefault', 'position', 'priceComponents', 'conditions', 'tiers', 'minFormat'];
     private const PROFILE_FIELDS = [
@@ -76,7 +77,7 @@ class ImportStateLoader
                 continue;
             }
             $valueKeys[$value->getUniqueIdentifier()] = [$group, (string) $value->get('technicalName')];
-            $values[$group][(string) $value->get('technicalName')] = $this->flat($value, self::VALUE_FIELDS, ['name', 'badges']);
+            $values[$group][(string) $value->get('technicalName')] = $this->flat($value, self::VALUE_FIELDS, ['name', 'badges', 'inputLabel', 'inputPlaceholder']);
         }
 
         $sets = [];

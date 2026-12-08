@@ -24,6 +24,9 @@ final class DemoCatalog
     public const MATERIAL_ALU = '0194e1a0000070008000000000000b01';
     public const MATERIAL_ACRYL = '0194e1a0000070008000000000000b02';
     public const MATERIAL_FOLIE = '0194e1a0000070008000000000000b03';
+    /** Folienplott (Vertrag Farbfelder und freie Eingabe, M31-1 Punkt 3): eigenes Produkt, Material Oracal 751C */
+    public const PRODUCT_PLOTT = '0194e1a0000070008000000000000a03';
+    public const MATERIAL_PLOTT = '0194e1a0000070008000000000000b04';
 
     /** Lieferant Comdatek (LieferLotse-Demo, lose gekoppelt: nur die ID) */
     public const SUPPLIER_COMDATEK = '0194e1a00000700080000000c0d00001';
@@ -42,6 +45,7 @@ final class DemoCatalog
     public const PRODUCTS = [
         self::PRODUCT_ID => ['MENSURA-DEMO-ALU', 'Aluverbund (Mensura-Demo)', 'Aluminium composite (Mensura demo)', 'aluverbund', 29.0],
         self::PRODUCT_FOLIE => ['MENSURA-DEMO-FOLIE', 'Folie (Mensura-Demo)', 'Film (Mensura demo)', 'folie', 12.0],
+        self::PRODUCT_PLOTT => ['MENSURA-DEMO-PLOTT', 'Folienplott (Mensura-Demo)', 'Vinyl cut lettering (Mensura demo)', 'folienplott', 18.0],
     ];
 
     public static function id(string $key): string
@@ -73,6 +77,7 @@ final class DemoCatalog
             'veredelung' => [5, 'standard', 'select', 'Veredelung', 'Finishing', 'UV-Lack oder Laminat schützt die Platte, z. B. für den Außeneinsatz.', 'Protects the print. Anti-graffiti can be cleaned of paint.', null, false],
             'bohrung' => [6, 'holes', 'radio', 'Lochbohrungen', 'Drill holes', 'Bohrungen nach Markierung in der Datei, z. B. 4 Löcher für Abstandshalter.', 'Four holes in the corners.', null, false],
             'datencheck' => [8, 'standard', 'select', 'Daten', 'Artwork', 'Daten-Check: wir prüfen Auflösung, Beschnitt, Farbmodus und Maße vor dem Druck.', 'Artwork check: we check the print data before printing, e.g. resolution and bleed.', null, true],
+            'folienfarbe' => [7, 'standard', 'swatches', 'Folienfarbe', 'Film colour', 'Oracal 751C: Farbfeld wählen oder unter „Sonderfarbe“ die Farbnummer angeben.', 'Oracal 751C: pick a swatch or enter the colour number under “Special colour”.', null, true],
             'lieferzeit' => [13, 'delivery', 'radio', 'Produktion & Lieferung', 'Production & delivery', 'Werktage ab Druckdaten-Freigabe, bei Bestellung bis 11:30 Uhr. Schneller kostet Aufpreis je m².', 'For orders with artwork until 11:30.', null, true],
         ];
     }
@@ -81,6 +86,38 @@ final class DemoCatalog
     public const MIN_FORMATS = [
         'schnitt' => ['kontur' => ['width' => 150, 'height' => 150]],
     ];
+
+    /**
+     * Farbfelder und freie Eingabe (Vertrag swatches/input, Beispielfälle folienplott-sonderfarbe-*): Gruppe → Wert →
+     * Felder des Optionswerts (color, colorCode, input und die übersetzten Texte je Sprache)
+     */
+    public const SWATCHES = [
+        'folienfarbe' => [
+            'weiss' => ['color' => '#ffffff', 'colorCode' => '751-010'],
+            'schwarz' => ['color' => '#000000', 'colorCode' => '751-070'],
+            'rot' => ['color' => '#d4202c', 'colorCode' => '751-031'],
+            'enzianblau' => ['color' => '#1f4e9c', 'colorCode' => '751-051'],
+            'sonderfarbe' => [
+                'input' => ['required' => true, 'maxLength' => 30],
+                'de' => ['inputLabel' => 'Farbnummer', 'inputPlaceholder' => 'z. B. 751-031 oder RAL 3020', 'inputHelpText' => 'Oracal-Nummer, RAL oder Pantone – wir fertigen in dieser Farbe.'],
+                'en' => ['inputLabel' => 'Colour number', 'inputPlaceholder' => 'e.g. 751-031 or RAL 3020', 'inputHelpText' => 'Oracal number, RAL or Pantone – we produce in this colour.'],
+            ],
+        ],
+    ];
+
+    /**
+     * Felder für Farbfeld und freie Eingabe eines Werts in der Sprache (leer = keine).
+     *
+     * @return array<string, mixed>
+     */
+    public static function swatch(string $group, string $value, string $language): array
+    {
+        $definition = self::SWATCHES[$group][$value] ?? [];
+        $texts = $definition[$language] ?? $definition['de'] ?? [];
+        unset($definition['de'], $definition['en']);
+
+        return $definition + $texts;
+    }
 
     /**
      * Optionswerte mit Demo-ID (id('value.group.name')): group → technicalName → [position, de-Name, en-Name, deliveryDays|null,
@@ -112,6 +149,13 @@ final class DemoCatalog
             'schnitt' => [
                 'recht' => [2, 'rechteckig (auf Format)', 'rectangular', null, null],
                 'kontur' => [3, 'Konturschnitt / Freiform', 'Contour cut / free form', null, null],
+            ],
+            'folienfarbe' => [
+                'weiss' => [1, 'Weiß', 'White', null, null],
+                'schwarz' => [2, 'Schwarz', 'Black', null, null],
+                'rot' => [3, 'Verkehrsrot', 'Traffic red', null, null],
+                'enzianblau' => [4, 'Enzianblau', 'Gentian blue', null, null],
+                'sonderfarbe' => [5, 'Sonderfarbe', 'Special colour', null, null],
             ],
             'lieferzeit' => [
                 'standard' => [1, 'Standard', 'Standard', 5, null],
@@ -209,6 +253,14 @@ final class DemoCatalog
                 ['bohrung', 'nein', true, []],
                 ['bohrung', 'ja', false, [$piece(null, 0.2)]],
             ]),
+            // Folienplott: Standardfarben ohne Aufpreis, Sonderfarbe 15 € je Position (der eingegebene Text ändert nichts)
+            'folienplott' => [
+                ['folienfarbe', 'weiss', true, []],
+                ['folienfarbe', 'schwarz', false, []],
+                ['folienfarbe', 'rot', false, []],
+                ['folienfarbe', 'enzianblau', false, []],
+                ['folienfarbe', 'sonderfarbe', false, [['type' => 'per_order', 'purchase' => 8.0, 'sale' => 15.0]]],
+            ],
             'folie' => [
                 ['lieferzeit', 'standard', true, []],
                 ['lieferzeit', 'express', false, [['type' => 'percent', 'purchase' => 20.0, 'sale' => 30.0]]],
@@ -226,6 +278,7 @@ final class DemoCatalog
         return [
             'aluverbund' => ['Aluverbundplatten', ['farbigkeit', 'veredelung', 'schnitt', 'bohrung', 'datencheck', 'lieferzeit']],
             'acryl' => ['Acrylglasplatten', ['farbigkeit', 'schnitt', 'bohrung', 'datencheck', 'lieferzeit']],
+            'folienplott' => ['Folienplott', ['folienfarbe']],
         ];
     }
 
@@ -309,6 +362,20 @@ final class DemoCatalog
                 'minimumPricePurchase' => 6.0,
                 'minimumPriceSale' => 8.0,
                 'materialIds' => [self::MATERIAL_FOLIE],
+            ] + $common,
+            'folienplott' => [
+                'id' => self::id('calculation.folienplott'),
+                'technicalName' => 'folienplott',
+                'name' => 'Folienplott',
+                'widthMin' => 20,
+                'widthMax' => 1200,
+                'heightMin' => 20,
+                'heightMax' => 5000,
+                'priceComponents' => null,
+                'minimumPricePurchase' => 5.0,
+                'minimumPriceSale' => 10.0,
+                'optionSetId' => self::id('set.folienplott'),
+                'materialIds' => [self::MATERIAL_PLOTT],
             ] + $common,
         ];
     }
@@ -412,6 +479,32 @@ final class DemoCatalog
                     'en' => ['name' => 'Film A (matt, PVC-free)', 'description' => 'Example: minimum area 1 m² per item, above in 0.1 m² steps.', 'badges' => ['indoor', 'outdoor']],
                 ],
             ],
+            self::MATERIAL_PLOTT => [
+                'id' => self::MATERIAL_PLOTT,
+                'technicalName' => 'oracal-751c',
+                'code' => 'O751',
+                'active' => true,
+                'position' => 1,
+                'pricePurchase' => 9.0,
+                'priceSale' => 18.0,
+                'minimumPricePurchase' => null,
+                'minimumPriceSale' => null,
+                'minArea' => null,
+                'areaRounding' => null,
+                'tierBasis' => null,
+                'tiers' => null,
+                'priceComponents' => null,
+                'optionSetId' => null,
+                'widthMax' => null,
+                'heightMax' => null,
+                'weightPerSqm' => 0.1,
+                'shippingClass' => 'roll',
+                'pickupAllowed' => true,
+                'translations' => [
+                    'de' => ['name' => 'Oracal 751C (Plottfolie)', 'description' => 'Beispiel: Farbfelder mit Suche, Sonderfarbe mit Farbnummer.', 'badges' => ['außen']],
+                    'en' => ['name' => 'Oracal 751C (cut vinyl)', 'description' => 'Example: colour swatches with search, special colour with colour number.', 'badges' => ['outdoor']],
+                ],
+            ],
         ];
     }
 
@@ -422,6 +515,36 @@ final class DemoCatalog
      */
     public static function profileDefinition(string $productId = self::PRODUCT_ID): array
     {
+        if ($productId === self::PRODUCT_PLOTT) {
+            return [
+                'id' => self::id('profile.folienplott'),
+                'productId' => self::PRODUCT_PLOTT,
+                'type' => 'general',
+                'active' => true,
+                'layout' => null,
+                'widthMin' => null,
+                'widthMax' => null,
+                'heightMin' => null,
+                'heightMax' => null,
+                'minQuantity' => null,
+                'maxQuantity' => null,
+                'minimumPriceSale' => null,
+                'surchargePercent' => null,
+                'priceComponents' => null,
+                'quantitySteps' => [1, 2, 5, 10, 25],
+                'steps' => null,
+                'defaults' => [
+                    'materialId' => self::MATERIAL_PLOTT,
+                    'format' => ['width' => 1000, 'height' => 500],
+                    'motifs' => 1,
+                    'perMotif' => 4,
+                ],
+                'materials' => [
+                    ['id' => self::id('profile.material.folienplott'), 'calculationId' => self::id('calculation.folienplott'), 'materialId' => self::MATERIAL_PLOTT, 'position' => 1, 'surchargePercent' => null],
+                ],
+                'options' => [],
+            ];
+        }
         if ($productId === self::PRODUCT_FOLIE) {
             return [
                 'id' => self::id('profile.folie'),
@@ -542,7 +665,8 @@ final class DemoCatalog
                     'availability' => $availability,
                     'printMargin' => $definition[5] ?? null,
                 ] + (isset($definition[6]) ? ['holePattern' => $definition[6][0], 'holeCount' => $definition[6][1]] : [])
-                    + (isset(self::MIN_FORMATS[$name][$valueName]) ? ['minFormat' => self::MIN_FORMATS[$name][$valueName]] : []);
+                    + (isset(self::MIN_FORMATS[$name][$valueName]) ? ['minFormat' => self::MIN_FORMATS[$name][$valueName]] : [])
+                    + self::swatch($name, $valueName, $language);
             }
         }
 
