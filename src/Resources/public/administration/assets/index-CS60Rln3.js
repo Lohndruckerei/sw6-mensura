@@ -1,4 +1,4 @@
-import{f as i,m as r,r as s,l as n,G as m}from"./margin-BUCfLC9B.js";const{Criteria:a}=Shopware.Data,u={template:`
+import{f as i,m as r,e as s,l as n,G as m}from"./margin-B1q5wXoq.js";const{Criteria:a}=Shopware.Data,u={template:`
 <lm-entity-list
     entity="ld_mensura_material"
     area="material"

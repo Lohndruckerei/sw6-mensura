@@ -1,4 +1,4 @@
-import{D as l,f as s,c as a}from"./margin-BUCfLC9B.js";const n={template:`
+import{D as l,f as s,c as a}from"./margin-B1q5wXoq.js";const n={template:`
 <sw-modal :title="$tc('ld-mensura.margin.suggestTitle')" variant="large" @modal-close="$emit('close')">
     <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.margin.suggestIntro', { target: fmt(rule.marginMax, 0) }) }}</p>
     <p v-if="note" class="lm-muted">{{ note }}</p>

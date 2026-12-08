@@ -1,4 +1,4 @@
-import{a as b,f as v,m as y}from"./margin-BUCfLC9B.js";const x={template:`
+import{a as b,f as v,m as y}from"./margin-B1q5wXoq.js";const x={template:`
 <div class="lm-testcalc">
     <mt-card position-identifier="lm-testcalc-input" :title="$tc('ld-mensura.calculation.test.cardInput')">
         <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.calculation.test.intro') }}</p>

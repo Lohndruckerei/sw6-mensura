@@ -1,4 +1,4 @@
-import{f as o}from"./margin-BUCfLC9B.js";const d={template:`
+import{f as o}from"./margin-B1q5wXoq.js";const d={template:`
 <div class="lm-price-tables">
     <mt-card
         v-for="table in sortedTables"

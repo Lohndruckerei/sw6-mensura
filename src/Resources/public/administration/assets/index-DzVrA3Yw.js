@@ -1,4 +1,4 @@
-import{W as o}from"./ld-mensura-DMoZlfoB.js";const l={template:`
+import{W as o}from"./ld-mensura-Cd0Wh7uu.js";const l={template:`
 <nav v-if="targets.length" class="lm-workplace-jump" :aria-label="$tc('lm-design.workplaceJump.label')">
     <a
         v-for="target in targets"
