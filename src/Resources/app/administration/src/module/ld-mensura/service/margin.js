@@ -105,8 +105,8 @@ export function ruleSale(purchase, rule = DEFAULT_RULE) {
 }
 
 /**
- * VK-Vorschlag (KONZEPT 3.5a Punkt 2): MAX(bisheriger VK; EK ÷ (1 − Zielmarge)), auf Cent bzw. auf die Rundung der
- * Kalkulation aufgerundet. Ohne bisherigen VK zählt auch der Vorschlag der VK-Regel. Null ohne EK.
+ * VK-Vorschlag (KONZEPT 3.5a Punkt 2): MAX(bisheriger VK; EK ÷ (1 − Zielmarge)), auf Cent gerundet (aufgerundet, wenn
+ * die gerundete Marge sonst unter der Zielmarge läge) bzw. auf die Rundung der Kalkulation aufgerundet. Ohne bisherigen VK zählt auch der Vorschlag der VK-Regel. Null ohne EK.
  * Beispiel Zielmarge 30 %: EK 27,00 → 38,57; EK 16,10 → 23,00; VK 50,00 bleibt 50,00.
  */
 export function suggestSale(purchase, rule = DEFAULT_RULE, sale = null) {
@@ -120,7 +120,12 @@ export function suggestSale(purchase, rule = DEFAULT_RULE, sale = null) {
     if (step && step > 0) {
         vk = Math.ceil(vk / step - 1e-9) * step;
     }
-    vk = Math.round(vk * 100) / 100;
+    let rounded = Math.round(vk * 100) / 100;
+    // kleine Beträge: kaufmännisch gerundet fiele die Marge unter die Zielmarge (EK 0,10 → 0,14 = 28,6 %), dann aufrunden (0,15)
+    if (marginState(marginOf(purchase, rounded), rule) !== 'ok') {
+        rounded = Math.ceil(vk * 100 - 1e-9) / 100;
+    }
+    vk = rounded;
 
     return current !== null && current >= vk ? Math.round(current * 10000) / 10000 : vk;
 }

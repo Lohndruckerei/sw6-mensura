@@ -416,7 +416,8 @@ Anzeige und Formular; gespeichert wird erst mit der Seite, kein Preis ändert si
 - **Kalkulation, Reiter Preise:** Beschriftung „Mindestmarge (%)“ / „Zielmarge (%)“ mit Hilfetext und Beispiel
   („leer = Shop-Vorgabe 25 % / 30 %“), Platzhalter mit dem Wert der Einstellung, Zeile mit den geltenden Schwellen und
   ihrer Herkunft. Neue Kalkulationen legen beide Felder leer an (vorher 20/30).
-- **Vorschlag:** MAX(bisheriger VK; EK ÷ (1 − Zielmarge)) auf Cent bzw. auf die Rundung der Kalkulation aufgerundet;
+- **Vorschlag:** MAX(bisheriger VK; EK ÷ (1 − Zielmarge)) auf Cent (aufgerundet, wenn kaufmännisch gerundet die
+  Zielmarge verfehlt würde: EK 0,10 → 0,15 statt 0,14) bzw. auf die Rundung der Kalkulation aufgerundet;
   ohne bisherigen VK zählt der Vorschlag der VK-Regel mit (Aufschlag 60 % auf 27,00 → 43,20). Sammelfunktion
   „VK neu vorschlagen“ (`lm-suggest-modal`, Daten aus `service/price-list.js`) für ein Material (Grund-, Mindestpreis,
   Preisanteile, VK-Preisstufen mit dem EK der Stufe) bzw. eine Kalkulation (Preisanteile, Mindest-, Einrichtungspreis,

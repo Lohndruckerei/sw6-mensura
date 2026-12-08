@@ -52,6 +52,9 @@ test('Vorschlag MAX(VK; EK ÷ (1 − Zielmarge)): Sollwerte', () => {
     // ohne VK: VK-Regel zählt mit (Aufschlag 60 % → 43,20 statt 38,57)
     assert.equal(lib.suggestSale(27, { ...global, saleRule: 'markup', saleRuleValue: 60 }, null), 43.2);
     assert.equal(lib.suggestSale(27, { ...global, saleRule: 'margin', saleRuleValue: 25 }, null), 38.57);
+    // kleine Beträge: aufrunden, wenn kaufmännisch gerundet die Zielmarge verfehlt würde
+    assert.equal(lib.suggestSale(0.10, free, 0.13), 0.15);
+    assert.equal(lib.suggestSale(0.25, free, 0.35), 0.36);
     // Rundung der Kalkulation: aufrunden auf 0,10
     assert.equal(lib.suggestSale(27, { ...free, priceRounding: 0.1 }, 20), 38.6);
 });
