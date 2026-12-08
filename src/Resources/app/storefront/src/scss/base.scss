@@ -300,6 +300,9 @@ details.lm-summary > dl { margin-top: .625rem; }
 .lm-tile__price.is-current { color: var(--bs-secondary-color); font-weight: 400; }
 .lm-tile__price.is-cheaper { color: var(--bs-success); }
 .lm-tile__from { opacity: .8; }
+/* Mindestformat je Option („ab 150 × 150 mm“): ruhiger Hinweis; statt Preis (Kacheln) nicht kursiv */
+.lm-tile__min { color: var(--bs-secondary-color); }
+.lm-tile__na.lm-tile__min { font-style: normal; }
 /* Liste: Bild klein links, Text rechts, zwei Zeilen je Reihe */
 .lm-tv--list .lm-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
 .lm-tv--list .lm-tile { grid-template-columns: 3rem minmax(0, 1fr); column-gap: .75rem; align-items: center; padding-left: 2.25rem; }

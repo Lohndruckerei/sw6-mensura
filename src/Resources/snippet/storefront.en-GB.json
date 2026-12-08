@@ -67,7 +67,10 @@
       },
       "option": {
         "none": "none",
-        "choose": "Please choose"
+        "choose": "Please choose",
+        "minBoth": "from %width% × %height% mm",
+        "minWidth": "from %width% mm wide",
+        "minHeight": "from %height% mm high"
       },
       "delivery": {
         "title": "Delivery",
@@ -96,7 +99,10 @@
         "format": "Set to %value% mm",
         "quantity": "Set to %value%",
         "generic": "Apply suggestion",
-        "panels": "Set to %value% panels"
+        "panels": "Set to %value% panels",
+        "formatBoth": "Set format to %width% × %height% mm",
+        "width": "Set width to %value% mm",
+        "height": "Set height to %value% mm"
       },
       "notice": {
         "title": "Your selection has been adjusted",

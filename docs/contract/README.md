@@ -204,6 +204,15 @@ Prüfung in `PriceEngine` (`MinFormat`), configurator `values[].minFormat`, alte
 `fixtures/calculate/alu-kontur-mindestformat` und `…-hoehe`. Der configurator zeigt die Grenze des Materials mit dem Preis-Hinweis;
 eine je Material abweichende Grenze prüft nur der Server.
 
+Umgesetzt (Frontend, 08.12.2026, Branch `frontend/mindestformat`): `values[].minFormat` am Wert in allen Darstellungen
+(Kompakt in der Auswahlliste, Geführt/Einfach/Kacheln als Zeile in der Kachel: „ab 150 × 150 mm“, mit einem Maß „ab 150 mm
+Höhe“ bzw. „Breite“; `minFormatText` in render.js). `option.format_min` steht mit der `message` des Backends an der Gruppe,
+dazu ein Fix-Knopf „Format auf 150 × 150 mm setzen“ bzw. „Höhe auf 150 mm setzen“, der nur die Maße aus `fix` setzt; der
+Wert bleibt gewählt und wählbar. Ansage über die Live-Region wie bei Formatfehlern; nach dem Fix liegt der Fokus an der Gruppe
+(Kompakt: Auswahlliste, Geführt/Kacheln: Kachel des gewählten Werts). Kacheln: `delta` null mit `reason` `option.format_min`
+zeigt „ab 150 × 150 mm“ statt eines Preises. Test: `tests/Frontend/min-format.test.mjs` (Beispielfälle
+`alu-kontur-mindestformat` und `…-hoehe`).
+
 ## Angebote (Entscheidung des Benutzers, 03.12.2026)
 
 Angebote und Angebots-PDF gehören zu LdOrdo, nicht zu Mensura. Die frühere Route `offer` (Stand 01.12.2026) ist aus dem
