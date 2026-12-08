@@ -316,6 +316,29 @@ schlägt den VK nur vor, er rechnet nicht still im Hintergrund.
 - Der Testrechner zeigt für eine Beispielkonfiguration EK gesamt, VK gesamt, Deckungsbeitrag in € und die Marge in %.
   Bei einer Position mit Mindestpreis ist die Marge oft deutlich höher; das wird dort sichtbar.
 
+### 3.5a Margenschutz (umg-30-5 Punkte 1–4, Fahrplan-Schritt 3, geplant 08.12.2026)
+Ziel: Die Kalkulation verliert kein Geld mehr still (Fall Stadur: VK unter EK). Sollwerte von Umgebung (07.12.2026).
+Preise im Shop werden dabei **nicht** geändert; die Beispielwerte dienen nur den Tests.
+
+**Vorhanden:** VK-Regel je Kalkulation (`saleRule`, `saleRuleValue`, `marginMin`, `marginMax`), `service/margin.js`
+(Marge, Aufschlag, Vorschlag), `lm-price-pair` mit Farbe, EK- und VK-Staffeln getrennt im `lm-tier-editor`, EK im Rechenweg.
+
+| Punkt | Kern | Arbeitsplatz |
+|---|---|---|
+| 1 Margen-Ampel | Marge je Stufe im Testrechner/Rechenweg (nur mit EK-Recht) | rot < Mindestmarge, gelb bis < Zielmarge, grün ≥ Zielmarge; an Material, Staffelstufen und Optionspreisen; Warnung beim Speichern (Speichern bleibt möglich) |
+| 2 Zielmarge | Systemeinstellung `targetMargin` 30 % und `minMargin` 25 % (config.xml); Kalkulation überschreibt (leer = global) | Vorschlag = MAX(bisheriger VK; EK ÷ (1 − Zielmarge)), Sammelfunktion „VK neu vorschlagen“ mit Vorschau |
+| 3 EK/VK auf gleichen Stufen | Prüfung: Marge je Stufe über die Vereinigung der EK- und VK-Stufen (Basis gleich) | Knopf „VK-Stufen an EK-Stufen angleichen“; Hinweis, wenn Basis oder Stufen abweichen |
+| 4 Untergrenze Gruppenpreis | Serverseitig: Satz aus Kundengruppen-Staffel/-Preis nie unter EK ÷ (1 − Mindestmarge) derselben Stufe; Rechenweg `tierSource.floor` | Gruppenstaffel zeigt, wo die Untergrenze greift |
+
+Regeln:
+- Marge = (VK − EK) ÷ VK. Ohne EK keine Ampel und keine Untergrenze.
+- Die Untergrenze gilt nur für Kundengruppen-Sätze (2c), nicht für den Basis-VK (der wird nur gewarnt).
+- EK, Marge und Untergrenze nur mit dem EK-Recht (3b); nichts davon in Store-API, Payload oder Hinweise.
+- Store-API-Form bleibt gleich; die Vertrags-Fixtures müssen unverändert bestehen (sonst Rücksprache).
+- Testwerte: stadur-5mm EK 27,00 → Vorschlag 38,57; hart-pvc-070 EK 16,10/15,10/14,10 (1/5/20 m²) → 23,00/21,57/20,14.
+
+Reihenfolge: zuerst Kern (Einstellungen, Prüfung je Stufe, Untergrenze, Tests), danach Arbeitsplatz.
+
 ### 3.6 Produktprofile: allgemeine und spezielle Produkte
 
 **Grundidee: Kalkulationen rechnen, Produkte wählen aus.** Preise, Optionen und Abhängigkeiten werden nur
