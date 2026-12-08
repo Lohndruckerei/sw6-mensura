@@ -265,6 +265,17 @@ und bestehen aus einem oder mehreren **Preisanteilen** (je EK und VK), z. B. Kon
 Dazu: Formatzugabe Breite/Höhe in mm (z. B. Hohlsaum, Beschnitt) mit Multiplikator, **Ausschlüsse**
 (Wert X nicht mit Wert Y), Preis je Material abweichend (optional), eigene Staffeln.
 
+**Mindestformat je Wert (M31-1 Punkt 1, umgesetzt 08.12.2026, Vertrag README „Mindestformat je Option“):** JSON
+`minFormat` `{width, height}` (mm, Endformat je Stück ohne Zugaben) am Optionswert, je Material über die Zuordnung
+*Kalkulation × Wert* überschreibbar (die Zeile mit Material gewinnt, `Service/Calculation/MinFormat::effective`). Ein Maß
+leer = nur das andere zählt; Werte < 1 gelten als leer. Mit `allowRotation` reicht das gedrehte Format. Zu klein →
+Fehler `option.format_min` an `options.<gruppe>` („Konturschnitt / Freiform: erst ab 100 × 100 mm“, nur ein Maß:
+„erst ab Breite 200 mm“), `fix` nur mit den zu kleinen Maßen, `valid` false; der Wert bleibt gewählt (kein stilles
+Ersetzen, Entscheidung a). `alternatives`: `delta` null mit `reason` `option.format_min`. Der configurator liefert
+`values[].minFormat` aus der Zuordnung des Materials, das auch den Preis-Hinweis liefert; eine abweichende Grenze eines
+anderen Materials prüft nur der Server. Demo: `schnitt:kontur` ab 150 × 150 (Beispielfälle `alu-kontur-mindestformat` 120 × 120 und
+`alu-kontur-mindestformat-hoehe` 200 × 120).
+
 **Bohrungen (I8, umgesetzt 05.12.2026, Vertrag README „Bohrungen“):** Optionsgruppe vom Typ `holes`, ausgewählt wie
 `standard` über Optionssets. Der Wert trägt `holePattern` (none, corners, even, top, bottom, contour) und `holeCount`
 (feste Anzahl je Stück; leer = corners 4, top/bottom 2). Die Einstellungen (Durchmesser-Liste, Vorgabe, Mindestmaß,
@@ -1017,6 +1028,7 @@ auch die übrigen Feldfehler die Zeile.
 | Optionen (Wertzeile) | Wert Name EN | `translations.en-GB.name` | sonst übernimmt ein neuer Wert den deutschen Namen |
 | Optionen | Zugabe Breite mm, Zugabe Höhe mm | `widthAdd`, `heightAdd` | `10`, auch negativ (ganze Zahl) |
 | Optionen | Faktor Breite, Faktor Höhe | `widthFactor`, `heightFactor` | `2` (Multiplikator, Zahl > 0) |
+| Optionen (Wertzeile); Optionspreise | Wert Mindestformat; Mindestformat | `minFormat` am Wert bzw. an der Zuordnung | `100x100` (mm, auch `100X100`/`100 × 100`; nur ein Maß: `100x` bzw. `x100`); leere Zelle ändert nichts. Liegt die Grenze über der größten Breite/Höhe von Kalkulation oder Material (Drehen wie die Engine), meldet der Probelauf einen Hinweis „Mindestformat über dem größten Format, Wert nie wählbar“ |
 | Optionen | Wert Badges | `translations.de-DE.badges` | `neu; beliebt` (wie „Badges“ im Blatt Materialien) |
 | Optionen | Verfügbar bis Menge, Verfügbar bis m², Verfügbar nur Material | `availability {maxQuantity, maxArea, materialIds}` | `50`, `12,5`, `mat-a; mat-b` (technische Namen, auch aus derselben Datei; unbekannt = Fehler). Gefüllte Zellen setzen ihren Schlüssel, die übrigen bleiben |
 | Optionen | Wert Bild | `mediaId` | Dateiname einer vorhandenen Shopware-Mediendatei, z. B. `laminat-matt.jpg`; bei einer URL zählt der letzte Pfadteil. Der Import lädt nichts hoch. Fehlt die Datei oder ist der Name mehrdeutig, bleibt das Bild, wie es ist (Hinweis) |

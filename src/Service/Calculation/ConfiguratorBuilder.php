@@ -152,6 +152,11 @@ final class ConfiguratorBuilder
                 if (!empty($value['optionSetId'])) {
                     $out['optionSet'] = $catalog->optionSet($value['optionSetId'])['technicalName'] ?? null;
                 }
+                // Mindestformat (Vertrag minFormat): Zuordnung des Hinweis-Materials vor Optionswert, wie der Aufpreis-Hinweis
+                $minFormat = MinFormat::effective($assignment, $value);
+                if ($minFormat !== null) {
+                    $out['minFormat'] = $minFormat;
+                }
                 if (\in_array($value['panelMode'] ?? null, ['auto', 'custom', 'individual'], true)) {
                     $out['panelMode'] = $value['panelMode'];
                 }

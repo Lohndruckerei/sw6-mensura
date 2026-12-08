@@ -6,6 +6,7 @@ namespace Lohndruckerei\Mensura\Service\Import;
 
 use Lohndruckerei\Mensura\Service\Calculation\Holes;
 use Lohndruckerei\Mensura\Service\Calculation\Layout;
+use Lohndruckerei\Mensura\Service\Calculation\MinFormat;
 use Lohndruckerei\Mensura\Service\Calculation\PrintSpec;
 use Lohndruckerei\Mensura\Service\Calculation\ShippingClass;
 
@@ -117,6 +118,8 @@ final class SortimentImport
         'Faktor Breite' => ['widthFactor', 'posfloat'],
         'Faktor Höhe' => ['heightFactor', 'posfloat'],
         'Wert Badges' => ['translations.de-DE.badges', 'list'],
+        // Mindestformat (Vertrag minFormat): „100x100“, nur ein Maß „100x“ bzw. „x100“
+        'Wert Mindestformat' => ['minFormat', 'minformat'],
     ];
 
     /** Verfügbarkeit eines Optionswerts (`availability`, KONZEPT 4 „Lieferzeit“): Spalte → Schlüssel */
@@ -328,6 +331,7 @@ final class SortimentImport
         $this->accessories($this->table($sheets, 'Zubehör', false));
         $this->logistics($this->table($sheets, 'Logistik', false));
         $this->requiredGroups();
+        $this->unreachableMinFormats();
         $this->notInTemplate($sheets);
         $this->finish();
 
@@ -957,6 +961,7 @@ final class SortimentImport
             $this->set($record, $sheet, 'active', self::bool($row['Aktiv'] ?? '') ?? true);
             $this->set($record, $sheet, 'isDefault', self::bool($row['Standard'] ?? '') ?? false);
             $this->position($record, $sheet, $row, 'Position', 'assignments', $calculation, $material . '|' . $group . '|' . $value);
+            $this->apply($record, $sheet, $row, ['Mindestformat' => ['minFormat', 'minformat']]);
             $components = [];
             foreach (self::COMPONENT_COLUMNS as $prefix => $type) {
                 $purchase = self::number($row[$prefix . ' EK'] ?? '');
@@ -1483,6 +1488,63 @@ final class SortimentImport
     }
 
     /**
+     * Hinweis (kein Fehler): Mindestformat eines Werts über dem größten Format der Kalkulation bzw. des Materials – der
+     * Wert wäre dort nie wählbar. Geprüft werden die Zuordnungen, deren Kalkulation, Material, Wert oder Zuordnung das
+     * Template enthält (Bestand + Template, Drehen wie die Engine).
+     */
+    private function unreachableMinFormats(): void
+    {
+        $merged = function (string $entity, array $rows): array {
+            foreach ($this->records[$entity] ?? [] as $key => $record) {
+                $rows[(string) $key] = array_merge($rows[(string) $key] ?? [], $record['current'], $record['desired']);
+            }
+
+            return $rows;
+        };
+        $calculations = $merged('ld_mensura_calculation', $this->state['calculations'] ?? []);
+        $materials = $merged('ld_mensura_material', $this->state['materials'] ?? []);
+        $values = [];
+        foreach ($this->state['values'] ?? [] as $group => $groupValues) {
+            foreach ($groupValues as $name => $value) {
+                $values[$group . '|' . $name] = $value;
+            }
+        }
+        $values = $merged('ld_mensura_option_value', $values);
+        $assignments = $merged('ld_mensura_calculation_option_value', $this->state['assignments'] ?? []);
+        $found = [];
+        foreach ($assignments as $key => $assignment) {
+            [$calculation, $material, $group, $value] = explode('|', (string) $key);
+            $touched = isset($this->records['ld_mensura_calculation_option_value'][$key]) || isset($this->records['ld_mensura_calculation'][$calculation])
+                || ($material !== '' && isset($this->records['ld_mensura_material'][$material])) || isset($this->records['ld_mensura_option_value'][$group . '|' . $value]);
+            $min = MinFormat::effective($assignment, $values[$group . '|' . $value] ?? null);
+            if (!$touched || $min === null || !isset($calculations[$calculation])) {
+                continue;
+            }
+            $limit = static fn (?int ...$limits): ?int => ($limits = array_filter($limits, static fn (?int $l) => $l !== null)) === [] ? null : min($limits);
+            $owners = $material !== '' ? [$material] : array_keys(array_filter($materials, static fn (array $m) => \in_array($calculation, $m['@calculations'] ?? [], true)));
+            foreach ($owners === [] ? [''] : $owners as $owner) {
+                $data = $owner === '' ? [] : ($materials[$owner] ?? []);
+                $maxWidth = $limit(self::intOrNull($calculations[$calculation]['widthMax'] ?? null), self::intOrNull($data['widthMax'] ?? null));
+                $maxHeight = $limit(self::intOrNull($calculations[$calculation]['heightMax'] ?? null), self::intOrNull($data['heightMax'] ?? null));
+                if ($maxWidth === null || $maxHeight === null) {
+                    continue; // ohne Obergrenze ist jedes Mindestformat erreichbar
+                }
+                if (!MinFormat::fits($min, $maxWidth, $maxHeight, ($calculations[$calculation]['allowRotation'] ?? true) !== false)) {
+                    $found[] = \sprintf('%s:%s bei %s%s (ab %s×%s, höchstens %d×%d)', $group, $value, $calculation, $owner === '' ? '' : '/' . $owner, $min['width'] ?? '–', $min['height'] ?? '–', $maxWidth, $maxHeight);
+                }
+            }
+        }
+        foreach (array_unique($found) as $item) {
+            $this->plan->collect('Optionspreise', 'Mindestformat über dem größten Format, Wert nie wählbar', $item);
+        }
+    }
+
+    private static function intOrNull(mixed $value): ?int
+    {
+        return is_numeric($value) ? (int) $value : null;
+    }
+
+    /**
      * Spalte „Optionsregeln“ lesen: „gruppe[@material]=modus[:wert,wert]“, mehrere Regeln mit „;“.
      * Bei restrict/fixed/hidden ist der erste Wert der Standard. null = Fehler (im Bericht).
      *
@@ -1609,6 +1671,15 @@ final class SortimentImport
                 $message = PrintSpec::violation($printColumn, $value);
                 if ($message !== null) {
                     $this->plan->error($sheet, \sprintf('%s: %s: %s', $record['label'], self::at($row, $column), $message));
+                    continue;
+                }
+                $this->set($record, $sheet, $field, $value);
+                continue;
+            }
+            if ($type === 'minformat') {
+                $value = self::minFormat($raw);
+                if ($value === null) {
+                    $this->plan->error($sheet, \sprintf('%s: %s erwartet Breite x Höhe in mm, z. B. 100x100 (nur ein Maß: 100x oder x100), nicht „%s“', $record['label'], self::at($row, $column), $raw));
                     continue;
                 }
                 $this->set($record, $sheet, $field, $value);
@@ -2036,6 +2107,23 @@ final class SortimentImport
         }
 
         return $formats === [] ? null : $formats;
+    }
+
+    /**
+     * Mindestformat aus einer Zelle: „100x100“, „100 × 100“, „100X100“, nur Breite „100x“, nur Höhe „x100“ → {width, height}
+     * (mm, je ab 1); null = ungültig.
+     *
+     * @return array{width: int|null, height: int|null}|null
+     */
+    public static function minFormat(string $raw): ?array
+    {
+        if (!preg_match('/^\s*(\d*)\s*[xX×]\s*(\d*)\s*$/u', $raw, $match) || ($match[1] === '' && $match[2] === '')) {
+            return null;
+        }
+        $width = $match[1] === '' ? null : (int) $match[1];
+        $height = $match[2] === '' ? null : (int) $match[2];
+
+        return ($width !== null && $width < 1) || ($height !== null && $height < 1) ? null : ['width' => $width, 'height' => $height];
     }
 
     /** Technischer Name aus einem Merkmalsnamen: „Haltbarkeit außen“ → haltbarkeit_aussen */
