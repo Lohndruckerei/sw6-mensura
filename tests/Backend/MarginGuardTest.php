@@ -51,6 +51,20 @@ final class MarginGuardTest extends TestCase
         self::assertTrue($check['tiers'][0]['current']);
     }
 
+    public function testRoundingLikeAdmin(): void
+    {
+        // Ampel auf die angezeigte Marge (eine Nachkommastelle): 38,57 bei EK 27,00 = 29,997 % → 30,0 % = grün
+        self::assertSame(MarginGuard::GREEN, MarginGuard::state(MarginGuard::margin(27.0, 38.57), 25.0, 30.0));
+        self::assertSame(MarginGuard::YELLOW, MarginGuard::state(29.94, 25.0, 30.0), '29,94 % → 29,9 % bleibt gelb');
+        self::assertSame(MarginGuard::RED, MarginGuard::state(24.94, 25.0, 30.0), '24,94 % → 24,9 % bleibt rot');
+        self::assertSame(MarginGuard::YELLOW, MarginGuard::state(24.95, 25.0, 30.0), '24,95 % → 25,0 % = gelb');
+
+        // kleine Beträge: kaufmännisch 0,14 (28,6 %) verfehlt die Zielmarge, aufgerundet 0,15 (33,3 %)
+        self::assertSame(0.15, MarginGuard::suggestion(0.10, null, 30.0));
+        self::assertSame(MarginGuard::GREEN, MarginGuard::state(MarginGuard::margin(0.10, 0.15), 25.0, 30.0));
+        self::assertSame(0.15, MarginGuard::suggestion(0.10, 0.141, 30.0), 'niedrigerer VK zählt nicht');
+    }
+
     public function testHartPvcTiersOverUnionOfPurchaseAndSaleSteps(): void
     {
         $data = $this->catalog();

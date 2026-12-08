@@ -336,6 +336,10 @@ Regeln:
 - EK, Marge und Untergrenze nur mit dem EK-Recht (3b); nichts davon in Store-API, Payload oder Hinweise.
 - Store-API-Form bleibt gleich; die Vertrags-Fixtures müssen unverändert bestehen (sonst Rücksprache).
 - Testwerte: stadur-5mm EK 27,00 → Vorschlag 38,57; hart-pvc-070 EK 16,10/15,10/14,10 (1/5/20 m²) → 23,00/21,57/20,14.
+- **Rundung wie Admin (08.12.2026):** Kern (`MarginGuard`) und Admin (`margin.js`) rechnen gleich. Die Ampel vergleicht die
+  angezeigte Marge auf eine Nachkommastelle (38,57 bei EK 27,00 = 29,997 % → 30,0 % = grün). Der Vorschlag wird auf den
+  Cent aufgerundet, wenn kaufmännisches Runden die Zielmarge verfehlt (EK 0,10 → 0,15 statt 0,14). Die Untergrenze
+  (EK ÷ (1 − Mindestmarge)) ist davon nicht betroffen.
 
 Reihenfolge: zuerst Kern (Einstellungen, Prüfung je Stufe, Untergrenze, Tests), danach Arbeitsplatz.
 
