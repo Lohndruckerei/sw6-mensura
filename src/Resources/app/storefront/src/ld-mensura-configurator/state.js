@@ -116,7 +116,7 @@ export function visibleGroups(data, state) {
         // maßgeblich ist die Liste des Backends; eine Gruppe, zu der ein Fehler gemeldet ist (z. B. option.choose),
         // bleibt aber immer sichtbar – sonst könnte der Kunde sie nicht wählen
         const backend = state.result.activeGroups;
-        const errored = new Set((state.result.errors || []).map((e) => String(e.field || '').replace(/^options\./, '')));
+        const errored = new Set((state.result.errors || []).map((e) => String(e.field || '').replace(/^(options|inputs)\./, '')));
         names = [...local.filter((n) => backend.includes(n) || errored.has(n)), ...backend.filter((n) => !local.includes(n))];
     }
     return names.map((n) => getGroup(data, n)).filter((g) => g && g.mode !== 'hidden' && g.type !== 'delivery');
@@ -188,11 +188,82 @@ export function localErrors(data, config, analysis = null) {
         errors.push({ code: 'quantity.max', field: 'perMotif', fix: { perMotif: Math.max(1, Math.floor(l.maxQuantity / config.motifs)) }, limit: l.maxQuantity, local: true });
     }
     // Pflichtgruppe ohne Wert (Gruppe ohne Vorauswahl): der Kunde muss wählen – wie Backend-Fehler option.choose
-    for (const name of activeGroupNames(data, config)) {
+    const active = activeGroupNames(data, config);
+    for (const name of active) {
         const group = getGroup(data, name);
         if (group?.required && group.mode !== 'hidden' && !config.options?.[name]) errors.push({ code: 'option.choose', field: `options.${name}`, group: name, local: true });
     }
-    return [...errors, ...holeErrors(data, config, analysis)];
+    return [...errors, ...inputErrors(data, config, active), ...holeErrors(data, config, analysis)];
+}
+
+/* ---------- Farbfelder und freie Eingabe (Vertrag „Farbfelder und freie Eingabe – swatches, input“) ---------- */
+
+/** Darstellung als Farbfelder (`displayType: swatches`); sonst verhält sich die Gruppe wie eine Auswahlliste */
+export const isSwatchGroup = (group) => group?.displayType === 'swatches' && group.type !== 'format' && group.type !== 'delivery';
+
+/** Höchstlänge einer Eingabe im Zustand (Schutz; maßgeblich ist `input.maxLength` bzw. das Backend) */
+const INPUT_HARD_MAX = 1000;
+
+/**
+ * Eingabefeld zum gewählten Wert einer Gruppe: `values[].input` mit Beschriftung (ohne = Name des Werts), sonst null.
+ * Nur Gruppen vom Typ standard (der Server liefert `input` ohnehin nur dort).
+ */
+export function inputSpec(data, config, name) {
+    const group = getGroup(data, name);
+    if (!group || (group.type && group.type !== 'standard')) return null;
+    const value = findValue(group, config.options?.[name]);
+    const spec = value?.input;
+    if (!spec || typeof spec !== 'object') return null;
+    return { ...spec, label: spec.label || value.name, group, value };
+}
+
+/** Text so, wie ihn das Backend nimmt: Leerzeichen am Rand entfernt */
+export const cleanInput = (text) => String(text ?? '').trim();
+
+/**
+ * Prüfung wie im Backend (sofortige Rückmeldung): leer bei Pflicht → option.input_required; Steuerzeichen, zu lang
+ * (Zeichen, nicht Bytes) oder unpassend zu `pattern` (ganzer Text) → option.input_invalid; sonst null.
+ */
+export function inputProblem(spec, text) {
+    if (!text) return spec?.required ? 'option.input_required' : null;
+    // eslint-disable-next-line no-control-regex
+    if (/[\u0000-\u001f\u007f]/.test(text)) return 'option.input_invalid';
+    if (Number.isInteger(spec?.maxLength) && [...text].length > spec.maxLength) return 'option.input_invalid';
+    if (spec?.pattern) {
+        let re = null;
+        try { re = new RegExp(`^(?:${spec.pattern})$`); } catch (e) { re = null; /* unbekanntes Muster: das Backend entscheidet */ }
+        if (re && !re.test(text)) return 'option.input_invalid';
+    }
+    return null;
+}
+
+/** Eingaben für configuration.inputs: nur zu aktiven Gruppen, deren gewählter Wert `input` hat, ohne leere; sonst null */
+export function inputsInput(data, config, active = activeGroupNames(data, config)) {
+    const out = {};
+    for (const name of active) {
+        if (!inputSpec(data, config, name)) continue;
+        const text = cleanInput(config.inputs?.[name]);
+        if (text) out[name] = text;
+    }
+    return Object.keys(out).length ? out : null;
+}
+
+/** Fehler zu den Eingaben (wie Backend: field `inputs.<gruppe>`) */
+export function inputErrors(data, config, active = activeGroupNames(data, config)) {
+    const errors = [];
+    for (const name of active) {
+        const spec = inputSpec(data, config, name);
+        if (!spec || spec.group.mode === 'hidden') continue;
+        const code = inputProblem(spec, cleanInput(config.inputs?.[name]));
+        if (code) errors.push({ code, field: `inputs.${name}`, group: name, label: spec.label, valueName: spec.value.name, maxLength: Number.isInteger(spec.maxLength) ? spec.maxLength : null, local: true });
+    }
+    return errors;
+}
+
+/** Eingaben aus Link, Wiederbestellen oder Teil-Konfiguration: nur Texte, gekürzt */
+function normalizeInputs(inputs) {
+    if (!inputs || typeof inputs !== 'object' || Array.isArray(inputs)) return {};
+    return Object.fromEntries(Object.entries(inputs).filter(([k, v]) => k && (typeof v === 'string' || typeof v === 'number')).map(([k, v]) => [k, String(v).slice(0, INPUT_HARD_MAX)]));
 }
 
 /* ---------- Bohrungen (I8, Vertrag docs/contract/README.md „Bohrungen“) ---------- */
@@ -349,6 +420,9 @@ export function toConfiguration(state) {
     if (panelization) out.panelization = panelization;
     const holes = holesInput(data, config, state.holeAnalysis, active);
     if (holes) out.holes = holes;
+    // freie Eingabe zum gewählten Wert (Sonderfarbe …); ändert nie den Preis, wird aber serverseitig geprüft
+    const inputs = inputsInput(data, config, active);
+    if (inputs) out.inputs = inputs;
     // „Gleiche Einstellungen wie Best.-Nr. …“ (N3): nur der Bezug, Format/Material/Optionen bleiben die eigenen
     const repeatOf = repeatOfConfiguration(config.repeatOf);
     if (repeatOf) out.repeatOf = repeatOf;
@@ -421,6 +495,9 @@ export const FIELD_PATHS = {
     holeCount: 'holes.count', holeDiameter: 'holes.diameterMm', holeEdge: 'holes.edgeMm',
 };
 
+/** Pfad zu einem Feld; die freie Eingabe hängt an ihrer Gruppe (data-lm-group) → „inputs.<gruppe>“ */
+export const fieldPathOf = (field, group = null) => FIELD_PATHS[field] || (field === 'optionInput' && group ? `inputs.${group}` : null);
+
 export const currentHints = (state) => (isFresh(state) ? state.result.hints || [] : []);
 
 export function canOrder(state) {
@@ -454,6 +531,8 @@ function initialConfig(data, partial) {
         conditionalGroups: conditionalGroupNames(data).filter((n) => partial?.options?.[n]),
         panelization: partial?.panelization ? { ...partial.panelization } : {},
         holes: partial?.holes ? normalizeHolesPatch({}, partial.holes) : {},
+        // freie Eingaben je Gruppe (Text wie getippt; bleibt beim Wechsel des Werts für die Rückkehr erhalten)
+        inputs: normalizeInputs(partial?.inputs),
         // Bezug auf eine frühere Position (N3); Prüfung beim Server
         repeatOf: normalizeRepeatOf(partial?.repeatOf),
     };
@@ -513,6 +592,8 @@ export function createState(data, { initial = null, layout = null, step = null, 
         editing: null,
         // Wahlfeld „Gleiche Einstellungen wie …“ (repeat.js): Liste, Eingabe von Hand, Meldung – nur Anzeige
         repeat: initialRepeatUi(),
+        // Suche in Farbfeldern je Gruppe – nur Anzeige
+        swatchSearch: {},
     };
 }
 
@@ -527,6 +608,7 @@ function setPath(config, path, value) {
     else if (parts[0] === 'materialId') next.materialId = String(value);
     else if (parts[0] === 'panelization' && parts.length === 2) next.panelization = normalizePanelPatch({ ...config.panelization }, { [parts[1]]: value });
     else if (parts[0] === 'holes' && parts.length === 2) next.holes = normalizeHolesPatch(config.holes, { [parts[1]]: value });
+    else if (parts[0] === 'inputs' && parts.length === 2) next.inputs = { ...(config.inputs || {}), [parts[1]]: String(value ?? '').slice(0, INPUT_HARD_MAX) };
     return next;
 }
 
@@ -557,7 +639,7 @@ function withFormatGroup(data, state, config) {
 }
 
 /** Aktionen, die die Konfiguration ändern (→ neue Preisberechnung). */
-export const CONFIG_ACTIONS = new Set(['material', 'format', 'rotate', 'motifs', 'perMotif', 'option', 'delivery', 'matrix', 'fix', 'restore', 'reference', 'panelization', 'holes', 'holeAnalysis', 'repeatOf']);
+export const CONFIG_ACTIONS = new Set(['material', 'format', 'rotate', 'motifs', 'perMotif', 'option', 'delivery', 'matrix', 'fix', 'restore', 'reference', 'panelization', 'holes', 'holeAnalysis', 'repeatOf', 'input']);
 
 export function apply(state, action) {
     const { data } = state;
@@ -646,6 +728,11 @@ export function apply(state, action) {
         }
         case 'reference':
             return { ...state, config: { ...state.config, reference: String(action.value || '').slice(0, 255) } };
+        case 'input': {
+            // freie Eingabe zum gewählten Wert (z. B. Farbnummer bei Sonderfarbe); Preis bleibt gleich, Prüfung beim Server
+            if (!getGroup(data, action.group)) return state;
+            return { ...state, config: { ...state.config, inputs: { ...(state.config.inputs || {}), [action.group]: String(action.value ?? '').slice(0, INPUT_HARD_MAX) } } };
+        }
         case 'repeatOf':
             // Bezug auf eine frühere Position setzen bzw. entfernen (null); Format, Material und Optionen bleiben
             return { ...state, config: { ...state.config, repeatOf: normalizeRepeatOf(action.value) } };
@@ -671,7 +758,7 @@ export function apply(state, action) {
             // komplette Auswahl übernehmen (URL-Hash, Wiederbestellen); unbekannte Werte normalisiert das Backend
             const chosen = Boolean(action.layout) || Boolean(state.layoutChosen);
             const fresh = createState(data, { initial: action.config, layout: action.layout || (chosen ? state.layout : null), layoutChosen: chosen, step: action.step || state.step });
-            return { ...fresh, gross: state.gross, artwork: state.artwork || null, holeAnalysis: state.holeAnalysis || null, repeat: state.repeat || fresh.repeat };
+            return { ...fresh, gross: state.gross, swatchSearch: state.swatchSearch || {}, artwork: state.artwork || null, holeAnalysis: state.holeAnalysis || null, repeat: state.repeat || fresh.repeat };
         }
         case 'layout': {
             if (!LAYOUTS.includes(action.value)) return state;
@@ -682,6 +769,9 @@ export function apply(state, action) {
             return { ...state, step: normalizeStep(action.key) };
         case 'gross':
             return { ...state, gross: Boolean(action.value) };
+        case 'swatchSearch':
+            // Suche in den Farbfeldern (nur Anzeige)
+            return { ...state, swatchSearch: { ...(state.swatchSearch || {}), [action.group]: String(action.value ?? '').slice(0, 100) } };
         case 'tilesView':
             return { ...state, tilesView: TILES_VIEWS.includes(action.value) ? action.value : null };
         case 'editing':
@@ -779,7 +869,8 @@ export function tilesAutoGroup(data, state, g) {
     if (g.mode === 'fixed') return true;
     const material = materialById(data, state.config.materialId);
     const values = allowedValues(g, material);
-    if (values.length !== 1 || g.type === 'holes') return false;
+    // ein einziger Wert mit freier Eingabe muss gefragt werden (Textfeld)
+    if (values.length !== 1 || g.type === 'holes' || values[0].input) return false;
     return Boolean(g.required) || Boolean(defaultValue(data, g.technicalName, material));
 }
 
@@ -864,6 +955,8 @@ export function encodeHash(state) {
     // „Gleiche Einstellungen wie …“: rp=<Best.-Nr.>-<Pos.> (N3); die Prüfung macht der Server
     const rp = repeatHashValue(config.repeatOf);
     if (rp) p.set('rp', rp);
+    // freie Eingaben (kurz, z. B. Farbnummer): ohne sie ließe sich Bearbeiten/Wiederbestellen nicht bestellen
+    for (const [name, text] of Object.entries(inputsInput(data, config) || {})) p.set(`i.${name}`, text);
     return HASH_PREFIX + p.toString();
 }
 
@@ -875,6 +968,8 @@ export function decodeHash(data, hash) {
     const int = (k) => (p.has(k) && /^\d+$/.test(p.get(k)) ? Number(p.get(k)) : undefined);
     const options = {};
     for (const [k, v] of p.entries()) if (k.startsWith('o.') && v) options[k.slice(2)] = v;
+    const inputs = {};
+    for (const [k, v] of p.entries()) if (k.startsWith('i.') && k.length > 2 && v) inputs[k.slice(2)] = v;
     const config = {
         materialId: material?.id,
         format: { width: int('w'), height: int('h') },
@@ -895,6 +990,7 @@ export function decodeHash(data, hash) {
         ].filter(([, v]) => v !== undefined)),
         // rp=10362-1 (auch „10362 - 1“): Bezug vorbelegen; ungültig = kein Bezug
         repeatOf: parseRepeatInput(p.get('rp')) || undefined,
+        inputs,
     };
     return { config, layout: p.get('v') || null, step: p.get('s') || null };
 }

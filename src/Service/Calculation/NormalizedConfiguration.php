@@ -60,6 +60,14 @@ final class NormalizedConfiguration
     public ?array $holes = null;
     public int|float $holesPerPiece = 0;
 
+    /**
+     * Freie Eingabe (Vertrag configuration.inputs): groupId → geprüfter Text, nur Gruppen, deren gewählter Wert `input`
+     * hat; Reihenfolge wie options. Nie Einfluss auf den Preis.
+     *
+     * @var array<string, string>
+     */
+    public array $inputs = [];
+
     public ?string $reference = null;
     /**
      * „Einstellungen wie Best.-Nr. …“ (N3): Eingabe (RepeatOf::parse) und geprüfter Bezug. `repeatOf` setzt nur der
@@ -139,6 +147,16 @@ final class NormalizedConfiguration
         }
         if ($this->holesInput !== null) {
             $result['holes'] = $this->holesInput;
+        }
+        if ($this->inputs !== []) {
+            $inputs = [];
+            foreach ($this->inputs as $groupId => $text) {
+                $group = $catalog->group($groupId);
+                if ($group !== null) {
+                    $inputs[$group['technicalName']] = $text;
+                }
+            }
+            $result['inputs'] = (object) $inputs;
         }
         if ($this->reference !== null) {
             $result['reference'] = $this->reference;

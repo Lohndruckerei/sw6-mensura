@@ -47,7 +47,8 @@ class CatalogLoader
         'id', 'optionGroupId', 'technicalName', 'name', 'description', 'badges', 'position', 'widthAdd', 'heightAdd',
         'widthFactor', 'heightFactor', 'deliveryDays', 'width', 'height', 'optionSetId', 'exclusions', 'availability',
         'supplierCodes', 'printMargin', 'panelMode', 'minDeliveryDays', 'shippingClass', 'holePattern', 'holeCount',
-        'printSides', 'printWhite', 'printWhiteOrder', 'minFormat',
+        'printSides', 'printWhite', 'printWhiteOrder', 'minFormat', 'color', 'colorCode', 'input', 'inputLabel', 'inputPlaceholder',
+        'inputHelpText',
     ];
     private const ASSIGNMENT_FIELDS = ['id', 'optionValueId', 'materialId', 'active', 'isDefault', 'position', 'priceComponents', 'tiers', 'conditions', 'printMargin', 'minFormat'];
     private const PROFILE_FIELDS = [
@@ -340,6 +341,12 @@ class CatalogLoader
         }
         if (\array_key_exists('name', $data) && $data['name'] === null && $entity->has('translated')) {
             $data['name'] = $entity->getTranslation('name');
+        }
+        // Texte der freien Eingabe: wie name mit Rückfall auf die Standardsprache
+        foreach (['inputLabel', 'inputPlaceholder', 'inputHelpText'] as $field) {
+            if (\array_key_exists($field, $data) && $data[$field] === null && $entity->has('translated')) {
+                $data[$field] = $entity->getTranslation($field);
+            }
         }
 
         return $data;

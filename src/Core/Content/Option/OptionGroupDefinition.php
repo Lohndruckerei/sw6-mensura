@@ -27,7 +27,7 @@ use Shopware\Core\Framework\DataAbstractionLayer\FieldCollection;
  * - `type`: `standard` oder `delivery` (Werte tragen Werktage; Mensura errechnet den Liefertermin)
  * - `scope`: `position` (je Position wählbar) oder `supplier` (eine Wahl für alle Positionen eines
  *   Lieferanten – wird im Warenkorb erzwungen, sobald so eingestellt)
- * - `displayType`: select, tiles, radio, checkbox, number
+ * - `displayType`: select, tiles, radio, checkbox, number, multi, swatches (Farbfelder mit Suche, Vertrag 08.12.2026)
  */
 class OptionGroupDefinition extends EntityDefinition
 {
@@ -36,7 +36,7 @@ class OptionGroupDefinition extends EntityDefinition
     /** format = Festformate (Werte mit Breite/Höhe, z. B. DIN A0–A2), holes = Bohrungen (Werte mit Bohrbild) */
     public const TYPES = ['standard', 'delivery', 'format', 'holes'];
     public const SCOPES = ['position', 'supplier'];
-    public const DISPLAY_TYPES = ['select', 'tiles', 'radio', 'checkbox', 'number', 'multi'];
+    public const DISPLAY_TYPES = ['select', 'tiles', 'radio', 'checkbox', 'number', 'multi', 'swatches'];
 
     public function getEntityName(): string
     {

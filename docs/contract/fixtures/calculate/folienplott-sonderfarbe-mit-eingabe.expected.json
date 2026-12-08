@@ -1,0 +1,42 @@
+{
+    "apiVersion": 1,
+    "valid": true,
+    "errors": [],
+    "hints": [],
+    "configuration": {
+        "schema": 1,
+        "productId": "0194e1a0000070008000000000000a03",
+        "materialId": "0194e1a0000070008000000000000b04",
+        "format": {
+            "width": 1000,
+            "height": 500
+        },
+        "motifs": 1,
+        "perMotif": 4,
+        "options": {
+            "folienfarbe": "sonderfarbe"
+        },
+        "inputs": {
+            "folienfarbe": "751-031"
+        }
+    },
+    "activeGroups": [
+        "folienfarbe"
+    ],
+    "price": {
+        "total": 51.0,
+        "perPiece": 12.75,
+        "perSqm": 25.5,
+        "quantity": 4,
+        "area": 2.0,
+        "areas": {
+            "piece": 0.5,
+            "total": 2.0,
+            "billed": 2.0,
+            "minArea": null,
+            "rounding": null
+        },
+        "minimumApplied": false,
+        "currency": "EUR"
+    }
+}

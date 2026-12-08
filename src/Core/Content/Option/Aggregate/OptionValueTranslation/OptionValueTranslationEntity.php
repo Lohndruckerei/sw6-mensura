@@ -67,4 +67,39 @@ class OptionValueTranslationEntity extends TranslationEntity
     {
         $this->badges = $badges;
     }
+
+    // Freie Eingabe (Migration1794201100OptionInput)
+    protected ?string $inputLabel = null;
+    protected ?string $inputPlaceholder = null;
+    protected ?string $inputHelpText = null;
+
+    public function getInputLabel(): ?string
+    {
+        return $this->inputLabel;
+    }
+
+    public function setInputLabel(?string $inputLabel): void
+    {
+        $this->inputLabel = $inputLabel;
+    }
+
+    public function getInputPlaceholder(): ?string
+    {
+        return $this->inputPlaceholder;
+    }
+
+    public function setInputPlaceholder(?string $inputPlaceholder): void
+    {
+        $this->inputPlaceholder = $inputPlaceholder;
+    }
+
+    public function getInputHelpText(): ?string
+    {
+        return $this->inputHelpText;
+    }
+
+    public function setInputHelpText(?string $inputHelpText): void
+    {
+        $this->inputHelpText = $inputHelpText;
+    }
 }

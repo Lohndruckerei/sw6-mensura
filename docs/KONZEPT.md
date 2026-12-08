@@ -285,6 +285,25 @@ Import-Probelauf (kleinere Obergrenze von Kalkulation und Material, Zeile ohne M
 Kalkulation, Drehen wie die Engine, ohne Obergrenze kein Hinweis): `service/min-format.js`, Test
 `tests/Backend/min-format.test.mjs`.
 
+**Farbfelder und freie Eingabe (M31-1 Punkt 3, umgesetzt im Kern 08.12.2026, Vertrag README „Farbfelder und freie
+Eingabe“):** Darstellung `swatches` an der Optionsgruppe (Farbfelder mit Suche, sonst wie `select`). Am Optionswert
+`color` (`#rrggbb`, nur Anzeige) und `colorCode` (Hersteller-Farbnummer, z. B. Oracal `751-031`; im configurator `code`,
+bewusst getrennt vom Kürzel `code` der Artikelnummer). **Freie Eingabe** am Wert: `input` JSON `{required, maxLength,
+pattern}` (gesetzt = Textfeld, Vorgabe 60 Zeichen, höchstens 200), Beschriftung, Platzhalter und Hilfetext übersetzbar
+(`inputLabel`, `inputPlaceholder`, `inputHelpText`; ohne Beschriftung gilt der Name des Werts). Nur Gruppen vom Typ
+`standard`, nicht ausgeblendete Gruppen. Die Engine nimmt `configuration.inputs` nur zu gewählten Werten mit `input`
+(andere fallen still weg), trimmt die Ränder und nimmt keine Steuer- oder unsichtbaren Formatzeichen an; Fehler
+`option.input_required` bzw. `option.input_invalid` an `inputs.<gruppe>` (Text de/en mit Grund: zu lang, Zeichen,
+Format), `valid` false. **Muster:** Der ganze Text muss passen (wie HTML `pattern`), ohne Flags. Erlaubt ist nur eine
+Teilmenge, die in ECMAScript und PCRE gleich wirkt und nicht katastrophal zurücksetzt (`Service/Calculation/OptionInput`):
+keine Rückverweise, Lookarounds, benannten Gruppen, POSIX-Klassen oder Possessiv-Quantoren, keine wiederholte Gruppe mit
+Wiederholung oder Alternative darin (`(a+)+`, `(a|b)*`), `{n,m}` bis 200, höchstens 200 Zeichen. Ungültige Muster weist
+`OptionInputValidator` beim Speichern (Administration, API) und der Import ab; zur Laufzeit prüft die Engine zuerst die
+Länge und begrenzt das Zurücksetzen von PCRE. Der Preis hängt nie vom Text ab. Payload `options[].input` und
+Schnappschuss (`configuration.inputs`) tragen den geprüften Text, die Liste früherer Positionen (`repeatOf`) auch;
+nicht in der `sku`. Demo: Produkt Folienplott (`0194e1a0…a03`, Oracal 751C, Gruppe `folienfarbe` mit 4 Farben und
+„Sonderfarbe“ mit Pflicht-Eingabe, Beispielfälle `folienplott-sonderfarbe-ohne-eingabe` und `…-mit-eingabe`).
+
 **Bohrungen (I8, umgesetzt 05.12.2026, Vertrag README „Bohrungen“):** Optionsgruppe vom Typ `holes`, ausgewählt wie
 `standard` über Optionssets. Der Wert trägt `holePattern` (none, corners, even, top, bottom, contour) und `holeCount`
 (feste Anzahl je Stück; leer = corners 4, top/bottom 2). Die Einstellungen (Durchmesser-Liste, Vorgabe, Mindestmaß,
@@ -1038,6 +1057,10 @@ auch die übrigen Feldfehler die Zeile.
 | Optionen | Zugabe Breite mm, Zugabe Höhe mm | `widthAdd`, `heightAdd` | `10`, auch negativ (ganze Zahl) |
 | Optionen | Faktor Breite, Faktor Höhe | `widthFactor`, `heightFactor` | `2` (Multiplikator, Zahl > 0) |
 | Optionen (Wertzeile); Optionspreise | Wert Mindestformat; Mindestformat | `minFormat` am Wert bzw. an der Zuordnung | `100x100` (mm, auch `100X100`/`100 × 100`; nur ein Maß: `100x` bzw. `x100`); leere Zelle ändert nichts. Liegt die Grenze über der größten Breite/Höhe von Kalkulation oder Material (Drehen wie die Engine), meldet der Probelauf einen Hinweis „Mindestformat über dem größten Format, Wert nie wählbar“ |
+| Optionen (Gruppenzeile) | Darstellung | `displayType` | feste Werte `select`, `tiles`, `radio`, `checkbox`, `number`, `multi`, `swatches` (Farbfelder) |
+| Optionen (Wertzeile) | Wert Farbe; Wert Code | `color`; `colorCode` | `#d4202c` (wird klein geschrieben, sonst Fehler); `751-031` (Hersteller-Nummer, nicht das Kürzel der Artikelnummer) |
+| Optionen (Wertzeile) | Wert Eingabe, Wert Eingabe EN, Wert Eingabe Beispiel | `translations.de-DE.inputLabel`, `translations.en-GB.inputLabel`, `translations.de-DE.inputPlaceholder` | `Farbnummer`, `Colour number`, `751-031`; gefüllt = der Wert hat eine freie Eingabe |
+| Optionen (Wertzeile) | Wert Eingabe Pflicht, Wert Eingabe max. Zeichen, Wert Eingabe Muster | `input {required, maxLength, pattern}` | `ja`, `20` (1–200, Vorgabe 60), `[0-9]{3}-[0-9]{3}` (ganzer Text; unsichere Muster wie `(a+)+` sind ein Fehler). Gefüllte Zellen setzen ihren Schlüssel, die übrigen bleiben; jede gefüllte Eingabe-Spalte schaltet die freie Eingabe ein |
 | Optionen | Wert Badges | `translations.de-DE.badges` | `neu; beliebt` (wie „Badges“ im Blatt Materialien) |
 | Optionen | Verfügbar bis Menge, Verfügbar bis m², Verfügbar nur Material | `availability {maxQuantity, maxArea, materialIds}` | `50`, `12,5`, `mat-a; mat-b` (technische Namen, auch aus derselben Datei; unbekannt = Fehler). Gefüllte Zellen setzen ihren Schlüssel, die übrigen bleiben |
 | Optionen | Wert Bild | `mediaId` | Dateiname einer vorhandenen Shopware-Mediendatei, z. B. `laminat-matt.jpg`; bei einer URL zählt der letzte Pfadteil. Der Import lädt nichts hoch. Fehlt die Datei oder ist der Name mehrdeutig, bleibt das Bild, wie es ist (Hinweis) |

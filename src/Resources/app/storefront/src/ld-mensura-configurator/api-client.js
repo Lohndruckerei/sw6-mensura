@@ -8,7 +8,7 @@
  *   addToCart(configuration) → {ok: true, cart} bzw. {ok: false, result}
  */
 
-import { activeGroupNames, allowedValues, configKey, defaultValue, deliveryGroup, findValue, getGroup, holesInput, localErrors, materialById } from './state.js';
+import { activeGroupNames, allowedValues, configKey, defaultValue, deliveryGroup, findValue, getGroup, holesInput, inputProblem, inputSpec, inputsInput, localErrors, materialById } from './state.js';
 
 /** Meldungen zu Bohrungen im Beispielmodus (im Shop kommen die Texte vom Backend) */
 const FIXTURE_HOLE_TEXT = {
@@ -263,11 +263,17 @@ export class FixtureClient {
         const analysis = configuration.holes?.source === 'auto' && configuration.holes.count ? { count: configuration.holes.count } : null;
         const errors = localErrors(data, config, analysis).map((e) => {
             if (e.code === 'option.choose') return { code: e.code, message: `Bitte ${getGroup(data, e.group)?.name || e.group} wählen`, field: e.field };
+            // freie Eingabe: Text wie im Backend („Sonderfarbe: Bitte „Farbnummer“ angeben“)
+            if (e.code === 'option.input_required') return { code: e.code, message: `${e.valueName}: Bitte „${e.label}“ angeben`, field: e.field };
+            if (e.code === 'option.input_invalid') return { code: e.code, message: `${e.valueName}: „${e.label}“ ist ungültig`, field: e.field };
             if (e.code.startsWith('hole.')) return { code: e.code, message: FIXTURE_HOLE_TEXT[e.code] || e.code, field: e.field, fix: e.fix };
             const dim = e.field === 'format.width' ? 'Breite' : e.field === 'format.height' ? 'Höhe' : 'Menge';
             const word = e.code.endsWith('_min') ? 'mindestens' : 'höchstens';
             return { code: e.code, message: `${material.name}: ${dim} ${word} ${e.limit.toLocaleString('de-DE')}${e.field.startsWith('format') ? ' mm' : ''}`, field: e.field, fix: e.fix };
         });
+        // wie das Backend: nur gültige Eingaben zu Werten mit `input` stehen in der normalisierten Konfiguration
+        const inputs = Object.fromEntries(Object.entries(inputsInput(data, config, active) || {}).filter(([name, text]) => !inputProblem(inputSpec(data, config, name), text)));
+        if (Object.keys(inputs).length) config.inputs = inputs; else delete config.inputs;
         const holes = holesInput(data, config, analysis, active);
         if (holes?.source === 'auto' && holes.count == null) hints.push({ code: 'hole.count_pending', message: FIXTURE_HOLE_TEXT['hole.count_pending'], field: 'holes.count' });
         const result = { apiVersion: 1, valid: errors.length === 0, errors, hints, configuration: config, activeGroups: active };

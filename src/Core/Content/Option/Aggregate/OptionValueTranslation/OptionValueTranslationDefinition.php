@@ -43,6 +43,10 @@ class OptionValueTranslationDefinition extends EntityTranslationDefinition
             (new StringField('name', 'name'))->addFlags(new Required()),
             new LongTextField('description', 'description'),
             new JsonField('badges', 'badges'),
+            // Freie Eingabe (Migration1794201100OptionInput): Beschriftung, Platzhalter, Hilfetext
+            new StringField('input_label', 'inputLabel'),
+            new StringField('input_placeholder', 'inputPlaceholder'),
+            new LongTextField('input_help_text', 'inputHelpText'),
             new CustomFields(),
         ]);
     }

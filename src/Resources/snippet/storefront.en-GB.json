@@ -33,7 +33,9 @@
         "holeSource": "Automatic: we count the drill contour (spot colour “Bohrung”) in your print file. Enter myself: you state the number per piece, e.g. 8.",
         "holeDiameter": "Drilled diameter. At least %min% mm. Example: 5 mm for M4 screws.",
         "holeEdge": "Distance from the centre of the hole to the edge. Without input %mm% mm – it grows with the diameter to at least %factor% × Ø so nothing breaks out, e.g. 16 mm for Ø 8 mm.",
-        "repeat": "Printing and colours as in a previous order, e.g. so your logo looks exactly the same again. Format, material and motif may differ. Given as order number - item, e.g. 10362 - 1."
+        "repeat": "Printing and colours as in a previous order, e.g. so your logo looks exactly the same again. Format, material and motif may differ. Given as order number - item, e.g. 10362 - 1.",
+        "swatches": "Choose a colour. Each swatch shows its name and number, e.g. White 751-010. Colours on screen are only a guide.",
+        "input": "Your details for “%value%”, e.g. a colour number. It does not change the price."
       },
       "layout": {
         "label": "View",
@@ -93,7 +95,10 @@
         "holeCountRange": "Please enter %min% to %max% holes.",
         "holeDiameterMin": "Diameter at least %limit% mm.",
         "holeEdgeMin": "Edge distance at least %limit% mm.",
-        "holeEdgeTooLarge": "With this edge distance the holes do not fit the format."
+        "holeEdgeTooLarge": "With this edge distance the holes do not fit the format.",
+        "inputRequired": "%value%: Please enter “%label%”.",
+        "inputInvalid": "%value%: “%label%” is not possible like this – please check.",
+        "inputInvalidMax": "%value%: “%label%” is not possible like this – please check (at most %max% characters)."
       },
       "fix": {
         "format": "Set to %value% mm",
@@ -291,6 +296,16 @@
         "auto": "only option",
         "toSummary": "Continue to overview",
         "sum": "Total: %price% %mode%"
+      },
+      "swatch": {
+        "search": "Search %group%",
+        "searchPlaceholder": "Search colour or number, e.g. 751-031",
+        "count": "%count% of %total% colours",
+        "empty": "No colour found. Check the spelling or choose “Special colour” if offered."
+      },
+      "input": {
+        "required": "(required)",
+        "optional": "(optional)"
       }
     },
     "lineItem": {

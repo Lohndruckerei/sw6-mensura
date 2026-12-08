@@ -334,6 +334,8 @@ final class PriceEngine
         $this->checkFormat($config, $calculation, $material, $limits, $messages);
         // Mindestformat je gewähltem Wert (Vertrag minFormat): Fehler, nie stilles Ersetzen
         $this->checkMinFormats($config, $catalog, $limits, $messages);
+        // Freie Eingabe (Vertrag inputs): nur zu gewählten Werten mit input, nach Teilung (ausgeblendete Gruppen fallen weg)
+        $this->applyInputs($config, $catalog, \is_array($input['inputs'] ?? null) ? $input['inputs'] : [], $messages);
 
         // Menge prüfen
         $profile = $catalog->profile();
@@ -813,6 +815,49 @@ final class PriceEngine
                 'options.' . ($group['technicalName'] ?? $groupId),
                 $fix,
             );
+        }
+    }
+
+    /**
+     * Freie Eingabe (Vertrag `configuration.inputs`, M31-1 Punkt 3): Es bleiben nur Texte zu Gruppen vom Typ standard,
+     * deren gewählter Wert `input` hat; andere fallen still weg. Leer und Pflicht → `option.input_required`, zu lang,
+     * mit Steuerzeichen oder nicht passend zum Muster → `option.input_invalid`, je an `inputs.<gruppe>`. Der Preis
+     * hängt nie vom Text ab.
+     *
+     * @param array<mixed> $inputs
+     */
+    private function applyInputs(NormalizedConfiguration $config, Catalog $catalog, array $inputs, Messages $messages): void
+    {
+        $config->inputs = [];
+        foreach ($config->options as $groupId => $valueId) {
+            // ausgeblendete Gruppen (Profil hidden) zeigen kein Textfeld
+            if (\in_array($groupId, $config->hiddenGroupIds, true)) {
+                continue;
+            }
+            $group = $catalog->group((string) $groupId);
+            $value = $catalog->value($valueId);
+            if ($group === null || ($group['type'] ?? 'standard') !== 'standard' || ($settings = OptionInput::settings($value)) === null) {
+                continue;
+            }
+            $technicalName = (string) $group['technicalName'];
+            $checked = OptionInput::check($inputs[$technicalName] ?? null, $settings);
+            if ($checked['text'] !== null) {
+                $config->inputs[(string) $groupId] = $checked['text'];
+            }
+            if ($checked['error'] === null) {
+                continue;
+            }
+            $label = OptionInput::configurator($value)['label'] ?? '';
+            $params = ['value' => (string) ($value['name'] ?? $value['technicalName'] ?? ''), 'label' => $label];
+            if ($checked['error'] === OptionInput::ERROR_INVALID) {
+                $placeholder = \is_string($value['inputPlaceholder'] ?? null) ? trim($value['inputPlaceholder']) : '';
+                $params['reason'] = match ($checked['reason']) {
+                    OptionInput::REASON_TOO_LONG => $messages->text('input.too_long', ['max' => $settings['maxLength']]),
+                    OptionInput::REASON_CHARACTERS => $messages->text('input.characters'),
+                    default => $placeholder !== '' ? $messages->text('input.pattern_example', ['example' => $placeholder]) : $messages->text('input.pattern'),
+                };
+            }
+            $config->errors[] = $messages->message($checked['error'], $params, 'inputs.' . $technicalName);
         }
     }
 

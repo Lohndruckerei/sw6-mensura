@@ -1,0 +1,29 @@
+{
+    "apiVersion": 1,
+    "valid": false,
+    "errors": [
+        {
+            "code": "option.input_required",
+            "message": "Sonderfarbe: Bitte „Farbnummer“ angeben",
+            "field": "inputs.folienfarbe"
+        }
+    ],
+    "hints": [],
+    "configuration": {
+        "schema": 1,
+        "productId": "0194e1a0000070008000000000000a03",
+        "materialId": "0194e1a0000070008000000000000b04",
+        "format": {
+            "width": 1000,
+            "height": 500
+        },
+        "motifs": 1,
+        "perMotif": 4,
+        "options": {
+            "folienfarbe": "sonderfarbe"
+        }
+    },
+    "activeGroups": [
+        "folienfarbe"
+    ]
+}

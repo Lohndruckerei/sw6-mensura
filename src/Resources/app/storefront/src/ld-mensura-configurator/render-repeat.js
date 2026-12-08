@@ -62,7 +62,7 @@ function chosenBox(ctx, state, id, dropped) {
         [ctx.t('repeat.product'), entry.productName],
         [ctx.t('repeat.material'), entry.material?.name],
         [ctx.t('repeat.format'), formatText(ctx, entry.format)],
-        ...(entry.options || []).filter((o) => o.groupName && o.valueName).map((o) => [o.groupName, o.valueName]),
+        ...(entry.options || []).filter((o) => o.groupName && o.valueName).map((o) => [o.groupName, o.input ? `${o.valueName}: ${o.input}` : o.valueName]),
     ].filter(([, v]) => v) : [];
     return `<div class="lm-repeat__chosen${dropped ? ' is-bad' : ''}" id="${id}" data-lm-repeat-chosen="${esc(label)}">
         <p class="lm-repeat__head"><b>${esc(ctx.t('repeat.chosen', { label }))}</b></p>

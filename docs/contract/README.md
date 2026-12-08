@@ -237,6 +237,19 @@ außerhalb der Liste braucht, wählt „Sonderfarbe“ und gibt die Nummer ein.
   `swatches` an der Optionsgruppe. Beispielfälle (Kern): Folienplott mit Sonderfarbe ohne Eingabe (Fehler) und mit
   Eingabe (gültig, Preis wie ohne Eingabe).
 
+Umgesetzt (Kern, 08.12.2026, Branch `kern/freie-eingabe`): Migration `color`, `color_code`, `input` am Optionswert und
+`input_label`/`input_placeholder`/`input_help_text` in der Übersetzung, Darstellung `swatches` an der Gruppe. configurator:
+`values[].color`, `code` (Feld `colorCode`, nicht das Kürzel der Artikelnummer) und `input` in der Sprache des
+Verkaufskanals (ohne Beschriftung = Name des Werts), `input` nur bei Gruppen vom Typ `standard`. `inputs`: Prüfung in
+`PriceEngine` (`OptionInput`), Fehler an `inputs.<gruppe>`; ungültige Texte erscheinen nicht in `configuration.inputs`.
+`pattern` muss den **ganzen** Text treffen (wie HTML `pattern`) und ist auf eine sichere Teilmenge beschränkt, die in
+ECMAScript und PCRE gleich wirkt (KONZEPT 3.3); Speichern und Import lehnen andere Muster ab. Payload `options[].input`,
+Schnappschuss `configuration.inputs`, Liste `repeat/positions` mit `options[].input`, nicht in der `sku`. Import-Spalten
+„Wert Farbe“, „Wert Code“, „Wert Eingabe“ (DE), „Wert Eingabe EN“, „Wert Eingabe Beispiel“, „Wert Eingabe Pflicht“,
+„Wert Eingabe max. Zeichen“, „Wert Eingabe Muster“, Darstellung `swatches`. Demo-Produkt Folienplott
+(`0194e1a0000070008000000000000a03`), Beispielfälle `fixtures/calculate/folienplott-sonderfarbe-ohne-eingabe` und
+`…-mit-eingabe` (51,00 €, für jeden Text gleich), dazu `fixtures/configurator/folienplott.json`.
+
 ## Angebote (Entscheidung des Benutzers, 03.12.2026)
 
 Angebote und Angebots-PDF gehören zu LdOrdo, nicht zu Mensura. Die frühere Route `offer` (Stand 01.12.2026) ist aus dem

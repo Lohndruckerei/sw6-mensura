@@ -95,11 +95,19 @@ class OptionValueDefinition extends EntityDefinition
             new JsonField('supplier_codes', 'supplierCodes'),
             // Mindestformat {width, height} (mm, Vertrag minFormat); leer = keine Grenze, je Zuordnung überschreibbar
             new JsonField('min_format', 'minFormat'),
+            // Farbfelder (Gruppe swatches): Farbe #rrggbb und Hersteller-Farbnummer (configurator `code`, nicht das Kürzel)
+            new StringField('color', 'color', 7),
+            new StringField('color_code', 'colorCode', 64),
+            // Freie Eingabe (Vertrag input): {required, maxLength, pattern}; gesetzt = Textfeld, Texte übersetzbar
+            new JsonField('input', 'input'),
             new FkField('media_id', 'mediaId', MediaDefinition::class),
 
             new TranslatedField('name'),
             new TranslatedField('description'),
             new TranslatedField('badges'),
+            new TranslatedField('inputLabel'),
+            new TranslatedField('inputPlaceholder'),
+            new TranslatedField('inputHelpText'),
             new TranslatedField('customFields'),
             (new TranslationsAssociationField(OptionValueTranslationDefinition::class, 'ld_mensura_option_value_id'))->addFlags(new Required()),
 

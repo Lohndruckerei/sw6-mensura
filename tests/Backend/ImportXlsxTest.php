@@ -812,6 +812,53 @@ final class ImportXlsxTest extends TestCase
         ], (new SortimentImport($this->state(), $this->ids()))->plan($sheets)->sheets()['Logistik']['errors']);
     }
 
+    public function testSwatchesAndInputColumns(): void
+    {
+        $sheets = self::withColumns($this->sheets(), 'Optionen', [
+            2 => ['Darstellung' => 'swatches'],
+            3 => ['Wert Farbe' => '#D4202C', 'Wert Code' => '751-031', 'Wert Eingabe' => 'Farbnummer', 'Wert Eingabe EN' => 'Colour number',
+                'Wert Eingabe Beispiel' => '751-031', 'Wert Eingabe Pflicht' => 'ja', 'Wert Eingabe max. Zeichen' => '20', 'Wert Eingabe Muster' => '[0-9]{3}-[0-9]{3}'],
+        ]);
+        $plan = (new SortimentImport($this->state(), $this->ids()))->plan($sheets);
+        self::assertSame(0, $plan->errorCount(), implode("\n", $plan->lines()));
+        $writes = $this->writes($plan);
+        self::assertSame('swatches', array_column($writes['ld_mensura_option_group'], null, 'technicalName')['laminat']['displayType'] ?? null);
+        $matt = array_column($writes['ld_mensura_option_value'], null, 'technicalName')['matt'];
+        self::assertSame(['#d4202c', '751-031'], [$matt['color'], $matt['colorCode']]);
+        self::assertSame(['required' => true, 'maxLength' => 20, 'pattern' => '[0-9]{3}-[0-9]{3}'], $matt['input']);
+        self::assertSame('Farbnummer', $matt['translations']['de-DE']['inputLabel']);
+        self::assertSame('751-031', $matt['translations']['de-DE']['inputPlaceholder']);
+        self::assertSame('Colour number', $matt['translations']['en-GB']['inputLabel']);
+
+        // zweiter Lauf: nichts zu tun; leere Zellen ändern nichts, nur gefüllte Schlüssel
+        $state = $this->apply($this->state(), $plan);
+        $again = (new SortimentImport($state, $this->ids()))->plan($sheets);
+        self::assertSame([], $again->writes(), implode("\n", $again->lines()));
+        $partial = self::withColumns($this->sheets(), 'Optionen', [3 => ['Wert Eingabe max. Zeichen' => '40']]);
+        $values = $this->writes((new SortimentImport($state, $this->ids()))->plan($partial))['ld_mensura_option_value'];
+        self::assertCount(1, $values);
+        self::assertSame(['required' => true, 'maxLength' => 40, 'pattern' => '[0-9]{3}-[0-9]{3}'], $values[0]['input']);
+        self::assertArrayNotHasKey('color', $values[0], 'leere Zelle ändert nichts');
+
+        // nur Beschriftung: freie Eingabe mit Vorgaben
+        $label = self::withColumns($this->sheets(), 'Optionen', [3 => ['Wert Eingabe' => 'Text']]);
+        $matt = array_column($this->writes((new SortimentImport($this->state(), $this->ids()))->plan($label))['ld_mensura_option_value'], null, 'technicalName')['matt'];
+        self::assertSame(['required' => false, 'maxLength' => 60], $matt['input']);
+
+        $broken = self::withColumns($this->sheets(), 'Optionen', [
+            2 => ['Darstellung' => 'farbfelder'],
+            3 => ['Wert Farbe' => 'rot', 'Wert Eingabe Muster' => '(a+)+', 'Wert Eingabe max. Zeichen' => '500', 'Wert Eingabe Pflicht' => 'vielleicht'],
+        ]);
+        $errors = (new SortimentImport($this->state(), $this->ids()))->plan($broken)->sheets()['Optionen']['errors'];
+        self::assertSame([
+            'Optionsgruppe laminat: Zeile 3, Spalte „Darstellung“ hat unbekannten Wert „farbfelder“ (erlaubt: select, tiles, radio, checkbox, number, multi, swatches)',
+            'Optionswert laminat|matt: Zeile 4, Spalte „Wert Farbe“: Farbe als #rrggbb, z. B. #d4202c, nicht „rot“',
+            'Optionswert laminat|matt: Zeile 4, Spalte „Wert Eingabe Pflicht“ erwartet ja/nein, nicht „vielleicht“',
+            'Optionswert laminat|matt: Zeile 4, Spalte „Wert Eingabe max. Zeichen“ erwartet eine ganze Zahl von 1 bis 200, nicht „500“',
+            'Optionswert laminat|matt: Zeile 4, Spalte „Wert Eingabe Muster“: Muster: wiederholte Gruppe mit Wiederholung oder Alternative darin (z. B. (a+)+ oder (a|b)*) ist nicht erlaubt',
+        ], $errors);
+    }
+
     public function testMinFormatAtValueAndAssignment(): void
     {
         $sheets = self::withColumns($this->sheets(), 'Optionen', [3 => ['Wert Mindestformat' => '100X100']]);

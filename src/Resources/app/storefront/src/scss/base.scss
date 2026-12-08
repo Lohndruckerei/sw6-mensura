@@ -318,3 +318,39 @@ details.lm-summary > dl { margin-top: .625rem; }
     .lm-tv--cards .lm-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .lm-t__nav .btn { width: 100%; }
 }
+
+/* Farbfelder (displayType swatches) und freie Eingabe (values[].input) – Vertrag „Farbfelder und freie Eingabe“.
+   Echte Radiogruppe; gewählt = Rahmen + Punkt im Feld, nicht nur Farbe. Name und Nummer stehen immer dabei. */
+.lm-opts > .lm-field--swatches { grid-column: 1 / -1; }
+.lm-field--swatches > legend { float: none; display: flex; align-items: center; gap: .375rem; margin: 0 0 .375rem; }
+.lm-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .5rem; padding: .125rem; }
+.lm-swatches.is-long { max-height: 22rem; overflow-y: auto; overscroll-behavior: contain; }
+.lm-sw { position: relative; display: flex; align-items: center; gap: .625rem; min-height: 3rem; margin: 0; padding: .375rem .625rem .375rem .375rem;
+    border: 1px solid var(--bs-border-color); border-radius: var(--bs-border-radius); background: var(--bs-body-bg); cursor: pointer; line-height: 1.25; }
+.lm-sw:hover { border-color: var(--bs-primary); }
+.lm-sw.is-on { border-color: var(--bs-primary); box-shadow: inset 0 0 0 1px var(--bs-primary); background: var(--bs-primary-bg-subtle, rgba(0, 0, 0, .04)); }
+.lm-sw.is-off { opacity: .5; cursor: not-allowed; }
+/* Radio unsichtbar, aber fokussier- und per Pfeiltasten bedienbar; Fokusrahmen am ganzen Feld */
+.lm-sw__input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.lm-sw:has(.lm-sw__input:focus-visible) { outline: 2px solid var(--bs-primary); outline-offset: 2px; }
+.lm-sw__chip { position: relative; flex: 0 0 2.25rem; width: 2.25rem; height: 2.25rem; border-radius: var(--bs-border-radius-sm);
+    background: var(--lm-sw, transparent); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25); }
+.lm-sw__chip.is-open { background: conic-gradient(#e53935, #fdd835, #43a047, #1e88e5, #8e24aa, #e53935); }
+.lm-sw__chip.is-none { background: repeating-linear-gradient(45deg, var(--bs-tertiary-bg, #eee) 0 4px, var(--bs-body-bg) 4px 8px); }
+.lm-sw.is-on .lm-sw__chip::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: .875rem; height: .875rem; transform: translate(-50%, -50%);
+    border-radius: 50%; background: var(--bs-primary); box-shadow: 0 0 0 2px var(--bs-white, #fff); }
+.lm-sw__text { display: grid; min-width: 0; }
+.lm-sw__name { font-weight: 600; overflow-wrap: anywhere; }
+.lm-sw__code, .lm-sw__text small, .lm-sw__text .lm-tile__price { font-size: .8125rem; opacity: .8; }
+.lm-sw-search { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; margin-bottom: .5rem; }
+.lm-sw-search .form-control { flex: 1 1 14rem; max-width: 22rem; }
+.lm-sw__empty { margin: .25rem 0 0; }
+.lm-field--input { max-width: 360px; margin-top: .25rem; }
+.lm-opts > .lm-field--input { margin-top: 0; }
+.lm-req { color: var(--bs-danger); }
+.lm-optional { font-weight: 400; opacity: .75; }
+.lm-cfg--simple :is(.lm-sw__code, .lm-sw__text small) { font-size: .9375rem; }
+@container (max-width: 480px) {
+    .lm-swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lm-field--input { max-width: none; }
+}

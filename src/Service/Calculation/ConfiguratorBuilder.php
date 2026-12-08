@@ -160,6 +160,17 @@ final class ConfiguratorBuilder
                 if (\in_array($value['panelMode'] ?? null, ['auto', 'custom', 'individual'], true)) {
                     $out['panelMode'] = $value['panelMode'];
                 }
+                // Farbfelder (Vertrag swatches): Farbe und Hersteller-Nummer, nur wenn gepflegt
+                if (\is_string($value['color'] ?? null) && OptionInput::colorViolation($value['color']) === null) {
+                    $out['color'] = strtolower($value['color']);
+                }
+                if (\is_string($value['colorCode'] ?? null) && trim($value['colorCode']) !== '') {
+                    $out['code'] = trim($value['colorCode']);
+                }
+                // Freie Eingabe (Vertrag input): nur Gruppen vom Typ standard
+                if ($type === 'standard' && ($input = OptionInput::configurator($value)) !== null) {
+                    $out['input'] = $input;
+                }
                 if (\count($availableFor) < \count($withGroup)) {
                     $out['availableForMaterials'] = $availableFor;
                 }

@@ -83,7 +83,10 @@ final class LineItemFactory
                 'groupName' => $group['name'] ?? null,
                 'value' => $value['technicalName'] ?? null,
                 'valueName' => $value['name'] ?? null,
-            ];
+            ] + (isset($config->inputs[$groupId]) ? [
+                // freie Eingabe (Vertrag input): geprüfter Text des Kunden, nie in der sku
+                'input' => $config->inputs[$groupId],
+            ] : []);
             if (!empty($value['code'])) {
                 $codes[] = $value['code'];
             }
