@@ -118,7 +118,7 @@ class CalculationDefinition extends EntityDefinition
             new JsonField('preselect', 'preselect'),
             new LongTextField('formula', 'formula'),
 
-            // Margenrechner (Vorschlag EK → VK)
+            // Margenrechner (Vorschlag EK → VK); margin_min = Mindestmarge, margin_max = Zielmarge (KONZEPT 3.5a)
             (new StringField('sale_rule', 'saleRule', 16))->addFlags(new Required()),
             new FloatField('sale_rule_value', 'saleRuleValue'),
             new FloatField('margin_min', 'marginMin'),

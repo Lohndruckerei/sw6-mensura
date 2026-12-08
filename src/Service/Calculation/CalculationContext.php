@@ -54,6 +54,10 @@ final class CalculationContext
         public readonly array $fileDistribution = [],
         /** Prüfung von `repeatOf` für den Kunden der Sitzung (N3); null = ohne Prüfung (Administration, Unit-Test) */
         public readonly ?RepeatOfResolver $repeatOf = null,
+        /** Mindestmarge % auf den VK (Plugin-Einstellung `minMargin`, KONZEPT 3.5a); die Kalkulation überschreibt mit `marginMin` */
+        public readonly float $minMargin = MarginGuard::DEFAULT_MIN_MARGIN,
+        /** Zielmarge % auf den VK (Plugin-Einstellung `targetMargin`, KONZEPT 3.5a); die Kalkulation überschreibt mit `marginMax` */
+        public readonly float $targetMargin = MarginGuard::DEFAULT_TARGET_MARGIN,
     ) {
     }
 
@@ -68,7 +72,7 @@ final class CalculationContext
             $this->customerGroupId, $this->language, $this->now, $this->currency, $this->orderCutoff, $this->workingDays,
             $this->holidays, $this->storefrontLayout, $this->allowLayoutSwitch, $this->layoutTestShare, $this->display,
             $this->taxRate, $this->currencyFactor, true, $fileHoleCount, $holeFileAnalysed || $fileHoleCount !== null,
-            $fileHolePages, $fileDistribution, $this->repeatOf,
+            $fileHolePages, $fileDistribution, $this->repeatOf, $this->minMargin, $this->targetMargin,
         );
     }
 

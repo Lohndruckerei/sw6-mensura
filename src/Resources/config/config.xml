@@ -121,6 +121,33 @@
     </card>
 
     <card>
+        <title>Margin protection (internal)</title>
+        <title lang="de-DE">Margenschutz (intern)</title>
+
+        <input-field type="float">
+            <name>targetMargin</name>
+            <label>Target margin (% of the selling price)</label>
+            <label lang="de-DE">Zielmarge (% vom VK)</label>
+            <helpText>Margin = (selling price − purchase price) ÷ selling price. From this margin a price is green; the price suggestion is at least purchase price ÷ (1 − target margin). Example: 30 % – purchase price 27.00 € gives a suggestion of 38.57 €. A calculation can set its own value ("Target margin"), empty = this value.</helpText>
+            <helpText lang="de-DE">Marge = (VK − EK) ÷ VK. Ab dieser Marge ist ein Preis grün; der VK-Vorschlag ist mindestens EK ÷ (1 − Zielmarge). Beispiel: 30 % – EK 27,00 € ergibt den Vorschlag 38,57 €. Eine Kalkulation kann einen eigenen Wert setzen („Zielmarge“), leer = dieser Wert.</helpText>
+            <defaultValue>30</defaultValue>
+            <min>0</min>
+            <max>99</max>
+        </input-field>
+
+        <input-field type="float">
+            <name>minMargin</name>
+            <label>Minimum margin (% of the selling price)</label>
+            <label lang="de-DE">Mindestmarge (% vom VK)</label>
+            <helpText>Below this margin a price is red. Customer group prices never fall below purchase price ÷ (1 − minimum margin) of the same tier; the base selling price is only warned about. Example: 25 % – purchase price 16.10 €/m² gives a lower limit of 21.47 €/m² for group prices. A calculation can set its own value ("Minimum margin"), empty = this value.</helpText>
+            <helpText lang="de-DE">Unter dieser Marge ist ein Preis rot. Kundengruppen-Preise fallen nie unter EK ÷ (1 − Mindestmarge) derselben Staffelstufe; beim Basis-VK wird nur gewarnt. Beispiel: 25 % – EK 16,10 €/m² ergibt die Untergrenze 21,47 €/m² für Gruppenpreise. Eine Kalkulation kann einen eigenen Wert setzen („Mindestmarge“), leer = dieser Wert.</helpText>
+            <defaultValue>25</defaultValue>
+            <min>0</min>
+            <max>99</max>
+        </input-field>
+    </card>
+
+    <card>
         <title>Production and delivery times</title>
         <title lang="de-DE">Produktions- und Lieferzeiten</title>
 

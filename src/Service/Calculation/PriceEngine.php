@@ -1184,6 +1184,8 @@ final class PriceEngine
             'surchargeExempt' => false,
         ];
 
+        $marginFloor = null;
+
         // Preistabelle (ersetzt Satz × Fläche)
         $tablePiece = null;
         $tables = self::activePriceTables($calculation);
@@ -1234,6 +1236,21 @@ final class PriceEngine
             if ($rateFromGroup) {
                 $tierInfo['rate'] = $rate;
                 $tierInfo['surchargeExempt'] = true;
+                // Untergrenze (KONZEPT 3.5a Punkt 4): Gruppensatz nie unter EK ÷ (1 − Mindestmarge) derselben Stufe;
+                // ohne EK keine Untergrenze. Nur intern (Admin-Rechenweg mit EK-Recht), nie im Schnappschuss.
+                $thresholds = MarginGuard::thresholds($calculation, $context);
+                $purchaseRate = $this->purchaseRate($calculation, $material, $measure);
+                $floor = MarginGuard::floor($purchaseRate, $thresholds['minMargin']);
+                $marginFloor = [
+                    'purchaseRate' => $purchaseRate,
+                    'minMargin' => $thresholds['minMargin'],
+                    'minSource' => $thresholds['minSource'],
+                    'floor' => $floor !== null ? round($floor, 6) : null,
+                    'applied' => $floor !== null && $rate < $floor - 1e-9,
+                ];
+                if ($marginFloor['applied']) {
+                    $rate = $floor;
+                }
                 if ($groupFactor > 0) {
                     $rate /= $groupFactor;
                 }
@@ -1376,6 +1393,8 @@ final class PriceEngine
             'subtotal' => round($subtotal, 6),
             // nur intern (Admin-Rechenweg, Logistik-Schnappschuss) – CalculationResult gibt es nie nach außen
             'logistics' => $logistics,
+            // nur intern (Admin-Rechenweg mit EK-Recht): Untergrenze des Kundengruppen-Satzes, null = kein Gruppensatz
+            'marginFloor' => $marginFloor,
             'lines' => array_merge($lines, [
                 ['key' => 'components', 'items' => $components],
                 ['key' => 'piece', 'amount' => round($piece, 6)],
@@ -1388,6 +1407,120 @@ final class PriceEngine
                 ['key' => 'customerGroupPercent', 'amount' => $customerGroupPercent],
             ], $side === 'sale' ? [$tierInfo] : []),
         ];
+    }
+
+    /**
+     * EK je Einheit des Materials an der Stelle der Konfiguration, wie die EK-Seite von price() ihn bestimmt:
+     * Material-EK-Staffel, sonst EK-Preisstaffel der Kalkulation, sonst `pricePurchase`. null = kein EK gepflegt.
+     *
+     * @param array<string, mixed> $calculation
+     * @param array<string, mixed> $material
+     * @param \Closure(string): float $measure Messwert je Staffelbasis
+     */
+    private function purchaseRate(array $calculation, array $material, \Closure $measure): ?float
+    {
+        [$base, $tier] = self::purchaseTier($calculation, $material);
+
+        return $tier !== null ? MarginGuard::rateAt($base, $tier, $measure($tier['basis'])) : $base;
+    }
+
+    /**
+     * Grundsatz und Staffel der EK-Seite (Material vor Kalkulations-Preisstaffel).
+     *
+     * @param array<string, mixed> $calculation
+     * @param array<string, mixed> $material
+     *
+     * @return array{0: ?float, 1: array{basis: string, steps: list<array{from: float, price?: float, discount?: float}>}|null}
+     */
+    private static function purchaseTier(array $calculation, array $material): array
+    {
+        $base = is_numeric($material['pricePurchase'] ?? null) ? (float) $material['pricePurchase'] : null;
+        $tier = Tiers::forSide($material['tiers'] ?? null, $material['tierBasis'] ?? $calculation['tierBasis'] ?? null, 'purchase');
+        if ($tier === null) {
+            $calculationTier = Tiers::forSide($calculation['tiers'] ?? null, $calculation['tierBasis'] ?? null, 'purchase');
+            $tier = $calculationTier !== null && isset($calculationTier['steps'][0]['price']) ? $calculationTier : null;
+        }
+
+        return [$base, $tier];
+    }
+
+    /**
+     * Margenprüfung je Staffelstufe für den Admin-Testrechner (KONZEPT 3.5a Punkte 1 und 3): EK, VK, Marge, Ampel und
+     * VK-Vorschlag je Stufe über die Vereinigung der EK- und VK-Stufen des Materialsatzes, dazu der Satz der
+     * Kundengruppe des Kontexts mit Untergrenze. Enthält EK – nur mit EK-Recht ausgeben (KONZEPT 3b).
+     *
+     * @return array<string, mixed>|null null = Konfiguration ungültig
+     */
+    public function marginCheck(NormalizedConfiguration $config, Catalog $catalog, CalculationContext $context): ?array
+    {
+        if (!$config->isValid()) {
+            return null;
+        }
+        $calculation = $catalog->calculation($config->calculationId) ?? [];
+        $material = $catalog->material($config->materialId) ?? [];
+        $thresholds = MarginGuard::thresholds($calculation, $context);
+        $head = $thresholds + ['level' => 'material'];
+
+        // Satz aus Optionszuordnung (base_area) oder Preistabelle: kein Materialsatz, keine Prüfung je Stufe
+        $sale = $this->price($config, $catalog, $context, 'sale');
+        foreach ($sale['lines'] ?? [] as $line) {
+            if (\in_array($line['key'] ?? null, ['baseArea', 'priceTable'], true)) {
+                return $head + ['level' => $line['key'], 'basis' => null, 'basisMismatch' => null, 'tiers' => []];
+            }
+        }
+
+        $measure = $this->measureFor($config, $catalog, $calculation, $material);
+        [$purchaseBase, $purchaseTier] = self::purchaseTier($calculation, $material);
+        $saleBase = is_numeric($material['priceSale'] ?? null) ? (float) $material['priceSale'] : null;
+        $materialSaleTier = Tiers::forSide($material['tiers'] ?? null, $material['tierBasis'] ?? $calculation['tierBasis'] ?? null, 'sale');
+        $saleTier = $materialSaleTier;
+        if ($saleTier === null) {
+            $calculationTier = Tiers::forSide($calculation['tiers'] ?? null, $calculation['tierBasis'] ?? null, 'sale');
+            if ($calculationTier !== null && isset($calculationTier['steps'][0]['price'])) {
+                $saleTier = $calculationTier;
+                $head['level'] = 'calculation';
+            }
+        }
+
+        $group = null;
+        $groupMaterial = $catalog->customerGroupTier('material', $config->materialId, $context->customerGroupId);
+        $groupCalculation = $catalog->customerGroupTier('calculation', $config->calculationId, $context->customerGroupId);
+        if ($groupMaterial !== null) {
+            $group = ['rate' => $groupMaterial['priceSale'], 'fallback' => $saleBase, 'tier' => $groupMaterial['tier']];
+        } elseif ($materialSaleTier === null && isset($groupCalculation['tier']['steps'][0]['price'])) {
+            // wie price(): Preisstaffel der Gruppe an der Kalkulation ersetzt den Materialpreis, wenn das Material keine Staffel hat
+            $group = ['rate' => null, 'fallback' => $saleBase, 'tier' => $groupCalculation['tier']];
+            $head['level'] = 'calculation';
+        }
+        $basis = $saleTier['basis'] ?? $purchaseTier['basis'] ?? $group['tier']['basis'] ?? null;
+        $current = $basis !== null ? $measure($basis) : null;
+
+        return $head + MarginGuard::tierCheck($purchaseBase, $purchaseTier, $saleBase, $saleTier, $group, $thresholds, $current);
+    }
+
+    /**
+     * Messwert je Staffelbasis wie in price() (Stückzahl, Gesamtfläche, Fläche je Stück).
+     *
+     * @param array<string, mixed> $calculation
+     * @param array<string, mixed> $material
+     *
+     * @return \Closure(string): float
+     */
+    private function measureFor(NormalizedConfiguration $config, Catalog $catalog, array $calculation, array $material): \Closure
+    {
+        $motifMode = (string) ($calculation['motifMode'] ?? 'multiply');
+        $quantity = $config->quantity($motifMode, $config->perMotif);
+        $tierQuantity = ($calculation['tierScope'] ?? 'total') === 'per_motif' ? $quantity / max(1, $config->motifs) : (float) $quantity;
+        [$width, $height] = $this->dimensions($config, $catalog);
+        $rawPieceArea = $width * $height / 1_000_000;
+        $pieceArea = $this->billedArea($this->areaRules($calculation, $material), $width, $height, $quantity) / max(1, $quantity);
+
+        return static fn (string $basis) => match ($basis) {
+            'quantity' => $tierQuantity,
+            'total_area' => $pieceArea * $tierQuantity,
+            'piece_area' => ($calculation['areaScope'] ?? 'total') === 'piece' ? $pieceArea : $rawPieceArea,
+            default => 0.0,
+        };
     }
 
     /**

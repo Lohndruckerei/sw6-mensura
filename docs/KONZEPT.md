@@ -339,6 +339,52 @@ Regeln:
 
 Reihenfolge: zuerst Kern (Einstellungen, Prüfung je Stufe, Untergrenze, Tests), danach Arbeitsplatz.
 
+**Entscheidung Felder (Kern, 08.12.2026):** Es gibt keine neue Spalte und keine Migration. Die vorhandenen Felder der
+Kalkulation bekommen diese Bedeutung:
+
+| Feld | Bedeutung ab 3.5a | vorher |
+|---|---|---|
+| `saleRuleValue` | Wert der VK-Regel (Marge %, Aufschlag % oder Faktor), unverändert | gleich |
+| `marginMin` | **Mindestmarge** der Kalkulation, überschreibt `minMargin`; leer = global | untere Grenze des Korridors (darunter gelb) |
+| `marginMax` | **Zielmarge** der Kalkulation, überschreibt `targetMargin`; leer = global | obere Grenze des Korridors |
+
+Damit bleiben alle gepflegten Werte erhalten (Import-Spalten „Marge min %“/„Marge max %“ unverändert). Die Umbenennung
+der Beschriftungen ist Sache des Arbeitsplatzes.
+
+**Offen (Rückfrage Hauptsitzung):** 16 Kalkulationen im Shop, vor allem `cd-*`, tragen noch den alten Comdatek-Korridor
+20/30. Er wurde als Vorgabe angelegt, nicht gezielt gepflegt. Mit dieser Bedeutung überschreibt er die globale
+Mindestmarge von 25 %: rot erst unter 20 %, Untergrenze EK ÷ 0,8. `folie-druck-muster` hat 35/50.
+Sollen die alten Vorgabewerte genau dort auf leer gesetzt werden, wo der Korridor 20/30 lautet, damit dort die globalen
+Werte gelten? Das ginge per Migration oder von Hand. Es ändert Shop-Daten und ist deshalb hier nicht gemacht.
+
+**Umgesetzt (Kern, 08.12.2026, Branch `kern/margenschutz`):**
+- **Einstellungen:** `config.xml`, Karte „Margenschutz (intern)“, mit `targetMargin` (30) und `minMargin` (25). Hilfetexte
+  mit Beispiel in de-DE und en-GB. `ContextFactory` liest beide in `CalculationContext::minMargin`/`targetMargin`,
+  `CatalogLoader` lädt `marginMin`/`marginMax` der Kalkulation. Regeln und Zahlen stehen in `Service\Calculation\MarginGuard`:
+  Schwellen, Marge, Ampel, Untergrenze, Vorschlag MAX(VK; EK ÷ (1 − Zielmarge)) auf Cent.
+- **Prüfung je Stufe:** `PriceEngine::marginCheck()` prüft den Materialsatz der Konfiguration. Die Stufen nimmt sie aus
+  Material-Staffel, sonst Kalkulations-Preisstaffel, über die Vereinigung der `from`-Werte von EK, VK und Gruppenstaffel.
+  Je Stufe liefert sie `purchase`, `sale`, `marginPercent`, `state` (red/yellow/green), `suggestion` und `current`
+  (die Stufe der Konfiguration). Mit Kundengruppe kommt `customerGroup` dazu, mit `sale`, `marginPercent`, `state`,
+  `floor` und `floorApplies`.
+  - Verschiedene Basis: `basisMismatch` = {purchase, sale, customerGroup}, nur die Zeile der Konfiguration wird geprüft.
+  - Satz aus `base_area` oder einer Preistabelle: `level` sagt das, ohne Stufen.
+  - Im Testrechner (`/api/_action/ld-mensura/test-calculate`) steht das als `margins`, nur mit `ld_mensura.purchase`.
+    Ohne das Recht ist `margins` null und wird gar nicht erst gerechnet.
+- **Untergrenze:** `price()` hebt einen Satz aus Gruppen-`priceSale` oder Gruppen-Preisstaffel (Material oder
+  Kalkulation) auf EK ÷ (1 − Mindestmarge). Maßgeblich ist der EK derselben Stufe: der EK-Satz an derselben
+  Konfiguration (Material-EK-Staffel, sonst EK-Preisstaffel der Kalkulation, sonst `pricePurchase`).
+  - Ohne EK gibt es keine Untergrenze. Rabattstufen auf den Basis-VK und der Basis-VK selbst werden nicht angehoben.
+  - `tierSource.rate` und die Zeile `material` zeigen weiter den gepflegten Satz, `effectiveRate` den angewandten.
+  - Der „ab“-Preis (`fromPricePerSqm`) nimmt dieselbe Untergrenze mit dem Grund-EK.
+  - `tierSource.floor` = {purchaseRate, minMargin, minSource, floor, applied} steht nur im VK-Rechenweg des Testrechners
+    mit EK-Recht. Intern liegt es als `marginFloor` an der VK-Seite, und `CalculationResult` entfernt es aus dem
+    Schnappschuss.
+- **Tests:** `tests/Backend/MarginGuardTest.php` mit den Sollwerten oben (stadur-5mm 38,57; hart-pvc-070
+  23,00/21,57/20,14). Die Untergrenze greift (Gewerbe 40,00 → 47,07 €/m²), greift nicht (92,30) und nimmt den EK der
+  Stufe. Dazu: Kalkulation überschreibt, ohne EK, Basis-VK, Rechte im Testrechner, Schnappschuss ohne Untergrenze,
+  „ab“-Preis. Die Store-API-Form und die Vertrags-Fixtures sind unverändert.
+
 ### 3.6 Produktprofile: allgemeine und spezielle Produkte
 
 **Grundidee: Kalkulationen rechnen, Produkte wählen aus.** Preise, Optionen und Abhängigkeiten werden nur

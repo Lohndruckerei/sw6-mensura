@@ -102,6 +102,16 @@ final class CalculationResult
     }
 
     /**
+     * Untergrenze des Kundengruppen-Satzes (KONZEPT 3.5a Punkt 4), nur intern: null = kein Satz aus der Gruppe.
+     *
+     * @return array{purchaseRate: ?float, minMargin: float, minSource: string, floor: ?float, applied: bool}|null
+     */
+    public function getMarginFloor(): ?array
+    {
+        return $this->sale['marginFloor'] ?? null;
+    }
+
+    /**
      * Logistik-Schnappschuss für `ld_mensura_order_line_item_logistics` (KONZEPT 3d.5, INTEGRATION.md 7.1):
      * Logistikanteil und Produktionszeit-Aufschlag im Endpreis getrennt, Zeilen mit den gemeinsamen Schlüsseln
      * (calculationKey, materialKey, deliveryKey bzw. optionKey) statt Fremdschlüsseln. Nur Admin-API.
@@ -153,8 +163,9 @@ final class CalculationResult
     private static function withoutLogistics(?array $side): ?array
     {
         if ($side !== null) {
-            // productionTime verrät zusammen mit den Summen den Express-Logistikanteil
-            unset($side['logistics'], $side['productionTime']);
+            // productionTime verrät zusammen mit den Summen den Express-Logistikanteil; marginFloor enthält EK und
+            // Mindestmarge (KONZEPT 3.5a) und gehört nur in den Admin-Rechenweg mit EK-Recht
+            unset($side['logistics'], $side['productionTime'], $side['marginFloor']);
         }
 
         return $side;

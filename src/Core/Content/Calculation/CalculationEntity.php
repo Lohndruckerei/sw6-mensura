@@ -55,8 +55,11 @@ class CalculationEntity extends Entity
     protected ?string $formula = null;
 
     protected string $saleRule;
+    /** Wert der VK-Regel (Marge %, Aufschlag % oder Faktor, KONZEPT 3.5) */
     protected ?float $saleRuleValue = null;
+    /** Mindestmarge % dieser Kalkulation, null = Plugin-Einstellung `minMargin` (KONZEPT 3.5a) */
     protected ?float $marginMin = null;
+    /** Zielmarge % dieser Kalkulation, null = Plugin-Einstellung `targetMargin` (KONZEPT 3.5a) */
     protected ?float $marginMax = null;
 
     protected ?string $supplierId = null;

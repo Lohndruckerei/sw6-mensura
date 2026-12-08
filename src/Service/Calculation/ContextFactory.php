@@ -47,6 +47,8 @@ class ContextFactory
             orderCutoff: \is_string($cutoff) && preg_match('/^[0-2]\d:[0-5]\d$/', $cutoff) === 1 ? $cutoff : null,
             workingDays: \is_array($workingDays) && $workingDays !== [] ? array_values(array_map('intval', $workingDays)) : [1, 2, 3, 4, 5],
             holidays: array_values(array_filter(array_map('trim', preg_split('/[\s,;]+/', (string) ($get('holidays') ?? '')) ?: []), static fn (string $d) => preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) === 1)),
+            minMargin: MarginGuard::percent($get('minMargin')) ?? MarginGuard::DEFAULT_MIN_MARGIN,
+            targetMargin: MarginGuard::percent($get('targetMargin')) ?? MarginGuard::DEFAULT_TARGET_MARGIN,
         );
     }
 
@@ -86,6 +88,8 @@ class ContextFactory
             // Preise sind in der Basiswährung gepflegt; Endbeträge werden mit dem Faktor des Kanals umgerechnet
             currencyFactor: $context->getCurrency()->getFactor() > 0 ? $context->getCurrency()->getFactor() : 1.0,
             repeatOf: $this->repeatOfLookup !== null ? new RepeatOfResolver($this->repeatOfLookup, self::repeatOfCustomerId($context)) : null,
+            minMargin: MarginGuard::percent($get('minMargin')) ?? MarginGuard::DEFAULT_MIN_MARGIN,
+            targetMargin: MarginGuard::percent($get('targetMargin')) ?? MarginGuard::DEFAULT_TARGET_MARGIN,
         );
     }
 }
