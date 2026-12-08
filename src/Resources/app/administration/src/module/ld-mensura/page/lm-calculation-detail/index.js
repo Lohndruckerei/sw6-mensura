@@ -3,6 +3,7 @@ import { formatNumber, marginInfo, ruleOf, loadMarginSettings, AMOUNT_COMPONENTS
 import { calculationPrices, redLabels } from '../../service/price-list';
 import { ensureTechnicalName } from '../../service/technical-name';
 import saveErrorMessage from '../../service/save-error';
+import { effectiveMinFormat, minFormatOf, minFormatText, unreachableMinFormats } from '../../service/min-format';
 
 const { Mixin } = Shopware;
 const { Criteria } = Shopware.Data;
@@ -345,7 +346,7 @@ export default {
         },
 
         openRow(row, value) {
-            this.editRow = { row, name: value.translated?.name || value.technicalName };
+            this.editRow = { row, name: value.translated?.name || value.technicalName, minFormat: value.minFormat ?? null };
         },
 
         materialName(id) {
@@ -370,6 +371,38 @@ export default {
             }
 
             return { state: infos[0].state, label: `${this.fmt(infos[0].margin, 1)} %` };
+        },
+
+        /** Chip „ab 100 × 100“ (Vertrag minFormat): Grenze der Zeile, sonst die des Werts */
+        rowMinFormat(row, value) {
+            return minFormatText(row ? effectiveMinFormat(row, value) : minFormatOf(value?.minFormat), (...args) => this.$tc(...args));
+        },
+
+        valueById(id) {
+            return (this.groups ?? []).flatMap((group) => [...(group.values ?? [])]).find((entry) => entry.id === id) ?? null;
+        },
+
+        /** Hinweis wie der Import-Probelauf: Mindestformat über dem größten Format der Kalkulation bzw. des Materials */
+        unreachableMinFormatItems() {
+            const calculation = this.calculation;
+            const found = unreachableMinFormats({
+                assignments: [...(calculation.optionValues ?? [])],
+                calculation: () => ({
+                    widthMax: calculation.widthMax,
+                    heightMax: calculation.heightMax,
+                    allowRotation: calculation.allowRotation,
+                    materialIds: this.materialList.map((material) => material.id),
+                }),
+                material: (id) => this.materialList.find((material) => material.id === id) ?? null,
+                value: (id) => this.valueById(id),
+            });
+
+            return [...new Set(found.map((entry) => this.$tc('ld-mensura.minFormat.warnItem', 0, {
+                value: `${this.valueName(entry.assignment.optionValueId)}${entry.materialId ? ` · ${this.materialName(entry.materialId)}` : ''}`,
+                limit: minFormatText(entry.min, (...args) => this.$tc(...args)),
+                width: entry.maxWidth,
+                height: entry.maxHeight,
+            })))];
         },
 
         valueName(id) {
@@ -445,6 +478,10 @@ export default {
             }
             if ([...(this.calculation.priceTables ?? [])].some((table) => !table.rows || table.rows.length === 0)) {
                 warnings.push(this.$tc('ld-mensura.calculation.warnings.tableNoRows'));
+            }
+            const unreachable = this.unreachableMinFormatItems();
+            if (unreachable.length) {
+                warnings.push(this.$tc('ld-mensura.minFormat.warnUnreachable', 0, { items: unreachable.join('; ') }));
             }
 
             return warnings;

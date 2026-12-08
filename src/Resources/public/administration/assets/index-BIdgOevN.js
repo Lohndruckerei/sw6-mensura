@@ -22,6 +22,9 @@ const a={template:`
     <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.calculation.assignment.introTiers') }}</p>
     <lm-tier-editor v-model:value="assignment.tiers" :legacy-basis="legacyBasis" :show-purchase="showPurchase" :rule="rule" :disabled="disabled" />
 
+    <h4 class="lm-tiers__title">{{ $tc('ld-mensura.minFormat.headingOverride') }}</h4>
+    <lm-min-format v-model:value="assignment.minFormat" :inherited="valueMinFormat" :disabled="disabled" />
+
     <h4 class="lm-tiers__title">{{ $tc('ld-mensura.calculation.assignment.headingConditions') }}</h4>
     <sw-entity-multi-id-select
         :ids="conditions.requires || []"
@@ -45,4 +48,4 @@ const a={template:`
     <template #modal-footer>
         <mt-button size="small" variant="secondary" @click="$emit('close')">{{ $tc('ld-mensura.option.value.buttonDone') }}</mt-button>
     </template>
-</sw-modal>`,inject:["repositoryFactory"],emits:["close"],props:{assignment:{type:Object,required:!0},valueName:{type:String,required:!0},materials:{type:Array,required:!1,default:()=>[]},legacyBasis:{type:String,required:!1,default:null},showPurchase:{type:Boolean,required:!1,default:!0},disabled:{type:Boolean,required:!1,default:!1},rule:{type:Object,required:!1,default:void 0}},computed:{valueRepository(){return this.repositoryFactory.create("ld_mensura_option_value")},title(){return this.$tc("ld-mensura.calculation.assignment.title",{value:this.valueName})},materialOptions(){return[{value:"__all",label:this.$tc("ld-mensura.calculation.assignment.allMaterials")},...this.materials.map(e=>{var t;return{value:e.id,label:((t=e.translated)==null?void 0:t.name)||e.technicalName}})]},conditions(){return this.assignment.conditions??{}}},methods:{setCondition(e,t){const l={...this.conditions,[e]:t};t.length||delete l[e],this.assignment.conditions=Object.keys(l).length?l:null}}};export{a as default};
+</sw-modal>`,inject:["repositoryFactory"],emits:["close"],props:{assignment:{type:Object,required:!0},valueName:{type:String,required:!0},valueMinFormat:{type:Object,required:!1,default:null},materials:{type:Array,required:!1,default:()=>[]},legacyBasis:{type:String,required:!1,default:null},showPurchase:{type:Boolean,required:!1,default:!0},disabled:{type:Boolean,required:!1,default:!1},rule:{type:Object,required:!1,default:void 0}},computed:{valueRepository(){return this.repositoryFactory.create("ld_mensura_option_value")},title(){return this.$tc("ld-mensura.calculation.assignment.title",{value:this.valueName})},materialOptions(){return[{value:"__all",label:this.$tc("ld-mensura.calculation.assignment.allMaterials")},...this.materials.map(e=>{var t;return{value:e.id,label:((t=e.translated)==null?void 0:t.name)||e.technicalName}})]},conditions(){return this.assignment.conditions??{}}},methods:{setCondition(e,t){const l={...this.conditions,[e]:t};t.length||delete l[e],this.assignment.conditions=Object.keys(l).length?l:null}}};export{a as default};

@@ -1,6 +1,7 @@
 import { ensureTechnicalName } from '../../service/technical-name';
 import saveErrorMessage from '../../service/save-error';
 import { HOLE_FIXED_COUNT } from '../../constants';
+import { minFormatOf, minFormatText, unreachableMinFormats } from '../../service/min-format';
 
 const { Mixin } = Shopware;
 const { Criteria } = Shopware.Data;
@@ -97,6 +98,7 @@ export default {
                             <lm-status v-else state="warn" :label="$tc('ld-mensura.holes.legacyChip')" />
                         </span>
                         <span v-else class="lm-muted">{{ valueDetail(item) }}</span>
+                        <lm-chip v-if="minFormatChip(item)" color="c3" icon="regular-crop" :label="minFormatChip(item)" :title="$tc('ld-mensura.minFormat.chipTitle')" />
                     </template>
                     <template #column-optionSet="{ item }">
                         <span>{{ setName(item.optionSetId) }}</span>
@@ -329,6 +331,54 @@ export default {
             return `${pattern} · ${count}`;
         },
 
+        /** Chip „ab 100 × 100“ (Vertrag minFormat) */
+        minFormatChip(item) {
+            return minFormatText(minFormatOf(item.minFormat), (...args) => this.$tc(...args));
+        },
+
+        /**
+         * Hinweis wie der Import-Probelauf: Mindestformat eines Werts über dem größten Format einer Kalkulation bzw. eines
+         * Materials, in dem der Wert angeboten wird (Zuordnungen aus der Datenbank, Werte wie gerade gespeichert).
+         */
+        async minFormatWarnings() {
+            const values = [...(this.group.values ?? [])];
+            if (!values.length) {
+                return [];
+            }
+            const criteria = new Criteria(1, 500);
+            criteria.addFilter(Criteria.equalsAny('optionValueId', values.map((value) => value.id)));
+            criteria.addAssociation('calculation.materials');
+            criteria.addAssociation('material');
+            const assignments = [...(await this.repositoryFactory.create('ld_mensura_calculation_option_value').search(criteria))];
+            const calculations = new Map(assignments.filter((row) => row.calculation).map((row) => [row.calculationId, row.calculation]));
+            const materials = new Map();
+            calculations.forEach((calculation) => [...(calculation.materials ?? [])].forEach((material) => materials.set(material.id, material)));
+            assignments.filter((row) => row.material).forEach((row) => materials.set(row.materialId, row.material));
+            const found = unreachableMinFormats({
+                assignments,
+                calculation: (id) => {
+                    const calculation = calculations.get(id);
+
+                    return calculation ? { ...calculation, materialIds: [...(calculation.materials ?? [])].map((material) => material.id) } : null;
+                },
+                material: (id) => materials.get(id) ?? null,
+                value: (id) => values.find((value) => value.id === id) ?? null,
+            });
+            const label = (entity) => entity?.translated?.name || entity?.name || entity?.technicalName || '';
+            const items = [...new Set(found.map((entry) => this.$tc('ld-mensura.minFormat.warnItem', 0, {
+                value: [
+                    label(values.find((value) => value.id === entry.assignment.optionValueId)),
+                    label(calculations.get(entry.assignment.calculationId)),
+                    entry.materialId ? label(materials.get(entry.materialId)) : null,
+                ].filter(Boolean).join(' · '),
+                limit: minFormatText(entry.min, (...args) => this.$tc(...args)),
+                width: entry.maxWidth,
+                height: entry.maxHeight,
+            })))];
+
+            return items.length ? [this.$tc('ld-mensura.minFormat.warnUnreachable', 0, { items: items.join('; ') })] : [];
+        },
+
         addValue() {
             const value = this.valueRepository.create();
             const max = Math.max(0, ...this.sortedValues.map((entry) => entry.position ?? 0));
@@ -365,7 +415,8 @@ export default {
             try {
                 await this.repository.save(this.group, Shopware.Context.api);
                 this.isSaveSuccessful = true;
-                this.warnings().forEach((message) => this.createNotificationWarning({ message }));
+                const minFormat = await this.minFormatWarnings().catch(() => []);
+                [...this.warnings(), ...minFormat].forEach((message) => this.createNotificationWarning({ message }));
                 if (!this.groupId) {
                     this.$router.push({ name: 'ld.mensura.optionDetail', params: { id: this.group.id } });
                     return;

@@ -1,5 +1,23 @@
 {
     "ld-mensura": {
+        "minFormat": {
+            "heading": "Minimum format (W × H mm)",
+            "headingOverride": "Minimum format (W × H mm), different",
+            "labelWidth": "Minimum width (mm)",
+            "labelHeight": "Minimum height (mm)",
+            "help": "Smallest final size per piece from which the value can be chosen, e.g. contour cut only from 100 × 100 mm. If the format may be rotated, the rotated position is enough. Empty = no limit; only one size = only that one counts.",
+            "helpOverride": "Replaces the limit on the option value for this calculation or material, e.g. contour cut on acrylic only from 150 × 150 mm. Empty = the limit on the value applies.",
+            "introOverride": "Replaces the limit on the option value ({limit} mm). Leave empty to keep it.",
+            "introOverrideNone": "The option value has no limit. Enter one here if it should only apply in this calculation or for this material.",
+            "placeholderNone": "no limit",
+            "chipBoth": "from {width} × {height}",
+            "chipWidth": "from width {width}",
+            "chipHeight": "from height {height}",
+            "chipTitle": "Minimum format in mm: the shop reports smaller formats as an error on the group.",
+            "chipTitleOverride": "Minimum format for this material only, replaces the limit on the value.",
+            "warnUnreachable": "Minimum format above the largest format, the value can never be chosen there: {items}",
+            "warnItem": "{value} ({limit}, at most {width} × {height} mm)"
+        },
         "rowHelp": {
             "componentType": "What the amount refers to, e.g. “per m²” for contour cut €2.00/m² or “percent” for express +30.",
             "purchase": "Purchase price net in euros, only visible with the purchase permission. Example: 1.50",

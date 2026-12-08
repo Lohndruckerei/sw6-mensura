@@ -275,6 +275,15 @@ Ersetzen, Entscheidung a). `alternatives`: `delta` null mit `reason` `option.for
 `values[].minFormat` aus der Zuordnung des Materials, das auch den Preis-Hinweis liefert; eine abweichende Grenze eines
 anderen Materials prüft nur der Server. Demo: `schnitt:kontur` ab 150 × 150 (Beispielfälle `alu-kontur-mindestformat` 120 × 120 und
 `alu-kontur-mindestformat-hoehe` 200 × 120).
+Umgesetzt (Arbeitsplatz, 08.12.2026, Branch `arbeitsplatz/mindestformat`): Komponente `lm-min-format` (zwei Felder
+Mindestbreite/Mindesthöhe, leer = keine Grenze, ein Maß = nur dieses) im Wert-Modal unter „Mindestformat (B × H mm)“ (alle
+Gruppentypen außer Festformat) und im Preis-Modal der Kalkulation als „…, abweichend“ mit Hinweis, dass es die Grenze am
+Wert ersetzt (Platzhalter zeigt die Grenze des Werts, leer = sie gilt). Chip „ab 100 × 100“ (bzw. „ab Breite 200“) in der
+Werte-Liste der Optionsgruppe und an den Zeilen im Reiter Optionen der Kalkulation. Hinweis beim Speichern (Optionsgruppe
+und Kalkulation) „Mindestformat über dem größten Format, dort ist der Wert nie wählbar“ mit derselben Regel wie der
+Import-Probelauf (kleinere Obergrenze von Kalkulation und Material, Zeile ohne Material gegen alle Materialien der
+Kalkulation, Drehen wie die Engine, ohne Obergrenze kein Hinweis): `service/min-format.js`, Test
+`tests/Backend/min-format.test.mjs`.
 
 **Bohrungen (I8, umgesetzt 05.12.2026, Vertrag README „Bohrungen“):** Optionsgruppe vom Typ `holes`, ausgewählt wie
 `standard` über Optionssets. Der Wert trägt `holePattern` (none, corners, even, top, bottom, contour) und `holeCount`

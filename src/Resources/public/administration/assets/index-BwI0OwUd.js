@@ -1,4 +1,4 @@
-import{D as l,f as r,A as d,m as i}from"./margin-BUCfLC9B.js";const u=["per_area","per_area_net","per_piece","per_motif","per_order","per_perimeter","per_hole","percent","factor","base_area"],o={template:`
+import{D as l,f as r,A as d,m as i}from"./margin-B1q5wXoq.js";const u=["per_area","per_area_net","per_piece","per_motif","per_order","per_perimeter","per_hole","percent","factor","base_area"],o={template:`
 <div class="lm-components">
     <div v-if="rows.length === 0" class="lm-muted lm-components__empty">
         {{ emptyText || $tc('ld-mensura.components.empty') }}

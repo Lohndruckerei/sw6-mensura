@@ -1,4 +1,4 @@
-import{b as i,c as n}from"./ld-mensura-DMoZlfoB.js";const s={template:`
+import{b as i,c as n}from"./ld-mensura-Cd0Wh7uu.js";const s={template:`
 <sw-modal
     :title="value.translated?.name || value.name || $tc('ld-mensura.option.value.newTitle')"
     variant="large"
@@ -70,6 +70,11 @@ import{b as i,c as n}from"./ld-mensura-DMoZlfoB.js";const s={template:`
                 />
             </sw-container>
         </div>
+    </template>
+
+    <template v-if="groupType !== 'format'">
+        <h4 class="lm-tiers__title">{{ $tc('ld-mensura.minFormat.heading') }}</h4>
+        <lm-min-format v-model:value="value.minFormat" :disabled="disabled" />
     </template>
 
     <h4 class="lm-tiers__title">{{ $tc('ld-mensura.option.value.headingAdditions') }}</h4>
