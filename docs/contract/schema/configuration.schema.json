@@ -65,6 +65,11 @@
         "edgeMm": { "type": "number", "description": "Randabstand; fehlt = max(Vorgabe edgeMm, edgeMinFactor × Durchmesser), z. B. Ø 8 → 16 mm (seit 05.12.2026); nicht bei contour" }
       }
     },
+    "inputs": {
+      "type": "object",
+      "description": "optional (Vertrag freie Eingabe): Optionsgruppe → eingegebener Text zum gewählten Wert mit values[].input. Andere Gruppen werden ignoriert und fallen weg",
+      "additionalProperties": { "type": "string", "maxLength": 200 }
+    },
     "artwork": {
       "type": "array",
       "description": "reserviert für Druckdaten (Prüf-Plugin); je Motiv eine oder mehrere Dateien",
