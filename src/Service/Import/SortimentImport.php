@@ -20,6 +20,7 @@ use Lohndruckerei\Mensura\Service\Calculation\ShippingClass;
  * - wiederholbar: unveränderte Felder werden nicht geschrieben, gelöscht wird nichts (Hinweis „in Mensura, nicht im Template“)
  * - leere Zelle = Feld nicht setzen (neu: Standardwert, Bestand bleibt); Spalten ohne Zielfeld bleiben außen vor
  * - Pflichtfelder werden schon im Probelauf geprüft (REQUIRED)
+ * - Positionen (Gruppen, Werte, Optionspreise): Spalte gefüllt → diese; sonst bleibt der Bestand, Neues kommt hinten an
  */
 final class SortimentImport
 {
@@ -199,6 +200,9 @@ final class SortimentImport
     /** @var list<array{calculationId: string, materialId: string}> neue Zuordnungen Kalkulation ↔ Material */
     private array $calculationMaterials = [];
 
+    /** @var array<string, array<string, int>> zuletzt vergebene Position je Bereich (siehe position()) */
+    private array $positions = [];
+
     /** @var \Closure(): string */
     private \Closure $newId;
 
@@ -219,6 +223,7 @@ final class SortimentImport
         $this->plan = new ImportPlan();
         $this->records = [];
         $this->calculationMaterials = [];
+        $this->positions = [];
         $this->lists = $this->readLists($sheets['Listen'] ?? []);
 
         $this->readOnly($sheets, 'Kategorien', 'Kategorie-Pfad', 'Kategorien legt der Mensura-Import nicht an (Shopware Import/Export).');
@@ -246,8 +251,6 @@ final class SortimentImport
         if ($rows === null) {
             return;
         }
-        $groupPosition = 0;
-        $valuePositions = [];
         $defined = [];
         foreach ($rows as $row) {
             $confirmed = $this->confirmed($row);
@@ -260,11 +263,10 @@ final class SortimentImport
             // Gruppenzeile = erste Zeile der Gruppe (Felder der Gruppe stehen nur dort)
             if (!isset($defined[$groupName])) {
                 $defined[$groupName] = true;
-                ++$groupPosition;
                 if ($confirmed) {
                     $record = &$this->record('ld_mensura_option_group', $groupName, $sheet, $this->state['groups'][$groupName] ?? null, ['technicalName' => $groupName]);
                     $this->apply($record, $sheet, $row, self::GROUP_COLUMNS);
-                    $this->set($record, $sheet, 'position', $groupPosition);
+                    $this->position($record, $sheet, $row, 'Gruppe Position', 'groups', $groupName);
                     unset($record);
                 }
             }
@@ -276,12 +278,66 @@ final class SortimentImport
                 $this->plan->error($sheet, \sprintf('Wert „%s“: Gruppe „%s“ fehlt (nicht bestätigt und nicht in Mensura)', $valueName, $groupName));
                 continue;
             }
-            $valuePositions[$groupName] = ($valuePositions[$groupName] ?? 0) + 1;
             $record = &$this->record('ld_mensura_option_value', $groupName . '|' . $valueName, $sheet, $this->state['values'][$groupName][$valueName] ?? null, ['technicalName' => $valueName, 'optionGroupId' => $groupId]);
             $this->apply($record, $sheet, $row, self::VALUE_COLUMNS);
-            $this->set($record, $sheet, 'position', $valuePositions[$groupName]);
+            $this->position($record, $sheet, $row, 'Wert Position', 'values', $groupName, $valueName);
             unset($record);
         }
+    }
+
+    /**
+     * Position eines Datensatzes (KONZEPT 3e „Positionen“, M31-1 a): Spalte gefüllt → diese Position; leer und vorhanden →
+     * Position bleibt; leer und neu → hinten angefügt (höchste Position im Bereich + 1, in Blattreihenfolge). Datensätze,
+     * die die Datei nicht enthält, behalten ihre Position immer. Der Bereich ist: alle Gruppen (`groups`), die Werte einer
+     * Gruppe (`values`) bzw. die Optionspreise einer Kalkulation (`assignments`).
+     *
+     * @param array<string, mixed>  $record
+     * @param array<string, string> $row
+     */
+    private function position(array &$record, string $sheet, array $row, string $column, string $area, string $scope, ?string $item = null): void
+    {
+        $label = $item === null ? $scope : $scope . '|' . $item;
+        $raw = trim($row[$column] ?? '');
+        if ($raw !== '') {
+            $position = self::integer($raw);
+            if ($position === null || $position < 0) {
+                $this->plan->error($sheet, \sprintf('%s: Spalte „%s“ erwartet eine ganze Zahl ab 0, nicht „%s“', $record['label'], $column, $raw));
+
+                return;
+            }
+            $this->set($record, $sheet, 'position', $position);
+            $this->positions[$area][$scope] = max($this->positions[$area][$scope] ?? $this->maxPosition($area, $scope), $position);
+            $old = $record['current']['position'] ?? null;
+            if (!$record['new'] && $old !== $position) {
+                $this->plan->collect($sheet, \sprintf('Position aus Spalte „%s“ geändert', $column), \sprintf('%s: %s → %d', $label, $old ?? '–', $position));
+            }
+
+            return;
+        }
+        if (!$record['new'] || isset($record['desired']['position'])) {
+            return; // vorhanden (oder schon aus einer früheren Zeile gesetzt): Position bleibt
+        }
+        $position = ($this->positions[$area][$scope] ?? $this->maxPosition($area, $scope)) + 1;
+        $this->positions[$area][$scope] = $position;
+        $this->set($record, $sheet, 'position', $position);
+        $this->plan->collect($sheet, 'neu, hinten angefügt (Position)', \sprintf('%s → %d', $label, $position));
+    }
+
+    /** Höchste Position im Bestand eines Bereichs (0, wenn leer). */
+    private function maxPosition(string $area, string $scope): int
+    {
+        $rows = match ($area) {
+            'groups' => $this->state['groups'] ?? [],
+            'values' => $this->state['values'][$scope] ?? [],
+            'assignments' => array_filter($this->state['assignments'] ?? [], static fn ($key) => str_starts_with((string) $key, $scope . '|'), \ARRAY_FILTER_USE_KEY),
+            default => [],
+        };
+        $max = 0;
+        foreach ($rows as $current) {
+            $max = max($max, (int) ($current['position'] ?? 0));
+        }
+
+        return $max;
     }
 
     /** @param list<array<string, string>>|null $rows */
@@ -506,7 +562,6 @@ final class SortimentImport
     private function optionPrices(?array $rows): void
     {
         $sheet = 'Optionspreise';
-        $positions = [];
         foreach ($rows ?? [] as $row) {
             $confirmed = $this->confirmed($row);
             $this->plan->countRow($sheet, $confirmed);
@@ -525,14 +580,13 @@ final class SortimentImport
                 $this->plan->error($sheet, \sprintf('%s: %s fehlt', $label, $calculationId === null ? 'Kalkulation' : ($valueId === null ? 'Optionswert' : 'Material')));
                 continue;
             }
-            $positions[$calculation] = ($positions[$calculation] ?? 0) + 1;
             $key = $calculation . '|' . $material . '|' . $group . '|' . $value;
             $record = &$this->record('ld_mensura_calculation_option_value', $key, $sheet, $this->state['assignments'][$key] ?? null, [
                 'calculationId' => $calculationId, 'materialId' => $materialId, 'optionValueId' => $valueId,
             ], $label);
             $this->set($record, $sheet, 'active', self::bool($row['Aktiv'] ?? '') ?? true);
             $this->set($record, $sheet, 'isDefault', self::bool($row['Standard'] ?? '') ?? false);
-            $this->set($record, $sheet, 'position', $positions[$calculation]);
+            $this->position($record, $sheet, $row, 'Position', 'assignments', $calculation, $material . '|' . $group . '|' . $value);
             $components = [];
             foreach (self::COMPONENT_COLUMNS as $prefix => $type) {
                 $purchase = self::number($row[$prefix . ' EK'] ?? '');

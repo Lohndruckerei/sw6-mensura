@@ -833,13 +833,26 @@ Gelesen wird ohne Fremdbibliothek, mit ZipArchive und SimpleXML. Shopware bringt
 
 | Blatt | Ziel |
 |---|---|
-| Optionen | `ld_mensura_option_group` (Felder aus der ersten Zeile der Gruppe), `ld_mensura_option_value`; Reihenfolge wie im Blatt |
+| Optionen | `ld_mensura_option_group` (Felder aus der ersten Zeile der Gruppe), `ld_mensura_option_value`; Position siehe „Positionen“ unten |
 | Kalkulationen | `ld_mensura_calculation`. Grundpreis/Stk wird zum Preisanteil `per_piece`. Das Start-Set wird ein eigenes Optionsset mit dem technischen Namen der Kalkulation |
 | Materialien | `ld_mensura_material` mit Übersetzung. Gruppe → `properties.group`, Gewicht g/m² → kg/m², Rollenbreiten `1330` bzw. Platte `1500x3050` → `rawFormats`. Die Kalkulationen werden als Zuordnung ergänzt. VK Gewerbe → Gruppenstaffel (2c). Eigenschaften → Merkmale (siehe unten) |
 | Optionspreise | `ld_mensura_calculation_option_value`: Preisanteile EK/VK je Spaltenpaar. „setzt voraus“ und „schließt aus“ als `Gruppe:Wert` oder als eindeutiger Wertname |
 | Staffeln | `tiers.purchase` bzw. `tiers.sale` des Besitzers (Kalkulation, Material oder Option `Kalkulation\|Gruppe\|Wert`), Stufen sortiert. „VK Gewerbe“ → `tiers` der Gruppenstaffel |
 | Artikel | Produktprofil (Art, Darstellung, Grenzen, Mengenstufen), Profil-Materialien und Optionsregeln (siehe unten), nur für vorhandene Artikel |
 | Kategorien | nur gezählt |
+
+**Positionen (M31-1 a, 07.12.2026):** Gilt für Optionsgruppen, Optionswerte und Optionspreise. Eine Datei darf nur einen Teil
+des Sortiments enthalten, ohne dass sich die Reihenfolge des Rests verschiebt.
+- **Spalte gefüllt → diese Position.** Optionen: „Gruppe Position“ (nur in der ersten Zeile der Gruppe) und „Wert Position“;
+  Optionspreise: „Position“. Ganze Zahl ab 0, sonst Fehler im Probelauf. Die Spalten sind freiwillig.
+- **Spalte leer oder fehlt, Datensatz vorhanden → Position bleibt.** Die Reihenfolge im Blatt ändert vorhandene Positionen nicht.
+- **Spalte leer oder fehlt, Datensatz neu → hinten angefügt:** höchste vorhandene Position im Bereich + 1, mehrere neue in
+  Blattreihenfolge. Bereich: alle Optionsgruppen; die Werte einer Gruppe; die Optionspreise einer Kalkulation.
+- **Nicht enthaltene Datensätze behalten ihre Position immer.**
+- Ein voller Import in einen leeren Bestand nummeriert damit wie bisher 1, 2, 3 … in Blattreihenfolge (nur bestätigte Zeilen
+  zählen), ein wiederholter Import ändert nichts. Umsortieren geht über die Spalten oder im Admin.
+- Der Probelauf zeigt geänderte Positionen als Feldänderung `position: alt → neu` und fasst sie je Blatt als Hinweis zusammen:
+  „Position aus Spalte „…“ geändert“ bzw. „neu, hinten angefügt (Position)“ mit `Gruppe → Position`.
 
 **Versand (Vectura, INTEGRATION.md 1):** Spalte „Versandklasse“ in Kalkulationen, Materialien und Optionen → `shippingClass`,
 nur `plate`, `flat`, `roll` oder `parcel` (sonst Fehler im Probelauf); es gewinnt der gewählte Optionswert, dann das Material,
