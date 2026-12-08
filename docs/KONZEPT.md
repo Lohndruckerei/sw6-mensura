@@ -1022,7 +1022,54 @@ auch die übrigen Feldfehler die Zeile.
 | Optionen | Wert Bild | `mediaId` | Dateiname einer vorhandenen Shopware-Mediendatei, z. B. `laminat-matt.jpg`; bei einer URL zählt der letzte Pfadteil. Der Import lädt nichts hoch. Fehlt die Datei oder ist der Name mehrdeutig, bleibt das Bild, wie es ist (Hinweis) |
 | Optionen | Lieferant, Lieferantencode | `supplierCodes` | wie bei der Kalkulation; ein Code ohne Lieferant ist ein Fehler, ein Lieferant ohne LieferLotse-Eintrag nur ein Hinweis |
 
-Noch offen (Import-Lücke 7, eigene Runde): Blätter für Zubehör, Anwendungsfälle und Logistikanteil.
+**Zubehör, Anwendungsfälle, Logistikanteil (Import-Lücke 7, 08.12.2026):** drei freiwillige Blätter. Fehlt ein Blatt,
+passiert nichts. Regeln wie in den übrigen Blättern:
+- Nur Zeilen mit Status „bestätigt“ zählen, leere Zellen ändern nichts.
+- Fehler nennen Blatt, Zeile und Spalte.
+- „Aktiv“ ist ja/nein, leer heißt bei neuen Datensätzen ja.
+- „Bemerkung“ wird nicht importiert.
+- Gelöscht wird nichts.
+
+*Anwendungsfälle* → `ld_mensura_use_case` und `ld_mensura_use_case_assignment`:
+- Je Zeile eine Eignung. Die Felder des Anwendungsfalls stehen nur in seiner ersten Zeile, wie im Blatt Optionen:
+  „Name“, „Name EN“, „Beschreibung“, „Beschreibung EN“, „Position“, „Aktiv“.
+- Ziel ist entweder „Material“ (technischer Name) oder „Artikelnummer“ (Produktprofil des Artikels, auch eines, das das
+  Blatt Artikel im selben Lauf anlegt). Sind beide gefüllt, ist das ein Fehler; eine Zeile ohne Ziel setzt nur die Felder
+  des Anwendungsfalls.
+- „Eignung“ ist eine ganze Zahl von 0 bis 5. Schlüssel: technischer Name + Material bzw. Artikelnummer.
+- Die Vorbelegung (`preset`) importiert der Import nicht.
+- Beispiel: `schild-aussen` · Material `alu-3mm` · Eignung `5`.
+
+*Zubehör* → `ld_mensura_accessory_rule`:
+
+| Spalte | Inhalt | Beispiel |
+|---|---|---|
+| Auslöser | `material`, `option_value` oder `use_case`; `feature` (Merkmalsbedingung) noch nicht | `material` |
+| Auslöser-Schlüssel | technischer Name des Materials bzw. Anwendungsfalls; Optionswert nur als `gruppe:wert` | `acryl-5mm` |
+| Artikelnummer | vorhandenes Shopware-Produkt; fehlt es, ist das ein Fehler | `SW10501` |
+| Mengenregel | `fixed`, `per_piece`, `per_hole`, `per_perimeter`, `per_area`; neu und leer = `fixed` | `per_hole` |
+| Faktor | Zahl > 0; neu und leer = 1 | `1` |
+| Stufe | `recommended` oder `required`; neu und leer = `recommended` | `recommended` |
+| Name, Grund, Name EN, Grund EN | Texte für den Kunden; „Name“ ist bei neuen Regeln Pflicht | „Abstandshalter“, „Für die Wandmontage mit Abstand“ |
+| Aktiv, Position | | |
+
+Schlüssel: Auslöser + Auslöser-Schlüssel + Artikelnummer.
+
+*Logistik* → `ld_mensura_logistics_rule` (3d):
+- **Ziel, genau eines:** „Kalkulation“ allein, „Material“ allein oder „Gruppe“ + „Wert“ (Optionswert, optional mit
+  „Kalkulation“ als Beschränkung). Sonst Fehler.
+- **Pflicht:** „Kostenart“ (`base`, `quantity`, `bulky`, `express`, `multi_source`, `other`), „Form“ (`percent`, `per_sqm`,
+  `per_piece`, `per_position`) und bei neuen Regeln „Betrag“ (netto VK, Basis Wiederverkäufer).
+- **Freiwillig:** „Rampe von mm“/„Rampe bis mm“ (beide, „bis“ mindestens 100 mm über „von“), „Schwelle Basis“
+  (`total_area`, `quantity`)/„Schwelle von“/„Schwelle bis“ (vollständig oder leer, „bis“ > „von“), „Mindestbetrag“ mit
+  „Mindest-Geltung“ (`position`, `order`; Geltung nur mit Betrag), „Gültig ab“ (`01.12.2026`, `2026-12-01` oder
+  Excel-Datum; leer = sofort, also NULL), „Aktiv“, „Notiz“ (→ `note`). Herkunft ist immer `manual`.
+- **Nie überschreiben (3d.2):** Schlüssel ist Ziel + Kostenart + Gültig ab. Bei einer vorhandenen Regel dürfen sich nur
+  „Aktiv“ und „Notiz“ ändern. Jede andere Abweichung ist ein Fehler („Regel nicht überschreiben … neue Zeile mit
+  späterem „Gültig ab“ anlegen“); eine Zeile mit neuem „Gültig ab“ legt eine neue Regel an, die alte bleibt.
+- Beispiel: Material `acryl-5mm` · `bulky` · `per_sqm` · `17,77` · Rampe `1000`–`1400` · Gültig ab leer.
+
+Die Artikelnummern liest der Befehl aus den Blättern Artikel, Zubehör und Anwendungsfälle.
 
 **Rechenbarkeit schon im Probelauf:**
 - Jede Pflichtgruppe (Typ `standard` oder `holes`) im Optionsset einer Kalkulation aus dem Template braucht je Material mindestens einen aktiven zugeordneten Wert (Optionspreis ohne Material oder für dieses Material). Sonst ist das ein Fehler im Blatt Optionspreise („nicht rechenbar“). Werte ohne Aufpreis brauchen deshalb trotzdem eine Zeile.

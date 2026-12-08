@@ -21,6 +21,7 @@ final class ImportXlsxTest extends TestCase
     private const SUPPLIER = 'aa00000000000000000000000000000a';
     private const PRODUCT = 'bb00000000000000000000000000000b';
     private const FEATURE = 'fa00000000000000000000000000000f';
+    private const ACCESSORY_PRODUCT = 'cc00000000000000000000000000000c';
 
     public function testReaderReadsSheetsAndCells(): void
     {
@@ -678,6 +679,169 @@ final class ImportXlsxTest extends TestCase
         self::assertSame(['mat-b: Zeile 4, Spalte „Bohr-Ø frei“ erwartet ja/nein, nicht „vielleicht“'], (new SortimentImport($this->state(), $this->ids()))->plan($broken)->sheets()['Materialien']['errors']);
     }
 
+    public function testUseCasesWithMaterialAndProfileSuitability(): void
+    {
+        $sheets = $this->sheets();
+        $sheets['Anwendungsfälle'] = self::sheet(['Technischer Name', 'Name', 'Name EN', 'Material', 'Artikelnummer', 'Eignung', 'Status'], [
+            ['schild-aussen', 'Schild außen', 'Outdoor sign', 'mat-a', '', '5', 'bestätigt'],
+            ['schild-aussen', '', '', 'mat-b', '', '1', 'bestätigt'],
+            ['schild-aussen', '', '', '', 'SW-T1', '3', 'bestätigt'],
+            ['entwurf', 'Entwurf', '', 'mat-a', '', '2', 'Entwurf'],
+        ]);
+        $plan = (new SortimentImport($this->state(), $this->ids()))->plan($sheets);
+        self::assertSame(0, $plan->errorCount(), implode("\n", $plan->lines()));
+        $writes = $this->writes($plan);
+        $useCase = $writes['ld_mensura_use_case'][0];
+        self::assertSame(['schild-aussen', true, ['de-DE' => ['name' => 'Schild außen'], 'en-GB' => ['name' => 'Outdoor sign']]], [$useCase['technicalName'], $useCase['active'], $useCase['translations']]);
+        $assignments = $writes['ld_mensura_use_case_assignment'];
+        self::assertSame([5, 1, 3], array_column($assignments, 'suitability'));
+        self::assertSame($writes['ld_mensura_product_profile'][0]['id'], $assignments[2]['productProfileId'], 'Profil aus dem Blatt Artikel');
+        self::assertArrayNotHasKey('materialId', $assignments[2]);
+
+        $again = (new SortimentImport($this->apply($this->state(), $plan), $this->ids()))->plan($sheets);
+        self::assertSame([], $again->writes(), implode("\n", $again->lines()));
+
+        $sheets['Anwendungsfälle'] = self::sheet(['Technischer Name', 'Name', 'Material', 'Artikelnummer', 'Eignung', 'Status'], [
+            ['schild-aussen', 'Schild außen', 'mat-a', 'SW-T1', '5', 'bestätigt'],
+            ['schild-aussen', '', 'mat-x', '', '5', 'bestätigt'],
+            ['schild-aussen', '', 'mat-b', '', '7', 'bestätigt'],
+            ['schild-aussen', '', '', 'SW-T2', '1', 'bestätigt'],
+        ]);
+        self::assertSame([
+            'Anwendungsfall schild-aussen: Zeile 3: entweder Material oder Artikelnummer, nicht beides',
+            'Anwendungsfall schild-aussen: Zeile 4, Spalte „Material“: Material „mat-x“ fehlt',
+            'Eignung schild-aussen material:mat-b: Zeile 5, Spalte „Eignung“ erwartet eine ganze Zahl von 0 bis 5, nicht „7“',
+            'Anwendungsfall schild-aussen: Zeile 6, Spalte „Artikelnummer“: Artikel „SW-T2“ hat kein Produktprofil (Blatt Artikel)',
+        ], (new SortimentImport($this->state(), $this->ids()))->plan($sheets)->sheets()['Anwendungsfälle']['errors']);
+    }
+
+    public function testAccessoryRules(): void
+    {
+        $sheets = $this->sheets();
+        $header = ['Auslöser', 'Auslöser-Schlüssel', 'Artikelnummer', 'Mengenregel', 'Faktor', 'Stufe', 'Name', 'Grund', 'Name EN', 'Status'];
+        $sheets['Zubehör'] = self::sheet($header, [
+            ['material', 'mat-a', 'SW-Z1', 'per_hole', '1', 'recommended', 'Abstandshalter', 'Für die Wandmontage mit Abstand', 'Spacer', 'bestätigt'],
+            ['option_value', 'laminat : matt', 'SW-Z1', '', '', '', 'Rakel', '', '', 'bestätigt'],
+        ]);
+        $plan = (new SortimentImport($this->stateWithAccessory(), $this->ids()))->plan($sheets);
+        self::assertSame(0, $plan->errorCount(), implode("\n", $plan->lines()));
+        $writes = $this->writes($plan);
+        [$material, $option] = $writes['ld_mensura_accessory_rule'];
+        $materialId = array_column($writes['ld_mensura_material'], null, 'technicalName')['mat-a']['id'];
+        self::assertSame(['material', $materialId, self::ACCESSORY_PRODUCT, 'per_hole', 1.0, 'recommended'], [$material['triggerType'], $material['materialId'], $material['productId'], $material['quantityRule'], $material['quantityFactor'], $material['level']]);
+        self::assertSame(['de-DE' => ['name' => 'Abstandshalter', 'reason' => 'Für die Wandmontage mit Abstand'], 'en-GB' => ['name' => 'Spacer', 'reason' => 'Für die Wandmontage mit Abstand']], $material['translations']);
+        self::assertSame(['fixed', 1.0, 'recommended', true], [$option['quantityRule'], $option['quantityFactor'], $option['level'], $option['active']], 'Vorgaben bei leeren Zellen');
+        self::assertSame(array_column($writes['ld_mensura_option_value'], null, 'technicalName')['matt']['id'], $option['optionValueId']);
+
+        $again = (new SortimentImport($this->apply($this->stateWithAccessory(), $plan), $this->ids()))->plan($sheets);
+        self::assertSame([], $again->writes(), implode("\n", $again->lines()));
+
+        $sheets['Zubehör'] = self::sheet($header, [
+            ['material', 'mat-a', 'SW-FEHLT', 'fixed', '1', 'recommended', 'X', '', '', 'bestätigt'],
+            ['feature', 'haltbarkeit', 'SW-Z1', '', '', '', 'X', '', '', 'bestätigt'],
+            ['option_value', 'matt', 'SW-Z1', '', '', '', 'X', '', '', 'bestätigt'],
+            ['material', 'mat-b', 'SW-Z1', 'je-stueck', '0', 'pflicht', '', '', '', 'bestätigt'],
+        ]);
+        self::assertSame([
+            'Zubehör material mat-a → SW-FEHLT: Zeile 3, Spalte „Artikelnummer“: Artikel „SW-FEHLT“ fehlt in Shopware (Zubehör kommt über den Shopware-Import)',
+            'Zubehör feature haltbarkeit → SW-Z1: Zeile 4, Spalte „Auslöser“ hat unbekannten Wert „feature“ (erlaubt: material, option_value, use_case)',
+            'Zubehör option_value matt → SW-Z1: Zeile 5, Spalte „Auslöser-Schlüssel“: Optionswert „matt“ fehlt (Schreibweise gruppe:wert)',
+            'Zubehör material mat-b → SW-Z1: Zeile 6, Spalte „Mengenregel“ hat unbekannten Wert „je-stueck“ (erlaubt: fixed, per_piece, per_hole, per_perimeter, per_area)',
+            'Zubehör material mat-b → SW-Z1: Zeile 6, Spalte „Faktor“ erwartet eine Zahl größer 0, nicht „0“',
+            'Zubehör material mat-b → SW-Z1: Zeile 6, Spalte „Stufe“ hat unbekannten Wert „pflicht“ (erlaubt: recommended, required)',
+            'Zubehör material mat-b → SW-Z1: Pflichtfeld fehlt (translations.de-DE.name)',
+        ], (new SortimentImport($this->stateWithAccessory(), $this->ids()))->plan($sheets)->sheets()['Zubehör']['errors']);
+    }
+
+    public function testLogisticsRulesAreNeverOverwritten(): void
+    {
+        $sheets = $this->sheets();
+        $header = ['Kalkulation', 'Material', 'Gruppe', 'Wert', 'Kostenart', 'Form', 'Betrag', 'Rampe von mm', 'Rampe bis mm', 'Mindestbetrag', 'Mindest-Geltung', 'Gültig ab', 'Aktiv', 'Notiz', 'Bemerkung', 'Status'];
+        $rows = [
+            ['', 'mat-a', '', '', 'bulky', 'per_sqm', '17,77', '1000', '1400', '', '', '', 'ja', '', 'nur Info', 'bestätigt'],
+            ['folie-test', '', '', '', 'base', 'per_sqm', '0,43', '', '', '', '', '01.12.2026', '', 'Folien Grundversand', '', 'bestätigt'],
+            ['folie-test', '', 'laminat', 'matt', 'express', 'per_sqm', '4,18', '', '', '25', 'order', '46357', '', '', '', 'bestätigt'],
+        ];
+        $sheets['Logistik'] = self::sheet($header, $rows);
+        $plan = (new SortimentImport($this->state(), $this->ids()))->plan($sheets);
+        self::assertSame(0, $plan->errorCount(), implode("\n", $plan->lines()));
+        $writes = $this->writes($plan);
+        [$bulky, $base, $express] = $writes['ld_mensura_logistics_rule'];
+        self::assertSame(['bulky', 'per_sqm', 17.77, 1000, 1400, null, 'manual', true], [$bulky['costType'], $bulky['form'], $bulky['value'], $bulky['rampFrom'], $bulky['rampTo'], $bulky['validFrom'], $bulky['source'], $bulky['active']]);
+        self::assertArrayNotHasKey('calculationId', $bulky, 'Material allein');
+        self::assertSame(['2026-12-01', 'Folien Grundversand'], [$base['validFrom'], $base['note']]);
+        self::assertSame([$writes['ld_mensura_calculation'][0]['id'], 25.0, 'order', '2026-12-01'], [$express['calculationId'], $express['minimumAmount'], $express['minimumScope'], $express['validFrom']], 'Optionswert auf Kalkulation beschränkt, Datum als Excel-Zahl');
+        self::assertNotNull($express['optionValueId']);
+        self::assertArrayNotHasKey('note', $bulky, 'Bemerkung wird nicht importiert, leere Notiz setzt nichts');
+
+        $stock = $this->apply($this->state(), $plan);
+        $again = (new SortimentImport($stock, $this->ids()))->plan($sheets);
+        self::assertSame([], $again->writes(), implode("\n", $again->lines()));
+
+        // vorhanden: Betrag ändern ist ein Fehler, Aktiv und Notiz dürfen sich ändern; neues Gültig ab = neue Regel
+        $rows[0][6] = '18,00';
+        $rows[1][12] = 'nein';
+        $rows[1][13] = 'abgelöst';
+        $rows[] = ['folie-test', '', '', '', 'base', 'per_sqm', '0,45', '', '', '', '', '01.03.2027', '', '', '', 'bestätigt'];
+        $sheets['Logistik'] = self::sheet($header, $rows);
+        $changed = (new SortimentImport($stock, $this->ids()))->plan($sheets);
+        self::assertSame(['Logistikanteil material:mat-a bulky: Zeile 3: Regel nicht überschreiben (geändert: value) – neue Zeile mit späterem „Gültig ab“ anlegen'], $changed->sheets()['Logistik']['errors']);
+        self::assertSame(['Logistikanteil calculation:folie-test base ab 2026-12-01' => [
+            ['field' => 'active', 'old' => true, 'new' => false],
+            ['field' => 'note', 'old' => 'Folien Grundversand', 'new' => 'abgelöst'],
+        ]], $changed->sheets()['Logistik']['changed']);
+        self::assertSame(['Logistikanteil calculation:folie-test base ab 2027-03-01'], $changed->sheets()['Logistik']['new']);
+
+        $sheets['Logistik'] = self::sheet($header, [
+            ['', 'mat-a', '', '', 'bulky', 'per_sqm', '1', '1000', '1050', '', '', '', '', '', '', 'bestätigt'],
+            ['folie-test', 'mat-a', '', '', 'base', 'per_sqm', '1', '', '', '', '', '', '', '', '', 'bestätigt'],
+            ['folie-test', '', '', '', 'versand', 'per_qm', '1', '', '', '', '', '31.02.2027', '', '', '', 'bestätigt'],
+            ['folie-test', '', '', '', 'other', 'per_position', '1', '', '', '', 'order', '', '', '', '', 'bestätigt'],
+            ['', '', 'laminat', 'glanz', 'express', 'per_sqm', '1', '', '', '', '', '', '', '', '', 'bestätigt'],
+            ['folie-test', '', '', '', 'quantity', 'percent', '', '', '', '', '', '', '', '', '', 'bestätigt'],
+        ]);
+        self::assertSame([
+            'Logistikanteil material:mat-a bulky: Zeile 3: „Rampe bis mm“ muss mindestens 100 mm über „Rampe von mm“ liegen',
+            'Logistik Zeile 4: Material und Kalkulation zusammen geht nicht (Ziel ist genau eins: Kalkulation, Material oder Optionswert)',
+            'Logistik: Zeile 5, Spalte „Kostenart“ hat unbekannten Wert „versand“ (erlaubt: base, quantity, bulky, express, multi_source, other)',
+            'Logistik: Zeile 5, Spalte „Form“ hat unbekannten Wert „per_qm“ (erlaubt: percent, per_sqm, per_piece, per_position)',
+            'Logistik: Zeile 5, Spalte „Gültig ab“ erwartet ein Datum TT.MM.JJJJ, nicht „31.02.2027“',
+            'Logistikanteil calculation:folie-test other: Zeile 6: „Mindest-Geltung“ nur zusammen mit „Mindestbetrag“',
+            'Logistik Zeile 7: Optionswert „laminat:glanz“ fehlt',
+            'Logistikanteil calculation:folie-test quantity: Pflichtfeld fehlt (value)',
+        ], (new SortimentImport($this->state(), $this->ids()))->plan($sheets)->sheets()['Logistik']['errors']);
+    }
+
+    public function testDateCells(): void
+    {
+        self::assertSame(['2026-12-01', '2026-12-01', '2026-12-01', null, false, false], [
+            SortimentImport::date('01.12.2026'), SortimentImport::date('2026-12-01'), SortimentImport::date('46357'),
+            SortimentImport::date(' '), SortimentImport::date('1.12.26'), SortimentImport::date('morgen'),
+        ]);
+    }
+
+    /** @return array<string, mixed> Bestand mit einem Zubehörprodukt SW-Z1 */
+    private function stateWithAccessory(): array
+    {
+        $state = $this->state();
+        $state['products']['SW-Z1'] = ['id' => self::ACCESSORY_PRODUCT, 'profile' => null];
+
+        return $state;
+    }
+
+    /**
+     * Ein Blatt aus Kopfzeile und Datenzeilen (Zeile 2 = Zielfeld „–“).
+     *
+     * @param list<string>       $header
+     * @param list<list<string>> $rows
+     *
+     * @return list<list<string>>
+     */
+    private static function sheet(array $header, array $rows): array
+    {
+        return [$header, array_fill(0, \count($header), '–'), ...$rows];
+    }
+
     /**
      * Spalten an ein Blatt anhängen bzw. Zellen setzen: `[Zeilenindex (0-basiert, Daten ab 2) => [Spalte => Wert]]`.
      *
@@ -883,6 +1047,29 @@ final class ImportXlsxTest extends TestCase
                     case 'ld_mensura_customer_group_tier':
                         $level = isset($payload['materialId']) ? 'material:' . $payload['materialId'] : 'calculation:' . $payload['calculationId'];
                         $state['groupTiers'][$level] = $flat([], $payload);
+                        break;
+                    case 'ld_mensura_use_case':
+                        $state['useCases'][$payload['technicalName']] = $flat([], $payload);
+                        $names[$id] = $payload['technicalName'];
+                        break;
+                    case 'ld_mensura_use_case_assignment':
+                        $target = isset($payload['materialId']) ? 'material:' . $names[$payload['materialId']] : 'profile:SW-T1';
+                        $state['useCaseAssignments'][$names[$payload['useCaseId']] . '|' . $target] = $flat([], $payload);
+                        break;
+                    case 'ld_mensura_accessory_rule':
+                        $trigger = $payload['triggerType'] === 'option_value' ? str_replace('|', ':', $names[$payload['optionValueId']]) : $names[$payload['materialId'] ?? $payload['useCaseId']];
+                        $number = array_search($payload['productId'], array_map(static fn (array $p) => $p['id'], $state['products']), true);
+                        $state['accessories'][$payload['triggerType'] . '|' . $trigger . '|' . $number] = $flat([], $payload);
+                        break;
+                    case 'ld_mensura_logistics_rule':
+                        $key = $find($state['logistics'] ?? [], $id);
+                        if ($key === null) {
+                            $calculation = isset($payload['calculationId']) ? $names[$payload['calculationId']] : '';
+                            $target = isset($payload['optionValueId']) ? 'option:' . $calculation . '|' . $names[$payload['optionValueId']]
+                                : (isset($payload['materialId']) ? 'material:' . $names[$payload['materialId']] : 'calculation:' . $calculation);
+                            $key = $target . '|' . $payload['costType'] . '|' . ($payload['validFrom'] ?? '');
+                        }
+                        $state['logistics'][$key] = $flat($state['logistics'][$key] ?? [], $payload);
                         break;
                     case 'ld_mensura_customer_group_rule':
                         $state['groupRules'][$payload['calculationId'] . '|' . $payload['customerGroupId']] = $flat([], $payload);
