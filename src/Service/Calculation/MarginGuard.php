@@ -13,7 +13,8 @@ namespace Lohndruckerei\Mensura\Service\Calculation;
  *   (`minMargin`, `targetMargin`), leer = global.
  * - Untergrenze (nur Kundengruppen-Sätze, KONZEPT 2c): EK ÷ (1 − Mindestmarge) derselben Stufe. Wirkt nur mit der
  *   Plugin-Einstellung `minMarginFloorActive` (Vorgabe aus); aus = Ampel und Rechenweg zeigen nur, wo sie greifen würde.
- * - VK-Vorschlag: MAX(bisheriger VK; EK ÷ (1 − Zielmarge)), auf Cent gerundet.
+ * - VK-Vorschlag: MAX(bisheriger VK; EK ÷ (1 − Zielmarge)), auf Cent gerundet; aufgerundet, wenn die Zielmarge sonst
+ *   verfehlt würde. Ampel und Vorschlag rechnen wie der Admin (margin.js), Marge auf eine Nachkommastelle.
  *
  * Alles hier enthält EK-Werte und gehört nur in den Admin-Rechenweg mit EK-Recht (KONZEPT 3b),
  * nie in Store-API, Payload, Hinweise oder Bestell-Schnappschuss.
@@ -78,28 +79,41 @@ final class MarginGuard
         return ($sale - $purchase) / $sale * 100;
     }
 
-    /** Ampel zur Marge; null ohne Marge. */
+    /**
+     * Ampel zur Marge; null ohne Marge. Verglichen wird wie im Admin (margin.js `marginState`) die angezeigte Marge
+     * auf eine Nachkommastelle, damit ein übernommener Vorschlag (38,57 bei EK 27,00 = 29,997 %) grün ist.
+     */
     public static function state(?float $margin, float $minMargin, float $targetMargin): ?string
     {
         if ($margin === null) {
             return null;
         }
-        if ($margin < $minMargin - 1e-9) {
+        // wie Math.round in JS (halbe Stelle Richtung +∞), nicht PHP round (vom Nullpunkt weg)
+        $shown = floor($margin * 10 + 0.5) / 10;
+        if ($shown < $minMargin) {
             return self::RED;
         }
 
-        return $margin < $targetMargin - 1e-9 ? self::YELLOW : self::GREEN;
+        return $shown < $targetMargin ? self::YELLOW : self::GREEN;
     }
 
-    /** VK-Vorschlag MAX(VK; EK ÷ (1 − Zielmarge)) auf Cent; null ohne EK. */
+    /**
+     * VK-Vorschlag MAX(VK; EK ÷ (1 − Zielmarge)) auf Cent; null ohne EK. Wie im Admin (margin.js `suggestSale`):
+     * fiele die Marge kaufmännisch gerundet unter die Zielmarge (kleine Beträge: EK 0,10 → 0,14 = 28,6 %), wird auf
+     * den Cent aufgerundet (0,15).
+     */
     public static function suggestion(?float $purchase, ?float $sale, float $targetMargin): ?float
     {
         $floor = self::floor($purchase, $targetMargin);
         if ($floor === null) {
             return null;
         }
+        $rounded = round($floor, 2);
+        if (self::state(self::margin($purchase, $rounded), $targetMargin, $targetMargin) !== self::GREEN) {
+            $rounded = ceil($floor * 100 - 1e-9) / 100;
+        }
 
-        return round(max($sale ?? 0.0, $floor), 2);
+        return round(max($sale ?? 0.0, $rounded), 2);
     }
 
     /**
