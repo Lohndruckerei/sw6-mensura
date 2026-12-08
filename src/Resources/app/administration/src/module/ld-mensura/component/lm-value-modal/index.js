@@ -1,4 +1,5 @@
 import { HOLE_PATTERNS, HOLE_FIXED_COUNT } from '../../constants';
+import { cleanSettings, checkText, colorViolation, normalizeColor, settingsViolation, MAX_LENGTH_DEFAULT, MAX_LENGTH_LIMIT, PATTERN_TEXT_PARAMS } from '../../service/option-input';
 
 /**
  * Optionswert bearbeiten (KONZEPT 3.3): Bibliotheksdaten des Werts. Preise je Kalkulation pflegt man in der Kalkulation.
@@ -6,6 +7,8 @@ import { HOLE_PATTERNS, HOLE_FIXED_COUNT } from '../../constants';
  * (nicht bedruckbarer Rand, Art der Teilung, empfohlene Mindest-Produktionszeit; docs/FOLIEN.md).
  * Für alle Typen: Druckangaben (Seiten, Weißdruck, Reihenfolge; M25-1, docs/INTEGRATION.md §1 „print“).
  * Außer Festformat: Mindestformat (Vertrag `minFormat`, KONZEPT 3.3), je Material in der Kalkulation überschreibbar.
+ * Farbfeld (Gruppe mit Darstellung „Farbfelder“): Farbe #rrggbb und Farbnummer; freie Eingabe (nur Standard-Gruppen):
+ * Textfeld im Konfigurator mit Beschriftung, Pflicht, max. Zeichen und Muster (Vertrag swatches/input, service/option-input.js).
  */
 export default {
     template: `
@@ -29,6 +32,69 @@ export default {
         :disabled="disabled || undefined"
         @update:value="value.badges = $event.length ? $event : null"
     />
+
+    <template v-if="showSwatch">
+        <h4 class="lm-tiers__title">{{ $tc('ld-mensura.optionInput.headingSwatch') }}</h4>
+        <sw-container columns="repeat(auto-fit, minmax(220px, 1fr))" gap="0 30px">
+            <div class="lm-swatch-field">
+                <label class="lm-swatch-field__picker" :style="{ background: colorPreview || undefined }" :class="{ 'is--empty': !colorPreview }" :title="$tc('ld-mensura.optionInput.pickColor')">
+                    <input type="color" :value="colorPreview || '#ffffff'" :disabled="disabled || undefined" :aria-label="$tc('ld-mensura.optionInput.pickColor')" @input="value.color = $event.target.value">
+                </label>
+                <mt-text-field
+                    :model-value="value.color || ''"
+                    :label="$tc('ld-mensura.optionInput.labelColor')"
+                    :help-text="$tc('ld-mensura.optionInput.helpColor')"
+                    placeholder="#d4202c"
+                    :error="colorError"
+                    :disabled="disabled || undefined"
+                    @update:model-value="value.color = $event === '' ? null : $event"
+                    @change="value.color = normalizeColor(value.color)"
+                />
+            </div>
+            <mt-text-field v-model="value.colorCode" :label="$tc('ld-mensura.optionInput.labelColorCode')" :help-text="$tc('ld-mensura.optionInput.helpColorCode')" :placeholder="$tc('ld-mensura.optionInput.placeholderColorCode')" :disabled="disabled || undefined" />
+        </sw-container>
+    </template>
+
+    <template v-if="groupType === 'standard'">
+        <h4 class="lm-tiers__title">{{ $tc('ld-mensura.optionInput.headingInput') }}</h4>
+        <mt-switch :model-value="hasInput" :label="$tc('ld-mensura.optionInput.labelEnabled')" :help-text="$tc('ld-mensura.optionInput.helpEnabled')" :disabled="disabled || undefined" bordered @update:model-value="toggleInput" />
+        <template v-if="hasInput">
+            <mt-banner variant="info" class="lm-input-note">{{ $tc('ld-mensura.optionInput.notePrice') }}</mt-banner>
+            <sw-container columns="repeat(auto-fit, minmax(220px, 1fr))" gap="0 30px">
+                <mt-text-field v-model="value.inputLabel" :label="$tc('ld-mensura.optionInput.labelLabel')" :help-text="$tc('ld-mensura.optionInput.helpLabel')" :placeholder="labelPlaceholder" :error="labelError" :disabled="disabled || undefined" required />
+                <mt-text-field v-model="value.inputPlaceholder" :label="$tc('ld-mensura.optionInput.labelPlaceholder')" :help-text="$tc('ld-mensura.optionInput.helpPlaceholder')" :disabled="disabled || undefined" />
+            </sw-container>
+            <mt-textarea v-model="value.inputHelpText" :label="$tc('ld-mensura.optionInput.labelHelpText')" :help-text="$tc('ld-mensura.optionInput.helpHelpText')" :disabled="disabled || undefined" />
+            <sw-container columns="repeat(auto-fit, minmax(220px, 1fr))" gap="0 30px">
+                <mt-number-field
+                    :model-value="value.input.maxLength ?? null"
+                    number-type="int"
+                    :min="1"
+                    :max="maxLengthLimit"
+                    :label="$tc('ld-mensura.optionInput.labelMaxLength')"
+                    :help-text="$tc('ld-mensura.optionInput.helpMaxLength', { max: maxLengthLimit, default: maxLengthDefault })"
+                    :placeholder="String(maxLengthDefault)"
+                    :error="maxLengthError"
+                    :disabled="disabled || undefined"
+                    @update:model-value="setInput('maxLength', $event)"
+                />
+                <mt-text-field
+                    :model-value="value.input.pattern || ''"
+                    :label="$tc('ld-mensura.optionInput.labelPattern')"
+                    :help-text="$tc('ld-mensura.optionInput.helpPattern', 0, patternTextParams)"
+                    placeholder="751-\\d{3}"
+                    :error="patternError"
+                    :disabled="disabled || undefined"
+                    @update:model-value="setInput('pattern', $event)"
+                />
+            </sw-container>
+            <mt-switch :model-value="value.input.required === true" :label="$tc('ld-mensura.optionInput.labelRequired')" :help-text="$tc('ld-mensura.optionInput.helpRequired')" :disabled="disabled || undefined" bordered @update:model-value="setInput('required', $event)" />
+            <div class="lm-input-sample">
+                <mt-text-field v-model="sample" :label="$tc('ld-mensura.optionInput.labelSample')" :help-text="$tc('ld-mensura.optionInput.helpSample')" :placeholder="value.translated?.inputPlaceholder || value.inputPlaceholder || ''" />
+                <lm-status v-if="sampleState" :state="sampleState.state" :label="sampleState.label" />
+            </div>
+        </template>
+    </template>
 
     <template v-if="groupType === 'delivery'">
         <h4 class="lm-tiers__title">{{ $tc('ld-mensura.option.value.headingDelivery') }}</h4>
@@ -182,10 +248,68 @@ export default {
     props: {
         value: { type: Object, required: true },
         groupType: { type: String, required: true },
+        displayType: { type: String, required: false, default: null },
         disabled: { type: Boolean, required: false, default: false },
     },
 
+    data() {
+        return { sample: '', maxLengthDefault: MAX_LENGTH_DEFAULT, maxLengthLimit: MAX_LENGTH_LIMIT, patternTextParams: PATTERN_TEXT_PARAMS };
+    },
+
     computed: {
+        /** Farbfeld bei Gruppen mit Darstellung „Farbfelder“ – oder wenn der Wert schon Farbe bzw. Nummer hat */
+        showSwatch() {
+            return this.displayType === 'swatches' || !!this.value.color || !!this.value.colorCode;
+        },
+
+        colorPreview() {
+            return colorViolation(this.value.color) === null ? (this.value.color || null) : null;
+        },
+
+        colorError() {
+            return this.fieldError(colorViolation(this.value.color));
+        },
+
+        /** gesetzt (auch {}) = der Wert hat ein Textfeld; null = keine Eingabe */
+        hasInput() {
+            return this.value.input !== null && this.value.input !== undefined;
+        },
+
+        /** Ohne Beschriftung zeigt der Shop den Namen des Werts; im Arbeitsplatz ist sie Pflicht. */
+        labelPlaceholder() {
+            return this.value.translated?.inputLabel || this.$tc('ld-mensura.optionInput.placeholderLabel');
+        },
+
+        labelError() {
+            const label = this.value.inputLabel ?? this.value.translated?.inputLabel ?? '';
+
+            return String(label).trim() === '' ? { code: 'input-label', detail: this.$tc('ld-mensura.optionInput.errors.label') } : null;
+        },
+
+        maxLengthError() {
+            const violation = settingsViolation({ maxLength: this.value.input?.maxLength ?? null });
+
+            return this.fieldError(violation);
+        },
+
+        patternError() {
+            const pattern = this.value.input?.pattern ?? null;
+
+            return this.fieldError(settingsViolation({ pattern }));
+        },
+
+        /** Beispieltext prüfen wie im Shop (wird nicht gespeichert) */
+        sampleState() {
+            if (this.sample.trim() === '' && !this.value.input?.required) {
+                return null;
+            }
+            const reason = checkText(this.sample, this.value.input);
+
+            return reason === null
+                ? { state: 'ok', label: this.$tc('ld-mensura.optionInput.sampleOk') }
+                : { state: 'err', label: this.$tc(`ld-mensura.optionInput.sample.${reason}`) };
+        },
+
         materialRepository() {
             return this.repositoryFactory.create('ld_mensura_material');
         },
@@ -249,6 +373,21 @@ export default {
     },
 
     methods: {
+        normalizeColor,
+
+        fieldError(violation) {
+            return violation ? { code: violation.key, detail: this.$tc(`ld-mensura.optionInput.errors.${violation.key}`, 0, violation.params) } : null;
+        },
+
+        toggleInput(on) {
+            this.value.input = on ? {} : null;
+        },
+
+        setInput(key, entry) {
+            // nur bekannte Angaben speichern; ungültige Zahlen und Muster bleiben stehen (Fehler am Feld, Speichern hält an)
+            this.value.input = cleanSettings({ ...(this.value.input ?? {}), [key]: entry });
+        },
+
         printOptions(key, entries, toValue = (entry) => entry) {
             return [
                 { value: '', label: this.$tc('ld-mensura.option.value.printUnset') },

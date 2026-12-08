@@ -1,4 +1,4 @@
-import{b as i,c as n}from"./ld-mensura-Cd0Wh7uu.js";const s={template:`
+import{b as n,c as r}from"./ld-mensura-RugpGxaa.js";import{n as u,c as o,a as s,s as i,b as d,P as p,M as m,d as c}from"./option-input-qFTn7wR3.js";const b={template:`
 <sw-modal
     :title="value.translated?.name || value.name || $tc('ld-mensura.option.value.newTitle')"
     variant="large"
@@ -19,6 +19,69 @@ import{b as i,c as n}from"./ld-mensura-Cd0Wh7uu.js";const s={template:`
         :disabled="disabled || undefined"
         @update:value="value.badges = $event.length ? $event : null"
     />
+
+    <template v-if="showSwatch">
+        <h4 class="lm-tiers__title">{{ $tc('ld-mensura.optionInput.headingSwatch') }}</h4>
+        <sw-container columns="repeat(auto-fit, minmax(220px, 1fr))" gap="0 30px">
+            <div class="lm-swatch-field">
+                <label class="lm-swatch-field__picker" :style="{ background: colorPreview || undefined }" :class="{ 'is--empty': !colorPreview }" :title="$tc('ld-mensura.optionInput.pickColor')">
+                    <input type="color" :value="colorPreview || '#ffffff'" :disabled="disabled || undefined" :aria-label="$tc('ld-mensura.optionInput.pickColor')" @input="value.color = $event.target.value">
+                </label>
+                <mt-text-field
+                    :model-value="value.color || ''"
+                    :label="$tc('ld-mensura.optionInput.labelColor')"
+                    :help-text="$tc('ld-mensura.optionInput.helpColor')"
+                    placeholder="#d4202c"
+                    :error="colorError"
+                    :disabled="disabled || undefined"
+                    @update:model-value="value.color = $event === '' ? null : $event"
+                    @change="value.color = normalizeColor(value.color)"
+                />
+            </div>
+            <mt-text-field v-model="value.colorCode" :label="$tc('ld-mensura.optionInput.labelColorCode')" :help-text="$tc('ld-mensura.optionInput.helpColorCode')" :placeholder="$tc('ld-mensura.optionInput.placeholderColorCode')" :disabled="disabled || undefined" />
+        </sw-container>
+    </template>
+
+    <template v-if="groupType === 'standard'">
+        <h4 class="lm-tiers__title">{{ $tc('ld-mensura.optionInput.headingInput') }}</h4>
+        <mt-switch :model-value="hasInput" :label="$tc('ld-mensura.optionInput.labelEnabled')" :help-text="$tc('ld-mensura.optionInput.helpEnabled')" :disabled="disabled || undefined" bordered @update:model-value="toggleInput" />
+        <template v-if="hasInput">
+            <mt-banner variant="info" class="lm-input-note">{{ $tc('ld-mensura.optionInput.notePrice') }}</mt-banner>
+            <sw-container columns="repeat(auto-fit, minmax(220px, 1fr))" gap="0 30px">
+                <mt-text-field v-model="value.inputLabel" :label="$tc('ld-mensura.optionInput.labelLabel')" :help-text="$tc('ld-mensura.optionInput.helpLabel')" :placeholder="labelPlaceholder" :error="labelError" :disabled="disabled || undefined" required />
+                <mt-text-field v-model="value.inputPlaceholder" :label="$tc('ld-mensura.optionInput.labelPlaceholder')" :help-text="$tc('ld-mensura.optionInput.helpPlaceholder')" :disabled="disabled || undefined" />
+            </sw-container>
+            <mt-textarea v-model="value.inputHelpText" :label="$tc('ld-mensura.optionInput.labelHelpText')" :help-text="$tc('ld-mensura.optionInput.helpHelpText')" :disabled="disabled || undefined" />
+            <sw-container columns="repeat(auto-fit, minmax(220px, 1fr))" gap="0 30px">
+                <mt-number-field
+                    :model-value="value.input.maxLength ?? null"
+                    number-type="int"
+                    :min="1"
+                    :max="maxLengthLimit"
+                    :label="$tc('ld-mensura.optionInput.labelMaxLength')"
+                    :help-text="$tc('ld-mensura.optionInput.helpMaxLength', { max: maxLengthLimit, default: maxLengthDefault })"
+                    :placeholder="String(maxLengthDefault)"
+                    :error="maxLengthError"
+                    :disabled="disabled || undefined"
+                    @update:model-value="setInput('maxLength', $event)"
+                />
+                <mt-text-field
+                    :model-value="value.input.pattern || ''"
+                    :label="$tc('ld-mensura.optionInput.labelPattern')"
+                    :help-text="$tc('ld-mensura.optionInput.helpPattern', 0, patternTextParams)"
+                    placeholder="751-\\d{3}"
+                    :error="patternError"
+                    :disabled="disabled || undefined"
+                    @update:model-value="setInput('pattern', $event)"
+                />
+            </sw-container>
+            <mt-switch :model-value="value.input.required === true" :label="$tc('ld-mensura.optionInput.labelRequired')" :help-text="$tc('ld-mensura.optionInput.helpRequired')" :disabled="disabled || undefined" bordered @update:model-value="setInput('required', $event)" />
+            <div class="lm-input-sample">
+                <mt-text-field v-model="sample" :label="$tc('ld-mensura.optionInput.labelSample')" :help-text="$tc('ld-mensura.optionInput.helpSample')" :placeholder="value.translated?.inputPlaceholder || value.inputPlaceholder || ''" />
+                <lm-status v-if="sampleState" :state="sampleState.state" :label="sampleState.label" />
+            </div>
+        </template>
+    </template>
 
     <template v-if="groupType === 'delivery'">
         <h4 class="lm-tiers__title">{{ $tc('ld-mensura.option.value.headingDelivery') }}</h4>
@@ -163,4 +226,4 @@ import{b as i,c as n}from"./ld-mensura-Cd0Wh7uu.js";const s={template:`
     <template #modal-footer>
         <mt-button size="small" variant="secondary" @click="$emit('close')">{{ $tc('ld-mensura.option.value.buttonDone') }}</mt-button>
     </template>
-</sw-modal>`,inject:["repositoryFactory"],emits:["close"],props:{value:{type:Object,required:!0},groupType:{type:String,required:!0},disabled:{type:Boolean,required:!1,default:!1}},computed:{materialRepository(){return this.repositoryFactory.create("ld_mensura_material")},valueRepository(){return this.repositoryFactory.create("ld_mensura_option_value")},exclusionCriteria(){const e=new Shopware.Data.Criteria(1,25);return e.addFilter(Shopware.Data.Criteria.not("AND",[Shopware.Data.Criteria.equals("id",this.value.id)])),e.addAssociation("optionGroup"),e},availability(){return this.value.availability??{}},holePatternOptions(){return[{value:"",label:this.$tc("ld-mensura.holes.patterns.unset")},...n.map(e=>({value:e,label:this.$tc(`ld-mensura.holes.patterns.${e}`)}))]},fixedHoleCount(){return i[this.value.holePattern]!==void 0},holeCountPlaceholder(){const e=i[this.value.holePattern];return e!==void 0?this.$tc("ld-mensura.holes.countDefault",{count:e}):this.$tc(this.value.holePattern==="contour"?"ld-mensura.holes.countFromFileOrCustomer":"ld-mensura.holes.countByCustomer")},printSidesOptions(){return this.printOptions("printSidesValues",["1","2"],e=>Number(e))},printWhiteOptions(){return this.printOptions("printWhiteValues",["none","partial","full"])},printWhiteOrderOptions(){return this.printOptions("printWhiteOrderValues",["under","over","only"])},panelModeOptions(){return[{value:"",label:this.$tc("ld-mensura.option.value.panelModes.none")},...["auto","custom","individual"].map(e=>({value:e,label:this.$tc(`ld-mensura.option.value.panelModes.${e}`)}))]}},methods:{printOptions(e,a,l=t=>t){return[{value:"",label:this.$tc("ld-mensura.option.value.printUnset")},...a.map(t=>({value:l(t),label:this.$tc(`ld-mensura.option.value.${e}.${t}`)}))]},setAvailability(e,a){const l={...this.availability,[e]:a};Object.keys(l).forEach(t=>{(l[t]===null||l[t]===void 0||Array.isArray(l[t])&&l[t].length===0)&&delete l[t]}),this.value.availability=Object.keys(l).length?l:null}}};export{s as default};
+</sw-modal>`,inject:["repositoryFactory"],emits:["close"],props:{value:{type:Object,required:!0},groupType:{type:String,required:!0},displayType:{type:String,required:!1,default:null},disabled:{type:Boolean,required:!1,default:!1}},data(){return{sample:"",maxLengthDefault:c,maxLengthLimit:m,patternTextParams:p}},computed:{showSwatch(){return this.displayType==="swatches"||!!this.value.color||!!this.value.colorCode},colorPreview(){return d(this.value.color)===null&&this.value.color||null},colorError(){return this.fieldError(d(this.value.color))},hasInput(){return this.value.input!==null&&this.value.input!==void 0},labelPlaceholder(){var e;return((e=this.value.translated)==null?void 0:e.inputLabel)||this.$tc("ld-mensura.optionInput.placeholderLabel")},labelError(){var l;const e=this.value.inputLabel??((l=this.value.translated)==null?void 0:l.inputLabel)??"";return String(e).trim()===""?{code:"input-label",detail:this.$tc("ld-mensura.optionInput.errors.label")}:null},maxLengthError(){var l;const e=i({maxLength:((l=this.value.input)==null?void 0:l.maxLength)??null});return this.fieldError(e)},patternError(){var l;const e=((l=this.value.input)==null?void 0:l.pattern)??null;return this.fieldError(i({pattern:e}))},sampleState(){var l;if(this.sample.trim()===""&&!((l=this.value.input)!=null&&l.required))return null;const e=s(this.sample,this.value.input);return e===null?{state:"ok",label:this.$tc("ld-mensura.optionInput.sampleOk")}:{state:"err",label:this.$tc(`ld-mensura.optionInput.sample.${e}`)}},materialRepository(){return this.repositoryFactory.create("ld_mensura_material")},valueRepository(){return this.repositoryFactory.create("ld_mensura_option_value")},exclusionCriteria(){const e=new Shopware.Data.Criteria(1,25);return e.addFilter(Shopware.Data.Criteria.not("AND",[Shopware.Data.Criteria.equals("id",this.value.id)])),e.addAssociation("optionGroup"),e},availability(){return this.value.availability??{}},holePatternOptions(){return[{value:"",label:this.$tc("ld-mensura.holes.patterns.unset")},...r.map(e=>({value:e,label:this.$tc(`ld-mensura.holes.patterns.${e}`)}))]},fixedHoleCount(){return n[this.value.holePattern]!==void 0},holeCountPlaceholder(){const e=n[this.value.holePattern];return e!==void 0?this.$tc("ld-mensura.holes.countDefault",{count:e}):this.$tc(this.value.holePattern==="contour"?"ld-mensura.holes.countFromFileOrCustomer":"ld-mensura.holes.countByCustomer")},printSidesOptions(){return this.printOptions("printSidesValues",["1","2"],e=>Number(e))},printWhiteOptions(){return this.printOptions("printWhiteValues",["none","partial","full"])},printWhiteOrderOptions(){return this.printOptions("printWhiteOrderValues",["under","over","only"])},panelModeOptions(){return[{value:"",label:this.$tc("ld-mensura.option.value.panelModes.none")},...["auto","custom","individual"].map(e=>({value:e,label:this.$tc(`ld-mensura.option.value.panelModes.${e}`)}))]}},methods:{normalizeColor:u,fieldError(e){return e?{code:e.key,detail:this.$tc(`ld-mensura.optionInput.errors.${e.key}`,0,e.params)}:null},toggleInput(e){this.value.input=e?{}:null},setInput(e,l){this.value.input=o({...this.value.input??{},[e]:l})},printOptions(e,l,t=a=>a){return[{value:"",label:this.$tc("ld-mensura.option.value.printUnset")},...l.map(a=>({value:t(a),label:this.$tc(`ld-mensura.option.value.${e}.${a}`)}))]},setAvailability(e,l){const t={...this.availability,[e]:l};Object.keys(t).forEach(a=>{(t[a]===null||t[a]===void 0||Array.isArray(t[a])&&t[a].length===0)&&delete t[a]}),this.value.availability=Object.keys(t).length?t:null}}};export{b as default};

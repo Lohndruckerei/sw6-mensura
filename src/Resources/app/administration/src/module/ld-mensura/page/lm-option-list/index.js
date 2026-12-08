@@ -26,7 +26,11 @@ export default {
     </template>
     <template #column-values="{ item }">
         <span class="lm-num">{{ item.values ? item.values.length : 0 }}</span>
+        <span v-if="item.displayType === 'swatches'" class="lm-swatch-row" :title="$tc('ld-mensura.option.displayTypes.swatches')">
+            <span v-for="value in swatches(item)" :key="value.id" class="lm-swatch-chip__dot" :style="{ background: value.color }" :title="value.colorCode || value.color" />
+        </span>
         <span class="lm-muted lm-option-list__preview">{{ preview(item) }}</span>
+        <lm-chip v-if="inputCount(item)" color="neutral" icon="regular-keyboard" :label="$tc('ld-mensura.optionInput.chipCount', inputCount(item), { count: inputCount(item) })" :title="$tc('ld-mensura.optionInput.chipTitle')" />
     </template>
     <template #column-sets="{ item }">
         <lm-chip v-for="row in item.setGroups" :key="row.id" color="c4" icon="regular-list" :label="row.optionSet?.name || ''" />
@@ -68,6 +72,19 @@ export default {
 
         typeColor(type) {
             return TYPE_COLORS[type] ?? 'c1';
+        },
+
+        /** bis zu 8 Farbfelder der Gruppe (Darstellung „Farbfelder“) */
+        swatches(item) {
+            return [...(item.values ?? [])]
+                .filter((value) => /^#[0-9a-fA-F]{6}$/.test(value.color ?? ''))
+                .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+                .slice(0, 8);
+        },
+
+        /** Werte mit freier Eingabe (nur Standard-Gruppen) */
+        inputCount(item) {
+            return item.type === 'standard' ? [...(item.values ?? [])].filter((value) => !!value.input).length : 0;
         },
 
         preview(item) {

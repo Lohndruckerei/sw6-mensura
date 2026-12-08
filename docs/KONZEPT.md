@@ -303,6 +303,12 @@ Länge und begrenzt das Zurücksetzen von PCRE. Der Preis hängt nie vom Text ab
 Schnappschuss (`configuration.inputs`) tragen den geprüften Text, die Liste früherer Positionen (`repeatOf`) auch;
 nicht in der `sku`. Demo: Produkt Folienplott (`0194e1a0…a03`, Oracal 751C, Gruppe `folienfarbe` mit 4 Farben und
 „Sonderfarbe“ mit Pflicht-Eingabe, Beispielfälle `folienplott-sonderfarbe-ohne-eingabe` und `…-mit-eingabe`).
+Arbeitsplatz (08.12.2026): Darstellung „Farbfelder“ an der Gruppe; am Wert Farbwähler mit Hex-Feld (beim Verlassen
+vereinheitlicht, z. B. `D4202C` → `#d4202c`), Farbnummer und Bereich „Freie Eingabe“ (Bezeichnung im Arbeitsplatz Pflicht,
+Platzhalter, Hilfetext, Pflicht, max. Zeichen, Muster, „Beispiel prüfen“). Die Prüfung von Farbe, Einstellung und Muster
+ist in `service/option-input.js` wie im Kern nachgebaut (Test `tests/Backend/option-input.test.mjs`); Speichern hält mit
+Meldung am Wert an. Werteliste mit Farbpunkt, Nummer und Eingabe-Chip, Optionsliste mit Farbpunkten und Zahl der Werte
+mit Eingabe; Testrechner mit Textfeld für gewählte Werte mit Eingabe (`inputs`). Eine Bestellansicht hat Mensura im Admin nicht.
 
 **Bohrungen (I8, umgesetzt 05.12.2026, Vertrag README „Bohrungen“):** Optionsgruppe vom Typ `holes`, ausgewählt wie
 `standard` über Optionssets. Der Wert trägt `holePattern` (none, corners, even, top, bottom, contour) und `holeCount`
