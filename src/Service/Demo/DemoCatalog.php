@@ -79,7 +79,7 @@ final class DemoCatalog
 
     /** Mindestformat je Wert (Vertrag minFormat, Beispielfall alu-kontur-mindestformat): Gruppe → Wert → {width, height} */
     public const MIN_FORMATS = [
-        'schnitt' => ['kontur' => ['width' => 100, 'height' => 100]],
+        'schnitt' => ['kontur' => ['width' => 150, 'height' => 150]],
     ];
 
     /**

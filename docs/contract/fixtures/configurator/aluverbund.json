@@ -135,8 +135,8 @@
           "name": "Konturschnitt / Freiform",
           "priceHint": "+ 9,00 €/m²",
           "minFormat": {
-            "width": 100,
-            "height": 100
+            "width": 150,
+            "height": 150
           }
         }
       ]

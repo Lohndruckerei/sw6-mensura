@@ -273,7 +273,8 @@ Fehler `option.format_min` an `options.<gruppe>` („Konturschnitt / Freiform: e
 „erst ab Breite 200 mm“), `fix` nur mit den zu kleinen Maßen, `valid` false; der Wert bleibt gewählt (kein stilles
 Ersetzen, Entscheidung a). `alternatives`: `delta` null mit `reason` `option.format_min`. Der configurator liefert
 `values[].minFormat` aus der Zuordnung des Materials, das auch den Preis-Hinweis liefert; eine abweichende Grenze eines
-anderen Materials prüft nur der Server. Demo: `schnitt:kontur` ab 100 × 100 (Beispielfall `alu-kontur-mindestformat`).
+anderen Materials prüft nur der Server. Demo: `schnitt:kontur` ab 150 × 150 (Beispielfälle `alu-kontur-mindestformat` 120 × 120 und
+`alu-kontur-mindestformat-hoehe` 200 × 120).
 
 **Bohrungen (I8, umgesetzt 05.12.2026, Vertrag README „Bohrungen“):** Optionsgruppe vom Typ `holes`, ausgewählt wie
 `standard` über Optionssets. Der Wert trägt `holePattern` (none, corners, even, top, bottom, contour) und `holeCount`
