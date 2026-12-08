@@ -332,6 +332,8 @@ final class PriceEngine
 
         // Format prüfen (Grenzen aus Kalkulation, Material, Profil; Drehen erlaubt?)
         $this->checkFormat($config, $calculation, $material, $limits, $messages);
+        // Mindestformat je gewähltem Wert (Vertrag minFormat): Fehler, nie stilles Ersetzen
+        $this->checkMinFormats($config, $catalog, $limits, $messages);
 
         // Menge prüfen
         $profile = $catalog->profile();
@@ -778,6 +780,39 @@ final class PriceEngine
                     ['format.' . $dimension => $limit],
                 );
             }
+        }
+    }
+
+    /**
+     * Mindestformat der gewählten Werte (Vertrag `minFormat`, docs/contract/README.md): Ist das Endformat je Stück für einen
+     * Wert zu klein (mit Drehen zählt auch das gedrehte Format), kommt der Fehler `option.format_min` an der Gruppe mit
+     * `fix` nur für die zu kleinen Maße. Der Wert bleibt gewählt (Entscheidung des Benutzers a: kein stilles Ersetzen).
+     *
+     * @param array<string, mixed> $limits
+     */
+    private function checkMinFormats(NormalizedConfiguration $config, Catalog $catalog, array $limits, Messages $messages): void
+    {
+        foreach ($config->options as $groupId => $valueId) {
+            $value = $catalog->value($valueId);
+            $min = MinFormat::effective($catalog->assignment((string) $config->calculationId, $valueId, (string) $config->materialId), $value);
+            if ($min === null || MinFormat::fits($min, $config->width, $config->height, (bool) $limits['allowRotation'])) {
+                continue;
+            }
+            $mm = static fn (int $v): string => $messages->number($v);
+            $en = $messages->language() === 'en';
+            $limit = match (true) {
+                $min['width'] !== null && $min['height'] !== null => $mm($min['width']) . ' × ' . $mm($min['height']) . ' mm',
+                $min['width'] !== null => ($en ? 'width ' : 'Breite ') . $mm($min['width']) . ' mm',
+                default => ($en ? 'height ' : 'Höhe ') . $mm((int) $min['height']) . ' mm',
+            };
+            $fix = MinFormat::fix($min, $config->width, $config->height);
+            $group = $catalog->group((string) $groupId);
+            $config->errors[] = $messages->message(
+                'option.format_min',
+                ['value' => (string) ($value['name'] ?? $value['technicalName'] ?? ''), 'limit' => $limit],
+                'options.' . ($group['technicalName'] ?? $groupId),
+                $fix,
+            );
         }
     }
 

@@ -412,4 +412,19 @@ class OptionValueEntity extends Entity
     {
         $this->printWhiteOrder = $printWhiteOrder;
     }
+
+    // Mindestformat (Migration1794201000MinFormat): {width, height} in mm, ein Maß null = nur das andere zählt
+    protected ?array $minFormat = null;
+
+    /** @return array{width?: int|null, height?: int|null}|null */
+    public function getMinFormat(): ?array
+    {
+        return $this->minFormat;
+    }
+
+    /** @param array{width?: int|null, height?: int|null}|null $minFormat */
+    public function setMinFormat(?array $minFormat): void
+    {
+        $this->minFormat = $minFormat;
+    }
 }

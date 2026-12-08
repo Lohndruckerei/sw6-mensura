@@ -197,6 +197,12 @@ Manche Werte gehen erst ab einer Größe, z. B. Konturschnitt erst ab 100 × 100
 - Gepflegt am Optionswert (Admin, Import-Spalte „Wert Mindestformat“, z. B. `100x100`), optional je Material über die
   Zuordnung überschreibbar. Beispielfall (Kern): Alu-Verbund mit `schnitt: kontur` bei 80 × 80 mm.
 
+Umgesetzt (Kern, 08.12.2026, Branch `kern/mindestformat`): Migration `min_format` an Wert und Zuordnung,
+Prüfung in `PriceEngine` (`MinFormat`), configurator `values[].minFormat`, alternatives mit `reason`, Import-Spalten
+„Wert Mindestformat“ (Blatt Optionen) und „Mindestformat“ (Blatt Optionspreise), Beispielfall
+`fixtures/calculate/alu-kontur-mindestformat`. Der configurator zeigt die Grenze des Materials mit dem Preis-Hinweis;
+eine je Material abweichende Grenze prüft nur der Server.
+
 ## Angebote (Entscheidung des Benutzers, 03.12.2026)
 
 Angebote und Angebots-PDF gehören zu LdOrdo, nicht zu Mensura. Die frühere Route `offer` (Stand 01.12.2026) ist aus dem

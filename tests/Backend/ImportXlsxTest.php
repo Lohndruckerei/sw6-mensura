@@ -812,6 +812,40 @@ final class ImportXlsxTest extends TestCase
         ], (new SortimentImport($this->state(), $this->ids()))->plan($sheets)->sheets()['Logistik']['errors']);
     }
 
+    public function testMinFormatAtValueAndAssignment(): void
+    {
+        $sheets = self::withColumns($this->sheets(), 'Optionen', [3 => ['Wert Mindestformat' => '100X100']]);
+        $sheets = self::withColumns($sheets, 'Optionspreise', [3 => ['Mindestformat' => '150 × ']]);
+        $plan = (new SortimentImport($this->state(), $this->ids()))->plan($sheets);
+        self::assertSame(0, $plan->errorCount(), implode("\n", $plan->lines()));
+        $writes = $this->writes($plan);
+        self::assertSame(['width' => 100, 'height' => 100], array_column($writes['ld_mensura_option_value'], null, 'technicalName')['matt']['minFormat']);
+        $assignments = $writes['ld_mensura_calculation_option_value'];
+        self::assertSame(['width' => 150, 'height' => null], $assignments[1]['minFormat'], 'nur Breite');
+        self::assertArrayNotHasKey('minFormat', $assignments[0], 'leere Zelle setzt nichts');
+
+        $again = (new SortimentImport($this->apply($this->state(), $plan), $this->ids()))->plan($sheets);
+        self::assertSame([], $again->writes(), implode("\n", $again->lines()));
+
+        // Grenze über dem größten Format (Breite max 1370, Höhe max 900, Drehen erlaubt): Hinweis, kein Fehler
+        $tooBig = self::withColumns($sheets, 'Optionen', [3 => ['Wert Mindestformat' => '1000x1000']]);
+        $tooBig = self::withColumns($tooBig, 'Optionspreise', [3 => ['Mindestformat' => '']]);
+        $tooBig = self::withColumns($tooBig, 'Kalkulationen', [2 => ['Höhe max' => '900']]);
+        $plan = (new SortimentImport($this->state(), $this->ids()))->plan($tooBig);
+        self::assertSame(0, $plan->errorCount(), implode("\n", $plan->lines()));
+        self::assertContains('Mindestformat über dem größten Format, Wert nie wählbar (2): laminat:matt bei folie-test/mat-a (ab 1000×1000, höchstens 1370×900), laminat:matt bei folie-test/mat-b (ab 1000×1000, höchstens 1370×900)', $plan->sheets()['Optionspreise']['hints']);
+
+        self::assertSame([['width' => 100, 'height' => 100], ['width' => null, 'height' => 80], ['width' => 1500, 'height' => 3050], null, null, null], [
+            SortimentImport::minFormat('100 × 100'), SortimentImport::minFormat('x80'), SortimentImport::minFormat('1500x3050'),
+            SortimentImport::minFormat('0x100'), SortimentImport::minFormat('x'), SortimentImport::minFormat('groß'),
+        ]);
+        $broken = self::withColumns($this->sheets(), 'Optionen', [3 => ['Wert Mindestformat' => 'groß']]);
+        self::assertSame(
+            ['Optionswert laminat|matt: Zeile 4, Spalte „Wert Mindestformat“ erwartet Breite x Höhe in mm, z. B. 100x100 (nur ein Maß: 100x oder x100), nicht „groß“'],
+            (new SortimentImport($this->state(), $this->ids()))->plan($broken)->sheets()['Optionen']['errors'],
+        );
+    }
+
     public function testDateCells(): void
     {
         self::assertSame(['2026-12-01', '2026-12-01', '2026-12-01', null, false, false], [

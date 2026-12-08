@@ -93,6 +93,8 @@ class OptionValueDefinition extends EntityDefinition
             new StringField('print_white_order', 'printWhiteOrder', 16),
 
             new JsonField('supplier_codes', 'supplierCodes'),
+            // Mindestformat {width, height} (mm, Vertrag minFormat); leer = keine Grenze, je Zuordnung überschreibbar
+            new JsonField('min_format', 'minFormat'),
             new FkField('media_id', 'mediaId', MediaDefinition::class),
 
             new TranslatedField('name'),

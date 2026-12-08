@@ -1,0 +1,66 @@
+{
+  "apiVersion": 1,
+  "valid": false,
+  "errors": [
+    {
+      "code": "format.width_min",
+      "message": "Aluverbund 3 mm: Breite mindestens 100 mm",
+      "field": "format.width",
+      "fix": {
+        "format.width": 100
+      }
+    },
+    {
+      "code": "format.height_min",
+      "message": "Aluverbund 3 mm: Höhe mindestens 100 mm",
+      "field": "format.height",
+      "fix": {
+        "format.height": 100
+      }
+    },
+    {
+      "code": "option.format_min",
+      "message": "Konturschnitt / Freiform: erst ab 100 × 100 mm",
+      "field": "options.schnitt",
+      "fix": {
+        "format.width": 100,
+        "format.height": 100
+      }
+    }
+  ],
+  "hints": [],
+  "configuration": {
+    "schema": 1,
+    "productId": "0194e1a0000070008000000000000a01",
+    "materialId": "0194e1a0000070008000000000000b01",
+    "format": {
+      "width": 80,
+      "height": 80
+    },
+    "motifs": 1,
+    "perMotif": 10,
+    "options": {
+      "farbigkeit": "4-0",
+      "veredelung": "keine",
+      "schnitt": "kontur",
+      "bohrung": "nein",
+      "datencheck": "check"
+    },
+    "deliveryValue": "at-5"
+  },
+  "activeGroups": [
+    "farbigkeit",
+    "veredelung",
+    "schnitt",
+    "bohrung",
+    "datencheck"
+  ],
+  "panelization": {
+    "required": false,
+    "allowed": false,
+    "maxSize": {
+      "width": 1500,
+      "length": 3050
+    }
+  }
+}

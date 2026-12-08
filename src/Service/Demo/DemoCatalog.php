@@ -77,6 +77,11 @@ final class DemoCatalog
         ];
     }
 
+    /** Mindestformat je Wert (Vertrag minFormat, Beispielfall alu-kontur-mindestformat): Gruppe → Wert → {width, height} */
+    public const MIN_FORMATS = [
+        'schnitt' => ['kontur' => ['width' => 100, 'height' => 100]],
+    ];
+
     /**
      * Optionswerte mit Demo-ID (id('value.group.name')): group → technicalName → [position, de-Name, en-Name, deliveryDays|null,
      * availability|null, printMargin|null, [holePattern, holeCount] (nur Gruppe vom Typ holes)]
@@ -536,7 +541,8 @@ final class DemoCatalog
                     'exclusions' => null,
                     'availability' => $availability,
                     'printMargin' => $definition[5] ?? null,
-                ] + (isset($definition[6]) ? ['holePattern' => $definition[6][0], 'holeCount' => $definition[6][1]] : []);
+                ] + (isset($definition[6]) ? ['holePattern' => $definition[6][0], 'holeCount' => $definition[6][1]] : [])
+                    + (isset(self::MIN_FORMATS[$name][$valueName]) ? ['minFormat' => self::MIN_FORMATS[$name][$valueName]] : []);
             }
         }
 
