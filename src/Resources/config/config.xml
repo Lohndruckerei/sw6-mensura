@@ -154,6 +154,16 @@
             <helpText lang="de-DE">Ein: Ein Kundengruppen-Preis unter EK ÷ (1 − Mindestmarge) wird auf diese Grenze angehoben. Aus: Die Ampel warnt nur; kein Gruppenpreis wird angehoben, der Testrechner zeigt, wo die Grenze greifen würde. Beispiel: Stadur 19 mm Gewerbe bleibt 41,90 €/m² statt 60,40 €/m².</helpText>
             <defaultValue>false</defaultValue>
         </input-field>
+
+        <input-field type="float">
+            <name>positionMinimumSale</name>
+            <label>Minimum price per position for suggestions (€ net)</label>
+            <label lang="de-DE">Mindestpreis je Position für Vorschläge (€ netto)</label>
+            <helpText>Lower bound for the suggested minimum price of a position: suggestion = MAX(current minimum price; this value; supplier minimum purchase price ÷ (1 − target margin)). Only used for suggestions, prices do not change by themselves. Example: 17.00 € (old shop) – Comdatek minimum 15.00 € gives 21.43 €, minimum 8.50 € gives 17.00 €.</helpText>
+            <helpText lang="de-DE">Untergrenze für den vorgeschlagenen Mindestpreis einer Position: Vorschlag = MAX(bisheriger Mindestpreis; dieser Wert; Mindest-EK des Lieferanten ÷ (1 − Zielmarge)). Gilt nur für Vorschläge, Preise ändern sich nicht von selbst. Beispiel: 17,00 € (Altshop) – Comdatek-Mindestpreis 15,00 € ergibt 21,43 €, 8,50 € ergibt 17,00 €.</helpText>
+            <defaultValue>17</defaultValue>
+            <min>0</min>
+        </input-field>
     </card>
 
     <card>
