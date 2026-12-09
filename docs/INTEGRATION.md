@@ -574,3 +574,37 @@ Ist Mensura nicht installiert, gilt bei ihnen ein eigener Standard mit denselben
   ist es gefüllt, gilt der Wert der Quelle bzw. des Profils. Den quellabhängigen Countdown im Frontend liefert dann Vectura.
 - **Leseregeln:** Ungültige Uhrzeit oder leere Liste → eigener Standard (11:30, Mo–Fr). Unbekannte Wochentage ignorieren.
   Neue Schlüssel kommen nur dazu, bestehende ändern ihre Bedeutung nicht.
+
+## 10. EK-Abgleich mit dem Lieferanten (Entwurf 09.12.2026, umg-30-5 Punkt 5, wartet auf Freigabe)
+
+Einmal im Monat prüft Mensura, ob sich die Einkaufspreise der Materialien beim Lieferanten (zuerst Comdatek) geändert
+haben. **Nur lesen, nie bestellen.** Mensura speichert die gelesenen Preise und vergleicht sie; der LieferLotse holt sie
+nur über seine Lieferanten-Schnittstelle und **speichert keine Preise** (README LieferLotse, „Keine Preise und Kalkulation“).
+
+**Ablauf:** Die geplante Aufgabe `ld_mensura.purchase_price_check` (alle 30 Tage, auch per
+`bin/console ld-mensura:purchase-prices:check`) löst je Lieferant das Ereignis
+`Lohndruckerei\Mensura\Event\PurchasePriceRequestEvent` aus. Der LieferLotse abonniert es nur über den Klassennamen (Text)
+und nutzt nur die öffentlichen Methoden unten (einfache Arrays, keine Mensura-Klassen nötig). Antwortet niemand
+(LieferLotse fehlt oder kennt den Lieferanten nicht), bleibt alles, wie es ist; der Lauf meldet „keine Quelle“.
+
+| Methode am Ereignis | Richtung | Inhalt |
+|---|---|---|
+| `getSupplierId(): string` | Mensura → LieferLotse | Lieferanten-ID (hex, klein), wie in `supplierCodes` |
+| `getItems(): array` | Mensura → LieferLotse | `[{ "code": "P124/M29", "probes": [{ "key": "min", "width": 100, "height": 100, "quantity": 1 }, { "key": "1", "width": 1000, "height": 1000, "quantity": 1 }, { "key": "5", … "quantity": 5 }, { "key": "20", … }, { "key": "50", … }] }]` – Lieferantencode des Materials und die Probeanfragen (Endformat mm, Stück), Grundausführung ohne Optionen |
+| `addPrice(string $code, string $probeKey, float $totalNet): void` | LieferLotse → Mensura | Nettopreis gesamt in EUR für genau diese Probe, so wie der Preisrechner des Lieferanten ihn nennt |
+| `addError(string $code, string $message): void` | LieferLotse → Mensura | Code beim Lieferanten unbekannt, Abfrage fehlgeschlagen usw. |
+| `markHandled(string $source): void` | LieferLotse → Mensura | Name der Quelle (z. B. `lieferlotse:comdatek-connect`), damit der Lauf weiß, dass jemand geantwortet hat |
+
+**Mensura rechnet daraus** (`PurchasePriceCheck`): Mindest-EK je Position = Probe `min`; EK €/m² je Staffelstufe =
+Preis ÷ (Fläche × Stück) der Proben `1`, `5`, `20`, `50` (Stufe `from` = Gesamtfläche in m²). Verglichen wird mit dem
+letzten gespeicherten Stand und mit dem gepflegten EK des Materials (`pricePurchase`, EK-Staffel, `minimumPricePurchase`).
+Gemeldet wird jede Abweichung ab 1 Cent. Gespeichert wird in `ld_mensura_purchase_price` (je Material und Lieferant der
+letzte Stand) und `ld_mensura_purchase_price_run` (je Lauf: Zeit, Quelle, Zahl der Änderungen, Bericht). Die EK-Felder
+des Materials ändert der Lauf **nicht**; übernommen wird nur ausdrücklich (`--uebernehmen` bzw. später im Admin).
+
+**Rechte:** Alles nur mit `ld_mensura.purchase` (KONZEPT 3b); nichts davon in Store-API, Payload oder Schnappschuss.
+
+**Ohne LieferLotse** liest derselbe Befehl eine Preisliste als Datei (`--datei=…`, TSV mit den Spalten `code`, `min_pos`,
+`m2_1`, `m2_5`, `m2_20`, `m2_50`, wie `fragenkatalog/sortiment/quellen/comdatek-ek-folien-platten-2026-12-07.tsv`).
+
+**Stabilitätsregel:** Methoden und Probe-Schlüssel werden nur ergänzt, nie umbenannt.
