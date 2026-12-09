@@ -181,6 +181,14 @@
         </service>
         <service id="Lohndruckerei\Mensura\Service\ListPrice\ListPriceSyncHandler"/>
         <service id="Lohndruckerei\Mensura\Service\ListPrice\ListPriceSyncCommand"/>
+        <!-- EK-Abgleich mit dem Lieferanten (umg-30-5 Punkt 5, INTEGRATION.md 10): nur lesen, EK nur auf Wunsch -->
+        <service id="Lohndruckerei\Mensura\Service\PurchasePrice\PurchasePriceRun">
+            <argument key="$materialRepository" type="service" id="ld_mensura_material.repository"/>
+        </service>
+        <service id="Lohndruckerei\Mensura\Service\PurchasePrice\PurchasePriceCheckCommand"/>
+        <service id="Lohndruckerei\Mensura\Controller\Admin\MensuraPurchasePriceAdminController" public="true">
+            <tag name="controller.service_arguments"/>
+        </service>
         <!-- HTTP-Cache: Kundengruppe im Cache-Hash (nur abweichend vom Standard), Tag verwerfen bei Mensura-Schreiben -->
         <service id="Lohndruckerei\Mensura\Service\Storefront\ConfiguratorCacheSubscriber"/>
         <!-- Bestellung: Rechenweg-Schnappschuss mit EK/VK (ld_mensura_order_line_item) -->

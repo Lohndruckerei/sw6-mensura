@@ -19,6 +19,8 @@ class LdMensura extends Plugin
      * Reihenfolge: abhängige Tabellen zuerst.
      */
     public const TABLES = [
+        'ld_mensura_purchase_price_run',
+        'ld_mensura_purchase_price',
         'ld_mensura_order_line_item',
         'ld_mensura_accessory_rule_translation',
         'ld_mensura_accessory_rule',
