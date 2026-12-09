@@ -903,6 +903,19 @@ final class PriceEngine
             $config->panelization = ['required' => true, 'allowed' => false, 'maxSize' => $maxSize];
             // kürzere Seite auf die größte Netto-Breite setzen (dann passt es, Länge auf der Rolle ist frei)
             $field = $width <= $height ? 'format.width' : 'format.height';
+            $shorter = min($width, $height);
+            $maxLength = $maxSize['length'] ?? null;
+            if ($maxSize !== null && $maxLength !== null && $shorter <= $maxSize['width']) {
+                // Platte: die kürzere Seite passt schon, zu lang ist die längere Seite – Meldung dazu, kein fix an der
+                // kürzeren Seite (der Vertrag kennt fix nur für die kürzere Seite; die Grenze nennt der Text)
+                $config->errors[] = [
+                    'code' => 'panelization.not_allowed',
+                    'message' => $messages->text('panelization.not_allowed_length', ['material' => $name, 'limit' => $messages->number((float) $maxLength)]),
+                    'field' => $width <= $height ? 'format.height' : 'format.width',
+                ];
+
+                return;
+            }
             $config->errors[] = $messages->message(
                 'panelization.not_allowed',
                 ['material' => $name, 'limit' => $messages->number((float) ($maxSize['width'] ?? 0))],
