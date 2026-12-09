@@ -14,6 +14,10 @@ use Shopware\Core\Framework\DataAbstractionLayer\FieldCollection;
 
 /**
  * `orderLineItem.extensions.ldMensura` → Rechenweg-Schnappschuss (nur Admin-API, kein ApiAware).
+ *
+ * `CascadeDelete(false)`: löschen ja, mitklonen nein. Unsere Tabellen sind nicht versioniert; legt Shopware eine
+ * Bestellversion an (z. B. „document“ beim Erstellen einer Rechnung), würde der Klon die vorhandene Zeile mit
+ * derselben `id` überschreiben und an die Version hängen – dann fehlte der Schnappschuss an der Live-Bestellung.
  */
 class OrderLineItemExtension extends EntityExtension
 {
@@ -21,12 +25,12 @@ class OrderLineItemExtension extends EntityExtension
     {
         $collection->add(
             (new OneToOneAssociationField('ldMensura', 'id', 'order_line_item_id', MensuraOrderLineItemDefinition::class, false))
-                ->addFlags(new CascadeDelete()),
+                ->addFlags(new CascadeDelete(false)),
         );
         // Logistik-Schnappschuss (KONZEPT 3d.5): eigenes Recht ld_mensura.logistics, nie mitgeladen ohne Anfrage
         $collection->add(
             (new OneToOneAssociationField('ldMensuraLogistics', 'id', 'order_line_item_id', MensuraOrderLineItemLogisticsDefinition::class, false))
-                ->addFlags(new CascadeDelete()),
+                ->addFlags(new CascadeDelete(false)),
         );
     }
 

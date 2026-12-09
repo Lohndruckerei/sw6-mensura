@@ -198,7 +198,7 @@ Startwert für das %. Danach werden sie stillgelegt oder gelöscht.
 | `ld_mensura_customer_group_rule` | VK-Aufschlag % je Kundengruppe, global oder je Kalkulation |
 | `ld_mensura_customer_group_tier` | eigene VK-Staffel je Kundengruppe an Material oder Kalkulation (seit 03.12.2026, vorläufig, Abschnitt 2c) |
 | `ld_mensura_product_calculation` | Produkt ↔ Kalkulation (`product.extensions.ldMensura`), festes Material, eingeschränkte Auswahl, Vorbelegung. **Wird in v0.3.0 durch Produktprofile ersetzt** (3.6), weil Spezialprodukte Materialien aus mehreren Kalkulationen brauchen |
-| `ld_mensura_order_line_item` | Rechenweg-Schnappschuss je Bestellposition (`orderLineItem.extensions.ldMensura`), nur Admin-API |
+| `ld_mensura_order_line_item` | Rechenweg-Schnappschuss je Bestellposition (`orderLineItem.extensions.ldMensura`), nur Admin-API . Hängt immer an der **Live-Version** der Position: `CascadeDelete(false)` (mit der Position gelöscht, nie in Bestellversionen wie „document“ mitgeklont, seit 09.12.2026; gilt auch für `…_logistics`; Reparatur alter Klone: `Migration1794201200SnapshotLiveVersion`) |
 
 **Ergänzt in v0.4.0** (Migration `Migration1794140000PriceTablesDeliveryAdvisor`):
 
