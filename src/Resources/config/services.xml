@@ -181,6 +181,14 @@
         </service>
         <service id="Lohndruckerei\Mensura\Service\ListPrice\ListPriceSyncHandler"/>
         <service id="Lohndruckerei\Mensura\Service\ListPrice\ListPriceSyncCommand"/>
+        <!-- Mindestpreis je Position (umg-30-5 Punkt 6) und Optionen je m² (Punkt 7): Vorschläge, schreiben nur mit anwenden -->
+        <service id="Lohndruckerei\Mensura\Service\Pricing\MinimumPriceCommand">
+            <argument key="$materialRepository" type="service" id="ld_mensura_material.repository"/>
+            <argument key="$calculationRepository" type="service" id="ld_mensura_calculation.repository"/>
+        </service>
+        <service id="Lohndruckerei\Mensura\Service\Pricing\OptionAreaPriceCommand">
+            <argument key="$assignmentRepository" type="service" id="ld_mensura_calculation_option_value.repository"/>
+        </service>
         <!-- HTTP-Cache: Kundengruppe im Cache-Hash (nur abweichend vom Standard), Tag verwerfen bei Mensura-Schreiben -->
         <service id="Lohndruckerei\Mensura\Service\Storefront\ConfiguratorCacheSubscriber"/>
         <!-- Bestellung: Rechenweg-Schnappschuss mit EK/VK (ld_mensura_order_line_item) -->

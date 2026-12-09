@@ -481,6 +481,36 @@ Anzeige und Formular; gespeichert wird erst mit der Seite, kein Preis ändert si
   an: „Untergrenze hebt …“ (gelb), sonst „Untergrenze greift nicht“. Rabatt auf den Basis-VK ohne Untergrenze; auf
   Kalkulationsebene zählt nur die EK-Preisstaffel der Kalkulation (der Materialpreis steht im Testrechner).
 
+### 3.5b Mindestpreis je Position und Optionen je m² (umg-30-5 Punkte 6 und 7, 09.12.2026)
+Punkt 5 (EK-Abgleich mit Comdatek) ist zurückgestellt (Benutzer 09.12.2026); Entwurf auf `contract/ek-abgleich`
+und `kern/ek-abgleich`, nicht in `main`. Beide Punkte hier **ändern keinen Preis von selbst**: Die Befehle zeigen
+Vorschläge (Probelauf ist Standard) und schreiben nur mit `--anwenden`, und dann nur nach oben.
+
+**Punkt 6, Mindestpreis je Position:**
+- Regel (`MarginGuard::minimumSuggestion`): Vorschlag Mindest-VK = MAX(bisheriger Mindest-VK; Mindestpreis je Position;
+  Mindest-EK ÷ (1 − Zielmarge)). Einstellung `positionMinimumSale` (Karte „Margenschutz“, Vorgabe 17,00 € wie Altshop).
+  Zielmarge der Kalkulation (`marginMax`) vor der Einstellung.
+- Sollwerte: Mindest-EK 15,00 → 21,43 (kaschiert); 12,50 → 17,86 (Platten); 8,50 → 17,00 (Folien); bisher 25,00 → bleibt.
+- Ziel wie in der Engine: Material mit eigenem Mindest-EK/-VK, sonst Kalkulation (`MinimumPriceProposal`).
+- `bin/console ld-mensura:minimum-prices [--anwenden] [--tsv=datei]`. Testshop 09.12.2026: 50 Vorschläge (45 Kalkulationen,
+  5 cd-banner-Materialien), z. B. aluverbund 12,50 → 17,86, cd-kaschiert 20,00 → 21,43, folie 8,00 → 17,00. Nicht übernommen.
+- Offen: Der Daten-Check (4,90 € je Position) zählt in der Engine heute zur Zwischensumme, also innerhalb des Mindestpreises.
+  Im Altshop kommt er obendrauf (17,00 + 4,90 = 21,90). Frage im Fragenkatalog.
+
+**Punkt 7, Optionen je m² statt pauschal:**
+- Prüfung (`OptionAreaPriceAudit`) je Zuordnung Kalkulation × Wert (× Material):
+  - `flat_sale`: EK je m² (`per_area`, `per_area_net`), VK nur pauschal (`per_order`, `per_piece`, `per_motif`).
+    Vorschlag VK je m² = EK ÷ (1 − Zielmarge); pauschale VK-Anteile ohne eigenen EK entfallen, solche mit EK bleiben.
+  - `missing_purchase`: Laminat, UV-Lack, 4/4 oder Kontur mit pauschalem VK und ganz ohne EK; nur Hinweis.
+  - Ein vorhandener VK je m² wird nie gesenkt und nicht gemeldet (die Marge zeigt die Ampel aus 3.5a).
+- `bin/console ld-mensura:option-prices:per-area [--anwenden] [--tsv=datei]`. Testshop 09.12.2026: reboard 4/4
+  (EK 4,00 €/m², VK 9,00 € je Position → 5,72 €/m², lohnt ab 1,57 m²), displaykarton Kontur (VK 0,50 € je Position →
+  2,86 €/m²), folie-backlit Kontur ohne EK. Alle anderen Laminat-, UV-, 4/4- und Konturpreise rechnen schon je m².
+- Für Import und Vorlagen gilt: Diese Optionen in der Spalte „€/m² EK/VK“ pflegen, nicht in „€/Position“.
+
+**Getestet:** `tests/Backend/MinimumPriceProposalTest.php`, `tests/Backend/OptionAreaPriceAuditTest.php`; im Testshop
+Probelauf, einmal `--anwenden` (zweiter Lauf findet nichts mehr) und danach alte Werte zurückgespielt.
+
 ### 3.6 Produktprofile: allgemeine und spezielle Produkte
 
 **Grundidee: Kalkulationen rechnen, Produkte wählen aus.** Preise, Optionen und Abhängigkeiten werden nur

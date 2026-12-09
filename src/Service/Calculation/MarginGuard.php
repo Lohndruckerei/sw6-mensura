@@ -23,6 +23,8 @@ final class MarginGuard
 {
     public const DEFAULT_MIN_MARGIN = 25.0;
     public const DEFAULT_TARGET_MARGIN = 30.0;
+    /** Mindestpreis je Position für Vorschläge (Plugin-Einstellung `positionMinimumSale`, Altshop 17,00 €, umg-30-5 Punkt 6) */
+    public const DEFAULT_POSITION_MINIMUM_SALE = 17.0;
 
     public const RED = 'red';
     public const YELLOW = 'yellow';
@@ -114,6 +116,18 @@ final class MarginGuard
         }
 
         return round(max($sale ?? 0.0, $rounded), 2);
+    }
+
+    /**
+     * Vorschlag Mindest-VK je Position (umg-30-5 Punkt 6): MAX(bisheriger Mindest-VK; Mindestpreis je Position;
+     * Mindest-EK ÷ (1 − Zielmarge)). Der bisherige Wert wird nie gesenkt. Ohne Mindest-EK zählt nur der Shop-Mindestpreis.
+     * Beispiel (Zielmarge 30 %, 17,00 €): Mindest-EK 15,00 → 21,43; 12,50 → 17,86; 8,50 → 17,00; bisher 25,00 → 25,00.
+     */
+    public static function minimumSuggestion(?float $minimumPurchase, ?float $minimumSale, float $positionMinimum, float $targetMargin): float
+    {
+        $fromPurchase = $minimumPurchase !== null && $minimumPurchase > 0 ? self::suggestion($minimumPurchase, null, $targetMargin) : null;
+
+        return round(max($minimumSale ?? 0.0, $positionMinimum, $fromPurchase ?? 0.0), 2);
     }
 
     /**
