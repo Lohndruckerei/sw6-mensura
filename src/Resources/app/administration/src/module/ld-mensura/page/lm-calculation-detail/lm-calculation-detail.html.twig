@@ -19,20 +19,20 @@
         <span>{{ $tc('ld-mensura.calculation.units.' + calculation.unit) }}</span>
     </template>
     <template #header-chips>
-        <lm-chip v-for="material in calculation.materials" :key="material.id" color="c2" icon="regular-layer-group" :label="material.translated?.name || material.technicalName" />
+        <ldd-chip v-for="material in calculation.materials" :key="material.id" color="c2" icon="regular-layer-group" :label="material.translated?.name || material.technicalName" />
     </template>
     <template #header-stats>
-        <span class="lm-header__stat" :class="{ 'is--warn': !calculation.materials || calculation.materials.length === 0 }">
+        <span class="ldd-header__stat" :class="{ 'is--warn': !calculation.materials || calculation.materials.length === 0 }">
             <b>{{ calculation.materials ? calculation.materials.length : 0 }}</b>{{ $tc('ld-mensura.areas.material.title') }}
         </span>
-        <span class="lm-header__stat"><b>{{ offeredCount }}</b>{{ $tc('ld-mensura.calculation.detail.statValues') }}</span>
-        <span class="lm-header__stat"><b>{{ calculation.minimumPriceSale === null ? '–' : fmt(calculation.minimumPriceSale) + ' ' + $tc('ld-mensura.price.unitCurrency') }}</b>{{ $tc('ld-mensura.calculation.detail.statMinimum') }}</span>
+        <span class="ldd-header__stat"><b>{{ offeredCount }}</b>{{ $tc('ld-mensura.calculation.detail.statValues') }}</span>
+        <span class="ldd-header__stat"><b>{{ calculation.minimumPriceSale === null ? '–' : fmt(calculation.minimumPriceSale) + ' ' + $tc('ld-mensura.price.unitCurrency') }}</b>{{ $tc('ld-mensura.calculation.detail.statMinimum') }}</span>
     </template>
 
     <template #default="{ active }">
         {% block lm_calculation_detail_template %}
         <mt-card v-if="!calculationId && active === 'base'" position-identifier="lm-calc-templates" :title="$tc('ld-mensura.calculation.templates.title')">
-            <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.calculation.templates.intro') }}</p>
+            <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.calculation.templates.intro') }}</p>
             <div class="lm-templates">
                 <button
                     v-for="template in templates"
@@ -44,10 +44,10 @@
                     @click="applyTemplate(template)"
                 >
                     <div class="lm-template__top">
-                        <span class="lm-sicon"><mt-icon :name="template.icon" size="18px" /></span>
+                        <span class="ldd-sicon"><mt-icon :name="template.icon" size="18px" /></span>
                         <span><b>{{ $tc('ld-mensura.calculation.templates.' + template.name + '.title') }}</b></span>
                     </div>
-                    <p class="lm-muted">{{ $tc('ld-mensura.calculation.templates.' + template.name + '.text') }}</p>
+                    <p class="ldd-muted">{{ $tc('ld-mensura.calculation.templates.' + template.name + '.text') }}</p>
                 </button>
             </div>
         </mt-card>
@@ -93,7 +93,7 @@
                 <mt-switch v-model="calculation.allowRotation" :label="$tc('ld-mensura.calculation.detail.labelRotation')" :help-text="$tc('ld-mensura.calculation.detail.helpRotation')" :disabled="!canEdit || undefined" bordered />
             </mt-card>
             <mt-card position-identifier="lm-calc-area" :title="$tc('ld-mensura.calculation.detail.cardArea')">
-                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.calculation.detail.introArea') }}</p>
+                <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.calculation.detail.introArea') }}</p>
                 <sw-container columns="repeat(auto-fit, minmax(200px, 1fr))" gap="0 30px">
                     <mt-number-field v-model="calculation.minArea" :digits="4" :label="$tc('ld-mensura.material.detail.labelMinArea')" :help-text="$tc('ld-mensura.calculation.detail.helpMinArea')" :disabled="!canEdit || undefined" />
                     <mt-number-field v-model="calculation.areaRounding" :digits="4" :label="$tc('ld-mensura.material.detail.labelAreaRounding')" :help-text="$tc('ld-mensura.calculation.detail.helpAreaRounding')" :disabled="!canEdit || undefined" />
@@ -102,7 +102,7 @@
             </mt-card>
             {# Versandklasse (INTEGRATION 1): unterste Ebene, Material und Optionswert gehen vor #}
             <mt-card position-identifier="lm-calc-shipping" :title="$tc('ld-mensura.shippingClass.card')">
-                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.shippingClass.intro') }}</p>
+                <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.shippingClass.intro') }}</p>
                 <lm-shipping-class
                     v-model:value="calculation.shippingClass"
                     level="calculation"
@@ -111,7 +111,7 @@
             </mt-card>
             {# Bohrungen (I8): überschreibt die Einstellungen der Optionsgruppe, Material geht vor #}
             <mt-card position-identifier="lm-calc-holes" :title="$tc('ld-mensura.holes.card')">
-                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.holes.introCalculation') }}</p>
+                <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.holes.introCalculation') }}</p>
                 <lm-hole-settings v-model:value="calculation.holeSettings" level="calculation" :disabled="!canEdit" />
             </mt-card>
         </template>
@@ -120,7 +120,7 @@
         {% block lm_calculation_detail_prices %}
         <template v-if="active === 'prices'">
             <mt-card position-identifier="lm-calc-rule" :title="$tc('ld-mensura.calculation.detail.cardRule')">
-                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.calculation.detail.introRule') }}</p>
+                <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.calculation.detail.introRule') }}</p>
                 <sw-container columns="repeat(auto-fit, minmax(200px, 1fr))" gap="0 30px">
                     <sw-single-select v-model:value="calculation.saleRule" :options="options('saleRule', saleRules, 'ld-mensura.')" :label="$tc('ld-mensura.calculation.detail.labelSaleRule')" :help-text="$tc('ld-mensura.calculation.detail.helpSaleRule')" :disabled="!canEdit || undefined" />
                     <mt-number-field v-model="calculation.saleRuleValue" :digits="2" :label="$tc('ld-mensura.calculation.detail.labelSaleRuleValue')" :help-text="$tc('ld-mensura.calculation.detail.helpSaleRuleValue')" :disabled="!canEdit || calculation.saleRule === 'free' || undefined" />
@@ -129,7 +129,7 @@
                     <mt-number-field v-model="calculation.priceRounding" :digits="2" :label="$tc('ld-mensura.calculation.detail.labelPriceRounding')" :help-text="$tc('ld-mensura.calculation.detail.helpPriceRounding')" :disabled="!canEdit || undefined" />
                 </sw-container>
                 <div v-if="showPurchase" class="lm-margin-actions">
-                    <span class="lm-muted">{{ $tc('ld-mensura.margin.ruleLine', 0, { min: fmt(rule.marginMin, 0), target: fmt(rule.marginMax, 0), minSource: $tc('ld-mensura.margin.sources.' + rule.minSource), targetSource: $tc('ld-mensura.margin.sources.' + rule.targetSource) }) }}</span>
+                    <span class="ldd-muted">{{ $tc('ld-mensura.margin.ruleLine', 0, { min: fmt(rule.marginMin, 0), target: fmt(rule.marginMax, 0), minSource: $tc('ld-mensura.margin.sources.' + rule.minSource), targetSource: $tc('ld-mensura.margin.sources.' + rule.targetSource) }) }}</span>
                     <mt-button size="small" variant="secondary" :disabled="!canEdit || undefined" @click="suggestOpen = true">
                         <mt-icon name="regular-lightbulb" size="14px" /> {{ $tc('ld-mensura.margin.suggestButton') }}
                     </mt-button>
@@ -144,7 +144,7 @@
                 />
             </mt-card>
             <mt-card position-identifier="lm-calc-base-prices" :title="$tc('ld-mensura.calculation.detail.cardBasePrices')">
-                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.calculation.detail.introBasePrices') }}</p>
+                <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.calculation.detail.introBasePrices') }}</p>
                 <lm-price-components v-model:value="calculation.priceComponents" :show-purchase="showPurchase" :rule="rule" :disabled="!canEdit" />
                 <lm-price-pair
                     v-model:purchase="calculation.minimumPricePurchase"
@@ -170,7 +170,7 @@
                 />
             </mt-card>
             <mt-card position-identifier="lm-calc-tiers" :title="$tc('ld-mensura.material.detail.cardTiers')">
-                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.calculation.detail.introTiers') }}</p>
+                <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.calculation.detail.introTiers') }}</p>
                 <lm-tier-editor v-model:value="calculation.tiers" :legacy-basis="calculation.tierBasis" :show-purchase="showPurchase" :rule="rule" :disabled="!canEdit" />
             </mt-card>
         </template>
@@ -179,7 +179,7 @@
         {% block lm_calculation_detail_materials %}
         <template v-if="active === 'materials'">
             <mt-card position-identifier="lm-calc-materials" :title="$tc('ld-mensura.calculation.detail.cardMaterials')">
-                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.calculation.detail.introMaterials') }}</p>
+                <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.calculation.detail.introMaterials') }}</p>
                 <sw-entity-multi-select
                     v-model:entity-collection="calculation.materials"
                     label-property="name"
@@ -200,7 +200,7 @@
                             <td><router-link :to="{ name: 'ld.mensura.materialDetail', params: { id: material.id } }">{{ material.translated?.name || material.technicalName }}</router-link></td>
                             <td class="lm-num">{{ material.priceSale === null ? '–' : fmt(material.priceSale) + ' ' + $tc('ld-mensura.price.unitPerSqm') }}</td>
                             <td v-if="showPurchase">
-                                <lm-status v-if="materialMargin(material)" :state="materialMargin(material).state" :label="fmt(materialMargin(material).margin, 1) + ' %'" />
+                                <ldd-status v-if="materialMargin(material)" :state="materialMargin(material).state" :label="fmt(materialMargin(material).margin, 1) + ' %'" />
                             </td>
                         </tr>
                     </tbody>
@@ -211,9 +211,9 @@
 
         {% block lm_calculation_detail_options %}
         <template v-if="active === 'options'">
-            <lm-info-card name="calculation-options" :title="$tc('ld-mensura.calculation.options.infoTitle')">
+            <ldd-info-card name="calculation-options" :title="$tc('ld-mensura.calculation.options.infoTitle')">
                 {{ $tc('ld-mensura.calculation.options.infoText') }}
-            </lm-info-card>
+            </ldd-info-card>
             <mt-card
                 v-for="group in sortedGroups"
                 :key="group.id"
@@ -240,11 +240,11 @@
                                 :disabled="!canEdit || undefined"
                                 @update:model-value="toggleOffered(value, $event)"
                             />
-                            <lm-status v-if="isInactive(generalRow(value))" state="off" :label="$tc('ld-mensura.calculation.options.inactive')" :title="$tc('ld-mensura.calculation.options.inactiveHint')" />
-                            <lm-chip v-if="rowMinFormat(generalRow(value), value)" color="c3" icon="regular-crop" :label="rowMinFormat(generalRow(value), value)" :title="$tc('ld-mensura.minFormat.chipTitle')" />
+                            <ldd-status v-if="isInactive(generalRow(value))" state="off" :label="$tc('ld-mensura.calculation.options.inactive')" :title="$tc('ld-mensura.calculation.options.inactiveHint')" />
+                            <ldd-chip v-if="rowMinFormat(generalRow(value), value)" color="c3" icon="regular-crop" :label="rowMinFormat(generalRow(value), value)" :title="$tc('ld-mensura.minFormat.chipTitle')" />
                             <span class="lm-assign__price">{{ priceSummary(generalRow(value)) }}</span>
-                            <lm-status v-if="showPurchase && rowMargin(generalRow(value))" :state="rowMargin(generalRow(value)).state" :label="rowMargin(generalRow(value)).label" />
-                            <lm-status v-if="generalRow(value)?.isDefault && preselects(group)" state="ok" :label="$tc('ld-mensura.calculation.options.default')" />
+                            <ldd-status v-if="showPurchase && rowMargin(generalRow(value))" :state="rowMargin(generalRow(value)).state" :label="rowMargin(generalRow(value)).label" />
+                            <ldd-status v-if="generalRow(value)?.isDefault && preselects(group)" state="ok" :label="$tc('ld-mensura.calculation.options.default')" />
                             <mt-button v-if="generalRow(value) && !generalRow(value).isDefault && preselects(group)" size="small" variant="secondary" :disabled="!canEdit || undefined" @click="setDefault(group, value)">
                                 {{ $tc('ld-mensura.calculation.options.makeDefault') }}
                             </mt-button>
@@ -256,11 +256,11 @@
                             </mt-button>
                         </div>
                         <div v-for="row in materialRows(value)" :key="row.id" class="lm-assign__row lm-assign__row--material" :class="{ 'is--inactive': isInactive(row) }">
-                            <lm-chip color="c2" icon="regular-layer-group" :label="materialName(row.materialId)" />
-                            <lm-status v-if="isInactive(row)" state="off" :label="$tc('ld-mensura.calculation.options.inactive')" :title="$tc('ld-mensura.calculation.options.inactiveHint')" />
-                            <lm-chip v-if="row.minFormat && rowMinFormat(row, value)" color="c3" icon="regular-crop" :label="rowMinFormat(row, value)" :title="$tc('ld-mensura.minFormat.chipTitleOverride')" />
+                            <ldd-chip color="c2" icon="regular-layer-group" :label="materialName(row.materialId)" />
+                            <ldd-status v-if="isInactive(row)" state="off" :label="$tc('ld-mensura.calculation.options.inactive')" :title="$tc('ld-mensura.calculation.options.inactiveHint')" />
+                            <ldd-chip v-if="row.minFormat && rowMinFormat(row, value)" color="c3" icon="regular-crop" :label="rowMinFormat(row, value)" :title="$tc('ld-mensura.minFormat.chipTitleOverride')" />
                             <span class="lm-assign__price">{{ priceSummary(row) }}</span>
-                            <lm-status v-if="showPurchase && rowMargin(row)" :state="rowMargin(row).state" :label="rowMargin(row).label" />
+                            <ldd-status v-if="showPurchase && rowMargin(row)" :state="rowMargin(row).state" :label="rowMargin(row).label" />
                             <mt-button size="small" variant="secondary" @click="openRow(row, value)">{{ $tc('ld-mensura.calculation.options.editPrice') }}</mt-button>
                             <mt-button size="small" variant="secondary" square :aria-label="$tc('ld-mensura.components.remove')" :disabled="!canEdit || undefined" @click="calculation.optionValues.remove(row.id)">
                                 <mt-icon name="regular-trash" size="14px" />
@@ -287,7 +287,7 @@
         {% block lm_calculation_detail_customer_groups %}
         <template v-if="active === 'customerGroups' && canEditCustomerGroups">
             <mt-card position-identifier="lm-calc-groups" :title="$tc('ld-mensura.calculation.customerGroups.card')">
-                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.calculation.customerGroups.intro') }}</p>
+                <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.calculation.customerGroups.intro') }}</p>
                 <div v-for="rule in calculation.customerGroups" :key="rule.id" class="lm-codes__row">
                     <sw-entity-single-select v-model:value="rule.customerGroupId" entity="customer_group" label-property="name" :label="$tc('ld-mensura.calculation.customerGroups.group')" :help-text="$tc('ld-mensura.calculation.customerGroups.helpGroup')" :disabled="!canEdit || undefined" />
                     <mt-number-field v-model="rule.surchargePercent" :digits="2" :label="$tc('ld-mensura.calculation.customerGroups.surcharge')" :help-text="$tc('ld-mensura.calculation.customerGroups.helpSurcharge')" :disabled="!canEdit || undefined" />
@@ -305,7 +305,7 @@
                 position-identifier="lm-calc-group-tiers"
                 :title="$tc('ld-mensura.groupTiers.card')"
             >
-                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.groupTiers.introCalculation') }}</p>
+                <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.groupTiers.introCalculation') }}</p>
                 <lm-group-tiers
                     :tiers="calculation.customerGroupTiers"
                     level="calculation"
@@ -322,9 +322,9 @@
 
         {% block lm_calculation_detail_tables %}
         <template v-if="active === 'priceTables'">
-            <lm-info-card name="calculation-tables" :title="$tc('ld-mensura.calculation.tables.infoTitle')">
+            <ldd-info-card name="calculation-tables" :title="$tc('ld-mensura.calculation.tables.infoTitle')">
                 {{ $tc('ld-mensura.calculation.tables.infoText') }}
-            </lm-info-card>
+            </ldd-info-card>
             <lm-price-tables
                 :tables="calculation.priceTables"
                 :calculation-id="calculation.id"

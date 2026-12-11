@@ -123,14 +123,14 @@ export default {
                     <td class="lm-num">{{ fmt(row.purchase, 2) }}</td>
                     <td class="lm-num">{{ fmt(row.sale, 2) }}</td>
                     <td>
-                        <lm-status v-if="row.state" :state="row.state" :label="fmt(row.margin, 1) + ' % · ' + $tc('ld-mensura.margin.states.' + row.state)" />
-                        <span v-else class="lm-muted">{{ $tc('ld-mensura.margin.noPurchase') }}</span>
+                        <ldd-status v-if="row.state" :state="row.state" :label="fmt(row.margin, 1) + ' % · ' + $tc('ld-mensura.margin.states.' + row.state)" />
+                        <span v-else class="ldd-muted">{{ $tc('ld-mensura.margin.noPurchase') }}</span>
                     </td>
                     <td class="lm-num">{{ row.suggestion !== null && row.suggestion !== row.sale ? fmt(row.suggestion, 2) : '–' }}</td>
                 </tr>
             </tbody>
         </table>
-        <p v-if="!basePurchase && !baseSale && hasDiscount" class="lm-muted">{{ $tc('ld-mensura.margin.discountNoBase') }}</p>
+        <p v-if="!basePurchase && !baseSale && hasDiscount" class="ldd-muted">{{ $tc('ld-mensura.margin.discountNoBase') }}</p>
         <mt-button
             v-if="canAlign"
             size="small"
@@ -144,7 +144,7 @@ export default {
     </div>
 
     <sw-modal v-if="alignPreview" :title="$tc('ld-mensura.margin.alignTitle')" @modal-close="alignPreview = null">
-        <p class="lm-muted lm-card-intro">{{ $tc(alignPreview.sameBasis ? 'ld-mensura.margin.alignIntro' : 'ld-mensura.margin.alignIntroBasis') }}</p>
+        <p class="ldd-muted lm-card-intro">{{ $tc(alignPreview.sameBasis ? 'ld-mensura.margin.alignIntro' : 'ld-mensura.margin.alignIntroBasis') }}</p>
         <table class="lm-breakdown">
             <thead>
                 <tr>

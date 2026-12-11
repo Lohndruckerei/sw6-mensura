@@ -91,7 +91,7 @@ export default {
             <mt-switch :model-value="value.input.required === true" :label="$tc('ld-mensura.optionInput.labelRequired')" :help-text="$tc('ld-mensura.optionInput.helpRequired')" :disabled="disabled || undefined" bordered @update:model-value="setInput('required', $event)" />
             <div class="lm-input-sample">
                 <mt-text-field v-model="sample" :label="$tc('ld-mensura.optionInput.labelSample')" :help-text="$tc('ld-mensura.optionInput.helpSample')" :placeholder="value.translated?.inputPlaceholder || value.inputPlaceholder || ''" />
-                <lm-status v-if="sampleState" :state="sampleState.state" :label="sampleState.label" />
+                <ldd-status v-if="sampleState" :state="sampleState.state" :label="sampleState.label" />
             </div>
         </template>
     </template>

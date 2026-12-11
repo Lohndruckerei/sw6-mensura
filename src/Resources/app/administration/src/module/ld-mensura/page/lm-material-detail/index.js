@@ -133,13 +133,13 @@ export default {
 
         status() {
             if (!this.material?.active) {
-                return { state: 'off', label: this.$tc('lm-design.states.off') };
+                return { state: 'off', label: this.$tc('ldd-design.states.off') };
             }
             if (this.material.priceSale === null || this.material.priceSale === undefined) {
                 return { state: 'warn', label: this.$tc('ld-mensura.material.state.noPrice') };
             }
 
-            return { state: 'ok', label: this.$tc('lm-design.states.ok') };
+            return { state: 'ok', label: this.$tc('ldd-design.states.ok') };
         },
 
         tabItems() {

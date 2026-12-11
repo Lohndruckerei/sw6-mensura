@@ -13,7 +13,7 @@ export default {
     template: `
 <div class="lm-testcalc">
     <mt-card position-identifier="lm-testcalc-input" :title="$tc('ld-mensura.calculation.test.cardInput')">
-        <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.calculation.test.intro') }}</p>
+        <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.calculation.test.intro') }}</p>
         <mt-banner v-if="loadError" variant="attention">{{ $tc('ld-mensura.calculation.test.notReady') }}</mt-banner>
         <sw-container columns="repeat(auto-fit, minmax(180px, 1fr))" gap="0 24px">
             <sw-single-select v-model:value="input.materialId" :options="materialOptions" :label="$tc('ld-mensura.areas.material.title')" :help-text="$tc('ld-mensura.rowHelp.testField')" />
@@ -69,7 +69,7 @@ export default {
         <mt-button variant="primary" :is-loading="isLoading" :disabled="!configurator || undefined" @click="calculate">
             {{ $tc('ld-mensura.calculation.test.buttonCalculate') }}
         </mt-button>
-        <span class="lm-muted lm-testcalc__note">{{ $tc('ld-mensura.calculation.test.noteSaved') }}</span>
+        <span class="ldd-muted lm-testcalc__note">{{ $tc('ld-mensura.calculation.test.noteSaved') }}</span>
     </mt-card>
 
     <mt-card v-if="response" position-identifier="lm-testcalc-result" :title="$tc('ld-mensura.calculation.test.cardResult')">
@@ -77,13 +77,13 @@ export default {
             <mt-banner v-for="error in result.errors" :key="error.code" variant="critical" :title="error.code">{{ error.message }}</mt-banner>
         </div>
         <template v-else>
-            <div class="lm-header__stats lm-testcalc__stats">
-                <span class="lm-header__stat"><b>{{ money(result.price.total) }}</b>{{ $tc('ld-mensura.calculation.test.total') }}</span>
-                <span class="lm-header__stat"><b>{{ money(result.price.perPiece) }}</b>{{ $tc('ld-mensura.calculation.test.perPiece') }}</span>
-                <span class="lm-header__stat"><b>{{ money(result.price.perSqm) }}</b>{{ $tc('ld-mensura.calculation.test.perSqm') }}</span>
-                <span v-if="response.purchase" class="lm-header__stat"><b>{{ money(response.purchaseTotal) }}</b>{{ $tc('ld-mensura.calculation.test.purchaseTotal') }}</span>
-                <span v-if="response.purchase" class="lm-header__stat" :class="{ 'is--warn': margin && margin.state !== 'ok' }"><b>{{ money(response.contributionMargin) }}</b>{{ $tc('ld-mensura.calculation.test.contributionOnly') }}</span>
-                <span v-if="response.purchase" class="lm-header__stat" :class="{ 'is--warn': margin && margin.state !== 'ok' }"><b>{{ response.marginPercent !== null ? num(response.marginPercent, 1) + ' %' : '–' }}</b>{{ $tc('ld-mensura.calculation.test.marginPercent') }}</span>
+            <div class="ldd-header__stats lm-testcalc__stats">
+                <span class="ldd-header__stat"><b>{{ money(result.price.total) }}</b>{{ $tc('ld-mensura.calculation.test.total') }}</span>
+                <span class="ldd-header__stat"><b>{{ money(result.price.perPiece) }}</b>{{ $tc('ld-mensura.calculation.test.perPiece') }}</span>
+                <span class="ldd-header__stat"><b>{{ money(result.price.perSqm) }}</b>{{ $tc('ld-mensura.calculation.test.perSqm') }}</span>
+                <span v-if="response.purchase" class="ldd-header__stat"><b>{{ money(response.purchaseTotal) }}</b>{{ $tc('ld-mensura.calculation.test.purchaseTotal') }}</span>
+                <span v-if="response.purchase" class="ldd-header__stat" :class="{ 'is--warn': margin && margin.state !== 'ok' }"><b>{{ money(response.contributionMargin) }}</b>{{ $tc('ld-mensura.calculation.test.contributionOnly') }}</span>
+                <span v-if="response.purchase" class="ldd-header__stat" :class="{ 'is--warn': margin && margin.state !== 'ok' }"><b>{{ response.marginPercent !== null ? num(response.marginPercent, 1) + ' %' : '–' }}</b>{{ $tc('ld-mensura.calculation.test.marginPercent') }}</span>
             </div>
             <mt-banner v-if="response.logistics?.warn" variant="attention" :title="$tc('ld-mensura.calculation.test.logisticsWarnTitle')">
                 {{ $tc('ld-mensura.calculation.test.logisticsWarn', { share: num(response.logistics.sharePercent, 1), limit: num(response.logistics.warnPercent, 0) }) }}
@@ -109,7 +109,7 @@ export default {
                     />
                     <text v-for="(piece, index) in panelSketch.pieces" :key="'t' + index" :x="piece.x + piece.width / 2" :y="piece.y + piece.height / 2" class="lm-panelplan__label">{{ index + 1 }}</text>
                 </svg>
-                <p class="lm-muted">
+                <p class="ldd-muted">
                     {{ $tc('ld-mensura.calculation.test.panel.summary', {
                         panels: panelPlan.panels,
                         direction: $tc('ld-mensura.calculation.test.panel.directions.' + panelPlan.direction),
@@ -139,15 +139,15 @@ export default {
             </table>
             <div v-if="margins" class="lm-testcalc__margins">
                 <h4 class="lm-tiers__title">{{ $tc('ld-mensura.margin.testTitle') }}</h4>
-                <p class="lm-muted">
+                <p class="ldd-muted">
                     {{ $tc('ld-mensura.margin.ruleLine', 0, { min: num(margins.minMargin, 0), target: num(margins.targetMargin, 0), minSource: $tc('ld-mensura.margin.sources.' + margins.minSource), targetSource: $tc('ld-mensura.margin.sources.' + margins.targetSource) }) }}
-                    <lm-status :state="margins.floorActive ? 'ok' : 'off'" :label="$tc(margins.floorActive ? 'ld-mensura.margin.floorOn' : 'ld-mensura.margin.floorOff')" />
+                    <ldd-status :state="margins.floorActive ? 'ok' : 'off'" :label="$tc(margins.floorActive ? 'ld-mensura.margin.floorOn' : 'ld-mensura.margin.floorOff')" />
                 </p>
                 <p v-if="margins.basisMismatch" class="lm-tiers__warn">
                     <mt-icon name="regular-exclamation-triangle" size="14px" />
                     {{ $tc('ld-mensura.margin.testBasisMismatch', 0, { bases: basisList(margins.basisMismatch) }) }}
                 </p>
-                <p v-if="margins.level && margins.level !== 'material'" class="lm-muted">{{ $tc('ld-mensura.margin.testLevel', 0, { level: margins.level }) }}</p>
+                <p v-if="margins.level && margins.level !== 'material'" class="ldd-muted">{{ $tc('ld-mensura.margin.testLevel', 0, { level: margins.level }) }}</p>
                 <table v-if="margins.tiers && margins.tiers.length" class="lm-breakdown">
                     <thead>
                         <tr>
@@ -165,27 +165,27 @@ export default {
                             <td class="lm-num">{{ num(tier.purchase, 2) }}</td>
                             <td class="lm-num">{{ num(tier.sale, 2) }}</td>
                             <td>
-                                <lm-status v-if="tier.state" :state="stateKey(tier.state)" :label="num(tier.marginPercent, 1) + ' % · ' + $tc('ld-mensura.margin.states.' + stateKey(tier.state))" />
-                                <span v-else class="lm-muted">–</span>
+                                <ldd-status v-if="tier.state" :state="stateKey(tier.state)" :label="num(tier.marginPercent, 1) + ' % · ' + $tc('ld-mensura.margin.states.' + stateKey(tier.state))" />
+                                <span v-else class="ldd-muted">–</span>
                             </td>
                             <td class="lm-num">{{ tier.suggestion !== null && tier.suggestion !== tier.sale ? num(tier.suggestion, 2) : '–' }}</td>
                             <td v-if="hasGroupMargins">
                                 <template v-if="tier.customerGroup">
                                     {{ num(tier.customerGroup.sale, 2) }}
-                                    <lm-status v-if="tier.customerGroup.state" :state="stateKey(tier.customerGroup.state)" :label="num(tier.customerGroup.marginPercent, 1) + ' %'" />
-                                    <lm-status
+                                    <ldd-status v-if="tier.customerGroup.state" :state="stateKey(tier.customerGroup.state)" :label="num(tier.customerGroup.marginPercent, 1) + ' %'" />
+                                    <ldd-status
                                         v-if="tier.customerGroup.floorApplies"
                                         :state="margins.floorActive ? 'warn' : 'off'"
                                         :label="$tc(margins.floorActive ? 'ld-mensura.margin.floorActive' : 'ld-mensura.margin.floorInactive', 0, { rate: num(tier.customerGroup.sale, 2), floor: num(tier.customerGroup.floor, 2), min: num(margins.minMargin, 0) })"
                                     />
                                 </template>
-                                <span v-else class="lm-muted">–</span>
+                                <span v-else class="ldd-muted">–</span>
                             </td>
                         </tr>
                     </tbody>
                 </table>
             </div>
-            <p class="lm-muted">
+            <p class="ldd-muted">
                 {{ $tc('ld-mensura.calculation.test.areaLine', { piece: num(response.areas?.piece, 4), total: num(response.areas?.total, 4), billed: num(response.areas?.billed, 4) }) }}
                 <template v-if="response.weight"> · {{ $tc('ld-mensura.calculation.test.weightLine', { total: num(response.weight.total, 2) }) }}</template>
             </p>

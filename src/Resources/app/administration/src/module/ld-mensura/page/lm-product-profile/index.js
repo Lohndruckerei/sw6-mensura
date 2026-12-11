@@ -25,7 +25,7 @@ export default {
 
     inject: ['repositoryFactory', 'acl'],
 
-    mixins: [Mixin.getByName('notification'), Mixin.getByName('lm-design')],
+    mixins: [Mixin.getByName('notification'), Mixin.getByName('ldd-design')],
 
     data() {
         return {
@@ -269,7 +269,7 @@ export default {
         calculationOptions() {
             return (this.calculations ?? []).map((calculation) => ({
                 value: calculation.id,
-                label: calculation.active === false ? `${calculation.name} (${this.$tc('lm-design.states.off')})` : calculation.name,
+                label: calculation.active === false ? `${calculation.name} (${this.$tc('ldd-design.states.off')})` : calculation.name,
             }));
         },
 

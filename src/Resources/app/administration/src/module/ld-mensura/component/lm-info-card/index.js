@@ -4,7 +4,7 @@
  */
 export default {
     template: `
-<div class="lm-info-card">
+<div class="ldd-info-card">
     <mt-banner
         v-if="open"
         variant="info"
@@ -15,7 +15,7 @@ export default {
     >
         <slot />
     </mt-banner>
-    <button v-else type="button" class="lm-info-card__reopen" @click="setOpen(true)">
+    <button v-else type="button" class="ldd-info-card__reopen" @click="setOpen(true)">
         <mt-icon name="regular-question-circle" size="14px" />
         {{ $tc('ld-mensura.general.showExplanation') }}
     </button>

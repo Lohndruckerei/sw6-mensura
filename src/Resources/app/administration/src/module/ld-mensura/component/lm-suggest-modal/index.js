@@ -9,8 +9,8 @@ import { collectSuggestions, formatNumber, DEFAULT_RULE } from '../../service/ma
 export default {
     template: `
 <sw-modal :title="$tc('ld-mensura.margin.suggestTitle')" variant="large" @modal-close="$emit('close')">
-    <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.margin.suggestIntro', { target: fmt(rule.marginMax, 0) }) }}</p>
-    <p v-if="note" class="lm-muted">{{ note }}</p>
+    <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.margin.suggestIntro', { target: fmt(rule.marginMax, 0) }) }}</p>
+    <p v-if="note" class="ldd-muted">{{ note }}</p>
     <sw-empty-state
         v-if="!entries.length"
         :title="$tc('ld-mensura.margin.suggestEmptyTitle')"
@@ -37,10 +37,10 @@ export default {
                 <td class="lm-num">{{ fmt(entry.old, 2) }}</td>
                 <td class="lm-num"><strong>{{ fmt(entry.suggestion, 2) }}</strong></td>
                 <td class="lm-suggest__margin">
-                    <lm-status v-if="entry.stateOld" :state="entry.stateOld" :label="fmt(entry.marginOld, 1) + ' %'" />
-                    <span v-else class="lm-muted">–</span>
+                    <ldd-status v-if="entry.stateOld" :state="entry.stateOld" :label="fmt(entry.marginOld, 1) + ' %'" />
+                    <span v-else class="ldd-muted">–</span>
                     <mt-icon name="regular-long-arrow-right" size="12px" />
-                    <lm-status v-if="entry.stateNew" :state="entry.stateNew" :label="fmt(entry.marginNew, 1) + ' %'" />
+                    <ldd-status v-if="entry.stateNew" :state="entry.stateNew" :label="fmt(entry.marginNew, 1) + ' %'" />
                 </td>
             </tr>
         </tbody>

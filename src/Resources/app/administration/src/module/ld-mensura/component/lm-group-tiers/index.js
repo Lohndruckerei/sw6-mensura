@@ -103,13 +103,13 @@ export default {
                     {{ $tc('ld-mensura.margin.floorBasisMismatch') }}
                 </p>
                 <template v-for="line in floorCheck(row).lines" :key="line.from">
-                    <lm-status
+                    <ldd-status
                         v-if="line.below"
                         :state="rule.floorActive ? 'warn' : 'off'"
                         :label="floorText(line, row)"
                     />
                 </template>
-                <lm-status
+                <ldd-status
                     v-if="!floorCheck(row).basisMismatch && floorCheck(row).lines.length && !floorCheck(row).lines.some((line) => line.below)"
                     state="ok"
                     :label="$tc('ld-mensura.margin.floorNone', { min: fmt(rule.marginMin, 0) })"
@@ -132,7 +132,7 @@ export default {
         variant="large"
         @modal-close="wizard = null"
     >
-        <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.groupTiers.wizard.intro') }}</p>
+        <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.groupTiers.wizard.intro') }}</p>
         <sw-container columns="repeat(auto-fit, minmax(220px, 1fr))" gap="0 30px">
             <sw-entity-single-select
                 v-model:value="wizard.targetGroupId"
@@ -149,7 +149,7 @@ export default {
                 :placeholder="$tc('ld-mensura.groupTiers.wizard.placeholderPercent')"
             />
         </sw-container>
-        <p class="lm-muted">
+        <p class="ldd-muted">
             <mt-icon name="regular-info-circle" size="14px" />
             {{ preview.sourceLabel }}
         </p>
@@ -176,7 +176,7 @@ export default {
                     </tr>
                 </tbody>
             </table>
-            <p v-if="preview.hasDiscount" class="lm-muted">{{ $tc('ld-mensura.groupTiers.wizard.hintDiscount') }}</p>
+            <p v-if="preview.hasDiscount" class="ldd-muted">{{ $tc('ld-mensura.groupTiers.wizard.hintDiscount') }}</p>
         </template>
 
         <template v-if="targetHasValues">

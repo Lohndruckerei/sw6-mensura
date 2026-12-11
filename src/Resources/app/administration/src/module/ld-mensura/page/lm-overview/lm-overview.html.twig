@@ -1,39 +1,39 @@
 {% block lm_overview %}
 <lm-page :title="$tc('ld-mensura.general.mainMenuItem')" active="overview">
-    <div class="lm-header">
-        <span class="lm-header__icon">
+    <div class="ldd-header">
+        <span class="ldd-header__icon">
             <mt-icon name="regular-crop" size="22px" />
         </span>
-        <div class="lm-header__main">
-            <h3 class="lm-header__title">
+        <div class="ldd-header__main">
+            <h3 class="ldd-header__title">
                 {{ $tc('ld-mensura.overview.title') }}
-                <lm-status v-if="headerStatus" v-bind="headerStatus" />
+                <ldd-status v-if="headerStatus" v-bind="headerStatus" />
             </h3>
-            <div class="lm-header__meta">
+            <div class="ldd-header__meta">
                 {{ $tc('ld-mensura.overview.subline') }}
             </div>
         </div>
         {% block lm_overview_kpis %}
-        <div class="lm-header__stats">
-            <router-link class="lm-header__stat" :to="{ name: 'ld.mensura.profile' }">
+        <div class="ldd-header__stats">
+            <router-link class="ldd-header__stat" :to="{ name: 'ld.mensura.profile' }">
                 <b>{{ counts.profilesActive ?? '–' }}</b>{{ $tc('ld-mensura.overview.kpi.profiles', { total: counts.profile ?? 0 }, 0) }}
             </router-link>
             <template v-if="canSeeOrders">
-                <span class="lm-header__stat"><b>{{ orders ? orders.positions : '–' }}</b>{{ $tc('ld-mensura.overview.kpi.positions') }}</span>
-                <span class="lm-header__stat"><b>{{ orders ? money(orders.sale) : '–' }}</b>{{ $tc('ld-mensura.overview.kpi.sale') }}</span>
+                <span class="ldd-header__stat"><b>{{ orders ? orders.positions : '–' }}</b>{{ $tc('ld-mensura.overview.kpi.positions') }}</span>
+                <span class="ldd-header__stat"><b>{{ orders ? money(orders.sale) : '–' }}</b>{{ $tc('ld-mensura.overview.kpi.sale') }}</span>
             </template>
             <template v-else>
-                <router-link class="lm-header__stat" :to="{ name: 'ld.mensura.material' }">
+                <router-link class="ldd-header__stat" :to="{ name: 'ld.mensura.material' }">
                     <b>{{ counts.material ?? '–' }}</b>{{ $tc('ld-mensura.areas.material.title') }}
                 </router-link>
-                <router-link class="lm-header__stat" :to="{ name: 'ld.mensura.option' }">
+                <router-link class="ldd-header__stat" :to="{ name: 'ld.mensura.option' }">
                     <b>{{ counts.option ?? '–' }}</b>{{ $tc('ld-mensura.areas.option.title') }}
                 </router-link>
             </template>
-            <span v-if="canSeePurchase && canSeeOrders" class="lm-header__stat" :class="{ 'is--warn': margin && margin.state !== 'ok' }">
+            <span v-if="canSeePurchase && canSeeOrders" class="ldd-header__stat" :class="{ 'is--warn': margin && margin.state !== 'ok' }">
                 <b>{{ orders && orders.purchase !== null ? money(orders.sale - orders.purchase) : '–' }}</b>{{ $tc('ld-mensura.overview.kpi.contribution', { margin: margin ? num(margin.margin) : '–' }, 0) }}
             </span>
-            <router-link v-else class="lm-header__stat" :to="{ name: 'ld.mensura.calculation' }">
+            <router-link v-else class="ldd-header__stat" :to="{ name: 'ld.mensura.calculation' }">
                 <b>{{ counts.calculation ?? '–' }}</b>{{ $tc('ld-mensura.areas.calculation.title') }}
             </router-link>
         </div>
@@ -42,34 +42,34 @@
 
     <div class="lm-dashboard">
         {% block lm_overview_flow %}
-        <lm-info-card name="overview" :title="$tc('ld-mensura.overview.flow.title')">
+        <ldd-info-card name="overview" :title="$tc('ld-mensura.overview.flow.title')">
             {{ $tc('ld-mensura.overview.flow.text') }}
-            <div class="lm-empty-steps lm-flow">
+            <div class="ldd-empty-steps lm-flow">
                 <template v-for="(step, index) in flow" :key="step.key">
                     <span v-if="index > 0" class="lm-flow__arrow" aria-hidden="true">→</span>
-                    <router-link class="lm-empty-step" :to="{ name: 'ld.mensura.' + step.key }">
+                    <router-link class="ldd-empty-step" :to="{ name: 'ld.mensura.' + step.key }">
                         {{ index + 1 }} · {{ $tc('ld-mensura.overview.flow.' + step.key) }}
                         <b v-if="step.count !== null && step.count !== undefined">({{ step.count }})</b>
                     </router-link>
                 </template>
                 <span class="lm-flow__arrow" aria-hidden="true">→</span>
-                <span class="lm-empty-step">{{ $tc('ld-mensura.overview.flow.shop') }}</span>
+                <span class="ldd-empty-step">{{ $tc('ld-mensura.overview.flow.shop') }}</span>
             </div>
-        </lm-info-card>
+        </ldd-info-card>
         {% endblock %}
 
 
         {% block lm_overview_todos %}
         <mt-card v-if="!isLoading" position-identifier="lm-overview-todos" :title="$tc('ld-mensura.overview.todos.title')">
             <p v-if="todos.length === 0" class="lm-overview__done">
-                <lm-status state="ok" :label="$tc('ld-mensura.overview.todos.none')" />
+                <ldd-status state="ok" :label="$tc('ld-mensura.overview.todos.none')" />
             </p>
             <ul v-else class="lm-usage lm-todos">
                 <li v-for="item in todos" :key="item.key">
                     <router-link class="lm-todo" :to="{ name: item.route }">
-                        <span class="lm-sicon" :class="{ 'is--off': item.state === 'off' }"><mt-icon :name="item.icon" size="16px" /></span>
+                        <span class="ldd-sicon" :class="{ 'is--off': item.state === 'off' }"><mt-icon :name="item.icon" size="16px" /></span>
                         <span class="lm-todo__text">{{ $tc('ld-mensura.overview.todos.' + item.key, { count: item.count }, item.count) }}</span>
-                        <lm-status :state="item.state" :label="String(item.count)" />
+                        <ldd-status :state="item.state" :label="String(item.count)" />
                     </router-link>
                 </li>
             </ul>
@@ -91,7 +91,7 @@
             </span>
             <b>{{ $tc('ld-mensura.areas.' + area.name + '.title') }}</b>
             <p>{{ $tc('ld-mensura.areas.' + area.name + '.description') }}</p>
-            <span class="lm-area__foot lm-muted">
+            <span class="lm-area__foot ldd-muted">
                 {{ area.count === null ? '–' : $tc('ld-mensura.overview.entries', { count: area.count }, area.count) }}
             </span>
         </router-link>

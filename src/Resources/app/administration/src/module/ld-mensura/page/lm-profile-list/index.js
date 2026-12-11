@@ -137,13 +137,13 @@ export default {
 
         statusOf(item) {
             if (!item.active) {
-                return { state: 'off', label: this.$tc('lm-design.states.off') };
+                return { state: 'off', label: this.$tc('ldd-design.states.off') };
             }
             if (!item.materials || item.materials.length === 0) {
                 return { state: 'warn', label: this.$tc('ld-mensura.calculation.list.filterNoMaterial') };
             }
 
-            return { state: 'ok', label: this.$tc('lm-design.states.ok') };
+            return { state: 'ok', label: this.$tc('ldd-design.states.ok') };
         },
 
         layoutLabel(item) {

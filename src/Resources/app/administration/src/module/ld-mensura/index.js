@@ -5,7 +5,7 @@ import { NAV_ITEMS } from './constants';
 
 // Seitenrahmen und Bausteine
 Shopware.Component.register('lm-page', () => import('./component/lm-page'));
-Shopware.Component.register('lm-info-card', () => import('./component/lm-info-card'));
+Shopware.Component.register('ldd-info-card', () => import('./component/ldd-info-card'));
 Shopware.Component.register('lm-price-pair', () => import('./component/lm-price-pair'));
 Shopware.Component.register('lm-price-components', () => import('./component/lm-price-components'));
 Shopware.Component.register('lm-tier-editor', () => import('./component/lm-tier-editor'));

@@ -1,6 +1,6 @@
 /**
  * Gemeinsamer Rahmen der Detailseiten (Muster LieferLotse ld-supplier-detail): Smart-Bar mit Schalter „Markieren“,
- * Abbrechen/Speichern, Kopfkarte (DESIGN.md 7.5) und Reiter (lm-tabs).
+ * Abbrechen/Speichern, Kopfkarte (DESIGN.md 7.5) und Reiter (ldd-tabs).
  *
  * Slots: default (Inhalt des aktiven Reiters, Prop `active`), header-meta, header-chips und header-stats
  * (Kopfkarte rechts: erst Chips, dann Kennzahlen; EK-Kennzahlen setzt die Seite nur mit Recht).
@@ -9,7 +9,7 @@
  */
 export default {
     template: `
-<sw-page class="lm-detail" :class="lmDesignClass">
+<sw-page class="lm-detail" :class="lddDesignClass">
     <template #smart-bar-header>
         <h2>{{ title }}</h2>
     </template>
@@ -19,7 +19,7 @@ export default {
     </template>
 
     <template #smart-bar-actions>
-        <lm-design-switch />
+        <ldd-design-switch />
         <mt-button variant="secondary" size="default" :disabled="isLoading || undefined" @click="$emit('cancel')">
             {{ $tc('global.default.cancel') }}
         </mt-button>
@@ -37,27 +37,27 @@ export default {
     </template>
 
     <template #content>
-        <sw-card-view :class="lmDesignClass">
+        <sw-card-view class="lm-detail__cards" :class="lddDesignClass">
             <template v-if="!ready">
                 <sw-skeleton variant="detail-bold" />
                 <sw-skeleton />
             </template>
             <template v-else>
                 <sw-language-info :entity-description="title" :is-new-entity="isNew" />
-                <div class="lm-header">
-                    <span class="lm-header__icon"><mt-icon :name="icon" size="24px" /></span>
-                    <div class="lm-header__main">
-                        <h3 class="lm-header__title">
+                <div class="ldd-header">
+                    <span class="ldd-header__icon"><mt-icon :name="icon" size="24px" /></span>
+                    <div class="ldd-header__main">
+                        <h3 class="ldd-header__title">
                             {{ title }}
-                            <lm-status v-if="status" v-bind="status" />
+                            <ldd-status v-if="status" v-bind="status" />
                         </h3>
-                        <div class="lm-header__meta"><slot name="header-meta" /></div>
+                        <div class="ldd-header__meta"><slot name="header-meta" /></div>
                     </div>
-                    <div v-if="$slots['header-chips']" class="lm-header__chips"><slot name="header-chips" /></div>
-                    <div v-if="$slots['header-stats']" class="lm-header__stats"><slot name="header-stats" /></div>
+                    <div v-if="$slots['header-chips']" class="ldd-header__chips"><slot name="header-chips" /></div>
+                    <div v-if="$slots['header-stats']" class="ldd-header__stats"><slot name="header-stats" /></div>
                 </div>
 
-                <lm-tabs v-if="tabs.length > 1" :items="tabs" :active="active" :aria-label="title" @select="select" />
+                <ldd-tabs v-if="tabs.length > 1" :items="tabs" :active="active" :aria-label="title" @select="select" />
 
                 <div class="lm-detail__panels">
                     <slot :active="active" />
@@ -67,7 +67,7 @@ export default {
     </template>
 </sw-page>`,
 
-    mixins: [Shopware.Mixin.getByName('lm-design')],
+    mixins: [Shopware.Mixin.getByName('ldd-design')],
 
     emits: ['save', 'cancel', 'update:active', 'update:saveSuccess', 'language-change'],
 

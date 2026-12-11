@@ -6,7 +6,7 @@ export default {
     template: `
 <div class="lm-codes">
     <h4 class="lm-tiers__title">{{ $tc('ld-mensura.supplierCodes.title') }}</h4>
-    <p class="lm-muted">{{ $tc('ld-mensura.supplierCodes.help') }}</p>
+    <p class="ldd-muted">{{ $tc('ld-mensura.supplierCodes.help') }}</p>
     <div v-for="(row, index) in rows" :key="index" class="lm-codes__row">
         <sw-entity-single-select
             v-if="hasLieferlotse"

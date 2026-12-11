@@ -20,10 +20,10 @@ export default {
     :associations="['groups.optionGroup', 'calculations', 'materials', 'optionValues']"
 >
     <template #column-groups="{ item }">
-        <lm-chip v-for="row in sortedGroups(item)" :key="row.id" color="c3" icon="regular-sliders-v" :label="row.optionGroup?.translated?.name || row.optionGroup?.technicalName || ''" />
+        <ldd-chip v-for="row in sortedGroups(item)" :key="row.id" color="c3" icon="regular-sliders-v" :label="row.optionGroup?.translated?.name || row.optionGroup?.technicalName || ''" />
     </template>
     <template #column-usage="{ item }">
-        <span class="lm-muted">{{ usage(item) }}</span>
+        <span class="ldd-muted">{{ usage(item) }}</span>
     </template>
 </lm-entity-list>`,
 

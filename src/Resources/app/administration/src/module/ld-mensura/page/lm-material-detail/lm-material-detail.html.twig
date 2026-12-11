@@ -19,14 +19,14 @@
         <span v-if="material.code">{{ $tc('ld-mensura.material.detail.labelCode') }}: {{ material.code }}</span>
     </template>
     <template #header-chips>
-        <lm-chip
+        <ldd-chip
             v-for="calculation in material.calculations"
             :key="calculation.id"
             color="c1"
             icon="regular-euro"
             :label="calculation.name"
         />
-        <lm-chip
+        <ldd-chip
             v-if="material.layout"
             color="c3"
             icon="regular-eye"
@@ -34,15 +34,15 @@
         />
     </template>
     <template #header-stats>
-        <span class="lm-header__stat" :class="{ 'is--warn': material.priceSale === null }">
+        <span class="ldd-header__stat" :class="{ 'is--warn': material.priceSale === null }">
             <b>{{ material.priceSale === null ? '–' : fmt(material.priceSale) + ' ' + $tc('ld-mensura.price.unitCurrency') }}</b>
             {{ $tc('ld-mensura.material.detail.statPrice') }}
         </span>
-        <span v-if="showPurchase" class="lm-header__stat" :class="{ 'is--warn': margin && margin.state !== 'ok' }">
+        <span v-if="showPurchase" class="ldd-header__stat" :class="{ 'is--warn': margin && margin.state !== 'ok' }">
             <b>{{ margin ? fmt(margin.margin, 1) + ' %' : '–' }}</b>
             {{ $tc('ld-mensura.price.margin') }}
         </span>
-        <span class="lm-header__stat">
+        <span class="ldd-header__stat">
             <b>{{ material.calculations ? material.calculations.length : 0 }}</b>
             {{ $tc('ld-mensura.areas.calculation.title') }}
         </span>
@@ -143,7 +143,7 @@
         {% block lm_material_detail_prices %}
         <template v-if="active === 'prices'">
             <mt-card position-identifier="lm-material-price" :title="$tc('ld-mensura.material.detail.cardPrice')">
-                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.material.detail.introPrice', { rule: ruleLabel }) }}</p>
+                <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.material.detail.introPrice', { rule: ruleLabel }) }}</p>
                 <lm-price-pair
                     v-model:purchase="material.pricePurchase"
                     v-model:sale="material.priceSale"
@@ -167,7 +167,7 @@
                     :disabled="!canEdit"
                 />
                 <div v-if="showPurchase" class="lm-margin-actions">
-                    <span class="lm-muted">{{ $tc('ld-mensura.margin.suggestHint') }}</span>
+                    <span class="ldd-muted">{{ $tc('ld-mensura.margin.suggestHint') }}</span>
                     <mt-button size="small" variant="secondary" :disabled="!canEdit || undefined" @click="suggestOpen = true">
                         <mt-icon name="regular-lightbulb" size="14px" /> {{ $tc('ld-mensura.margin.suggestButton') }}
                     </mt-button>
@@ -198,7 +198,7 @@
             </mt-card>
 
             <mt-card position-identifier="lm-material-components" :title="$tc('ld-mensura.material.detail.cardComponents')">
-                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.material.detail.introComponents') }}</p>
+                <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.material.detail.introComponents') }}</p>
                 <lm-price-components
                     v-model:value="material.priceComponents"
                     :rule="rule"
@@ -208,7 +208,7 @@
             </mt-card>
 
             <mt-card position-identifier="lm-material-tiers" :title="$tc('ld-mensura.material.detail.cardTiers')">
-                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.material.detail.introTiers') }}</p>
+                <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.material.detail.introTiers') }}</p>
                 <lm-tier-editor
                     v-model:value="material.tiers"
                     :legacy-basis="material.tierBasis"
@@ -226,7 +226,7 @@
                 position-identifier="lm-material-group-tiers"
                 :title="$tc('ld-mensura.groupTiers.card')"
             >
-                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.groupTiers.introMaterial') }}</p>
+                <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.groupTiers.introMaterial') }}</p>
                 <lm-group-tiers
                     :tiers="material.customerGroupTiers"
                     level="material"
@@ -257,7 +257,7 @@
 
             {# Versandklasse und Abholung (INTEGRATION 1): Material geht vor der Kalkulation, der Optionswert vor dem Material #}
             <mt-card position-identifier="lm-material-shipping" :title="$tc('ld-mensura.shippingClass.card')">
-                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.shippingClass.intro') }}</p>
+                <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.shippingClass.intro') }}</p>
                 <sw-container columns="repeat(auto-fit, minmax(250px, 1fr))" gap="0 30px">
                     <lm-shipping-class
                         v-model:value="material.shippingClass"
@@ -277,7 +277,7 @@
 
             {# Bohrungen (I8): geht vor Kalkulation und Optionsgruppe #}
             <mt-card position-identifier="lm-material-holes" :title="$tc('ld-mensura.holes.card')">
-                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.holes.introMaterial') }}</p>
+                <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.holes.introMaterial') }}</p>
                 <lm-hole-settings
                     v-model:value="material.holeSettings"
                     level="material"
@@ -288,7 +288,7 @@
 
             {# Modul Teilung: Rohformate (Rolle/Platte), Teilung erlaubt, Überlappung #}
             <mt-card position-identifier="lm-material-raw-formats" :title="$tc('ld-mensura.material.detail.rawFormats.card')">
-                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.material.detail.rawFormats.intro') }}</p>
+                <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.material.detail.rawFormats.intro') }}</p>
                 <lm-raw-formats
                     v-model:value="material.rawFormats"
                     :disabled="!canEdit"
@@ -325,7 +325,7 @@
                     {{ $tc('ld-mensura.material.detail.lieferLotseText') }}
                 </mt-banner>
                 <template v-else>
-                    <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.material.detail.introSupplier') }}</p>
+                    <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.material.detail.introSupplier') }}</p>
                     <sw-entity-single-select
                         v-if="hasLieferLotse"
                         v-model:value="material.supplierId"

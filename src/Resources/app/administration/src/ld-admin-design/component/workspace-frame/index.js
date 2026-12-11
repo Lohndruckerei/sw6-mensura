@@ -1,24 +1,24 @@
-/* GENERIERT aus ld-admin-design 1.8.2 (b43b1cc) – nicht hier ändern, sondern in ~/projekte/sw6-entwicklung-lohndruckerei/ld-admin-design/vorlage und ./sync.sh ausführen. */
+/* GENERIERT aus ld-admin-design 2.0.0 (0668499) – nicht hier ändern, sondern in ~/projekte/sw6-entwicklung-lohndruckerei/ld-admin-design/vorlage und ./sync.sh ausführen. */
 import { isWorkspaceWindow, openWorkspaceWindow, workspaces } from '../../workspace';
 
 /**
  * Rahmen für Vollbild-Arbeitsplätze (DESIGN.md 7.12): eigene Route ohne Shopware-Menü.
  *
- * Kopfleiste (sticky, Markenbalken) mit Titel, Reitern der Bereiche (lm-tabs, mit Zähler und Warnung je
+ * Kopfleiste (sticky, Markenbalken) mit Titel, Reitern der Bereiche (ldd-tabs, mit Zähler und Warnung je
  * Bereich), Umschalter zu den anderen erlaubten Arbeitsplätzen, Benutzer, „In eigenem Fenster öffnen“,
  * „Zurück zur Administration“ und „Abmelden“. Darunter ein eigener Scroll-Bereich mit Erklärkarte je Bereich
  * und dem Inhalt (Slot). Ist eine Akte offen (`fileTitle`), zeigt der Rahmen „Zurück“ und die Überschrift.
  *
  * Fachliches (Warteschlange, Filter, Aktionen, Akte) bleibt im Plugin.
  *
- *   <lm-workspace-frame
+ *   <ldd-workspace-frame
  *       route="ld.proba.workspace"
  *       :title="$tc('ld-proba.workspace.title')"
  *       :areas="[{ name: 'eingang', label: …, icon: 'regular-inbox', count: 12, warn: true, warnText: … }]"
  *       :active="activeArea"
  *       :heading="…" :info="…"
  *       @select="name => $router.push({ name: 'ld.proba.workspace', params: { area: name } })"
- *   >…</lm-workspace-frame>
+ *   >…</ldd-workspace-frame>
  *
  * Slots: default (Inhalt), brand (ersetzt Icon + Titel), tabs (ersetzt die Reiter), actions (plugin-eigene
  * Bedienelemente rechts in der Kopfleiste, z. B. Suche), heading-actions (neben der Überschrift).
@@ -26,36 +26,36 @@ import { isWorkspaceWindow, openWorkspaceWindow, workspaces } from '../../worksp
  */
 export default {
     template: `
-<div class="lm-workspace-frame" :class="lmDesignClass">
-    <header class="lm-workspace-frame__bar">
+<div class="ldd-workspace-frame" :class="lddDesignClass">
+    <header class="ldd-workspace-frame__bar">
         <slot name="brand">
-            <a href="#" class="lm-workspace-frame__brand" @click.prevent="toHome">
+            <a href="#" class="ldd-workspace-frame__brand" @click.prevent="toHome">
                 <mt-icon :name="icon" size="20px" />
                 {{ title }}
             </a>
         </slot>
 
         <slot name="tabs">
-            <lm-tabs
+            <ldd-tabs
                 v-if="areas.length > 1"
-                class="lm-workspace-frame__tabs"
+                class="ldd-workspace-frame__tabs"
                 :items="areas"
                 :active="active || ''"
-                :aria-label="$tc('lm-design.workspace.areasLabel')"
+                :aria-label="$tc('ldd-design.workspace.areasLabel')"
                 @select="$emit('select', $event)"
             />
         </slot>
 
-        <span class="lm-workspace-frame__spacer"></span>
+        <span class="ldd-workspace-frame__spacer"></span>
 
         <slot name="actions" />
 
-        <lm-design-switch v-if="designSwitch" />
+        <ldd-design-switch v-if="designSwitch" />
 
         <nav
             v-if="others.length"
-            class="lm-workspace-frame__switch"
-            :aria-label="$tc('lm-design.workspace.switchLabel')"
+            class="ldd-workspace-frame__switch"
+            :aria-label="$tc('ldd-design.workspace.switchLabel')"
         >
             <mt-button
                 v-for="workspace in others"
@@ -69,58 +69,58 @@ export default {
             </mt-button>
         </nav>
 
-        <span v-if="userName" class="lm-workspace-frame__user">{{ userName }}</span>
+        <span v-if="userName" class="ldd-workspace-frame__user">{{ userName }}</span>
 
         <mt-button
             v-if="!inWindow"
-            v-tooltip="$tc('lm-design.workspace.openWindowHelp')"
-            class="lm-workspace-frame__window"
+            v-tooltip="$tc('ldd-design.workspace.openWindowHelp')"
+            class="ldd-workspace-frame__window"
             variant="secondary"
             size="small"
             @click="openWindow"
         >
             <mt-icon name="regular-external-link" size="14px" />
-            {{ $tc('lm-design.workspace.openWindow') }}
+            {{ $tc('ldd-design.workspace.openWindow') }}
         </mt-button>
         <mt-button v-if="showAdministration" variant="secondary" size="small" @click="toAdministration">
-            {{ $tc('lm-design.workspace.toAdministration') }}
+            {{ $tc('ldd-design.workspace.toAdministration') }}
         </mt-button>
         <mt-button variant="secondary" size="small" @click="logout">
-            {{ $tc('lm-design.workspace.logout') }}
+            {{ $tc('ldd-design.workspace.logout') }}
         </mt-button>
     </header>
 
-    <main class="lm-workspace-frame__main">
+    <main class="ldd-workspace-frame__main">
         <template v-if="fileTitle !== null">
-            <mt-button class="lm-workspace-frame__back" variant="secondary" @click="$emit('close-file')">
+            <mt-button class="ldd-workspace-frame__back" variant="secondary" @click="$emit('close-file')">
                 <mt-icon name="regular-chevron-left-xs" size="12px" />
-                {{ backLabel || $tc('lm-design.workspace.back') }}
+                {{ backLabel || $tc('ldd-design.workspace.back') }}
             </mt-button>
-            <div class="lm-workspace-frame__head">
-                <h1 class="lm-workspace-frame__heading">{{ fileTitle }}</h1>
+            <div class="ldd-workspace-frame__head">
+                <h1 class="ldd-workspace-frame__heading">{{ fileTitle }}</h1>
                 <slot name="heading-actions" />
             </div>
         </template>
 
         <template v-else-if="active">
-            <div v-if="heading" class="lm-workspace-frame__head">
-                <h1 class="lm-workspace-frame__heading">{{ heading }}</h1>
+            <div v-if="heading" class="ldd-workspace-frame__head">
+                <h1 class="ldd-workspace-frame__heading">{{ heading }}</h1>
                 <slot name="heading-actions" />
             </div>
-            <lm-info-card
+            <ldd-info-card
                 v-if="info"
                 :key="route + '.' + active"
                 :name="'workspace-' + active"
                 :title="heading || title"
             >
                 {{ info }}
-            </lm-info-card>
+            </ldd-info-card>
         </template>
 
         <mt-empty-state
             v-else-if="!areas.length"
-            :headline="$tc('lm-design.workspace.noAreaTitle')"
-            :description="$tc('lm-design.workspace.noAreaText')"
+            :headline="$tc('ldd-design.workspace.noAreaTitle')"
+            :description="$tc('ldd-design.workspace.noAreaText')"
             icon="regular-lock"
         />
 
@@ -130,7 +130,7 @@ export default {
 
     inject: ['loginService'],
 
-    mixins: [Shopware.Mixin.getByName('lm-design'), Shopware.Mixin.getByName('lm-page-title')],
+    mixins: [Shopware.Mixin.getByName('ldd-design'), Shopware.Mixin.getByName('ldd-page-title')],
 
     emits: ['select', 'close-file'],
 

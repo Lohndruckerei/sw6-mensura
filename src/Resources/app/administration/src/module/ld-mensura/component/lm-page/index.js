@@ -8,7 +8,7 @@ import { NAV_ITEMS } from '../../constants';
  */
 export default {
     template: `
-<sw-page class="lm-page" :class="lmDesignClass">
+<sw-page class="lm-page" :class="lddDesignClass">
     <template v-if="$slots['search-bar']" #search-bar>
         <slot name="search-bar" />
     </template>
@@ -21,13 +21,13 @@ export default {
     </template>
 
     <template #smart-bar-actions>
-        <lm-design-switch />
+        <ldd-design-switch />
         <slot name="actions" />
     </template>
 
     <template #content>
-        <div class="lm-page__content" :class="lmDesignClass">
-            <lm-tabs
+        <div class="lm-page__content" :class="lddDesignClass">
+            <ldd-tabs
                 :items="navItems"
                 :active="active"
                 :aria-label="$tc('ld-mensura.general.mainMenuItem')"
@@ -39,7 +39,7 @@ export default {
     </template>
 </sw-page>`,
 
-    mixins: [Shopware.Mixin.getByName('lm-design')],
+    mixins: [Shopware.Mixin.getByName('ldd-design')],
 
     props: {
         title: {

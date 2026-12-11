@@ -10,7 +10,7 @@ export const COMPONENT_TYPES = ['per_area', 'per_area_net', 'per_piece', 'per_mo
 export default {
     template: `
 <div class="lm-components">
-    <div v-if="rows.length === 0" class="lm-muted lm-components__empty">
+    <div v-if="rows.length === 0" class="ldd-muted lm-components__empty">
         {{ emptyText || $tc('ld-mensura.components.empty') }}
     </div>
     <div v-for="(row, index) in rows" :key="index" class="lm-components__row" :class="{ 'is--single': !showPurchase }">
@@ -40,7 +40,7 @@ export default {
             @update:model-value="update(index, 'sale', $event)"
         />
         <span v-if="showPurchase" class="lm-components__margin">
-            <lm-status
+            <ldd-status
                 v-if="margin(row)"
                 :state="margin(row).state"
                 :label="fmt(margin(row).margin, 1) + ' %'"
@@ -63,7 +63,7 @@ export default {
         <mt-icon name="regular-plus-circle" size="14px" />
         {{ $tc('ld-mensura.components.add') }}
     </mt-button>
-    <p class="lm-muted lm-components__hint">{{ $tc('ld-mensura.components.hint') }}</p>
+    <p class="ldd-muted lm-components__hint">{{ $tc('ld-mensura.components.hint') }}</p>
 </div>`,
 
     emits: ['update:value'],

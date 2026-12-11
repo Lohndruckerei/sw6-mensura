@@ -39,9 +39,9 @@ export default {
         </mt-button>
     </template>
 
-    <lm-info-card name="logistics" :title="$tc('ld-mensura.logistics.infoTitle')">
+    <ldd-info-card name="logistics" :title="$tc('ld-mensura.logistics.infoTitle')">
         {{ $tc('ld-mensura.logistics.infoText') }}
-    </lm-info-card>
+    </ldd-info-card>
 
     <sw-loader v-if="isLoading" size="32px" />
 
@@ -59,12 +59,12 @@ export default {
         </thead>
         <tbody>
             <tr v-for="rule in sortedRules" :key="rule.id" :class="{ 'is--inactive': statusOf(rule).state === 'off' }">
-                <td><lm-chip :label="$tc('ld-mensura.logistics.costTypes.' + rule.costType)" :color="costColor(rule.costType)" icon="regular-truck" /></td>
+                <td><ldd-chip :label="$tc('ld-mensura.logistics.costTypes.' + rule.costType)" :color="costColor(rule.costType)" icon="regular-truck" /></td>
                 <td>{{ $tc('ld-mensura.logistics.forms.' + rule.form) }}</td>
                 <td class="lm-num">{{ valueText(rule) }}</td>
-                <td class="lm-muted">{{ ruleDetail(rule) }}</td>
+                <td class="ldd-muted">{{ ruleDetail(rule) }}</td>
                 <td>{{ rule.validFrom ? date(rule.validFrom) : $tc('ld-mensura.logistics.immediately') }}</td>
-                <td><lm-status :state="statusOf(rule).state" :label="statusOf(rule).label" /></td>
+                <td><ldd-status :state="statusOf(rule).state" :label="statusOf(rule).label" /></td>
                 <td v-if="canEdit" class="lm-num">
                     <sw-context-button>
                         <sw-context-menu-item @click="openEdit(rule)">{{ $tc('global.default.edit') }}</sw-context-menu-item>
@@ -86,21 +86,21 @@ export default {
             <mt-button v-if="canEdit" variant="primary" @click="openCreate">{{ $tc('ld-mensura.logistics.buttonAdd') }}</mt-button>
         </template>
     </sw-empty-state>
-    <p v-if="!hasVectura && !suggestionDemo" class="lm-muted lm-logistics__vectura">{{ $tc('ld-mensura.logistics.noVectura') }}</p>
+    <p v-if="!hasVectura && !suggestionDemo" class="ldd-muted lm-logistics__vectura">{{ $tc('ld-mensura.logistics.noVectura') }}</p>
 
     <div v-if="showSuggestions" class="lm-logistics__suggestions">
         <h4>{{ $tc('ld-mensura.logistics.vectura.title') }}</h4>
         <mt-banner v-if="suggestionDemo" variant="attention">{{ $tc('ld-mensura.logistics.vectura.demo') }}</mt-banner>
         <mt-banner v-if="suggestionStatus === 'forbidden'" variant="info">{{ $tc('ld-mensura.logistics.vectura.forbidden') }}</mt-banner>
         <mt-banner v-else-if="suggestionStatus === 'error'" variant="attention">{{ $tc('ld-mensura.logistics.vectura.error') }}</mt-banner>
-        <p v-else-if="matchedSuggestions.length === 0" class="lm-muted">{{ $tc('ld-mensura.logistics.vectura.none') }}</p>
+        <p v-else-if="matchedSuggestions.length === 0" class="ldd-muted">{{ $tc('ld-mensura.logistics.vectura.none') }}</p>
         <div v-for="suggestion in matchedSuggestions" :key="suggestion.id" class="lm-logistics__suggestion">
             <div class="lm-logistics__suggestion-main">
-                <lm-chip :label="$tc('ld-mensura.logistics.costTypes.' + suggestion.costType)" :color="costColor(suggestion.costType)" icon="regular-truck" />
+                <ldd-chip :label="$tc('ld-mensura.logistics.costTypes.' + suggestion.costType)" :color="costColor(suggestion.costType)" icon="regular-truck" />
                 <b>{{ valueText(suggestion.proposal) }}</b>
-                <span class="lm-muted">{{ ruleDetail(suggestion.proposal) }}</span>
+                <span class="ldd-muted">{{ ruleDetail(suggestion.proposal) }}</span>
             </div>
-            <div class="lm-muted">
+            <div class="ldd-muted">
                 {{ $tc('ld-mensura.logistics.vectura.coverage', {
                     before: num(suggestion.coverage, 2),
                     target: num(suggestion.targetCoverage, 2),
@@ -125,14 +125,14 @@ export default {
                 >
                     {{ $tc('ld-mensura.logistics.vectura.adopt', { date: date(adoptDate) }) }}
                 </mt-button>
-                <span v-else-if="suggestion.stable === false" class="lm-muted">{{ $tc('ld-mensura.logistics.vectura.notStable') }}</span>
+                <span v-else-if="suggestion.stable === false" class="ldd-muted">{{ $tc('ld-mensura.logistics.vectura.notStable') }}</span>
             </div>
         </div>
     </div>
 
     <div class="lm-logistics__preview">
         <h4>{{ $tc('ld-mensura.logistics.previewTitle') }}</h4>
-        <p class="lm-muted">{{ $tc('ld-mensura.logistics.previewIntro') }}</p>
+        <p class="ldd-muted">{{ $tc('ld-mensura.logistics.previewIntro') }}</p>
         <sw-entity-single-select
             v-if="needsCalculationChoice"
             v-model:value="previewCalculationId"
@@ -167,13 +167,13 @@ export default {
                             <td class="lm-num">{{ money(previewRows[index].logistics) }}</td>
                             <td class="lm-num"><b>{{ money(previewRows[index].total) }}</b></td>
                             <td class="lm-num">
-                                <lm-status
+                                <ldd-status
                                     :state="previewRows[index].warn ? 'warn' : 'ok'"
                                     :label="num(previewRows[index].sharePercent, 1) + ' %'"
                                 />
                             </td>
                         </template>
-                        <td v-else colspan="4" class="lm-muted">{{ previewRows[index] ? previewRows[index].errors.join(' · ') : '…' }}</td>
+                        <td v-else colspan="4" class="ldd-muted">{{ previewRows[index] ? previewRows[index].errors.join(' · ') : '…' }}</td>
                     </tr>
                 </tbody>
             </table>
@@ -550,7 +550,7 @@ export default {
 
         statusOf(rule) {
             if (rule.active === false) {
-                return { key: 'inactive', state: 'off', label: this.$tc('lm-design.states.off') };
+                return { key: 'inactive', state: 'off', label: this.$tc('ldd-design.states.off') };
             }
             const valid = this.dateOf(rule);
             if (valid && valid > this.today) {

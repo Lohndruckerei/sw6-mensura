@@ -8,7 +8,7 @@ import { minFormatOf, setMinFormat, minFormatText } from '../../service/min-form
 export default {
     template: `
 <div class="lm-min-format">
-    <p v-if="isOverride" class="lm-muted lm-card-intro">{{ overrideIntro }}</p>
+    <p v-if="isOverride" class="ldd-muted lm-card-intro">{{ overrideIntro }}</p>
     <sw-container columns="repeat(auto-fit, minmax(220px, 1fr))" gap="0 30px">
         <mt-number-field
             :model-value="current?.width ?? null"

@@ -16,16 +16,16 @@
     </template>
 
     <div class="lm-list">
-        <lm-info-card name="profile" :title="$tc('ld-mensura.profile.info.title')">
+        <ldd-info-card name="profile" :title="$tc('ld-mensura.profile.info.title')">
             {{ $tc('ld-mensura.profile.list.infoText') }}
-        </lm-info-card>
+        </ldd-info-card>
 
-        <div class="lm-filters" role="group">
+        <div class="ldd-filters" role="group">
             <button
                 v-for="item in filterItems"
                 :key="item.name"
                 type="button"
-                class="lm-filter"
+                class="ldd-filter"
                 :class="{ 'is--active': filter === item.name }"
                 :aria-pressed="filter === item.name ? 'true' : 'false'"
                 @click="setFilter(item.name)"
@@ -51,8 +51,8 @@
             @page-change="onPageChange"
         >
             <template #column-product="{ item }">
-                <div class="lm-namecell">
-                    <span class="lm-sicon" :class="{ 'is--off': item.active === false }"><mt-icon name="regular-products" size="16px" /></span>
+                <div class="ldd-namecell">
+                    <span class="ldd-sicon" :class="{ 'is--off': item.active === false }"><mt-icon name="regular-products" size="16px" /></span>
                     <span>
                         <router-link :to="{ name: 'sw.product.detail.ldMensura', params: { id: item.productId } }">{{ productName(item) }}</router-link>
                         <small>{{ item.product?.productNumber }}</small>
@@ -63,14 +63,14 @@
                 {{ $tc('ld-mensura.profile.types.' + item.type) }}
             </template>
             <template #column-materials="{ item }">
-                <lm-chip v-for="label in materialLabels(item)" :key="label" color="c2" icon="regular-layer-group" :label="label" />
-                <span v-if="materialLabels(item).length === 0" class="lm-muted">–</span>
+                <ldd-chip v-for="label in materialLabels(item)" :key="label" color="c2" icon="regular-layer-group" :label="label" />
+                <span v-if="materialLabels(item).length === 0" class="ldd-muted">–</span>
             </template>
             <template #column-layout="{ item }">
                 {{ layoutLabel(item) }}
             </template>
             <template #column-active="{ item }">
-                <lm-status v-bind="statusOf(item)" />
+                <ldd-status v-bind="statusOf(item)" />
             </template>
             <template #actions="{ item }">
                 <sw-context-menu-item @click="openProduct(item)">

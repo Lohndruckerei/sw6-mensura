@@ -27,15 +27,15 @@ export default {
         <span class="lm-num">{{ priceLabel(item) }}</span>
     </template>
     <template #column-margin="{ item }">
-        <lm-status v-if="marginOf(item)" :state="marginOf(item).state" :label="fmt(marginOf(item).margin, 1) + ' %'" />
-        <span v-else class="lm-muted">–</span>
+        <ldd-status v-if="marginOf(item)" :state="marginOf(item).state" :label="fmt(marginOf(item).margin, 1) + ' %'" />
+        <span v-else class="ldd-muted">–</span>
     </template>
     <template #column-calculations="{ item }">
-        <lm-chip v-for="calculation in item.calculations" :key="calculation.id" color="c1" icon="regular-euro" :label="calculation.name" />
-        <span v-if="!item.calculations || item.calculations.length === 0" class="lm-muted">–</span>
+        <ldd-chip v-for="calculation in item.calculations" :key="calculation.id" color="c1" icon="regular-euro" :label="calculation.name" />
+        <span v-if="!item.calculations || item.calculations.length === 0" class="ldd-muted">–</span>
     </template>
     <template #column-active="{ item }">
-        <lm-status v-bind="statusOf(item)" />
+        <ldd-status v-bind="statusOf(item)" />
     </template>
 </lm-entity-list>`,
 
@@ -81,13 +81,13 @@ export default {
 
         statusOf(item) {
             if (!item.active) {
-                return { state: 'off', label: this.$tc('lm-design.states.off') };
+                return { state: 'off', label: this.$tc('ldd-design.states.off') };
             }
             if (item.priceSale === null || item.priceSale === undefined) {
                 return { state: 'warn', label: this.$tc('ld-mensura.material.state.noPrice') };
             }
 
-            return { state: 'ok', label: this.$tc('lm-design.states.ok') };
+            return { state: 'ok', label: this.$tc('ldd-design.states.ok') };
         },
 
         /** Kopieren (KONZEPT 3a Punkt 6): gleiche Daten, neuer technischer Name, inaktiv bis zur Prüfung. */

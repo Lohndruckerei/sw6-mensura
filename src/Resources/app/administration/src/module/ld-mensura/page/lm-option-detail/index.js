@@ -37,11 +37,11 @@ export default {
         <span>{{ $tc('ld-mensura.option.types.' + group.type) }}</span>
     </template>
     <template #header-chips>
-        <lm-chip v-for="row in group.setGroups" :key="row.id" color="c4" icon="regular-list" :label="row.optionSet?.name || ''" />
+        <ldd-chip v-for="row in group.setGroups" :key="row.id" color="c4" icon="regular-list" :label="row.optionSet?.name || ''" />
     </template>
     <template #header-stats>
-        <span class="lm-header__stat"><b>{{ group.values ? group.values.length : 0 }}</b>{{ $tc('ld-mensura.option.detail.tabValues') }}</span>
-        <span class="lm-header__stat"><b>{{ group.setGroups ? group.setGroups.length : 0 }}</b>{{ $tc('ld-mensura.areas.optionSet.title') }}</span>
+        <span class="ldd-header__stat"><b>{{ group.values ? group.values.length : 0 }}</b>{{ $tc('ld-mensura.option.detail.tabValues') }}</span>
+        <span class="ldd-header__stat"><b>{{ group.setGroups ? group.setGroups.length : 0 }}</b>{{ $tc('ld-mensura.areas.optionSet.title') }}</span>
     </template>
 
     <template #default="{ active }">
@@ -72,14 +72,14 @@ export default {
 
         <template v-if="active === 'base' && group.type === 'holes'">
             <mt-card position-identifier="lm-option-holes" :title="$tc('ld-mensura.holes.card')">
-                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.holes.introGroup') }}</p>
+                <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.holes.introGroup') }}</p>
                 <lm-hole-settings v-model:value="group.holeSettings" level="group" :disabled="!canEdit" />
             </mt-card>
         </template>
 
         <template v-if="active === 'values'">
             <mt-card position-identifier="lm-option-values" :title="$tc('ld-mensura.option.detail.cardValues')">
-                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.option.detail.introValues') }}</p>
+                <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.option.detail.introValues') }}</p>
                 <sw-data-grid
                     v-if="sortedValues.length"
                     :data-source="sortedValues"
@@ -98,17 +98,17 @@ export default {
                                 <lm-hole-pattern class="lm-hole-pattern--small" :pattern="item.holePattern" />
                                 <span>{{ holeDetail(item) }}</span>
                             </template>
-                            <lm-status v-else state="warn" :label="$tc('ld-mensura.holes.legacyChip')" />
+                            <ldd-status v-else state="warn" :label="$tc('ld-mensura.holes.legacyChip')" />
                         </span>
                         <template v-else>
                             <span v-if="item.color || item.colorCode" class="lm-swatch-chip" :title="item.color || ''">
                                 <span class="lm-swatch-chip__dot" :class="{ 'is--empty': !swatchColor(item) }" :style="{ background: swatchColor(item) || undefined }" />
                                 <span>{{ item.colorCode || item.color }}</span>
                             </span>
-                            <span class="lm-muted">{{ valueDetail(item) }}</span>
+                            <span class="ldd-muted">{{ valueDetail(item) }}</span>
                         </template>
-                        <lm-chip v-if="group.type === 'standard' && item.input" color="neutral" icon="regular-keyboard" :label="inputChip(item)" :title="$tc('ld-mensura.optionInput.chipTitle')" />
-                        <lm-chip v-if="minFormatChip(item)" color="c3" icon="regular-crop" :label="minFormatChip(item)" :title="$tc('ld-mensura.minFormat.chipTitle')" />
+                        <ldd-chip v-if="group.type === 'standard' && item.input" color="neutral" icon="regular-keyboard" :label="inputChip(item)" :title="$tc('ld-mensura.optionInput.chipTitle')" />
+                        <ldd-chip v-if="minFormatChip(item)" color="c3" icon="regular-crop" :label="minFormatChip(item)" :title="$tc('ld-mensura.minFormat.chipTitle')" />
                     </template>
                     <template #column-optionSet="{ item }">
                         <span>{{ setName(item.optionSetId) }}</span>
@@ -128,7 +128,7 @@ export default {
 
         <template v-if="active === 'logistics' && showLogistics">
             <mt-card position-identifier="lm-option-logistics-value" :title="$tc('ld-mensura.logistics.cardValue')">
-                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.logistics.introValue') }}</p>
+                <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.logistics.introValue') }}</p>
                 <sw-single-select
                     v-model:value="logisticsValueId"
                     :options="valueOptions"

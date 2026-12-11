@@ -35,9 +35,9 @@ export default {
     </div>
     <div v-if="showPurchase && (info || suggestion !== null)" class="lm-price-pair__margin">
         <template v-if="info">
-            <lm-status :state="info.state" :label="statusLabel" />
-            <span class="lm-muted">{{ $tc('ld-mensura.price.marginLine', { margin: fmt(info.margin, 1), markup: fmt(info.markup, 1) }) }}</span>
-            <span class="lm-muted">{{ $tc('ld-mensura.margin.thresholds', { min: fmt(rule.marginMin, 0), target: fmt(rule.marginMax, 0) }) }}</span>
+            <ldd-status :state="info.state" :label="statusLabel" />
+            <span class="ldd-muted">{{ $tc('ld-mensura.price.marginLine', { margin: fmt(info.margin, 1), markup: fmt(info.markup, 1) }) }}</span>
+            <span class="ldd-muted">{{ $tc('ld-mensura.margin.thresholds', { min: fmt(rule.marginMin, 0), target: fmt(rule.marginMax, 0) }) }}</span>
         </template>
         <mt-button
             v-if="suggestion !== null && suggestion !== Number(sale)"

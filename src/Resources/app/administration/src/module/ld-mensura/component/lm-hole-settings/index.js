@@ -13,12 +13,12 @@ const BOOL_KEYS = ['freeDiameter', 'autoRequiresFile'];
 export default {
     template: `
 <div class="lm-holes">
-    <p v-if="level !== 'group' && !isLoading && !group" class="lm-muted">
+    <p v-if="level !== 'group' && !isLoading && !group" class="ldd-muted">
         {{ $tc('ld-mensura.holes.noGroup') }}
     </p>
 
     <h4 class="lm-tiers__title">{{ $tc('ld-mensura.holes.headingDiameters') }}</h4>
-    <p v-if="!ownDiameters.length" class="lm-muted lm-holes__inherit">
+    <p v-if="!ownDiameters.length" class="ldd-muted lm-holes__inherit">
         {{ $tc('ld-mensura.holes.inherits', { value: diameterText(effective.diameters.value), source: effective.diameters.source }) }}
     </p>
     <div v-for="(row, index) in ownDiameters" :key="index" class="lm-holes__row">

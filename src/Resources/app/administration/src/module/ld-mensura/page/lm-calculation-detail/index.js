@@ -135,13 +135,13 @@ export default {
                 return null;
             }
             if (!this.calculation.active) {
-                return { state: 'off', label: this.$tc('lm-design.states.off') };
+                return { state: 'off', label: this.$tc('ldd-design.states.off') };
             }
             if (!this.calculation.materials || this.calculation.materials.length === 0) {
                 return { state: 'warn', label: this.$tc('ld-mensura.calculation.list.filterNoMaterial') };
             }
 
-            return { state: 'ok', label: this.$tc('lm-design.states.ok') };
+            return { state: 'ok', label: this.$tc('ldd-design.states.ok') };
         },
 
         materialList() {

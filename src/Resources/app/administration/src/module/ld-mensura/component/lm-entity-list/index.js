@@ -29,16 +29,16 @@ export default {
     </template>
 
     <div class="lm-list">
-        <lm-info-card :name="area" :title="$tc(infoSnippetPrefix + '.title')">
+        <ldd-info-card :name="area" :title="$tc(infoSnippetPrefix + '.title')">
             {{ $tc(infoSnippetPrefix + '.text') }}
-        </lm-info-card>
+        </ldd-info-card>
 
-        <div class="lm-filters" role="group">
+        <div class="ldd-filters" role="group">
             <button
                 v-for="item in filterItems"
                 :key="item.name"
                 type="button"
-                class="lm-filter"
+                class="ldd-filter"
                 :class="{ 'is--active': filter === item.name }"
                 :aria-pressed="filter === item.name ? 'true' : 'false'"
                 @click="setFilter(item.name)"
@@ -68,8 +68,8 @@ export default {
             @column-sort="onSortColumn"
         >
             <template #column-technicalName="{ item }">
-                <div class="lm-namecell">
-                    <span class="lm-sicon" :class="{ 'is--off': item.active === false }"><mt-icon :name="icon" size="16px" /></span>
+                <div class="ldd-namecell">
+                    <span class="ldd-sicon" :class="{ 'is--off': item.active === false }"><mt-icon :name="icon" size="16px" /></span>
                     <span>
                         <router-link :to="{ name: detailRoute, params: { id: item.id } }">{{ nameOf(item) }}</router-link>
                         <small>{{ item.technicalName }}</small>

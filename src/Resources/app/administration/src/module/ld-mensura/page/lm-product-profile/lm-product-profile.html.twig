@@ -1,11 +1,11 @@
 {% block lm_product_profile %}
-<div class="lm-product-profile" :class="lmDesignClass">
+<div class="lm-product-profile" :class="lddDesignClass">
     <sw-skeleton v-if="!ready || storeLoading" />
 
     <template v-else>
-        <lm-info-card name="productProfile" :title="$tc('ld-mensura.profile.info.title')">
+        <ldd-info-card name="productProfile" :title="$tc('ld-mensura.profile.info.title')">
             {{ $tc('ld-mensura.profile.info.text') }}
-        </lm-info-card>
+        </ldd-info-card>
 
         <mt-banner v-if="!canEdit" variant="neutral" icon="regular-lock" class="lm-profile__warning">
             {{ $tc('ld-mensura.profile.readOnly') }}
@@ -56,7 +56,7 @@
 
             {% block lm_product_profile_materials %}
             <mt-card position-identifier="lm-profile-materials" :title="$tc('ld-mensura.profile.materials.card')">
-                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.profile.materials.intro') }}</p>
+                <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.profile.materials.intro') }}</p>
                 <div v-for="(row, index) in materialRows" :key="row.id" class="lm-profile-material">
                     <span class="lm-set-row__pos">{{ index + 1 }}</span>
                     <sw-single-select
@@ -94,7 +94,7 @@
                         </mt-button>
                     </div>
                 </div>
-                <p v-if="materialRows.length === 1 && materialRows[0].materialId" class="lm-muted lm-components__hint">{{ $tc('ld-mensura.profile.materials.fixedHint') }}</p>
+                <p v-if="materialRows.length === 1 && materialRows[0].materialId" class="ldd-muted lm-components__hint">{{ $tc('ld-mensura.profile.materials.fixedHint') }}</p>
                 <mt-button size="small" variant="secondary" :disabled="!canEdit || !calculations.length || undefined" @click="addMaterialRow">
                     <mt-icon name="regular-plus-circle" size="14px" /> {{ $tc('ld-mensura.profile.materials.add') }}
                 </mt-button>
@@ -103,15 +103,15 @@
 
             {% block lm_product_profile_options %}
             <mt-card position-identifier="lm-profile-options" :title="$tc('ld-mensura.profile.options.card')">
-                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.profile.options.intro') }}</p>
-                <p v-if="relevantGroups.length === 0" class="lm-muted">{{ $tc('ld-mensura.profile.options.empty') }}</p>
+                <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.profile.options.intro') }}</p>
+                <p v-if="relevantGroups.length === 0" class="ldd-muted">{{ $tc('ld-mensura.profile.options.empty') }}</p>
                 <div v-for="entry in relevantGroups" :key="entry.group.id" class="lm-profile-rule">
                     <div class="lm-profile-rule__head">
                         <span class="lm-set-row__name">
                             <b>{{ nameOf(entry.group) }}</b>
-                            <small class="lm-muted">{{ ruleSummary(entry) }}</small>
+                            <small class="ldd-muted">{{ ruleSummary(entry) }}</small>
                         </span>
-                        <lm-chip v-if="modeOf(entry.group.id) !== 'inherit'" color="c3" icon="regular-sliders-v" :label="$tc('ld-mensura.profile.modes.' + modeOf(entry.group.id))" />
+                        <ldd-chip v-if="modeOf(entry.group.id) !== 'inherit'" color="c3" icon="regular-sliders-v" :label="$tc('ld-mensura.profile.modes.' + modeOf(entry.group.id))" />
                     </div>
                     <div class="lm-profile-rule__fields">
                         <sw-single-select
@@ -213,7 +213,7 @@
 
             {% block lm_product_profile_limits %}
             <mt-card position-identifier="lm-profile-limits" :title="$tc('ld-mensura.profile.limits.card')">
-                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.profile.limits.intro') }}</p>
+                <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.profile.limits.intro') }}</p>
                 <sw-container columns="repeat(auto-fit, minmax(180px, 1fr))" gap="0 30px">
                     <mt-number-field v-model="profile.widthMin" number-type="int" :label="$tc('ld-mensura.calculation.detail.labelWidthMin')" :help-text="$tc('ld-mensura.profile.limits.helpFormat')" :disabled="!canEdit || undefined" />
                     <mt-number-field v-model="profile.widthMax" number-type="int" :label="$tc('ld-mensura.calculation.detail.labelWidthMax')" :help-text="$tc('ld-mensura.profile.limits.helpFormat')" :disabled="!canEdit || undefined" />
@@ -232,7 +232,7 @@
             </mt-card>
 
             <mt-card position-identifier="lm-profile-prices" :title="$tc('ld-mensura.profile.prices.card')">
-                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.profile.prices.intro') }}</p>
+                <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.profile.prices.intro') }}</p>
                 <sw-container columns="repeat(auto-fit, minmax(220px, 1fr))" gap="0 30px">
                     <mt-number-field v-model="profile.surchargePercent" :digits="2" :label="$tc('ld-mensura.profile.prices.labelSurcharge')" :help-text="$tc('ld-mensura.profile.prices.helpSurcharge')" :disabled="!canEdit || undefined" />
                     <mt-number-field v-model="profile.minimumPriceSale" :digits="2" :label="$tc('ld-mensura.profile.prices.labelMinimum')" :help-text="$tc('ld-mensura.profile.prices.helpMinimum')" :disabled="!canEdit || undefined" />
@@ -249,7 +249,7 @@
 
             {% block lm_product_profile_shop %}
             <mt-card position-identifier="lm-profile-shop" :title="$tc('ld-mensura.profile.shop.card')">
-                <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.profile.shop.intro') }}</p>
+                <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.profile.shop.intro') }}</p>
                 <sw-container columns="repeat(auto-fit, minmax(200px, 1fr))" gap="0 30px">
                     <sw-single-select
                         :value="defaults.materialId || null"

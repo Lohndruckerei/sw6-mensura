@@ -25,12 +25,12 @@ export default {
             :disabled="disabled || undefined"
             @update:model-value="update(index, 'length', $event)"
         />
-        <span class="lm-muted lm-raw-formats__kind">{{ row.length ? $tc('ld-mensura.material.detail.rawFormats.kindSheet') : $tc('ld-mensura.material.detail.rawFormats.kindRoll') }}</span>
+        <span class="ldd-muted lm-raw-formats__kind">{{ row.length ? $tc('ld-mensura.material.detail.rawFormats.kindSheet') : $tc('ld-mensura.material.detail.rawFormats.kindRoll') }}</span>
         <mt-button size="small" variant="secondary" square :aria-label="$tc('ld-mensura.components.remove')" :disabled="disabled || undefined" @click="remove(index)">
             <mt-icon name="regular-trash" size="14px" />
         </mt-button>
     </div>
-    <p v-if="rows.length === 0" class="lm-muted">{{ $tc('ld-mensura.material.detail.rawFormats.empty') }}</p>
+    <p v-if="rows.length === 0" class="ldd-muted">{{ $tc('ld-mensura.material.detail.rawFormats.empty') }}</p>
     <mt-button size="small" variant="secondary" :disabled="disabled || undefined" @click="add">
         <mt-icon name="regular-plus-circle" size="14px" />
         {{ $tc('ld-mensura.material.detail.rawFormats.add') }}

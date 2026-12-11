@@ -22,19 +22,19 @@ export default {
     :associations="['values', 'setGroups.optionSet']"
 >
     <template #column-type="{ item }">
-        <lm-chip :color="typeColor(item.type)" :icon="typeIcon(item.type)" :label="$tc('ld-mensura.option.types.' + item.type)" />
+        <ldd-chip :color="typeColor(item.type)" :icon="typeIcon(item.type)" :label="$tc('ld-mensura.option.types.' + item.type)" />
     </template>
     <template #column-values="{ item }">
         <span class="lm-num">{{ item.values ? item.values.length : 0 }}</span>
         <span v-if="item.displayType === 'swatches'" class="lm-swatch-row" :title="$tc('ld-mensura.option.displayTypes.swatches')">
             <span v-for="value in swatches(item)" :key="value.id" class="lm-swatch-chip__dot" :style="{ background: value.color }" :title="value.colorCode || value.color" />
         </span>
-        <span class="lm-muted lm-option-list__preview">{{ preview(item) }}</span>
-        <lm-chip v-if="inputCount(item)" color="neutral" icon="regular-keyboard" :label="$tc('ld-mensura.optionInput.chipCount', inputCount(item), { count: inputCount(item) })" :title="$tc('ld-mensura.optionInput.chipTitle')" />
+        <span class="ldd-muted lm-option-list__preview">{{ preview(item) }}</span>
+        <ldd-chip v-if="inputCount(item)" color="neutral" icon="regular-keyboard" :label="$tc('ld-mensura.optionInput.chipCount', inputCount(item), { count: inputCount(item) })" :title="$tc('ld-mensura.optionInput.chipTitle')" />
     </template>
     <template #column-sets="{ item }">
-        <lm-chip v-for="row in item.setGroups" :key="row.id" color="c4" icon="regular-list" :label="row.optionSet?.name || ''" />
-        <span v-if="!item.setGroups || item.setGroups.length === 0" class="lm-muted">–</span>
+        <ldd-chip v-for="row in item.setGroups" :key="row.id" color="c4" icon="regular-list" :label="row.optionSet?.name || ''" />
+        <span v-if="!item.setGroups || item.setGroups.length === 0" class="ldd-muted">–</span>
     </template>
     <template #column-required="{ item }">
         {{ item.required ? $tc('ld-mensura.general.yes') : $tc('ld-mensura.general.no') }}

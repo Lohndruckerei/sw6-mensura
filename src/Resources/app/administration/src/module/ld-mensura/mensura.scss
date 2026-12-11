@@ -7,14 +7,14 @@ $lm-border: var(--color-border-primary-default, #d1d9e0);
 $lm-surface: var(--color-elevation-surface-raised, #ffffff);
 
 // ---------- Seitenrahmen ----------
-.lm-page__content > .lm-header,
+.lm-page__content > .ldd-header,
 .lm-page__content > .lm-areas,
-.lm-page__content > .lm-tabs {
+.lm-page__content > .ldd-tabs {
     margin-left: 24px;
     margin-right: 24px;
 }
 
-.lm-page__content > .lm-header {
+.lm-page__content > .ldd-header {
     margin-top: 24px;
 }
 
@@ -27,7 +27,7 @@ $lm-surface: var(--color-elevation-surface-raised, #ffffff);
 }
 
 .lm-area {
-    --lm-t: var(--lm-c1);
+    --ldd-t: var(--ldd-c1);
 
     display: flex;
     flex-direction: column;
@@ -41,7 +41,7 @@ $lm-surface: var(--color-elevation-surface-raised, #ffffff);
     text-decoration: none;
 
     &:hover {
-        border-color: var(--lm-accent);
+        border-color: var(--ldd-accent);
     }
 
     &__icon {
@@ -50,8 +50,8 @@ $lm-surface: var(--color-elevation-surface-raised, #ffffff);
         height: 40px;
         place-items: center;
         border-radius: 10px;
-        background: color-mix(in srgb, var(--lm-t) 14%, transparent);
-        color: var(--lm-t);
+        background: color-mix(in srgb, var(--ldd-t) 14%, transparent);
+        color: var(--ldd-t);
     }
 
     b {
@@ -71,13 +71,13 @@ $lm-surface: var(--color-elevation-surface-raised, #ffffff);
         border-top: 1px solid $lm-border;
     }
 
-    &--c2 { --lm-t: var(--lm-c2); }
-    &--c3 { --lm-t: var(--lm-c3); }
-    &--c4 { --lm-t: var(--lm-c4); }
+    &--c2 { --ldd-t: var(--ldd-c2); }
+    &--c3 { --ldd-t: var(--ldd-c3); }
+    &--c4 { --ldd-t: var(--ldd-c4); }
 }
 
-.lm-design .lm-area {
-    border-top: 4px solid var(--lm-t);
+.ldd-design .lm-area {
+    border-top: 4px solid var(--ldd-t);
 }
 
 // ---------- Übersicht: Ablauf, Kennzahlen, Zu erledigen ----------
@@ -85,7 +85,7 @@ $lm-surface: var(--color-elevation-surface-raised, #ffffff);
     margin: 16px 24px 0;
 }
 
-.lm-dashboard > .lm-info-card {
+.lm-dashboard > .ldd-info-card {
     margin-bottom: 16px;
 }
 
@@ -101,12 +101,12 @@ $lm-surface: var(--color-elevation-surface-raised, #ffffff);
     align-items: center;
     justify-content: flex-start;
 
-    a.lm-empty-step {
+    a.ldd-empty-step {
         color: inherit;
         text-decoration: none;
 
         &:hover {
-            border-color: var(--lm-accent);
+            border-color: var(--ldd-accent);
         }
     }
 
@@ -120,11 +120,11 @@ $lm-surface: var(--color-elevation-surface-raised, #ffffff);
 }
 
 // Übersicht: Kennzahlen in der Kopfkarte, teils als Link in den Bereich
-a.lm-header__stat {
+a.ldd-header__stat {
     text-decoration: none;
 
     &:hover b {
-        color: var(--lm-accent);
+        color: var(--ldd-accent);
     }
 }
 
@@ -149,18 +149,18 @@ a.lm-header__stat {
 }
 
 // ---------- Listen: eigene Elemente mit 24 px Rand über der randlosen Liste (DESIGN.md 5) ----------
-.lm-page__content > .lm-list > .lm-info-card,
-.lm-page__content > .lm-list > .lm-filters {
+.lm-page__content > .lm-list > .ldd-info-card,
+.lm-page__content > .lm-list > .ldd-filters {
     margin-left: 24px;
     margin-right: 24px;
 }
 
-.lm-list > .lm-info-card {
+.lm-list > .ldd-info-card {
     margin-top: 16px;
     margin-bottom: 16px;
 }
 
-.lm-info-card__reopen {
+.ldd-info-card__reopen {
     display: inline-flex;
     gap: 6px;
     align-items: center;
@@ -172,7 +172,7 @@ a.lm-header__stat {
     cursor: pointer;
 
     &:hover {
-        color: var(--lm-brand-ink);
+        color: var(--ldd-brand-ink);
     }
 }
 
@@ -192,7 +192,7 @@ a.lm-header__stat {
 }
 
 // Kopfkarte: Chips und Kennzahlen gemeinsam rechts (nur die Chips schieben nach rechts)
-.lm-header__chips + .lm-header__stats {
+.ldd-header__chips + .ldd-header__stats {
     margin-left: 0;
 }
 
@@ -285,7 +285,7 @@ a.lm-header__stat {
     gap: 6px;
     align-items: center;
     margin: 8px 0 0;
-    color: var(--lm-warn);
+    color: var(--ldd-warn);
     font-size: 12px;
     font-weight: 600;
 }
@@ -318,8 +318,8 @@ a.lm-header__stat {
     }
 
     &__piece {
-        fill: color-mix(in srgb, var(--lm-c1) 22%, transparent);
-        stroke: var(--lm-c1);
+        fill: color-mix(in srgb, var(--ldd-c1) 22%, transparent);
+        stroke: var(--ldd-c1);
         stroke-width: 1.5;
         stroke-dasharray: 5 3;
     }
@@ -413,7 +413,7 @@ a.lm-header__stat {
 
     // inaktive Zuordnung: bleibt sichtbar (DESIGN 7.7), aber zurückgenommen
     &.is--inactive .lm-assign__price {
-        color: var(--lm-off, #696a6e);
+        color: var(--ldd-off, #696a6e);
         text-decoration: line-through;
     }
 }
@@ -507,12 +507,12 @@ a.lm-header__stat {
     cursor: pointer;
 
     &:hover {
-        border-color: var(--lm-accent);
+        border-color: var(--ldd-accent);
     }
 
     &.is--active {
-        border-color: var(--lm-brand);
-        box-shadow: 0 0 0 1px var(--lm-brand);
+        border-color: var(--ldd-brand);
+        box-shadow: 0 0 0 1px var(--ldd-brand);
     }
 
     &__top {
@@ -539,7 +539,7 @@ a.lm-header__stat {
 }
 
 // Produktprofil (Reiter „Mensura“ im Produkt)
-.lm-product-profile > .lm-info-card,
+.lm-product-profile > .ldd-info-card,
 .lm-profile__warning {
     margin-bottom: 16px;
 }
@@ -677,7 +677,7 @@ a.lm-header__stat {
         list-style: none;
         margin: 6px 0 0;
         padding: 0;
-        color: var(--lm-warn);
+        color: var(--ldd-warn);
         font-size: 12px;
         font-weight: 600;
     }
@@ -691,7 +691,7 @@ a.lm-header__stat {
         align-items: center;
         gap: 6px;
         margin-top: 8px;
-        color: var(--lm-warn);
+        color: var(--ldd-warn);
         font-weight: 600;
         font-size: 13px;
     }
@@ -702,7 +702,7 @@ a.lm-header__stat {
     width: 100%;
     height: 60px;
     margin: 0 0 16px;
-    // Modal liegt außerhalb des lm-design-Wurzelelements → Meteor-Tokens statt lm-Tokens
+    // Modal liegt außerhalb des ldd-design-Wurzelelements → Meteor-Tokens statt Design-Tokens
     color: var(--color-text-secondary-default);
     background: var(--color-background-tertiary-default);
     border-radius: 8px;
@@ -776,7 +776,7 @@ a.lm-header__stat {
     }
 
     &__hole {
-        fill: var(--lm-accent);
+        fill: var(--ldd-accent);
     }
 }
 
@@ -837,7 +837,7 @@ a.lm-header__stat {
         font-weight: 600;
     }
 
-    .lm-status {
+    .ldd-status {
         margin-left: 6px;
     }
 }

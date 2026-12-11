@@ -24,7 +24,7 @@ export default {
     <lm-price-components v-model:value="assignment.priceComponents" :show-purchase="showPurchase" :rule="rule" :disabled="disabled" :empty-text="$tc('ld-mensura.calculation.assignment.noSurcharge')" />
 
     <h4 class="lm-tiers__title">{{ $tc('ld-mensura.calculation.assignment.headingTiers') }}</h4>
-    <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.calculation.assignment.introTiers') }}</p>
+    <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.calculation.assignment.introTiers') }}</p>
     <lm-tier-editor v-model:value="assignment.tiers" :legacy-basis="legacyBasis" :show-purchase="showPurchase" :rule="rule" :disabled="disabled" />
 
     <h4 class="lm-tiers__title">{{ $tc('ld-mensura.minFormat.headingOverride') }}</h4>

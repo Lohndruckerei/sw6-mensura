@@ -16,7 +16,7 @@ export default {
         :disabled="disabled || undefined"
         @update:value="$emit('update:value', $event || null)"
     />
-    <p v-if="!value && inheritedLabel" class="lm-muted lm-shipping-class__inherit">
+    <p v-if="!value && inheritedLabel" class="ldd-muted lm-shipping-class__inherit">
         {{ $tc('ld-mensura.shippingClass.inherits', 0, { value: inheritedLabel, source: inheritedSource }) }}
     </p>
 </div>`,

@@ -27,8 +27,8 @@ export default {
         {{ $tc('ld-mensura.calculation.units.' + item.unit) }}
     </template>
     <template #column-materials="{ item }">
-        <lm-chip v-for="material in item.materials" :key="material.id" color="c2" icon="regular-layer-group" :label="material.translated?.name || material.technicalName" />
-        <span v-if="!item.materials || item.materials.length === 0" class="lm-muted">–</span>
+        <ldd-chip v-for="material in item.materials" :key="material.id" color="c2" icon="regular-layer-group" :label="material.translated?.name || material.technicalName" />
+        <span v-if="!item.materials || item.materials.length === 0" class="ldd-muted">–</span>
     </template>
     <template #column-minimumPriceSale="{ item }">
         <span class="lm-num">{{ item.minimumPriceSale === null ? '–' : fmt(item.minimumPriceSale) + ' ' + $tc('ld-mensura.price.unitCurrency') }}</span>
@@ -37,7 +37,7 @@ export default {
         {{ $tc('ld-mensura.saleRule.' + item.saleRule) }} {{ item.saleRule === 'free' ? '' : fmt(item.saleRuleValue, 1) }}
     </template>
     <template #column-active="{ item }">
-        <lm-status v-bind="statusOf(item)" />
+        <ldd-status v-bind="statusOf(item)" />
     </template>
 </lm-entity-list>`,
 
@@ -59,13 +59,13 @@ export default {
 
         statusOf(item) {
             if (!item.active) {
-                return { state: 'off', label: this.$tc('lm-design.states.off') };
+                return { state: 'off', label: this.$tc('ldd-design.states.off') };
             }
             if (!item.materials || item.materials.length === 0) {
                 return { state: 'warn', label: this.$tc('ld-mensura.calculation.list.filterNoMaterial') };
             }
 
-            return { state: 'ok', label: this.$tc('lm-design.states.ok') };
+            return { state: 'ok', label: this.$tc('ldd-design.states.ok') };
         },
 
         cloneOverwrites(item) {

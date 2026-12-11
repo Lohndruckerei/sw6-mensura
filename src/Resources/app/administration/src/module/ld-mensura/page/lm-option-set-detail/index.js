@@ -26,16 +26,16 @@ export default {
         <span>{{ set.technicalName }}</span>
     </template>
     <template #header-chips>
-        <lm-chip v-for="row in sortedRows" :key="row.id" color="c3" icon="regular-sliders-v" :label="groupName(row)" />
+        <ldd-chip v-for="row in sortedRows" :key="row.id" color="c3" icon="regular-sliders-v" :label="groupName(row)" />
     </template>
     <template #header-stats>
-        <span class="lm-header__stat"><b>{{ sortedRows.length }}</b>{{ $tc('ld-mensura.optionSet.detail.statGroups') }}</span>
-        <span class="lm-header__stat" :class="{ 'is--warn': usageCount === 0 }"><b>{{ usageCount }}</b>{{ $tc('ld-mensura.optionSet.detail.statUsage') }}</span>
+        <span class="ldd-header__stat"><b>{{ sortedRows.length }}</b>{{ $tc('ld-mensura.optionSet.detail.statGroups') }}</span>
+        <span class="ldd-header__stat" :class="{ 'is--warn': usageCount === 0 }"><b>{{ usageCount }}</b>{{ $tc('ld-mensura.optionSet.detail.statUsage') }}</span>
     </template>
 
-    <lm-info-card name="option-set" :title="$tc('ld-mensura.optionSet.list.info.title')">
+    <ldd-info-card name="option-set" :title="$tc('ld-mensura.optionSet.list.info.title')">
         {{ $tc('ld-mensura.optionSet.list.info.text') }}
-    </lm-info-card>
+    </ldd-info-card>
 
     <mt-card position-identifier="lm-set-base" :title="$tc('ld-mensura.optionSet.detail.cardBase')">
         <sw-container columns="repeat(auto-fit, minmax(250px, 1fr))" gap="0 30px">
@@ -46,12 +46,12 @@ export default {
     </mt-card>
 
     <mt-card position-identifier="lm-set-groups" :title="$tc('ld-mensura.optionSet.detail.cardGroups')">
-        <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.optionSet.detail.introGroups') }}</p>
+        <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.optionSet.detail.introGroups') }}</p>
         <div v-for="(row, index) in sortedRows" :key="row.id" class="lm-set-row">
             <span class="lm-set-row__pos">{{ index + 1 }}</span>
             <span class="lm-set-row__name">
                 <b>{{ groupName(row) }}</b>
-                <small class="lm-muted">{{ row.optionGroup?.technicalName }}</small>
+                <small class="ldd-muted">{{ row.optionGroup?.technicalName }}</small>
             </span>
             <sw-single-select
                 :value="requiredValue(row)"
@@ -70,7 +70,7 @@ export default {
                 <mt-icon name="regular-trash" size="14px" />
             </mt-button>
         </div>
-        <p v-if="sortedRows.length === 0" class="lm-muted">{{ $tc('ld-mensura.optionSet.detail.emptyGroups') }}</p>
+        <p v-if="sortedRows.length === 0" class="ldd-muted">{{ $tc('ld-mensura.optionSet.detail.emptyGroups') }}</p>
         <sw-entity-single-select
             :value="null"
             entity="ld_mensura_option_group"
@@ -84,21 +84,21 @@ export default {
     </mt-card>
 
     <mt-card v-if="setId" position-identifier="lm-set-usage" :title="$tc('ld-mensura.optionSet.detail.cardUsage')">
-        <p class="lm-muted lm-card-intro">{{ $tc('ld-mensura.optionSet.detail.introUsage') }}</p>
+        <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.optionSet.detail.introUsage') }}</p>
         <ul class="lm-usage">
             <li v-for="item in set.calculations" :key="item.id">
-                <lm-chip color="c1" icon="regular-euro" :label="$tc('ld-mensura.optionSet.detail.usageStart')" /> {{ item.name }}
+                <ldd-chip color="c1" icon="regular-euro" :label="$tc('ld-mensura.optionSet.detail.usageStart')" /> {{ item.name }}
             </li>
             <li v-for="item in set.materials" :key="item.id">
-                <lm-chip color="c2" icon="regular-layer-group" :label="$tc('ld-mensura.optionSet.detail.usageMaterial')" />
+                <ldd-chip color="c2" icon="regular-layer-group" :label="$tc('ld-mensura.optionSet.detail.usageMaterial')" />
                 <router-link :to="{ name: 'ld.mensura.materialDetail', params: { id: item.id } }">{{ item.translated?.name || item.technicalName }}</router-link>
             </li>
             <li v-for="item in set.optionValues" :key="item.id">
-                <lm-chip color="c3" icon="regular-sliders-v" :label="$tc('ld-mensura.optionSet.detail.usageValue')" />
+                <ldd-chip color="c3" icon="regular-sliders-v" :label="$tc('ld-mensura.optionSet.detail.usageValue')" />
                 <router-link :to="{ name: 'ld.mensura.optionDetail', params: { id: item.optionGroupId } }">{{ item.translated?.name || item.technicalName }}</router-link>
             </li>
         </ul>
-        <p v-if="usageCount === 0" class="lm-muted">{{ $tc('ld-mensura.optionSet.usage.none') }}</p>
+        <p v-if="usageCount === 0" class="ldd-muted">{{ $tc('ld-mensura.optionSet.usage.none') }}</p>
     </mt-card>
 </lm-detail-page>`,
 

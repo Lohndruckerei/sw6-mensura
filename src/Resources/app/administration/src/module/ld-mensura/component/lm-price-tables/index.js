@@ -58,7 +58,7 @@ export default {
                     <mt-icon name="regular-trash" size="14px" />
                 </mt-button>
             </div>
-            <p v-if="!table.rows || table.rows.length === 0" class="lm-muted">{{ $tc('ld-mensura.calculation.tables.emptyRows') }}</p>
+            <p v-if="!table.rows || table.rows.length === 0" class="ldd-muted">{{ $tc('ld-mensura.calculation.tables.emptyRows') }}</p>
         </div>
 
         <div class="lm-table-actions">
@@ -83,7 +83,7 @@ export default {
     </mt-button>
 
     <sw-modal v-if="importTable" :title="$tc('ld-mensura.calculation.tables.importTitle')" @modal-close="importTable = null">
-        <p class="lm-muted lm-card-intro">{{ showPurchase ? $tc('ld-mensura.calculation.tables.importHelp') : $tc('ld-mensura.calculation.tables.importHelpSale') }}</p>
+        <p class="ldd-muted lm-card-intro">{{ showPurchase ? $tc('ld-mensura.calculation.tables.importHelp') : $tc('ld-mensura.calculation.tables.importHelpSale') }}</p>
         <mt-textarea v-model="importText" :label="$tc('ld-mensura.calculation.tables.importLabel')" :help-text="$tc('ld-mensura.calculation.tables.helpImport')" placeholder="100;8,00;11,00" />
         <p v-if="importError" class="lm-tiers__warn">{{ importError }}</p>
         <template #modal-footer>
