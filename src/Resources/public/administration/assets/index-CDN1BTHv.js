@@ -1,4 +1,4 @@
-import{D as t,f as s,s as l,m as i}from"./margin-BUCfLC9B.js";const u={template:`
+import{D as t,f as s,s as l,m as i}from"./margin-B1q5wXoq.js";const u={template:`
 <div class="lm-price-pair">
     <div class="lm-price-pair__fields" :class="{ 'is--single': !showPurchase }">
         <mt-number-field
