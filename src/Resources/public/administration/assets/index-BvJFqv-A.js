@@ -1,4 +1,4 @@
-import{e as g,s as b}from"./save-error-3onBsN12.js";import{b as v}from"./ld-mensura-8_uJZfjW.js";import{u as f,m as p,a as $}from"./min-format-B1QpT7Dv.js";import{n as y,b as c,s as w}from"./option-input-qFTn7wR3.js";const{Mixin:m}=Shopware,{Criteria:u}=Shopware.Data,V=["standard","delivery","format","holes"],x=["position","supplier"],S=["select","tiles","radio","checkbox","number","multi","swatches"],N={template:`
+import{e as g,s as b}from"./save-error-3onBsN12.js";import{b as v}from"./ld-mensura-CPrfE-Tc.js";import{u as f,m as p,a as $}from"./min-format-B1QpT7Dv.js";import{n as y,b as c,s as w}from"./option-input-qFTn7wR3.js";const{Mixin:m}=Shopware,{Criteria:u}=Shopware.Data,V=["standard","delivery","format","holes"],x=["position","supplier"],S=["select","tiles","radio","checkbox","number","multi","swatches"],N={template:`
 <lm-detail-page
     :title="title"
     icon="regular-sliders-v"
