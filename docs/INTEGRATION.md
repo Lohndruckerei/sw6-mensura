@@ -625,3 +625,42 @@ Produktionsbeginn und Werktage nach `production`.
 Uhrzeit, keinen Countdown. Der Kopf darf die Antwort bis `deadline` zwischenspeichern und rechnet den Countdown lokal mit
 dem Versatz zwischen `now` und seiner Uhr; nach `deadline` fragt er neu. Findet Mensura in 366 Tagen keinen Annahmetag
 (falsch gepflegter Kalender), sind `deadline` und `day` null.
+
+## 11. Lieferanten-Zuordnung beim Sortiment-Import (Vorschlag 15.12.2026, Branch `contract/lieferant-import`)
+
+Benutzer-Entscheidung M-NA-1 (15.12.2026): Der Sortiment-Import (`mensura:import:xlsx`) legt den Standard-Lieferanten
+eines Materials im LieferLotse an, damit Ordo Positionen an die eigene Produktion (INTERN) oder einen Lieferanten leiten
+kann, ohne dass jemand die Zuordnung von Hand nachträgt. Nur ergänzend; Abschnitt 3 (Lesen) bleibt unverändert.
+
+**Weg:** Mensura schreibt nie in `ld_supplier_*` und nutzt keine LieferLotse-Klassen. Es ruft nur den öffentlichen Dienst
+des LieferLotse `Lohndruckerei\LieferLotse\Service\Resolver\MaterialSupplierAssigner::assign(array $rows, bool $dryRun = false): array`
+auf (eingebunden mit `on-invalid="null"`, einfache Arrays, Vertrag im README des LieferLotse).
+
+**Was Mensura meldet:** je bestätigter Materialzeile mit Lieferant genau eine Zeile, immer als Standard:
+
+```json
+{ "materialId": "0191c3…(32 Hex)", "supplierNumber": "COMDATEK", "code": "29.1", "isDefault": true }
+```
+
+| Feld | Herkunft im Artikel-Template (Blatt „Materialien“) |
+|---|---|
+| `materialId` | ID des Mensura-Materials (bei neuen Materialien die im selben Lauf angelegte ID) |
+| `supplierNumber` | Spalte „Lieferant“ (LieferLotse-Nummer), sonst „Quelle“, in Großbuchstaben (`Comdatek` → `COMDATEK`, `INTERN`) |
+| `code` | Spalte „Lieferantencode“, leer → `null` |
+| `isDefault` | immer `true` (das Template kennt je Material einen Lieferanten) |
+
+**Regeln, die der LieferLotse anwendet** (Zusage LieferLotse 15.12.2026): unbekannte Lieferantennummer → Status
+`unknown_supplier`, nichts geschrieben; fehlende Zuordnung → angelegt (aktiv, Priorität 1, Standard nur, wenn das Material
+noch keinen hat); vorhandene Zuordnung → Handpflege gewinnt, nur ein leerer Code wird ergänzt und ein Standard nur gesetzt,
+wenn das Material noch keinen hat; Rückgabe je Zeile `status` (`created`, `updated`, `unchanged`, `unknown_supplier`,
+`invalid`) und `note` (`null`, `code_differs`, `other_default`). Wiederholte Läufe legen nichts doppelt an.
+
+**Wann Mensura aufruft:**
+- Probelauf (ohne `--write`): mit `dryRun = true`; der Bericht zeigt, was im LieferLotse angelegt oder ergänzt würde.
+- Mit `--write`: nach der eigenen Transaktion (auch wenn Mensura selbst nichts zu schreiben hatte), mit `dryRun = false`.
+- Ohne LieferLotse (Dienst null) ändert sich nichts; der Bericht nennt das in einer Zeile.
+
+**Warnungen statt Abbruch:** `unknown_supplier` (z. B. LINEA, solange es den Lieferanten im LieferLotse nicht gibt),
+`invalid`, `code_differs` und `other_default` erscheinen als Warnung im Bericht. Wirft der Dienst eine Ausnahme, meldet
+Mensura eine Warnung; der Mensura-Import ist dann bereits geschrieben und bleibt gültig, der Befehl endet trotzdem erfolgreich,
+die Zuordnung kann mit einem zweiten Lauf nachgeholt werden.
