@@ -10,6 +10,7 @@ Die GitHub-Prüfung (`.github/workflows/ci.yml`) stellt das bei jedem Push siche
 | `schema/configuration.schema.json` | Konfiguration einer Position, wie sie Frontend → Backend schickt und im Payload `ldMensura` landet |
 | `schema/configurator.schema.json` | Antwort „Konfigurator-Daten eines Produkts“ (Materialien, Sets, Gruppen, Werte, Grenzen, Lieferzeiten) |
 | `schema/calculation-result.schema.json` | Antwort der Preisberechnung (gültig?, Fehler, Hinweise, Preis, Lieferzeiten, normalisierte Konfiguration) |
+| `schema/data-cutoff.schema.json` | Admin-API: nächster Datenschluss für den Arbeitsplatz-Kopf (INTEGRATION.md Abschnitt 10), nicht Teil der Store-API |
 | `fixtures/` | Beispielfälle: Anfrage + **Sollergebnis**. Das Backend muss diese Ergebnisse liefern, das Frontend nutzt sie als Testdaten, solange das Backend noch fehlt |
 
 ## Storefront-Routen (Aufruf aus dem Shop)
