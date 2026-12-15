@@ -574,3 +574,50 @@ Ist Mensura nicht installiert, gilt bei ihnen ein eigener Standard mit denselben
   ist es gefüllt, gilt der Wert der Quelle bzw. des Profils. Den quellabhängigen Countdown im Frontend liefert dann Vectura.
 - **Leseregeln:** Ungültige Uhrzeit oder leere Liste → eigener Standard (11:30, Mo–Fr). Unbekannte Wochentage ignorieren.
   Neue Schlüssel kommen nur dazu, bestehende ändern ihre Bedeutung nicht.
+
+## 10. Lesedienst Datenschluss (Vorschlag 15.12.2026, Branch `contract/datenschluss`)
+
+Für den Kopf des Arbeitsplatzes (KONZEPT-STATIONEN §11.12: Datum, Uhrzeit, Countdown bis Datenschluss). Datenschluss =
+Annahmeschluss aus Abschnitt 9: Bestellungen mit Druckdaten bis `orderCutoff` an einem Annahmetag zählen für diesen Tag.
+Mensura rechnet den **nächsten** Datenschluss ab jetzt; die Leser (Admin-Design-Kopf, Ordo, Widgets) rechnen nichts selbst.
+Nur ergänzend, an Abschnitt 9 ändert sich nichts.
+
+**Admin-API** (jeder angemeldete Admin-Benutzer und jede Integration, kein eigenes Recht; enthält keine Preise):
+`GET /api/_action/ld-mensura/data-cutoff` → HTTP 200, Schema `docs/contract/schema/data-cutoff.schema.json`.
+
+```json
+{
+  "apiVersion": 1,
+  "timezone": "Europe/Berlin",
+  "now": "2026-12-15T10:12:05+01:00",
+  "cutoff": "11:30",
+  "deadline": "2026-12-15T11:30:59+01:00",
+  "day": "today",
+  "acceptsNow": true,
+  "calendarSource": "mensura"
+}
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `now` | Serverzeit, mit der gerechnet wurde (ISO 8601 mit Versatz, Europe/Berlin). Der Kopf gleicht damit seine Uhr ab. |
+| `cutoff` | Uhrzeit des Datenschlusses `HH:MM` (`orderCutoff`, sonst Standard 11:30) |
+| `deadline` | nächster Datenschluss als Zeitpunkt: letzte Sekunde der Minute `cutoff` am nächsten Annahmetag (heute, wenn heute Annahmetag ist und `now` ≤ `deadline`). Countdown = `deadline` − `now`. |
+| `day` | `today`, `tomorrow` (nächster Kalendertag) oder `later` (z. B. nach dem Wochenende), damit der Kopf „heute / morgen / Mo 11:30“ schreiben kann |
+| `acceptsNow` | `true`, wenn `day = today` (Bestellungen von jetzt zählen noch für heute) |
+| `calendarSource` | woher die Annahmetage kommen: `mensura` (Abschnitt 9: `workingDays` + `holidays`) oder `ordo` (zentraler Arbeitstage-Kalender, §11.13) |
+
+**PHP-Dienst** für andere Plugins (lose, `on-invalid="null"`, nur diese öffentliche Methode, einfache Arrays):
+Dienst `Lohndruckerei\Mensura\Service\Calendar\DataCutoff`, `next(?\DateTimeInterface $now = null): array` mit genau den
+Feldern oben (ohne `apiVersion`).
+
+**Kalenderquelle, vorbereitet für Ordo (§11.13):** Mensura fragt die Annahmetage über eine eigene Schnittstelle ab. Heute
+gilt Abschnitt 9. Sobald Ordo einen Arbeitstage-Kalender als Dienst anbietet, liest Mensura dort die Tagesart
+„Annahmetag“ (nicht annahmefrei) – den Dienstnamen und die Methode legt der Ordo-Vertrag fest; Mensura ergänzt dann nur die
+Anbindung, Antwortform und Felder hier bleiben gleich, `calendarSource` wird `ordo`. Fehlt Ordo oder schlägt das Lesen
+fehl, gilt weiter Abschnitt 9. Dieselbe Quelle nutzt dann auch die Lieferzeit (`DeliveryCalendar`).
+
+**Leseregeln:** Ohne Mensura gibt es die Route nicht (404) bzw. den Dienst nicht (null): Der Kopf zeigt dann nur Datum und
+Uhrzeit, keinen Countdown. Der Kopf darf die Antwort bis `deadline` zwischenspeichern und rechnet den Countdown lokal mit
+dem Versatz zwischen `now` und seiner Uhr; nach `deadline` fragt er neu. Findet Mensura in 366 Tagen keinen Annahmetag
+(falsch gepflegter Kalender), sind `deadline` und `day` null.

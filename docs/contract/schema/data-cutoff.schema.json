@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "data-cutoff.schema.json",
+  "title": "Mensura: nächster Datenschluss (GET /api/_action/ld-mensura/data-cutoff, INTEGRATION.md Abschnitt 10)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["apiVersion", "timezone", "now", "cutoff", "deadline", "day", "acceptsNow", "calendarSource"],
+  "properties": {
+    "apiVersion": { "const": 1 },
+    "timezone": { "type": "string", "examples": ["Europe/Berlin"] },
+    "now": { "type": "string", "format": "date-time" },
+    "cutoff": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+    "deadline": { "type": ["string", "null"], "format": "date-time" },
+    "day": { "enum": ["today", "tomorrow", "later", null] },
+    "acceptsNow": { "type": "boolean" },
+    "calendarSource": { "enum": ["mensura", "ordo"] }
+  }
+}
