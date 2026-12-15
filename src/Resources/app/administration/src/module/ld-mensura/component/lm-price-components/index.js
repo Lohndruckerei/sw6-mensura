@@ -1,4 +1,5 @@
-import { marginInfo, formatNumber, AMOUNT_COMPONENTS, DEFAULT_RULE } from '../../service/margin';
+import { marginInfo, AMOUNT_COMPONENTS, DEFAULT_RULE } from '../../service/margin';
+import { formatNumber } from '../../../../ld-admin-design/format';
 
 /**
  * Preisanteile (KONZEPT 3.3): beliebig kombinierbar, je mit EK und VK, z. B. Konturschnitt = 3 €/m² + 0,50 €/Stk.
@@ -91,8 +92,8 @@ export default {
             return AMOUNT_COMPONENTS.includes(row.type) ? marginInfo(row.purchase, row.sale, this.rule) : null;
         },
 
-        fmt(value, digits) {
-            return formatNumber(value, digits);
+        fmt(value, digits = 2) {
+            return formatNumber(value, { digits });
         },
 
         emit(rows) {

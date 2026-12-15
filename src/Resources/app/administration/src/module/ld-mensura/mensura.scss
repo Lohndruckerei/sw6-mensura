@@ -7,15 +7,10 @@ $lm-border: var(--color-border-primary-default, #d1d9e0);
 $lm-surface: var(--color-elevation-surface-raised, #ffffff);
 
 // ---------- Seitenrahmen ----------
-.lm-page__content > .ldd-header,
-.lm-page__content > .lm-areas,
-.lm-page__content > .ldd-tabs {
+// Kopfkarte und Reiter setzt ldd-page (DESIGN.md 7.29); hier nur Mensuras eigene Blöcke mit 24 px Rand
+.ldd-page__content > .lm-areas {
     margin-left: 24px;
     margin-right: 24px;
-}
-
-.lm-page__content > .ldd-header {
-    margin-top: 24px;
 }
 
 // ---------- Übersicht: Bereichskacheln ----------
@@ -81,7 +76,7 @@ $lm-surface: var(--color-elevation-surface-raised, #ffffff);
 }
 
 // ---------- Übersicht: Ablauf, Kennzahlen, Zu erledigen ----------
-.lm-page__content > .lm-dashboard {
+.ldd-page__content > .lm-dashboard {
     margin: 16px 24px 0;
 }
 
@@ -148,18 +143,7 @@ a.ldd-header__stat {
     margin: 0;
 }
 
-// ---------- Listen: eigene Elemente mit 24 px Rand über der randlosen Liste (DESIGN.md 5) ----------
-.lm-page__content > .lm-list > .ldd-info-card,
-.lm-page__content > .lm-list > .ldd-filters {
-    margin-left: 24px;
-    margin-right: 24px;
-}
-
-.lm-list > .ldd-info-card {
-    margin-top: 16px;
-    margin-bottom: 16px;
-}
-
+// ---------- Listen: Ränder setzt ldd-entity-list (DESIGN.md 7.29) ----------
 .ldd-info-card__reopen {
     display: inline-flex;
     gap: 6px;
@@ -185,10 +169,6 @@ a.ldd-header__stat {
     margin: 0 0 16px;
     font-size: 13px;
     line-height: 1.5;
-}
-
-.lm-detail__panels {
-    min-width: 0;
 }
 
 // Kopfkarte: Chips und Kennzahlen gemeinsam rechts (nur die Chips schieben nach rechts)

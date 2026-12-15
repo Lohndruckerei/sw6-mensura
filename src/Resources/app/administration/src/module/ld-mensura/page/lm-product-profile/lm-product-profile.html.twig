@@ -15,10 +15,10 @@
         <mt-card v-if="!profile" position-identifier="lm-profile-empty">
             <sw-empty-state :title="$tc('ld-mensura.profile.emptyTitle')" :subline="$tc('ld-mensura.profile.emptySubline')" icon="regular-crop" :absolute="false">
                 <template #actions>
-                    <mt-button variant="primary" :disabled="!canEdit || undefined" @click="createProfile">
+                    <mt-button v-if="canEdit" variant="primary" @click="createProfile">
                         {{ $tc('ld-mensura.profile.buttonCreate') }}
                     </mt-button>
-                    <mt-button variant="secondary" :disabled="!canEdit || undefined" @click="showCopy = true">
+                    <mt-button v-if="canEdit" variant="secondary" @click="showCopy = true">
                         {{ $tc('ld-mensura.profile.copy.button') }}
                     </mt-button>
                 </template>
@@ -38,7 +38,7 @@
             <mt-card position-identifier="lm-profile-base" :title="$tc('ld-mensura.profile.cardBase')">
                 <template #headerRight>
                     <div class="lm-table-actions">
-                        <mt-button size="small" variant="secondary" :disabled="!canEdit || undefined" @click="showCopy = true">
+                        <mt-button v-if="canEdit" size="small" variant="secondary" @click="showCopy = true">
                             <mt-icon name="regular-copy" size="14px" /> {{ $tc('ld-mensura.profile.copy.button') }}
                         </mt-button>
                         <a v-if="previewUrl && isSaved" class="mt-button mt-button--secondary mt-button--small" :href="previewUrl" target="_blank" rel="noopener">
@@ -83,19 +83,19 @@
                         :disabled="!canEdit || undefined"
                     />
                     <div class="lm-profile-material__actions">
-                        <mt-button size="small" variant="secondary" square :aria-label="$tc('ld-mensura.optionSet.detail.moveUp')" :disabled="!canEdit || index === 0 || undefined" @click="moveMaterialRow(row, -1)">
+                        <mt-button v-if="canEdit" size="small" variant="secondary" square :aria-label="$tc('ld-mensura.optionSet.detail.moveUp')" :disabled="index === 0 || undefined" @click="moveMaterialRow(row, -1)">
                             <mt-icon name="regular-chevron-up-s" size="14px" />
                         </mt-button>
-                        <mt-button size="small" variant="secondary" square :aria-label="$tc('ld-mensura.optionSet.detail.moveDown')" :disabled="!canEdit || index === materialRows.length - 1 || undefined" @click="moveMaterialRow(row, 1)">
+                        <mt-button v-if="canEdit" size="small" variant="secondary" square :aria-label="$tc('ld-mensura.optionSet.detail.moveDown')" :disabled="index === materialRows.length - 1 || undefined" @click="moveMaterialRow(row, 1)">
                             <mt-icon name="regular-chevron-down-s" size="14px" />
                         </mt-button>
-                        <mt-button size="small" variant="secondary" square :aria-label="$tc('ld-mensura.components.remove')" :disabled="!canEdit || undefined" @click="removeMaterialRow(row)">
+                        <mt-button v-if="canEdit" size="small" variant="secondary" square :aria-label="$tc('ld-mensura.components.remove')" @click="removeMaterialRow(row)">
                             <mt-icon name="regular-trash" size="14px" />
                         </mt-button>
                     </div>
                 </div>
                 <p v-if="materialRows.length === 1 && materialRows[0].materialId" class="ldd-muted lm-components__hint">{{ $tc('ld-mensura.profile.materials.fixedHint') }}</p>
-                <mt-button size="small" variant="secondary" :disabled="!canEdit || !calculations.length || undefined" @click="addMaterialRow">
+                <mt-button v-if="canEdit" size="small" variant="secondary" :disabled="!calculations.length || undefined" @click="addMaterialRow">
                     <mt-icon name="regular-plus-circle" size="14px" /> {{ $tc('ld-mensura.profile.materials.add') }}
                 </mt-button>
             </mt-card>
@@ -194,15 +194,15 @@
                             :disabled="!canEdit || undefined"
                             @update:value="setPreselect(entry.group.id, $event, rule.materialId)"
                         />
-                        <mt-button size="small" variant="secondary" square :aria-label="$tc('ld-mensura.components.remove')" :disabled="!canEdit || undefined" @click="removeRule(rule)">
+                        <mt-button v-if="canEdit" size="small" variant="secondary" square :aria-label="$tc('ld-mensura.components.remove')" @click="removeRule(rule)">
                             <mt-icon name="regular-trash" size="14px" />
                         </mt-button>
                     </div>
                     <mt-button
-                        v-if="allowedMaterials.length > 1"
+                        v-if="canEdit && (allowedMaterials.length > 1)"
                         size="small"
                         variant="secondary"
-                        :disabled="!canEdit || materialRulesOf(entry.group.id).length >= allowedMaterials.length || undefined"
+                        :disabled="materialRulesOf(entry.group.id).length >= allowedMaterials.length || undefined"
                         @click="addMaterialRule(entry.group.id)"
                     >
                         <mt-icon name="regular-plus-circle" size="14px" /> {{ $tc('ld-mensura.profile.options.addMaterialRule') }}
@@ -286,7 +286,7 @@
             {% endblock %}
 
             <div class="lm-profile__remove">
-                <mt-button variant="critical" size="small" :disabled="!canEdit || undefined" @click="showRemove = true">
+                <mt-button v-if="canEdit" variant="critical" size="small" @click="showRemove = true">
                     {{ $tc('ld-mensura.profile.remove.button') }}
                 </mt-button>
             </div>

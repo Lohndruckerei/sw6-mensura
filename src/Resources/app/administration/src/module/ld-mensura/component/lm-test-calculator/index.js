@@ -1,4 +1,8 @@
-import { formatMoney, formatNumber, marginInfo } from '../../service/margin';
+import { marginInfo } from '../../service/margin';
+import { formatMoney, formatNumber, locale } from '../../../../ld-admin-design/format';
+import { apiClient, apiError } from '../../../../ld-admin-design/api';
+
+const api = apiClient('/_action/ld-mensura');
 
 /**
  * Testrechner einer Kalkulation oder eines Produktprofils (KONZEPT 3a Punkt 4, Abschnitt 5).
@@ -228,16 +232,8 @@ export default {
     },
 
     computed: {
-        httpClient() {
-            return Shopware.Application.getContainer('init').httpClient;
-        },
-
-        requestHeaders() {
-            return { Authorization: `Bearer ${Shopware.Context.api.authToken.access}` };
-        },
-
         language() {
-            return Shopware.Store.get('session').currentLocale ?? 'de-DE';
+            return locale();
         },
 
         materials() {
@@ -473,11 +469,11 @@ export default {
         async loadConfigurator() {
             this.loadError = null;
             try {
-                const { data } = await this.httpClient.post('/_action/ld-mensura/test-configurator', {
+                const data = await api.post('/test-configurator', {
                     ...this.source,
                     customerGroupId: this.input.customerGroupId,
                     language: this.language,
-                }, { headers: this.requestHeaders });
+                });
                 this.configurator = data;
                 const defaults = data.defaults ?? {};
                 if (!this.materials.some((material) => material.id === this.input.materialId)) {
@@ -494,7 +490,7 @@ export default {
                 }
             } catch (error) {
                 this.configurator = null;
-                this.loadError = error?.response?.data?.errors?.[0]?.code ?? 'error';
+                this.loadError = apiError(error).code ?? 'error';
             }
         },
 
@@ -509,7 +505,7 @@ export default {
         async calculate() {
             this.isLoading = true;
             try {
-                const { data } = await this.httpClient.post('/_action/ld-mensura/test-calculate', {
+                const data = await api.post('/test-calculate', {
                     ...this.source,
                     customerGroupId: this.input.customerGroupId,
                     language: this.language,
@@ -524,7 +520,7 @@ export default {
                         panelization: this.panelizationInput(),
                         ...(this.holesInput() ? { holes: this.holesInput() } : {}),
                     },
-                }, { headers: this.requestHeaders });
+                });
                 this.response = data;
                 // normalisierte Optionen übernehmen (z. B. Standardwerte)
                 this.input.options = { ...data.result.configuration.options };
@@ -599,7 +595,7 @@ export default {
         },
 
         num(value, digits = 2) {
-            return formatNumber(value, digits);
+            return formatNumber(value, { digits });
         },
 
         money(value) {

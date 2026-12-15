@@ -1,4 +1,5 @@
-import { formatNumber } from '../../service/margin';
+import { navTabs } from '../../nav-tabs';
+import { formatNumber } from '../../../../ld-admin-design/format';
 
 const { Criteria } = Shopware.Data;
 
@@ -6,8 +7,14 @@ const { Criteria } = Shopware.Data;
  * Kalkulationen (KONZEPT 3.1): Rechenvorlagen je Artikelart mit Materialien, Mindestpreis und VK-Regel.
  */
 export default {
+    mixins: [navTabs],
+
     template: `
-<lm-entity-list
+<ldd-entity-list
+    privilege-prefix="ld_mensura"
+    name-column="technicalName"
+    cloneable
+    :tabs="lmTabs"
     entity="ld_mensura_calculation"
     area="calculation"
     :title="$tc('ld-mensura.areas.calculation.title')"
@@ -39,7 +46,7 @@ export default {
     <template #column-active="{ item }">
         <ldd-status v-bind="statusOf(item)" />
     </template>
-</lm-entity-list>`,
+</ldd-entity-list>`,
 
     computed: {
         filters() {
@@ -84,7 +91,7 @@ export default {
         },
 
         fmt(value, digits = 2) {
-            return formatNumber(value, digits);
+            return formatNumber(value, { digits });
         },
     },
 };

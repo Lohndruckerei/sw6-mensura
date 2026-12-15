@@ -10,7 +10,8 @@
  * der EK- und VK-Stufen, ein Hinweis, wenn Basis oder Stufen abweichen, und „VK-Stufen an EK-Stufen angleichen“
  * (Vorschau, erst nach Bestätigung ins Formular; gespeichert wird mit der Seite).
  */
-import { tierCheck, alignSaleToPurchase, tiersAligned, rateAt, formatNumber, DEFAULT_RULE } from '../../service/margin';
+import { tierCheck, alignSaleToPurchase, tiersAligned, rateAt, DEFAULT_RULE } from '../../service/margin';
+import { formatNumber } from '../../../../ld-admin-design/format';
 
 export const BASES = ['none', 'quantity', 'total_area', 'piece_area', 'total_price'];
 
@@ -236,8 +237,8 @@ export default {
     },
 
     methods: {
-        fmt(value, digits) {
-            return formatNumber(value, digits);
+        fmt(value, digits = 2) {
+            return formatNumber(value, { digits });
         },
 
         basisLabel(basis) {
@@ -249,7 +250,7 @@ export default {
                 return '–';
             }
 
-            return step.discount !== undefined ? `−${formatNumber(step.discount, 1)} %` : formatNumber(step.price, 2);
+            return step.discount !== undefined ? `−${formatNumber(step.discount, { digits: 1 })} %` : formatNumber(step.price, { digits: 2 });
         },
 
         openAlign() {
@@ -265,7 +266,7 @@ export default {
                 lines: sale.steps.map((step) => {
                     const rate = old.basis === sale.basis ? rateAt(this.baseSale, old, step.from) : (old.basis === 'none' ? this.baseSale : null);
 
-                    return { from: step.from, old: formatNumber(rate, 2), new: this.stepText(step) };
+                    return { from: step.from, old: formatNumber(rate, { digits: 2 }), new: this.stepText(step) };
                 }),
             };
         },

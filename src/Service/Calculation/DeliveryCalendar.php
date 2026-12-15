@@ -4,28 +4,35 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Mensura\Service\Calculation;
 
+use Lohndruckerei\Mensura\Service\Calendar\MensuraAcceptanceCalendar;
+use Lohndruckerei\Mensura\Service\Calendar\WorkDays;
+
 /**
- * Liefertermin aus Werktagen: Nach dem Annahmeschluss oder an einem freien Tag beginnt die Produktion am
- * nächsten Arbeitstag; dann zählen `days` Arbeitstage (Feiertage aus der Plugin-Einstellung werden übersprungen).
+ * Liefertermin aus Werktagen (UEBERGABE-KALENDER „Mensura“, Ordo-Vertrag 1.29):
+ * 1. Annahme: heute, wenn heute Annahmetag ist und der Annahmeschluss nicht vorbei ist, sonst der nächste Annahmetag (`orders`).
+ * 2. Produktionsbeginn: dieser Tag oder der nächste Produktionstag (`production`).
+ * 3. Ende: `days` Produktionstage danach.
+ * Mit Ordo kommen die Tage aus dessen zentralem Kalender, sonst aus `workingDays` + `holidays` (dort sind alle Arten gleich).
  * Beispiel (Mo–Fr, 11:30): Bestellung Freitag 10:00, 5 Werktage → Freitag der Folgewoche.
  */
 final class DeliveryCalendar
 {
+    private const SEARCH_DAYS = 366;
+
+    private readonly WorkDays $calendar;
+
     public function __construct(private readonly CalculationContext $context)
     {
+        $this->calendar = $context->calendar ?? new MensuraAcceptanceCalendar($context->workingDays, $context->holidays);
     }
 
     public function dateFor(int $days): \DateTimeImmutable
     {
         $now = $this->context->now;
-        $day = $now->setTime(0, 0);
-        $start = $day;
-        if (!$this->isWorkingDay($day) || $this->afterCutoff($now)) {
-            $start = $this->nextWorkingDay($day);
-        }
-        $date = $start;
+        $accepted = $this->next($now->setTime(0, 0), WorkDays::ORDERS, !$this->afterCutoff($now));
+        $date = $this->next($accepted, WorkDays::PRODUCTION, true);
         for ($i = 0; $i < $days; ++$i) {
-            $date = $this->nextWorkingDay($date);
+            $date = $this->next($date, WorkDays::PRODUCTION, false);
         }
 
         return $date;
@@ -41,23 +48,19 @@ final class DeliveryCalendar
         return (int) $now->format('H') * 60 + (int) $now->format('i') > (int) $m[1] * 60 + (int) $m[2];
     }
 
-    private function nextWorkingDay(\DateTimeImmutable $day): \DateTimeImmutable
+    /** Nächster Tag der Art ab `$day` (mit `$includeDay` einschließlich `$day`). */
+    private function next(\DateTimeImmutable $day, string $type, bool $includeDay): \DateTimeImmutable
     {
-        for ($i = 0; $i < 366; ++$i) {
+        if ($includeDay && $this->calendar->isDay($day, $type)) {
+            return $day;
+        }
+        for ($i = 0; $i < self::SEARCH_DAYS; ++$i) {
             $day = $day->modify('+1 day');
-            if ($this->isWorkingDay($day)) {
+            if ($this->calendar->isDay($day, $type)) {
                 return $day;
             }
         }
 
         return $day;
-    }
-
-    private function isWorkingDay(\DateTimeImmutable $day): bool
-    {
-        $workingDays = $this->context->workingDays === [] ? [1, 2, 3, 4, 5] : $this->context->workingDays;
-
-        return \in_array((int) $day->format('N'), $workingDays, true)
-            && !\in_array($day->format('Y-m-d'), $this->context->holidays, true);
     }
 }

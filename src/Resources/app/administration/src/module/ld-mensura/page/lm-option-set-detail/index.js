@@ -10,7 +10,7 @@ const { Criteria } = Shopware.Data;
  */
 export default {
     template: `
-<lm-detail-page
+<ldd-detail-page
     :title="title"
     icon="regular-list"
     v-model:save-success="isSaveSuccessful"
@@ -60,13 +60,13 @@ export default {
                 :disabled="!canEdit || undefined"
                 @update:value="setRequired(row, $event)"
             />
-            <mt-button size="small" variant="secondary" square :aria-label="$tc('ld-mensura.optionSet.detail.moveUp')" :disabled="!canEdit || index === 0 || undefined" @click="move(index, -1)">
+            <mt-button v-if="canEdit" size="small" variant="secondary" square :aria-label="$tc('ld-mensura.optionSet.detail.moveUp')" :disabled="index === 0 || undefined" @click="move(index, -1)">
                 <mt-icon name="regular-chevron-up-s" size="14px" />
             </mt-button>
-            <mt-button size="small" variant="secondary" square :aria-label="$tc('ld-mensura.optionSet.detail.moveDown')" :disabled="!canEdit || index === sortedRows.length - 1 || undefined" @click="move(index, 1)">
+            <mt-button v-if="canEdit" size="small" variant="secondary" square :aria-label="$tc('ld-mensura.optionSet.detail.moveDown')" :disabled="index === sortedRows.length - 1 || undefined" @click="move(index, 1)">
                 <mt-icon name="regular-chevron-down-s" size="14px" />
             </mt-button>
-            <mt-button size="small" variant="secondary" square :aria-label="$tc('ld-mensura.components.remove')" :disabled="!canEdit || undefined" @click="removeRow(row)">
+            <mt-button v-if="canEdit" size="small" variant="secondary" square :aria-label="$tc('ld-mensura.components.remove')" @click="removeRow(row)">
                 <mt-icon name="regular-trash" size="14px" />
             </mt-button>
         </div>
@@ -100,7 +100,7 @@ export default {
         </ul>
         <p v-if="usageCount === 0" class="ldd-muted">{{ $tc('ld-mensura.optionSet.usage.none') }}</p>
     </mt-card>
-</lm-detail-page>`,
+</ldd-detail-page>`,
 
     inject: ['repositoryFactory', 'acl'],
 

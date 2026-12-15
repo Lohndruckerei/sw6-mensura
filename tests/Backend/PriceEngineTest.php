@@ -9,6 +9,8 @@ use Lohndruckerei\Mensura\Service\Calculation\CalculationContext;
 use Lohndruckerei\Mensura\Service\Calculation\DeliveryCalendar;
 use Lohndruckerei\Mensura\Service\Calculation\PriceEngine;
 use Lohndruckerei\Mensura\Service\Calculation\Tiers;
+use Lohndruckerei\Mensura\Service\Calendar\MensuraAcceptanceCalendar;
+use Lohndruckerei\Mensura\Service\Calendar\OrdoWorkCalendar;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -345,6 +347,42 @@ final class PriceEngineTest extends TestCase
         self::assertSame('2026-11-10', $after->dateFor(1)->format('Y-m-d'));
         $holiday = new DeliveryCalendar(new CalculationContext(now: new \DateTimeImmutable('2026-12-23 09:00', $tz), holidays: ['2026-12-24', '2026-12-25']));
         self::assertSame('2026-12-28', $holiday->dateFor(1)->format('Y-m-d'));
+    }
+
+    /**
+     * Lieferzeit mit Ordos zentralem Kalender (Vertrag 1.29, UEBERGABE-KALENDER „Mensura“): Annahme nach `orders`,
+     * Produktion nach `production`; Mensuras `workingDays`/`holidays` gelten dann nicht.
+     */
+    public function testDeliveryCalendarReadsOrdoOrdersAndProductionDays(): void
+    {
+        $tz = new \DateTimeZone('Europe/Berlin');
+        $ordo = static fn (array $off) => new class($off) {
+            /** @param array<string, list<string>> $off */
+            public function __construct(private readonly array $off)
+            {
+            }
+
+            public function isDay(string $day, string $type = 'work', ?string $carrier = null): bool
+            {
+                $weekend = (int) (new \DateTimeImmutable($day))->format('N') >= 6;
+
+                return !$weekend && !\in_array($day, $this->off[$type] ?? [], true);
+            }
+        };
+        $context = static fn (string $now, array $off) => new CalculationContext(
+            now: new \DateTimeImmutable($now, $tz),
+            holidays: ['2026-11-10'],
+            calendar: OrdoWorkCalendar::orFallback($ordo($off), new MensuraAcceptanceCalendar([1, 2, 3, 4, 5], ['2026-11-10'])),
+        );
+
+        // Fr 06.11. 11:00, Mo 09.11. produktionsfrei → 1 Produktionstag = Di 10.11. (Mensuras Feiertag 10.11. gilt nicht)
+        self::assertSame('2026-11-10', (new DeliveryCalendar($context('2026-11-06 11:00', ['production' => ['2026-11-09']])))->dateFor(1)->format('Y-m-d'));
+        // Fr 06.11. annahmefrei → Annahme Mo 09.11., 1 Produktionstag = Di 10.11.
+        self::assertSame('2026-11-10', (new DeliveryCalendar($context('2026-11-06 10:00', ['orders' => ['2026-11-06']])))->dateFor(1)->format('Y-m-d'));
+        // Annahme heute, aber heute keine Produktion: Beginn am nächsten Produktionstag (Mo 09.11.), 0 Tage = Mo 09.11.
+        self::assertSame('2026-11-09', (new DeliveryCalendar($context('2026-11-06 10:00', ['production' => ['2026-11-06']])))->dateFor(0)->format('Y-m-d'));
+        // ohne Sperren wie bisher: Fr 11:00 → Mo 09.11.
+        self::assertSame('2026-11-09', (new DeliveryCalendar($context('2026-11-06 11:00', [])))->dateFor(1)->format('Y-m-d'));
     }
 
     public function testAreaPerPositionWithMinimumAndSteps(): void

@@ -375,19 +375,3 @@ export function collectSuggestions(prices, rule = DEFAULT_RULE) {
 /** Preisanteile (KONZEPT 3.3), deren EK/VK Beträge sind: Marge nur dort, nicht bei Prozent oder Faktor. */
 export const AMOUNT_COMPONENTS = ['per_area', 'per_area_net', 'per_piece', 'per_motif', 'per_order', 'per_perimeter', 'per_hole', 'base_area'];
 
-export function formatNumber(value, digits = 2) {
-    if (value === null || value === undefined || value === '' || Number.isNaN(Number(value))) {
-        return '–';
-    }
-    const locale = globalThis.Shopware?.Store?.get?.('session')?.currentLocale ?? 'de-DE';
-
-    return Number(value).toLocaleString(locale, {
-        minimumFractionDigits: digits,
-        maximumFractionDigits: digits,
-    });
-}
-
-/** Betrag mit zwei Nachkommastellen und „€“, ohne Wert „–“. */
-export function formatMoney(value) {
-    return value === null || value === undefined ? '–' : `${formatNumber(value, 2)} €`;
-}

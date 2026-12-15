@@ -142,9 +142,14 @@
             <argument type="service" id="cache.object"/>
             <argument type="service" id="Doctrine\DBAL\Connection"/>
         </service>
-        <service id="Lohndruckerei\Mensura\Service\Calculation\ContextFactory"/>
+        <!-- Lieferzeit und Datenschluss lesen Ordos zentralen Arbeitstage-Kalender (Ordo-Vertrag 1.29), ohne Ordo gelten workingDays + holidays -->
+        <service id="Lohndruckerei\Mensura\Service\Calculation\ContextFactory">
+            <argument key="$ordoCalendar" type="service" id="ordo.work_calendar" on-invalid="null"/>
+        </service>
         <!-- Lesedienst Datenschluss (INTEGRATION.md 10), öffentlich für andere Plugins (lose, on-invalid="null") -->
-        <service id="Lohndruckerei\Mensura\Service\Calendar\DataCutoff" public="true"/>
+        <service id="Lohndruckerei\Mensura\Service\Calendar\DataCutoff" public="true">
+            <argument key="$ordoCalendar" type="service" id="ordo.work_calendar" on-invalid="null"/>
+        </service>
         <!-- „Einstellungen wie Best.-Nr. …“ (N3): Prüfung von repeatOf und Liste früherer Positionen -->
         <service id="Lohndruckerei\Mensura\Service\Repeat\DbalRepeatOfLookup"/>
         <service id="Lohndruckerei\Mensura\Service\Repeat\RepeatOfLookup" alias="Lohndruckerei\Mensura\Service\Repeat\DbalRepeatOfLookup"/>

@@ -1,4 +1,5 @@
 import template from './lm-profile-list.html.twig';
+import { navTabs } from '../../nav-tabs';
 
 const { Mixin } = Shopware;
 const { Criteria } = Shopware.Data;
@@ -13,7 +14,7 @@ export default {
 
     inject: ['repositoryFactory', 'acl'],
 
-    mixins: [Mixin.getByName('listing'), Mixin.getByName('notification')],
+    mixins: [Mixin.getByName('listing'), Mixin.getByName('notification'), Mixin.getByName('ldd-design'), navTabs],
 
     data() {
         return {

@@ -1,5 +1,5 @@
 {% block lm_overview %}
-<lm-page :title="$tc('ld-mensura.general.mainMenuItem')" active="overview">
+<ldd-page :title="$tc('ld-mensura.general.mainMenuItem')" :tabs="lmTabs" :tabs-label="$tc('ld-mensura.general.mainMenuItem')" active="overview">
     <div class="ldd-header">
         <span class="ldd-header__icon">
             <mt-icon name="regular-crop" size="22px" />
@@ -97,5 +97,5 @@
         </router-link>
     </div>
     {% endblock %}
-</lm-page>
+</ldd-page>
 {% endblock %}
