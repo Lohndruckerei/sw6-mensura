@@ -21,6 +21,9 @@ final class ImportPlan
     /** @var array<string, array<string, array<string, true>>> */
     private array $collected = [];
 
+    /** @var array<string, array{materialId: string, label: string, supplierNumber: string, code: ?string, isDefault: bool}> Material-ID => Lieferant (INTEGRATION.md 11) */
+    private array $supplierAssignments = [];
+
     public function sheet(string $name): void
     {
         $this->sheets[$name] ??= ['rows' => 0, 'confirmed' => 0, 'skipped' => 0, 'new' => [], 'changed' => [], 'unchanged' => 0, 'errors' => [], 'hints' => []];
@@ -79,6 +82,26 @@ final class ImportPlan
         if ($payload !== []) {
             $this->writes[] = ['entity' => $entity, 'payload' => $payload];
         }
+    }
+
+    /**
+     * Standard-Lieferant eines Materials für den LieferLotse (INTEGRATION.md 11). Zählt nicht als Mensura-Änderung.
+     */
+    public function supplierAssignment(string $materialId, string $label, string $supplierNumber, ?string $code): void
+    {
+        $this->supplierAssignments[strtolower($materialId)] = [
+            'materialId' => strtolower($materialId),
+            'label' => $label,
+            'supplierNumber' => $supplierNumber,
+            'code' => $code,
+            'isDefault' => true,
+        ];
+    }
+
+    /** @return list<array{materialId: string, label: string, supplierNumber: string, code: ?string, isDefault: bool}> */
+    public function supplierAssignments(): array
+    {
+        return array_values($this->supplierAssignments);
     }
 
     /** @return array<string, array{rows: int, confirmed: int, skipped: int, new: list<string>, changed: array<string, list<array{field: string, old: mixed, new: mixed}>>, unchanged: int, errors: list<string>, hints: list<string>}> */

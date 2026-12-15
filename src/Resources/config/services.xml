@@ -160,7 +160,9 @@
         </service>
         <!-- Sortiment-Import aus dem Artikel-Template (KONZEPT 3e, G16) -->
         <service id="Lohndruckerei\Mensura\Service\Import\ImportStateLoader"/>
-        <service id="Lohndruckerei\Mensura\Service\Import\ImportXlsxCommand"/>
+        <service id="Lohndruckerei\Mensura\Service\Import\ImportXlsxCommand">
+            <argument key="$supplierAssignments" type="service" id="Lohndruckerei\Mensura\Service\Integration\MaterialSupplierAssignments"/>
+        </service>
         <service id="Lohndruckerei\Mensura\Service\Import\ImportCleanupCommand"/>
         <!-- Warenkorb: nach dem ProductCartProcessor (5000) neu rechnen -->
         <service id="Lohndruckerei\Mensura\Service\Cart\MensuraCartProcessor">
@@ -201,6 +203,10 @@
         <!-- Bestellung: Rechenweg-Schnappschuss mit EK/VK (ld_mensura_order_line_item) -->
         <service id="Lohndruckerei\Mensura\Service\Cart\OrderSnapshotSubscriber"/>
         <!-- LieferLotse (optional): Lieferant und Codes der Materialien lesen, eigene Felder als Rückfall -->
+        <!-- Standard-Lieferant beim Sortiment-Import im LieferLotse anlegen (INTEGRATION.md 11), lose: on-invalid="null" -->
+        <service id="Lohndruckerei\Mensura\Service\Integration\MaterialSupplierAssignments">
+            <argument type="service" id="Lohndruckerei\LieferLotse\Service\Resolver\MaterialSupplierAssigner" on-invalid="null"/>
+        </service>
         <service id="Lohndruckerei\Mensura\Service\Integration\MaterialSuppliers">
             <argument type="service" id="Lohndruckerei\LieferLotse\Service\Resolver\MaterialSupplierProvider" on-invalid="null"/>
         </service>
