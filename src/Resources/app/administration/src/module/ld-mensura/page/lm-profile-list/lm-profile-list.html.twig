@@ -1,13 +1,12 @@
 {% block lm_profile_list %}
-<lm-page :title="$tc('ld-mensura.areas.profile.title')" active="profile" :amount="isLoading ? null : total">
+<ldd-page :title="$tc('ld-mensura.areas.profile.title')" :tabs="lmTabs" :tabs-label="$tc('ld-mensura.general.mainMenuItem')" active="profile" :amount="isLoading ? null : total">
     <template #search-bar>
         <sw-search-bar initial-search-type="ld_mensura_product_profile" :placeholder="$tc('ld-mensura.profile.list.placeholderSearch')" :initial-search="term" @search="onSearch" />
     </template>
 
     <template #actions>
         <mt-button
-            v-tooltip.bottom="{ message: $tc('sw-privileges.tooltip.warning'), disabled: canEdit, showOnDisabledElements: true }"
-            :disabled="!canEdit || undefined"
+            v-if="canEdit"
             variant="primary"
             @click="showCreate = true"
         >
@@ -15,12 +14,12 @@
         </mt-button>
     </template>
 
-    <div class="lm-list">
+    <div class="ldd-entity-list ldd-content">
         <ldd-info-card name="profile" :title="$tc('ld-mensura.profile.info.title')">
             {{ $tc('ld-mensura.profile.list.infoText') }}
         </ldd-info-card>
 
-        <div class="ldd-filters" role="group">
+        <div class="ldd-filters" role="group" :aria-label="$tc('ldd-design.entityList.filters')">
             <button
                 v-for="item in filterItems"
                 :key="item.name"
@@ -36,7 +35,7 @@
         </div>
 
         <sw-entity-listing
-            v-if="total > 0"
+            v-if="isLoading || total"
             identifier="lm-profile-list"
             :is-loading="isLoading"
             :columns="columns"
@@ -76,27 +75,27 @@
                 <sw-context-menu-item @click="openProduct(item)">
                     {{ $tc('ld-mensura.profile.list.openProduct') }}
                 </sw-context-menu-item>
-                <sw-context-menu-item :disabled="!canEdit || undefined" @click="copyItem = item">
+                <sw-context-menu-item v-if="canEdit" @click="copyItem = item">
                     {{ $tc('ld-mensura.profile.list.copyTo') }}
                 </sw-context-menu-item>
-                <sw-context-menu-divider />
-                <sw-context-menu-item variant="danger" :disabled="!canEdit || undefined" @click="deleteItem = item">
+                <sw-context-menu-divider v-if="canEdit" />
+                <sw-context-menu-item v-if="canEdit" variant="danger" @click="deleteItem = item">
                     {{ $tc('global.default.delete') }}
                 </sw-context-menu-item>
             </template>
         </sw-entity-listing>
 
-        <sw-empty-state v-if="!isLoading && !total && term" :title="$tc('ld-mensura.general.noResultsTitle')" :subline="$tc('ld-mensura.general.noResultsSubline', { term }, 0)" icon="regular-search" :absolute="false" />
-        <sw-empty-state v-else-if="!isLoading && !total && filter !== 'all'" :title="$tc('ld-mensura.general.emptyFilterTitle')" :subline="$tc('ld-mensura.general.emptyFilterSubline')" icon="regular-filter" :absolute="false" />
-        <sw-empty-state v-else-if="!isLoading && !total" :title="$tc('ld-mensura.profile.list.emptyTitle')" :subline="$tc('ld-mensura.profile.list.emptySubline')" icon="regular-products" :absolute="false">
-            <template #actions>
-                <mt-button variant="primary" :disabled="!canEdit || undefined" @click="showCreate = true">
+        <sw-empty-state v-else-if="term" :title="$tc('ldd-design.entityList.noResultsTitle')" :subline="$t('ldd-design.entityList.noResultsSubline', { term })" icon="regular-search" :absolute="false" />
+        <sw-empty-state v-else-if="filter !== 'all'" :title="$tc('ldd-design.entityList.emptyFilterTitle')" :subline="$tc('ldd-design.entityList.emptyFilterSubline')" icon="regular-filter" :absolute="false" />
+        <sw-empty-state v-else :title="$tc('ld-mensura.profile.list.emptyTitle')" :subline="$tc('ld-mensura.profile.list.emptySubline')" icon="regular-products" :absolute="false">
+            <template v-if="canEdit" #actions>
+                <mt-button variant="primary" @click="showCreate = true">
                     {{ $tc('ld-mensura.profile.list.buttonAdd') }}
                 </mt-button>
             </template>
         </sw-empty-state>
 
-        <sw-modal v-if="showCreate" :title="$tc('ld-mensura.profile.list.buttonAdd')" variant="small" @modal-close="showCreate = false">
+        <sw-modal v-if="showCreate" :class="lddDesignClass" :title="$tc('ld-mensura.profile.list.buttonAdd')" variant="small" @modal-close="showCreate = false">
             <p class="lm-card-intro">{{ $tc('ld-mensura.profile.list.createIntro') }}</p>
             <sw-entity-single-select
                 v-model:value="createProductId"
@@ -111,7 +110,7 @@
             </template>
         </sw-modal>
 
-        <sw-modal v-if="copyItem" :title="$tc('ld-mensura.profile.list.copyTo')" variant="small" @modal-close="copyItem = null">
+        <sw-modal v-if="copyItem" :class="lddDesignClass" :title="$tc('ld-mensura.profile.list.copyTo')" variant="small" @modal-close="copyItem = null">
             <p class="lm-card-intro">{{ $tc('ld-mensura.profile.list.copyIntro', { name: productName(copyItem) }, 0) }}</p>
             <sw-entity-single-select
                 v-model:value="copyTargetId"
@@ -126,7 +125,7 @@
             </template>
         </sw-modal>
 
-        <sw-modal v-if="deleteItem" :title="$tc('global.default.warning')" variant="small" @modal-close="deleteItem = null">
+        <sw-modal v-if="deleteItem" :class="lddDesignClass" :title="$tc('global.default.warning')" variant="small" @modal-close="deleteItem = null">
             <p>{{ $tc('ld-mensura.profile.list.confirmDelete', { name: productName(deleteItem) }, 0) }}</p>
             <template #modal-footer>
                 <mt-button size="small" variant="secondary" @click="deleteItem = null">{{ $tc('global.default.cancel') }}</mt-button>
@@ -134,5 +133,5 @@
             </template>
         </sw-modal>
     </div>
-</lm-page>
+</ldd-page>
 {% endblock %}

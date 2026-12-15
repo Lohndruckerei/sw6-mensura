@@ -1,4 +1,6 @@
-import { marginInfo, ruleOf, formatNumber, loadMarginSettings, GLOBAL_MARGINS } from '../../service/margin';
+import { navTabs } from '../../nav-tabs';
+import { marginInfo, ruleOf, loadMarginSettings, GLOBAL_MARGINS } from '../../service/margin';
+import { formatNumber } from '../../../../ld-admin-design/format';
 
 const { Criteria } = Shopware.Data;
 
@@ -6,8 +8,14 @@ const { Criteria } = Shopware.Data;
  * Materialien (KONZEPT 3.2) mit VK je m², Marge (nur mit Recht ld_mensura.purchase) und Kalkulationen.
  */
 export default {
+    mixins: [navTabs],
+
     template: `
-<lm-entity-list
+<ldd-entity-list
+    privilege-prefix="ld_mensura"
+    name-column="technicalName"
+    cloneable
+    :tabs="lmTabs"
     entity="ld_mensura_material"
     area="material"
     :title="$tc('ld-mensura.areas.material.title')"
@@ -37,7 +45,7 @@ export default {
     <template #column-active="{ item }">
         <ldd-status v-bind="statusOf(item)" />
     </template>
-</lm-entity-list>`,
+</ldd-entity-list>`,
 
     inject: ['acl', 'systemConfigApiService'],
 
@@ -100,11 +108,11 @@ export default {
         },
 
         priceLabel(item) {
-            return item.priceSale === null || item.priceSale === undefined ? '–' : `${formatNumber(item.priceSale)} €/m²`;
+            return item.priceSale === null || item.priceSale === undefined ? '–' : `${formatNumber(item.priceSale, { digits: 2 })} €/m²`;
         },
 
-        fmt(value, digits) {
-            return formatNumber(value, digits);
+        fmt(value, digits = 2) {
+            return formatNumber(value, { digits });
         },
     },
 };

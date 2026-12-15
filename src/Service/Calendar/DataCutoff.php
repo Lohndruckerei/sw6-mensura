@@ -21,8 +21,13 @@ class DataCutoff
     private const CONFIG = 'LdMensura.config.';
     private const SEARCH_DAYS = 366;
 
-    public function __construct(private readonly SystemConfigService $config)
-    {
+    /**
+     * @param object|null $ordoCalendar Dienst `ordo.work_calendar` (Ordo-Vertrag 1.29), null ohne Ordo
+     */
+    public function __construct(
+        private readonly SystemConfigService $config,
+        private readonly ?object $ordoCalendar = null,
+    ) {
     }
 
     /**
@@ -38,16 +43,13 @@ class DataCutoff
     }
 
     /**
-     * Kalenderquelle. Später: zuerst Ordos zentraler Kalender, wenn vorhanden und lesbar, sonst dieser.
+     * Kalenderquelle: Ordos zentraler Arbeitstage-Kalender (Art `orders`), wenn vorhanden, sonst `workingDays` + `holidays`.
      */
-    public function calendar(): AcceptanceCalendar
+    public function calendar(): AcceptanceCalendar&WorkDays
     {
-        $workingDays = $this->config->get(self::CONFIG . 'workingDays');
-        $holidays = preg_split('/[\s,;]+/', (string) ($this->config->get(self::CONFIG . 'holidays') ?? '')) ?: [];
-
-        return new MensuraAcceptanceCalendar(
-            \is_array($workingDays) ? array_values(array_map('intval', $workingDays)) : [],
-            array_values(array_filter(array_map('trim', $holidays), static fn (string $d) => preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) === 1)),
+        return OrdoWorkCalendar::orFallback(
+            $this->ordoCalendar,
+            MensuraAcceptanceCalendar::fromConfig($this->config->get(self::CONFIG . 'workingDays'), $this->config->get(self::CONFIG . 'holidays')),
         );
     }
 

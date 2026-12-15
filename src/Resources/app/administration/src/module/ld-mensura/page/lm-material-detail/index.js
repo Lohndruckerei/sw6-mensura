@@ -1,5 +1,6 @@
 import template from './lm-material-detail.html.twig';
-import { marginInfo, ruleOf, formatNumber, loadMarginSettings, GLOBAL_MARGINS } from '../../service/margin';
+import { marginInfo, ruleOf, loadMarginSettings, GLOBAL_MARGINS } from '../../service/margin';
+import { formatNumber } from '../../../../ld-admin-design/format';
 import { materialPrices, redLabels } from '../../service/price-list';
 import { ensureTechnicalName } from '../../service/technical-name';
 import saveErrorMessage from '../../service/save-error';
@@ -124,7 +125,7 @@ export default {
                 return this.$tc('ld-mensura.material.detail.ruleDefault');
             }
 
-            return `${calculation.name}: ${this.$tc(`ld-mensura.saleRule.${this.rule.saleRule}`)} ${this.rule.saleRuleValue ?? ''} · ${this.$tc('ld-mensura.margin.thresholds', 0, { min: formatNumber(this.rule.marginMin, 0), target: formatNumber(this.rule.marginMax, 0) })}`;
+            return `${calculation.name}: ${this.$tc(`ld-mensura.saleRule.${this.rule.saleRule}`)} ${this.rule.saleRuleValue ?? ''} · ${this.$tc('ld-mensura.margin.thresholds', 0, { min: formatNumber(this.rule.marginMin, { digits: 0 }), target: formatNumber(this.rule.marginMax, { digits: 0 }) })}`;
         },
 
         margin() {
@@ -215,7 +216,7 @@ export default {
                     label: `${tc('ld-mensura.material.detail.cardTiers')}: `,
                 }], this.rule, marginInfo, tc);
                 if (red.length) {
-                    warnings.push(this.$tc('ld-mensura.margin.warnRed', 0, { min: formatNumber(this.rule.marginMin, 0), prices: red.join(', ') }));
+                    warnings.push(this.$tc('ld-mensura.margin.warnRed', 0, { min: formatNumber(this.rule.marginMin, { digits: 0 }), prices: red.join(', ') }));
                 }
             }
             if (!this.material.calculations || this.material.calculations.length === 0) {
@@ -263,7 +264,7 @@ export default {
         },
 
         fmt(value, digits = 2) {
-            return formatNumber(value, digits);
+            return formatNumber(value, { digits });
         },
     },
 };

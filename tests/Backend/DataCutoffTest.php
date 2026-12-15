@@ -7,6 +7,7 @@ namespace Lohndruckerei\Mensura\Tests\Backend;
 use Lohndruckerei\Mensura\Service\Calendar\AcceptanceCalendar;
 use Lohndruckerei\Mensura\Service\Calendar\DataCutoff;
 use Lohndruckerei\Mensura\Service\Calendar\MensuraAcceptanceCalendar;
+use Lohndruckerei\Mensura\Service\Calendar\OrdoWorkCalendar;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -53,6 +54,46 @@ final class DataCutoffTest extends TestCase
         static::assertSame('mensura', $result['calendarSource']);
         static::assertSame(self::TZ, $result['timezone']);
         static::assertSame($cutoff ?? '11:30', $result['cutoff']);
+    }
+
+    /** Ordo-Kalender (Vertrag 1.29): Annahmetage = Art `orders`; Do 24.12. annahmefrei, Fr 25.12. Feiertag → Mo 28.12. */
+    public function testOrdoCalendarDecidesAcceptanceDays(): void
+    {
+        $ordo = new class {
+            /** @var list<array{string, string}> */
+            public array $asked = [];
+
+            public function isDay(string $day, string $type = 'work', ?string $carrier = null): bool
+            {
+                $this->asked[] = [$day, $type];
+
+                return !\in_array($day, ['2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27'], true);
+            }
+        };
+        $calendar = OrdoWorkCalendar::orFallback($ordo, new MensuraAcceptanceCalendar([1, 2, 3, 4, 5], []));
+        $result = DataCutoff::compute(new \DateTimeImmutable('2026-12-23 12:00', new \DateTimeZone(self::TZ)), '11:30', $calendar);
+
+        static::assertSame('2026-12-28T11:30:59+01:00', $result['deadline']);
+        static::assertSame('ordo', $result['calendarSource']);
+        static::assertSame(['2026-12-23', 'orders'], $ordo->asked[0]);
+    }
+
+    public function testOrdoFailureFallsBackToMensuraDays(): void
+    {
+        $broken = new class {
+            public function isDay(string $day, string $type = 'work'): bool
+            {
+                throw new \RuntimeException('Kalender nicht lesbar');
+            }
+        };
+        $calendar = OrdoWorkCalendar::orFallback($broken, new MensuraAcceptanceCalendar([1, 2, 3, 4, 5], []));
+        // Fr 18.12. nach Schluss → Mo 21.12. aus dem Mensura-Kalender
+        $result = DataCutoff::compute(new \DateTimeImmutable('2026-12-18 15:00', new \DateTimeZone(self::TZ)), '11:30', $calendar);
+        static::assertSame('2026-12-21T11:30:59+01:00', $result['deadline']);
+
+        // ohne Ordo-Dienst (oder ohne isDay) bleibt es der eigene Kalender
+        static::assertSame('mensura', OrdoWorkCalendar::orFallback(null, new MensuraAcceptanceCalendar([], []))->source());
+        static::assertSame('mensura', OrdoWorkCalendar::orFallback(new \stdClass(), new MensuraAcceptanceCalendar([], []))->source());
     }
 
     public function testFieldsMatchContractSchema(): void

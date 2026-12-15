@@ -574,6 +574,9 @@ Ist Mensura nicht installiert, gilt bei ihnen ein eigener Standard mit denselben
   ist es gefüllt, gilt der Wert der Quelle bzw. des Profils. Den quellabhängigen Countdown im Frontend liefert dann Vectura.
 - **Leseregeln:** Ungültige Uhrzeit oder leere Liste → eigener Standard (11:30, Mo–Fr). Unbekannte Wochentage ignorieren.
   Neue Schlüssel kommen nur dazu, bestehende ändern ihre Bedeutung nicht.
+- **Mit Ordo (Ordo-Vertrag 1.29, 15.12.2026):** Die Tage pflegt Ordo zentral (Einrichtung → Kalender, Dienst `ordo.work_calendar`);
+  Mensura selbst rechnet Lieferzeit und Datenschluss dann mit Ordo (Abschnitt 10). `workingDays` und `holidays` bleiben unverändert
+  bestehen und gelten als Rückfall ohne Ordo; `orderCutoff` bleibt die Uhrzeit für alle.
 
 ## 10. Lesedienst Datenschluss (Vorschlag 15.12.2026, Branch `contract/datenschluss`)
 
@@ -611,11 +614,12 @@ Nur ergänzend, an Abschnitt 9 ändert sich nichts.
 Dienst `Lohndruckerei\Mensura\Service\Calendar\DataCutoff`, `next(?\DateTimeInterface $now = null): array` mit genau den
 Feldern oben (ohne `apiVersion`).
 
-**Kalenderquelle, vorbereitet für Ordo (§11.13):** Mensura fragt die Annahmetage über eine eigene Schnittstelle ab. Heute
-gilt Abschnitt 9. Sobald Ordo einen Arbeitstage-Kalender als Dienst anbietet, liest Mensura dort die Tagesart
-„Annahmetag“ (nicht annahmefrei) – den Dienstnamen und die Methode legt der Ordo-Vertrag fest; Mensura ergänzt dann nur die
-Anbindung, Antwortform und Felder hier bleiben gleich, `calendarSource` wird `ordo`. Fehlt Ordo oder schlägt das Lesen
-fehl, gilt weiter Abschnitt 9. Dieselbe Quelle nutzt dann auch die Lieferzeit (`DeliveryCalendar`).
+**Kalenderquelle (§11.13, umgesetzt mit Ordo-Vertrag 1.29):** Ist Ordo installiert, liest Mensura dessen zentralen
+Arbeitstage-Kalender (Dienst `ordo.work_calendar`, lose über `on-invalid="null"`, nur `isDay(Tag, Art)`): Annahmetage sind die Art
+`orders` (frei durch `closed`, `no_orders`), `calendarSource` ist dann `ordo`. Antwortform und Felder bleiben gleich, die Uhrzeit
+(`orderCutoff`) bleibt bei Mensura. Fehlt Ordo, gilt Abschnitt 9 (`calendarSource` = `mensura`); schlägt das Lesen eines Tages fehl,
+antwortet für diesen Tag Abschnitt 9. Dieselbe Quelle nutzt die Lieferzeit (`DeliveryCalendar`): Annahme nach `orders`,
+Produktionsbeginn und Werktage nach `production`.
 
 **Leseregeln:** Ohne Mensura gibt es die Route nicht (404) bzw. den Dienst nicht (null): Der Kopf zeigt dann nur Datum und
 Uhrzeit, keinen Countdown. Der Kopf darf die Antwort bis `deadline` zwischenspeichern und rechnet den Countdown lokal mit

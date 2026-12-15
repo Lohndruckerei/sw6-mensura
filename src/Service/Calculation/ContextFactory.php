@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Mensura\Service\Calculation;
 
+use Lohndruckerei\Mensura\Service\Calendar\MensuraAcceptanceCalendar;
+use Lohndruckerei\Mensura\Service\Calendar\OrdoWorkCalendar;
+use Lohndruckerei\Mensura\Service\Calendar\WorkDays;
 use Lohndruckerei\Mensura\Service\Repeat\RepeatOfLookup;
 use Lohndruckerei\Mensura\Service\Repeat\RepeatOfResolver;
 use Shopware\Core\System\SalesChannel\SalesChannelContext;
@@ -17,10 +20,20 @@ class ContextFactory
 {
     private const CONFIG = 'LdMensura.config.';
 
+    /**
+     * @param object|null $ordoCalendar Dienst `ordo.work_calendar` (Ordo-Vertrag 1.29); ohne Ordo gelten `workingDays` + `holidays`
+     */
     public function __construct(
         private readonly SystemConfigService $config,
         private readonly ?RepeatOfLookup $repeatOfLookup = null,
+        private readonly ?object $ordoCalendar = null,
     ) {
+    }
+
+    /** Lieferzeit und Annahme: Ordo-Kalender (Arten `orders`, `production`), sonst Mensuras Einstellungen als Rückfall. */
+    private function calendar(mixed $workingDays, mixed $holidays): WorkDays
+    {
+        return OrdoWorkCalendar::orFallback($this->ordoCalendar, MensuraAcceptanceCalendar::fromConfig($workingDays, $holidays));
     }
 
     /** Kunde für `repeatOf`: nur angemeldete Kunden, Gäste zählen nicht (INTEGRATION.md 1, Grund `foreign`). */
@@ -50,6 +63,7 @@ class ContextFactory
             minMargin: MarginGuard::percent($get('minMargin')) ?? MarginGuard::DEFAULT_MIN_MARGIN,
             targetMargin: MarginGuard::percent($get('targetMargin')) ?? MarginGuard::DEFAULT_TARGET_MARGIN,
             minMarginFloorActive: (bool) ($get('minMarginFloorActive') ?? false),
+            calendar: $this->calendar($workingDays, $get('holidays')),
         );
     }
 
@@ -92,6 +106,7 @@ class ContextFactory
             minMargin: MarginGuard::percent($get('minMargin')) ?? MarginGuard::DEFAULT_MIN_MARGIN,
             targetMargin: MarginGuard::percent($get('targetMargin')) ?? MarginGuard::DEFAULT_TARGET_MARGIN,
             minMarginFloorActive: (bool) ($get('minMarginFloorActive') ?? false),
+            calendar: $this->calendar($workingDays, $get('holidays')),
         );
     }
 }

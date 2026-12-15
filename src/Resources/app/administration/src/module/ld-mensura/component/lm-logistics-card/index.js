@@ -1,4 +1,5 @@
-import { formatMoney, formatNumber } from '../../service/margin';
+import { formatMoney, formatNumber, locale } from '../../../../ld-admin-design/format';
+import { apiClient, authHeaders } from '../../../../ld-admin-design/api';
 import {
     defaultPeriod, loadSuggestions, matchSuggestions, nextMonday, proposalToDraft, stepExceeded,
 } from '../../service/vectura-suggestions';
@@ -507,7 +508,7 @@ export default {
             }
             const result = await loadSuggestions(
                 Shopware.Application.getContainer('init').httpClient,
-                { Authorization: `Bearer ${Shopware.Context.api.authToken.access}` },
+                authHeaders(),
                 this.hasVectura,
                 defaultPeriod(),
             );
@@ -752,16 +753,16 @@ export default {
                 draftRules.push({ ...payload, id: editsInPlace ? this.draft.id : null, validFrom: null });
             }
             try {
-                const { data } = await Shopware.Application.getContainer('init').httpClient.post('/_action/ld-mensura/logistics/preview', {
+                const data = await apiClient('/_action/ld-mensura').post('/logistics/preview', {
                     calculationId: this.previewCalculationId,
-                    language: Shopware.Store.get('session').currentLocale ?? 'de-DE',
+                    language: locale(),
                     rules: draftRules,
                     samples: this.samples.map((sample) => ({
                         ...this.sample,
                         format: { width: sample.width, height: sample.height },
                         perMotif: sample.perMotif,
                     })),
-                }, { headers: { Authorization: `Bearer ${Shopware.Context.api.authToken.access}` } });
+                });
                 this.previewRows = data.samples ?? [];
                 this.warnPercent = data.warnPercent ?? 15;
             } catch {
@@ -770,7 +771,7 @@ export default {
         },
 
         num(value, digits = 2) {
-            return formatNumber(value, digits);
+            return formatNumber(value, { digits });
         },
 
         money(value) {

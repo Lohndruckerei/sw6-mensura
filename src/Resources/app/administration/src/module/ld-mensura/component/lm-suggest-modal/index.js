@@ -1,4 +1,5 @@
-import { collectSuggestions, formatNumber, DEFAULT_RULE } from '../../service/margin';
+import { collectSuggestions, DEFAULT_RULE } from '../../service/margin';
+import { formatNumber } from '../../../../ld-admin-design/format';
 
 /**
  * Sammelfunktion „VK neu vorschlagen“ (KONZEPT 3.5a Punkt 2) für eine Kalkulation oder ein Material:
@@ -82,8 +83,8 @@ export default {
     },
 
     methods: {
-        fmt(value, digits) {
-            return formatNumber(value, digits);
+        fmt(value, digits = 2) {
+            return formatNumber(value, { digits });
         },
 
         toggleAll(checked) {

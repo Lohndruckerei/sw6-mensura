@@ -7,7 +7,8 @@
  *   Materialpreise gehören zum Material und werden dort vorgeschlagen.
  * Rabattstufen (%) und Prozent-/Faktor-Anteile haben keinen eigenen Betrag und werden nicht vorgeschlagen.
  */
-import { AMOUNT_COMPONENTS, rateAt, tierCheck, formatNumber } from './margin';
+import { AMOUNT_COMPONENTS, rateAt, tierCheck } from './margin';
+import { formatNumber } from '../../../ld-admin-design/format';
 import { normalizeTiers } from '../component/lm-tier-editor';
 
 const fromText = (value) => formatNumber(value, Number.isInteger(Number(value)) ? 0 : 2);

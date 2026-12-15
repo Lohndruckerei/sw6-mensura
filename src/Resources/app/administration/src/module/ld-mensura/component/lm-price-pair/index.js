@@ -1,4 +1,5 @@
-import { marginInfo, suggestSale, formatNumber, DEFAULT_RULE } from '../../service/margin';
+import { marginInfo, suggestSale, DEFAULT_RULE } from '../../service/margin';
+import { formatNumber } from '../../../../ld-admin-design/format';
 
 /**
  * EK und VK eines Preises nebeneinander, darunter Marge % und Aufschlag % als Ampel (KONZEPT 3.5a):
@@ -84,8 +85,8 @@ export default {
     },
 
     methods: {
-        fmt(value, digits) {
-            return formatNumber(value, digits);
+        fmt(value, digits = 2) {
+            return formatNumber(value, { digits });
         },
     },
 };

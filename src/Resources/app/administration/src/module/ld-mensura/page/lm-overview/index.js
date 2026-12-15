@@ -1,6 +1,8 @@
+import { navTabs } from '../../nav-tabs';
 import template from './lm-overview.html.twig';
 import { AREAS } from '../../constants';
-import { formatMoney, formatNumber, marginInfo } from '../../service/margin';
+import { marginInfo } from '../../service/margin';
+import { formatMoney, formatNumber } from '../../../../ld-admin-design/format';
 
 const { Criteria } = Shopware.Data;
 
@@ -13,6 +15,8 @@ const DAYS = 30;
  * Einkaufswerte (EK, Deckungsbeitrag) nur mit Recht ld_mensura.purchase.
  */
 export default {
+    mixins: [navTabs],
+
     template,
 
     inject: ['repositoryFactory', 'acl'],
@@ -155,7 +159,7 @@ export default {
         },
 
         num(value, digits = 1) {
-            return formatNumber(value, digits);
+            return formatNumber(value, { digits });
         },
     },
 };

@@ -1,11 +1,18 @@
+import { navTabs } from '../../nav-tabs';
 const { Criteria } = Shopware.Data;
 
 /**
  * Optionssets (KONZEPT 3.7): Gruppen in Reihenfolge = ein Konfigurationsschritt. Zeigt, wo das Set verwendet wird.
  */
 export default {
+    mixins: [navTabs],
+
     template: `
-<lm-entity-list
+<ldd-entity-list
+    privilege-prefix="ld_mensura"
+    name-column="technicalName"
+    cloneable
+    :tabs="lmTabs"
     entity="ld_mensura_option_set"
     area="optionSet"
     :title="$tc('ld-mensura.areas.optionSet.title')"
@@ -25,7 +32,7 @@ export default {
     <template #column-usage="{ item }">
         <span class="ldd-muted">{{ usage(item) }}</span>
     </template>
-</lm-entity-list>`,
+</ldd-entity-list>`,
 
     computed: {
         filters() {

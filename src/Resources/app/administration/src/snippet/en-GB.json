@@ -143,14 +143,8 @@
             "mainMenuItem": "Mensura",
             "description": "Product configurator and area/price calculation",
             "showExplanation": "Show explanation",
-            "duplicate": "Copy",
-            "duplicated": "Copy created – please check the technical name and activate it.",
             "duplicateError": "Copying failed.",
             "deleted": "Deleted.",
-            "noResultsTitle": "Nothing found",
-            "noResultsSubline": "There is no entry for “{term}”. Change the search term or reset the filter.",
-            "emptyFilterTitle": "No entry for this filter",
-            "emptyFilterSubline": "Choose “All” above to see everything again.",
             "columnStatus": "Status",
             "labelTechnicalName": "Technical name",
             "labelPosition": "Order",
@@ -165,7 +159,6 @@
             "no": "No",
             "copySuffix": "copy",
             "errorDuplicateTechnicalName": "This technical name is already in use – please choose another one.",
-            "view": "View",
             "errorForbidden": "You are not allowed to make this change. Please check the role's permissions (Settings → Users & permissions)."
         },
         "filter": {

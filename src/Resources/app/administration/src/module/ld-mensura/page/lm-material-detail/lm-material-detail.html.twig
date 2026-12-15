@@ -1,5 +1,5 @@
 {% block lm_material_detail %}
-<lm-detail-page
+<ldd-detail-page
     :title="title"
     icon="regular-layer-group"
     :status="status"
@@ -168,7 +168,7 @@
                 />
                 <div v-if="showPurchase" class="lm-margin-actions">
                     <span class="ldd-muted">{{ $tc('ld-mensura.margin.suggestHint') }}</span>
-                    <mt-button size="small" variant="secondary" :disabled="!canEdit || undefined" @click="suggestOpen = true">
+                    <mt-button v-if="canEdit" size="small" variant="secondary" @click="suggestOpen = true">
                         <mt-icon name="regular-lightbulb" size="14px" /> {{ $tc('ld-mensura.margin.suggestButton') }}
                     </mt-button>
                 </div>
@@ -363,5 +363,5 @@
         </template>
         {% endblock %}
     </template>
-</lm-detail-page>
+</ldd-detail-page>
 {% endblock %}

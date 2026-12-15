@@ -1,4 +1,4 @@
-import { formatNumber } from '../../service/margin';
+import { formatNumber } from '../../../../ld-admin-design/format';
 
 /**
  * Preistabellen einer Kalkulation (Flyer, Broschüren): Schlüssel Material + Optionswerte, Zeilen Auflage → EK/VK.
@@ -155,7 +155,7 @@ export default {
         },
 
         exportCsv(table) {
-            const fmt = (value) => (value === null || value === undefined ? '' : formatNumber(value, 4).replace(/\./g, ''));
+            const fmt = (value) => (value === null || value === undefined ? '' : formatNumber(value, { digits: 4 }).replace(/\./g, ''));
             const header = this.showPurchase ? 'Auflage;EK;VK' : 'Auflage;VK';
             const lines = this.sortedRows(table).map((row) => (this.showPurchase
                 ? `${row.quantity};${fmt(row.pricePurchase)};${fmt(row.priceSale)}`

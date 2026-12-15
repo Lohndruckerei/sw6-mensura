@@ -15,7 +15,15 @@
  * Nur Anzeige – der Shop rechnet die Untergrenze serverseitig, hier wird kein Preis geändert.
  */
 import { normalizeTiers } from '../lm-tier-editor';
-import { groupFloorCheck, formatNumber, DEFAULT_RULE } from '../../service/margin';
+import { groupFloorCheck, DEFAULT_RULE } from '../../service/margin';
+import { formatMoney, formatNumber } from '../../../../ld-admin-design/format';
+
+/** Nachkommastellen eines Werts, mindestens `min`, höchstens 4 */
+const decimals = (value, min) => {
+    const text = Number.isFinite(Number(value)) ? String(Math.round(Number(value) * 10000) / 10000) : '';
+
+    return Math.min(4, Math.max(min, text.includes('.') ? text.split('.')[1].length : 0));
+};
 
 /** Namen der Gruppen in allen Sprachen, klein geschrieben */
 const GROUP_NAMES = {
@@ -303,11 +311,11 @@ export default {
                             : { from: step.from, price: step.price === null || step.price === undefined ? null : this.round(step.price * factor) };
                         const oldStep = oldSteps[index];
                         lines.push({
-                            label: this.$tc('ld-mensura.groupTiers.wizard.stepLabel', { from: this.formatNumber(step.from), basis }),
-                            source: discount ? `−${this.formatNumber(step.discount)} %` : fmt(step.price),
-                            result: factor === null ? '–' : (discount ? `−${this.formatNumber(step.discount)} %` : fmt(result.price)),
+                            label: this.$tc('ld-mensura.groupTiers.wizard.stepLabel', { from: this.quantity(step.from), basis }),
+                            source: discount ? `−${this.quantity(step.discount)} %` : fmt(step.price),
+                            result: factor === null ? '–' : (discount ? `−${this.quantity(step.discount)} %` : fmt(result.price)),
                             old: oldStep ? (oldStep.discount !== undefined && oldStep.discount !== null
-                                ? `−${this.formatNumber(oldStep.discount)} %` : fmt(oldStep.price)) : '',
+                                ? `−${this.quantity(oldStep.discount)} %` : fmt(oldStep.price)) : '',
                         });
 
                         return result;
@@ -350,7 +358,7 @@ export default {
 
         floorText(line, row) {
             const values = {
-                from: this.formatNumber(line.from),
+                from: this.quantity(line.from),
                 rate: this.fmt(line.rate, 2),
                 floor: this.fmt(line.floor, 2),
                 min: this.fmt(this.rule.marginMin, 0),
@@ -363,8 +371,8 @@ export default {
             return row.tiers?.steps?.length ? `${this.$tc('ld-mensura.tiers.from')} ${values.from}${basis}: ${text}` : text;
         },
 
-        fmt(value, digits) {
-            return formatNumber(value, digits);
+        fmt(value, digits = 2) {
+            return formatNumber(value, { digits });
         },
 
         /** je Gruppe und Ebene höchstens eine Zeile: schon vergebene Gruppen ausblenden */
@@ -423,16 +431,14 @@ export default {
             return Math.round(Number(value) * 100) / 100;
         },
 
-        formatNumber(value) {
-            return value === null || value === undefined || value === ''
-                ? '–'
-                : Number(value).toLocaleString('de-DE', { maximumFractionDigits: 4 });
+        /** Zahl mit so vielen Nachkommastellen wie nötig (höchstens 4), Sprache des Benutzers (DESIGN 7.26) */
+        quantity(value) {
+            return formatNumber(value, { digits: decimals(value, 0) });
         },
 
+        /** Preis mit 2–4 Nachkommastellen (Staffelpreise je m² haben oft 3–4), Systemwährung */
         formatPrice(value) {
-            return value === null || value === undefined || value === ''
-                ? '–'
-                : `${Number(value).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 4 })} €`;
+            return formatMoney(value, { digits: decimals(value, 2) });
         },
 
         add() {

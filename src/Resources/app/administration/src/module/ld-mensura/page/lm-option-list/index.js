@@ -1,3 +1,4 @@
+import { navTabs } from '../../nav-tabs';
 const { Criteria } = Shopware.Data;
 
 const TYPE_ICONS = { standard: 'regular-sliders-v', delivery: 'regular-truck', format: 'regular-crop', holes: 'regular-crosshair' };
@@ -7,8 +8,14 @@ const TYPE_COLORS = { standard: 'c1', delivery: 'c3', format: 'c2', holes: 'c4' 
  * Optionsgruppen (Bibliothek): Farbigkeit, Veredelung, Lieferzeit, Festformate … mit Anzahl der Werte und Typ.
  */
 export default {
+    mixins: [navTabs],
+
     template: `
-<lm-entity-list
+<ldd-entity-list
+    privilege-prefix="ld_mensura"
+    name-column="technicalName"
+    cloneable
+    :tabs="lmTabs"
     entity="ld_mensura_option_group"
     area="option"
     :title="$tc('ld-mensura.areas.option.title')"
@@ -39,7 +46,7 @@ export default {
     <template #column-required="{ item }">
         {{ item.required ? $tc('ld-mensura.general.yes') : $tc('ld-mensura.general.no') }}
     </template>
-</lm-entity-list>`,
+</ldd-entity-list>`,
 
     computed: {
         filters() {

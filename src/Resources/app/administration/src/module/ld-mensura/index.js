@@ -3,8 +3,7 @@ import './mensura.scss';
 import './extension/sw-product-detail';
 import { NAV_ITEMS } from './constants';
 
-// Seitenrahmen und Bausteine
-Shopware.Component.register('lm-page', () => import('./component/lm-page'));
+// Bausteine (Seiten- und Listenrahmen kommen aus ld-admin-design: ldd-page, ldd-detail-page, ldd-entity-list)
 Shopware.Component.register('lm-price-pair', () => import('./component/lm-price-pair'));
 Shopware.Component.register('lm-price-components', () => import('./component/lm-price-components'));
 Shopware.Component.register('lm-tier-editor', () => import('./component/lm-tier-editor'));
@@ -16,8 +15,6 @@ Shopware.Component.register('lm-hole-settings', () => import('./component/lm-hol
 Shopware.Component.register('lm-hole-pattern', () => import('./component/lm-hole-pattern'));
 Shopware.Component.register('lm-raw-formats', () => import('./component/lm-raw-formats'));
 Shopware.Component.register('lm-min-format', () => import('./component/lm-min-format'));
-Shopware.Component.register('lm-entity-list', () => import('./component/lm-entity-list'));
-Shopware.Component.register('lm-detail-page', () => import('./component/lm-detail-page'));
 Shopware.Component.register('lm-value-modal', () => import('./component/lm-value-modal'));
 Shopware.Component.register('lm-assignment-modal', () => import('./component/lm-assignment-modal'));
 Shopware.Component.register('lm-price-tables', () => import('./component/lm-price-tables'));

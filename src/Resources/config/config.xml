@@ -174,8 +174,8 @@
             <name>orderCutoff</name>
             <label>Order cut-off (HH:MM)</label>
             <label lang="de-DE">Annahmeschluss (HH:MM)</label>
-            <helpText>Orders with artwork until this time count for today. Example: 11:30 – an order at 11:45 starts on the next working day.</helpText>
-            <helpText lang="de-DE">Bestellungen mit Druckdaten bis zu dieser Uhrzeit zählen für heute. Beispiel: 11:30 – eine Bestellung um 11:45 beginnt am nächsten Arbeitstag.</helpText>
+            <helpText>Orders with artwork until this time count for today (data cut-off). Example: 11:30 – an order at 11:45 starts on the next order day. The time stays here, also with the Ordo calendar.</helpText>
+            <helpText lang="de-DE">Bestellungen mit Druckdaten bis zu dieser Uhrzeit zählen für heute (Datenschluss). Beispiel: 11:30 – eine Bestellung um 11:45 beginnt am nächsten Annahmetag. Die Uhrzeit bleibt hier, auch mit Ordo-Kalender.</helpText>
             <defaultValue>11:30</defaultValue>
         </input-field>
 
@@ -183,8 +183,8 @@
             <name>workingDays</name>
             <label>Working days</label>
             <label lang="de-DE">Arbeitstage</label>
-            <helpText>Days on which production and shipping run. Example: Monday to Friday.</helpText>
-            <helpText lang="de-DE">Tage, an denen produziert und versendet wird. Beispiel: Montag bis Freitag.</helpText>
+            <helpText>Only applies without Ordo: with Ordo installed, working, order and production days are maintained in Ordo → Setup → Calendar. Days on which production and shipping run. Example: Monday to Friday.</helpText>
+            <helpText lang="de-DE">Gilt nur ohne Ordo: Ist Ordo installiert, werden Arbeits-, Annahme- und Produktionstage in Ordo → Einrichtung → Kalender gepflegt. Tage, an denen produziert und versendet wird. Beispiel: Montag bis Freitag.</helpText>
             <defaultValue>["1","2","3","4","5"]</defaultValue>
             <options>
                 <option><id>1</id><name>Monday</name><name lang="de-DE">Montag</name></option>
@@ -201,8 +201,8 @@
             <name>holidays</name>
             <label>Holidays and company closures</label>
             <label lang="de-DE">Feiertage und Betriebsruhe</label>
-            <helpText>One date per line (YYYY-MM-DD); these days do not count as working days. Example: 2026-12-24</helpText>
-            <helpText lang="de-DE">Ein Datum je Zeile (JJJJ-MM-TT); diese Tage zählen nicht als Arbeitstage. Beispiel: 2026-12-24</helpText>
+            <helpText>Only applies without Ordo: with Ordo installed, holidays and closures are maintained in Ordo → Setup → Calendar. One date per line (YYYY-MM-DD); these days do not count as working days. Example: 2026-12-24</helpText>
+            <helpText lang="de-DE">Gilt nur ohne Ordo: Ist Ordo installiert, werden Feiertage und Betriebsruhe in Ordo → Einrichtung → Kalender gepflegt. Ein Datum je Zeile (JJJJ-MM-TT); diese Tage zählen nicht als Arbeitstage. Beispiel: 2026-12-24</helpText>
         </input-field>
     </card>
 </config>

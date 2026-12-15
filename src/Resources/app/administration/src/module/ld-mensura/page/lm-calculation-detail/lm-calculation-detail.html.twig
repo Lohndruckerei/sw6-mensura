@@ -1,5 +1,5 @@
 {% block lm_calculation_detail %}
-<lm-detail-page
+<ldd-detail-page
     :title="title"
     icon="regular-euro"
     :status="status"
@@ -130,7 +130,7 @@
                 </sw-container>
                 <div v-if="showPurchase" class="lm-margin-actions">
                     <span class="ldd-muted">{{ $tc('ld-mensura.margin.ruleLine', 0, { min: fmt(rule.marginMin, 0), target: fmt(rule.marginMax, 0), minSource: $tc('ld-mensura.margin.sources.' + rule.minSource), targetSource: $tc('ld-mensura.margin.sources.' + rule.targetSource) }) }}</span>
-                    <mt-button size="small" variant="secondary" :disabled="!canEdit || undefined" @click="suggestOpen = true">
+                    <mt-button v-if="canEdit" size="small" variant="secondary" @click="suggestOpen = true">
                         <mt-icon name="regular-lightbulb" size="14px" /> {{ $tc('ld-mensura.margin.suggestButton') }}
                     </mt-button>
                 </div>
@@ -245,13 +245,13 @@
                             <span class="lm-assign__price">{{ priceSummary(generalRow(value)) }}</span>
                             <ldd-status v-if="showPurchase && rowMargin(generalRow(value))" :state="rowMargin(generalRow(value)).state" :label="rowMargin(generalRow(value)).label" />
                             <ldd-status v-if="generalRow(value)?.isDefault && preselects(group)" state="ok" :label="$tc('ld-mensura.calculation.options.default')" />
-                            <mt-button v-if="generalRow(value) && !generalRow(value).isDefault && preselects(group)" size="small" variant="secondary" :disabled="!canEdit || undefined" @click="setDefault(group, value)">
+                            <mt-button v-if="canEdit && (generalRow(value) && !generalRow(value).isDefault && preselects(group))" size="small" variant="secondary" @click="setDefault(group, value)">
                                 {{ $tc('ld-mensura.calculation.options.makeDefault') }}
                             </mt-button>
                             <mt-button v-if="generalRow(value)" size="small" variant="secondary" @click="openRow(generalRow(value), value)">
                                 {{ $tc('ld-mensura.calculation.options.editPrice') }}
                             </mt-button>
-                            <mt-button v-if="isOffered(value)" size="small" variant="secondary" :disabled="!canEdit || undefined" @click="addMaterialRow(value)">
+                            <mt-button v-if="canEdit && (isOffered(value))" size="small" variant="secondary" @click="addMaterialRow(value)">
                                 {{ $tc('ld-mensura.calculation.options.addMaterialRow') }}
                             </mt-button>
                         </div>
@@ -262,7 +262,7 @@
                             <span class="lm-assign__price">{{ priceSummary(row) }}</span>
                             <ldd-status v-if="showPurchase && rowMargin(row)" :state="rowMargin(row).state" :label="rowMargin(row).label" />
                             <mt-button size="small" variant="secondary" @click="openRow(row, value)">{{ $tc('ld-mensura.calculation.options.editPrice') }}</mt-button>
-                            <mt-button size="small" variant="secondary" square :aria-label="$tc('ld-mensura.components.remove')" :disabled="!canEdit || undefined" @click="calculation.optionValues.remove(row.id)">
+                            <mt-button v-if="canEdit" size="small" variant="secondary" square :aria-label="$tc('ld-mensura.components.remove')" @click="calculation.optionValues.remove(row.id)">
                                 <mt-icon name="regular-trash" size="14px" />
                             </mt-button>
                         </div>
@@ -291,11 +291,11 @@
                 <div v-for="rule in calculation.customerGroups" :key="rule.id" class="lm-codes__row">
                     <sw-entity-single-select v-model:value="rule.customerGroupId" entity="customer_group" label-property="name" :label="$tc('ld-mensura.calculation.customerGroups.group')" :help-text="$tc('ld-mensura.calculation.customerGroups.helpGroup')" :disabled="!canEdit || undefined" />
                     <mt-number-field v-model="rule.surchargePercent" :digits="2" :label="$tc('ld-mensura.calculation.customerGroups.surcharge')" :help-text="$tc('ld-mensura.calculation.customerGroups.helpSurcharge')" :disabled="!canEdit || undefined" />
-                    <mt-button size="small" variant="secondary" square :aria-label="$tc('ld-mensura.components.remove')" :disabled="!canEdit || undefined" @click="calculation.customerGroups.remove(rule.id)">
+                    <mt-button v-if="canEdit" size="small" variant="secondary" square :aria-label="$tc('ld-mensura.components.remove')" @click="calculation.customerGroups.remove(rule.id)">
                         <mt-icon name="regular-trash" size="14px" />
                     </mt-button>
                 </div>
-                <mt-button size="small" variant="secondary" :disabled="!canEdit || undefined" @click="addCustomerGroupRule">
+                <mt-button v-if="canEdit" size="small" variant="secondary" @click="addCustomerGroupRule">
                     <mt-icon name="regular-plus-circle" size="14px" /> {{ $tc('ld-mensura.calculation.customerGroups.add') }}
                 </mt-button>
             </mt-card>
@@ -348,5 +348,5 @@
         </template>
         {% endblock %}
     </template>
-</lm-detail-page>
+</ldd-detail-page>
 {% endblock %}

@@ -1,5 +1,6 @@
 import template from './lm-calculation-detail.html.twig';
-import { formatNumber, marginInfo, ruleOf, loadMarginSettings, AMOUNT_COMPONENTS, GLOBAL_MARGINS } from '../../service/margin';
+import { marginInfo, ruleOf, loadMarginSettings, AMOUNT_COMPONENTS, GLOBAL_MARGINS } from '../../service/margin';
+import { formatNumber } from '../../../../ld-admin-design/format';
 import { calculationPrices, redLabels } from '../../service/price-list';
 import { ensureTechnicalName } from '../../service/technical-name';
 import saveErrorMessage from '../../service/save-error';
@@ -434,8 +435,8 @@ export default {
 
             return components.map((component) => {
                 const unit = this.$tc(`ld-mensura.components.types.${component.type}`);
-                const sale = component.sale === null || component.sale === undefined ? '–' : formatNumber(component.sale, 2);
-                const purchase = this.showPurchase && component.purchase !== null && component.purchase !== undefined ? ` (EK ${formatNumber(component.purchase, 2)})` : '';
+                const sale = component.sale === null || component.sale === undefined ? '–' : formatNumber(component.sale, { digits: 2 });
+                const purchase = this.showPurchase && component.purchase !== null && component.purchase !== undefined ? ` (EK ${formatNumber(component.purchase, { digits: 2 })})` : '';
 
                 return `${sale} ${unit}${purchase}`;
             }).join(' + ');
@@ -515,7 +516,7 @@ export default {
         },
 
         fmt(value, digits = 2) {
-            return formatNumber(value, digits);
+            return formatNumber(value, { digits });
         },
     },
 };

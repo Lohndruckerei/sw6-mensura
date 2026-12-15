@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Mensura\Service\Calculation;
 
+use Lohndruckerei\Mensura\Service\Calendar\WorkDays;
 use Lohndruckerei\Mensura\Service\Repeat\RepeatOfResolver;
 
 /**
@@ -60,6 +61,8 @@ final class CalculationContext
         public readonly float $targetMargin = MarginGuard::DEFAULT_TARGET_MARGIN,
         /** Untergrenze für Kundengruppen-Sätze aktiv (Plugin-Einstellung `minMarginFloorActive`, KONZEPT 3.5a); aus = nur Ampel */
         public readonly bool $minMarginFloorActive = false,
+        /** Annahme- und Produktionstage (Ordo `ordo.work_calendar` oder Rückfall); null = aus `workingDays` + `holidays` */
+        public readonly ?WorkDays $calendar = null,
     ) {
     }
 
@@ -75,7 +78,7 @@ final class CalculationContext
             $this->holidays, $this->storefrontLayout, $this->allowLayoutSwitch, $this->layoutTestShare, $this->display,
             $this->taxRate, $this->currencyFactor, true, $fileHoleCount, $holeFileAnalysed || $fileHoleCount !== null,
             $fileHolePages, $fileDistribution, $this->repeatOf, $this->minMargin, $this->targetMargin,
-            $this->minMarginFloorActive,
+            $this->minMarginFloorActive, $this->calendar,
         );
     }
 

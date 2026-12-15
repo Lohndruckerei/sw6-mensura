@@ -18,7 +18,7 @@ const DISPLAY_TYPES = ['select', 'tiles', 'radio', 'checkbox', 'number', 'multi'
  */
 export default {
     template: `
-<lm-detail-page
+<ldd-detail-page
     :title="title"
     icon="regular-sliders-v"
     :tabs="tabs"
@@ -115,11 +115,11 @@ export default {
                     </template>
                     <template #actions="{ item }">
                         <sw-context-menu-item @click="editValue = item">{{ $tc('global.default.edit') }}</sw-context-menu-item>
-                        <sw-context-menu-item variant="danger" :disabled="!canEdit || undefined" @click="deleteValue = item">{{ $tc('global.default.delete') }}</sw-context-menu-item>
+                        <sw-context-menu-item v-if="canEdit" variant="danger" @click="deleteValue = item">{{ $tc('global.default.delete') }}</sw-context-menu-item>
                     </template>
                 </sw-data-grid>
                 <sw-empty-state v-else :title="$tc('ld-mensura.option.detail.emptyValuesTitle')" :subline="$tc('ld-mensura.option.detail.emptyValuesSubline')" icon="regular-sliders-v" :absolute="false" />
-                <mt-button size="small" variant="secondary" :disabled="!canEdit || undefined" @click="addValue">
+                <mt-button v-if="canEdit" size="small" variant="secondary" @click="addValue">
                     <mt-icon name="regular-plus-circle" size="14px" />
                     {{ $tc('ld-mensura.option.detail.buttonAddValue') }}
                 </mt-button>
@@ -155,7 +155,7 @@ export default {
             </template>
         </sw-modal>
     </template>
-</lm-detail-page>`,
+</ldd-detail-page>`,
 
     inject: ['repositoryFactory', 'acl'],
 
