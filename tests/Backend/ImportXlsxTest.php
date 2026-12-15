@@ -122,6 +122,30 @@ final class ImportXlsxTest extends TestCase
         self::assertSame(0, $again->errorCount());
     }
 
+    public function testMaterialSourceBecomesDefaultSupplierForLieferLotse(): void
+    {
+        // INTEGRATION.md 11: „Lieferant“ vor „Quelle“, Großschreibung, Code leer → null; unbekannte Lieferanten meldet der LieferLotse
+        $sheets = self::withColumns($this->sheets(), 'Materialien', [
+            2 => ['Quelle' => 'Comdatek', 'Lieferantencode' => ' 29.1 '],
+            3 => ['Quelle' => 'Linea', 'Lieferant' => 'intern'],
+        ]);
+        $plan = $this->plan($this->state());
+        self::assertSame([], $plan->supplierAssignments(), 'ohne Quelle keine Zuordnung');
+
+        $plan = $this->plan($this->state(), $sheets);
+        $materials = array_column($this->writes($plan)['ld_mensura_material'], 'id', 'technicalName');
+        self::assertSame([
+            ['materialId' => $materials['mat-a'], 'label' => 'mat-a', 'supplierNumber' => 'COMDATEK', 'code' => '29.1', 'isDefault' => true],
+            ['materialId' => $materials['mat-b'], 'label' => 'mat-b', 'supplierNumber' => 'INTERN', 'code' => null, 'isDefault' => true],
+        ], $plan->supplierAssignments());
+
+        // zählt nicht als Mensura-Änderung: die Gegenprobe bleibt leer, gemeldet wird trotzdem jedes Mal (Wiederholung entscheidet der LieferLotse)
+        $again = $this->plan($this->apply($this->state(), $plan), $sheets);
+        self::assertSame(0, $again->changeCount(), implode("\n", $again->lines()));
+        self::assertCount(2, $again->supplierAssignments());
+        self::assertSame($materials['mat-a'], $again->supplierAssignments()[0]['materialId'], 'vorhandenes Material behält seine ID');
+    }
+
     public function testChangedFieldsShowOldAndNewAndWriteOnlyThem(): void
     {
         $state = $this->apply($this->state(), $this->plan($this->state()));
@@ -996,9 +1020,10 @@ final class ImportXlsxTest extends TestCase
     }
 
     /** @param array<string, mixed> $state */
-    private function plan(array $state): ImportPlan
+    /** @param array<string, list<array<int, string>>>|null $sheets */
+    private function plan(array $state, ?array $sheets = null): ImportPlan
     {
-        return (new SortimentImport($state, $this->ids()))->plan($this->sheets());
+        return (new SortimentImport($state, $this->ids()))->plan($sheets ?? $this->sheets());
     }
 
     /** Feste ID-Folge, damit beide Läufe vergleichbar sind. */

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lohndruckerei\Mensura\Service\Import;
 
 use Doctrine\DBAL\Connection;
+use Lohndruckerei\Mensura\Service\Integration\MaterialSupplierAssignments;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\DefinitionInstanceRegistry;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -22,6 +23,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  *   bin/console mensura:import:xlsx /pfad/Artikel-Template.xlsx --write   schreiben, in einer Transaktion
  *
  * Nur Zeilen mit Status „bestätigt“; nur Mensura-Daten. Mit Fehlern im Bericht wird nichts geschrieben.
+ * Den Standard-Lieferanten je Material legt danach der LieferLotse über seinen Dienst an (INTEGRATION.md 11).
  */
 #[AsCommand(name: 'mensura:import:xlsx', description: 'Mensura: Sortiment aus dem Artikel-Template importieren (Probelauf, mit --write schreiben)')]
 class ImportXlsxCommand extends Command
@@ -30,6 +32,7 @@ class ImportXlsxCommand extends Command
         private readonly DefinitionInstanceRegistry $registry,
         private readonly Connection $connection,
         private readonly ImportStateLoader $stateLoader,
+        private readonly ?MaterialSupplierAssignments $supplierAssignments = null,
     ) {
         parent::__construct();
     }
@@ -66,11 +69,13 @@ class ImportXlsxCommand extends Command
             return self::FAILURE;
         }
         if (!$write) {
+            $this->assignSuppliers($io, $plan, true);
             $io->success(\sprintf('Probelauf: %d Datensätze neu oder geändert. Schreiben mit --write.', $plan->changeCount()));
 
             return self::SUCCESS;
         }
         if ($plan->writes() === []) {
+            $this->assignSuppliers($io, $plan, false);
             $io->success('Nichts zu schreiben – Mensura entspricht dem Template.');
 
             return self::SUCCESS;
@@ -88,11 +93,22 @@ class ImportXlsxCommand extends Command
             return self::FAILURE;
         }
 
+        // erst nach der eigenen Transaktion: ein Fehler im LieferLotse rollt Mensura nicht zurück (nur Warnung)
+        $this->assignSuppliers($io, $plan, false);
+
         // Gegenprobe: ein zweiter Abgleich muss ohne Änderungen sein (wiederholbar)
         $again = $this->plan($sheets, $context);
         $io->success(\sprintf('%d Datensätze geschrieben. Gegenprobe: %d offene Änderungen.', $plan->changeCount(), $again->changeCount()));
 
         return $again->changeCount() === 0 ? self::SUCCESS : self::FAILURE;
+    }
+
+    /** Standard-Lieferanten an den LieferLotse melden (INTEGRATION.md 11); Warnungen brechen nie ab. */
+    private function assignSuppliers(SymfonyStyle $io, ImportPlan $plan, bool $dryRun): void
+    {
+        foreach ($this->supplierAssignments?->assign($plan->supplierAssignments(), $dryRun) ?? [] as $line) {
+            str_starts_with($line, 'Warnung: ') ? $io->warning(substr($line, \strlen('Warnung: '))) : $io->writeln($line);
+        }
     }
 
     /** @param array<string, list<array<int, string>>> $sheets */

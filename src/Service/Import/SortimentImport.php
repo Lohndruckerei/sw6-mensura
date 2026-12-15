@@ -901,9 +901,13 @@ final class SortimentImport
 
             // Lieferantencode zum Lieferanten der Quelle (Comdatek → COMDATEK)
             $code = trim($row['Lieferantencode'] ?? '');
+            // „Lieferant“ (LieferLotse-Nummer, wie in Kalkulationen und Optionen) oder wie bisher „Quelle“
+            $source = trim($row['Lieferant'] ?? '') !== '' ? trim($row['Lieferant']) : trim($row['Quelle'] ?? '');
+            if ($source !== '') {
+                // Standard-Lieferant im LieferLotse (INTEGRATION.md 11); geschrieben wird nur über dessen Dienst
+                $this->plan->supplierAssignment($record['id'], $name, strtoupper($source), $code === '' ? null : $code);
+            }
             if ($code !== '') {
-                // „Lieferant“ (LieferLotse-Nummer, wie in Kalkulationen und Optionen) oder wie bisher „Quelle“
-                $source = trim($row['Lieferant'] ?? '') !== '' ? trim($row['Lieferant']) : trim($row['Quelle'] ?? '');
                 $number = strtoupper($source);
                 $supplierId = $this->state['suppliers'][$number] ?? null;
                 if ($supplierId === null) {
