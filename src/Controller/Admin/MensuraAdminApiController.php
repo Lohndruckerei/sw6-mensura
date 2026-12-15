@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lohndruckerei\Mensura\Controller\Admin;
 
 use Lohndruckerei\Mensura\Service\Calculation\CalculationContext;
+use Lohndruckerei\Mensura\Service\Calendar\DataCutoff;
 use Lohndruckerei\Mensura\Service\Calculation\Catalog;
 use Lohndruckerei\Mensura\Service\Calculation\CatalogLoader;
 use Lohndruckerei\Mensura\Service\Calculation\ConfiguratorBuilder;
@@ -29,6 +30,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * - POST /api/_action/ld-mensura/test-calculate – rechnet mit derselben Engine wie Shop und Warenkorb und
  *   liefert den Rechenweg. EK-Rechenweg, EK gesamt und Deckungsbeitrag nur mit dem Recht `ld_mensura.purchase`
  *   (KONZEPT 3b, serverseitig geprüft).
+ * - GET /api/_action/ld-mensura/data-cutoff – nächster Datenschluss (INTEGRATION.md 10), ohne eigenes Recht
  */
 #[Route(defaults: ['_routeScope' => ['api']])]
 class MensuraAdminApiController
@@ -41,7 +43,22 @@ class MensuraAdminApiController
         private readonly ConfiguratorBuilder $configuratorBuilder,
         private readonly ContextFactory $contextFactory,
         private readonly SystemConfigService $systemConfig,
+        private readonly DataCutoff $dataCutoff,
     ) {
+    }
+
+    /**
+     * Nächster Datenschluss für den Arbeitsplatz-Kopf (INTEGRATION.md Abschnitt 10). Ohne eigenes Recht: jeder
+     * angemeldete Admin-Benutzer und jede Integration; enthält keine Preise.
+     */
+    #[Route(
+        path: '/api/_action/ld-mensura/data-cutoff',
+        name: 'api.action.ld-mensura.data-cutoff',
+        methods: ['GET'],
+    )]
+    public function dataCutoff(): JsonResponse
+    {
+        return new JsonResponse(['apiVersion' => 1] + $this->dataCutoff->next());
     }
 
     #[Route(
