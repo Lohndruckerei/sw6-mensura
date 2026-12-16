@@ -9,7 +9,7 @@
       { "group": "druck", "groupName": "Druck", "value": "1-motiv", "valueName": "1 Motiv" },
       { "group": "schnitt", "groupName": "Schnitt", "value": "kontur", "valueName": "Konturschnitt" }
     ],
-    "delivery": "standard",
+    "delivery": "standard", "productionDays": 5,
     "hints": [
       { "code": "repeat.dropped", "field": "repeatOf", "reason": "not_found", "message": "Die gewählte frühere Position wurde nicht gefunden. Die Bestellung läuft ohne Bezug weiter." },
       { "code": "option.replaced", "field": "options.entgittern", "requested": "nein", "taken": "ja", "message": "„nicht entgittert“ gibt es für dieses Produkt nicht. Wir haben „entgittert“ gewählt." }

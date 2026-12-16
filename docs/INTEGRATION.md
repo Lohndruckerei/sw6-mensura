@@ -32,7 +32,8 @@ Kunde ─► Mensura-Konfigurator ─► Warenkorb (Produktposition + Konfigurat
       "weight":      { "perSqm": 3.8, "piece": 1.9, "total": 19.0, "unit": "kg" },
       "motifs": 2, "perMotif": 5,
       "options": [ { "group": "farbigkeit", "groupName": "Farbigkeit", "value": "4-4", "valueName": "4/4 beidseitig bedruckt" } ],
-      "sku": "ALU3-1000x500-44-KON"
+      "sku": "ALU3-1000x500-44-KON",
+      "delivery": "at-5", "productionDays": 5
     },
     "ldDeliveryDate": "2026-11-20"
   }
@@ -227,6 +228,14 @@ Kunde ─► Mensura-Konfigurator ─► Warenkorb (Produktposition + Konfigurat
   Eingabe (z. B. Folienplott „Sonderfarbe“), trägt der Eintrag in `options[]` zusätzlich `input` mit dem geprüften Text
   des Kunden, z. B. `"input": "751-031"`. Fehlt das Feld, gab es keine Eingabe. Nur Ergänzung, kein `schema`-Bruch;
   der Text ist Kundenangabe (für Produktion und Prüfung), nie Preis. Friert mit der Bestellung ein.
+- **Produktionszeit – `productionDays` (Vertrag 16.12.2026, Wunsch von Ordo für A7 / `ldd-urgency-chip`):** Pflichtschlüssel
+  im Payload `ldMensura` jeder Mensura-Position, neuer Schlüssel ohne Erhöhung von `schema`. Typ number in Arbeitstagen (AT),
+  damit später auch halbe Tage gehen (z. B. `0.5`); heute ganze Zahlen. Wert = `deliveryDays` des gebuchten Werts der
+  Lieferzeit-Gruppe (Typ `delivery`, technischer Name steht in `delivery`), z. B. `"delivery": "at-5", "productionDays": 5`.
+  Ohne Lieferzeit-Gruppe oder ohne Tage am Wert `null`. Wird bei jeder Warenkorbberechnung neu gesetzt und friert mit der
+  Bestellung ein; dasselbe Feld steht im Schnappschuss (Abschnitt 2). Leser rechnen Restzeit und Termin selbst (Ordo mit
+  `ordo.work_calendar`); ältere Positionen ohne Schlüssel behandeln Leser wie `null`. Keine Preise.
+  Beispiel: `docs/contract/fixtures/payload/hints.example.json`.
 - `ldDeliveryDate` setzt Mensura, wenn die Kalkulation eine Lieferzeit-Gruppe hat (Wert mit Werktagen; Annahmeschluss
   und Arbeitstage-Kalender beachtet). Der `DeliveryDateResolver` des LieferLotse übernimmt den Termin dann in die
   Lieferantenbestellung („Quelle Termin: lineItem.payload.ldDeliveryDate“). Ohne Lieferzeit-Gruppe fällt der LieferLotse
@@ -249,7 +258,7 @@ Umgesetzt in v0.4.0 (`Service/Cart/OrderSnapshotSubscriber`): Beim Umwandeln des
 (`CartConvertedEvent`) rechnet die Engine jede konfigurierte Position ein letztes Mal und speichert den Schnappschuss
 zusammen mit der Bestellung. Seit 29.11.2026 (Modul Teilung) enthält er `panelization` (`required`, `mode`, `review` bei
 individueller Teilung, Plan mit Rohformat, Richtung, Teilen in mm) für Produktion, Lieferant, Proba und Ordo; die Angaben des
-Kunden stehen in `configuration.panelization`. Seit 05.12.2026 (I8) steht dort auch `holes` (null ohne Bohrungen). `breakdown` enthält `sale` und `purchase` (Rechenweg Zeile für Zeile), `contributionMargin`,
+Kunden stehen in `configuration.panelization`. Seit 05.12.2026 (I8) steht dort auch `holes` (null ohne Bohrungen). Seit 16.12.2026 steht dort auch `productionDays` (AT, number, null ohne Lieferzeit-Gruppe; wie im Payload, Abschnitt 1). `breakdown` enthält `sale` und `purchase` (Rechenweg Zeile für Zeile), `contributionMargin`,
 `orderedNetTotal` (vom Kunden bestätigter Positionspreis netto, zum Abgleich) und `calculatedAt`. Shopware selbst friert
 an der Bestellposition Preis, Menge, Bezeichnung und Payload `ldMensura` (Namen von Material und Optionen) ein. Im Shop
 geprüft: Preisänderung am Material nach der Bestellung ändert weder Bestellposition noch Schnappschuss.
