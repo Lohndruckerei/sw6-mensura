@@ -65,6 +65,8 @@ class MensuraOrderLineItemDefinition extends EntityDefinition
             new FloatField('sale_total', 'saleTotal'),
             new IdField('customer_group_id', 'customerGroupId'),
             new JsonField('artwork', 'artwork'),
+            // gebuchte Produktionszeit in Arbeitstagen (INTEGRATION.md 2), null ohne Lieferzeit-Gruppe
+            new FloatField('production_days', 'productionDays'),
 
             new OneToOneAssociationField('orderLineItem', 'order_line_item_id', 'id', OrderLineItemDefinition::class, false),
         ]);

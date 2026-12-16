@@ -119,6 +119,7 @@ class OrderSnapshotSubscriber implements EventSubscriberInterface
                 'purchaseTotal' => $snapshot['purchaseTotal'],
                 'saleTotal' => $snapshot['saleTotal'],
                 'artwork' => $configuration['artwork'] ?? null,
+                'productionDays' => $snapshot['productionDays'],
             ];
             // Logistik-Schnappschuss (KONZEPT 3d.5): eigene Tabelle mit eigenem Recht, für Vectura
             $logistics = $result->toLogisticsSnapshot();

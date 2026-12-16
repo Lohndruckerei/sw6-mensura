@@ -26,6 +26,7 @@ class MensuraOrderLineItemEntity extends Entity
     protected ?float $saleTotal = null;
     protected ?string $customerGroupId = null;
     protected ?array $artwork = null;
+    protected ?float $productionDays = null;
     protected ?OrderLineItemEntity $orderLineItem = null;
 
     public function getOrderLineItemId(): string
@@ -178,6 +179,16 @@ class MensuraOrderLineItemEntity extends Entity
     public function setArtwork(?array $artwork): void
     {
         $this->artwork = $artwork;
+    }
+
+    public function getProductionDays(): ?float
+    {
+        return $this->productionDays;
+    }
+
+    public function setProductionDays(?float $productionDays): void
+    {
+        $this->productionDays = $productionDays;
     }
 
     public function getOrderLineItem(): ?OrderLineItemEntity
