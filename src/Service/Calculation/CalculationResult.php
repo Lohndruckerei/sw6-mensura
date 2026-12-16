@@ -68,6 +68,26 @@ final class CalculationResult
         return $this->configuration;
     }
 
+    /**
+     * Gebuchte Produktionszeit in Arbeitstagen (INTEGRATION.md 1/2, `productionDays`): `deliveryDays` des gewählten Werts
+     * der Lieferzeit-Gruppe (Typ `delivery`). null ohne Lieferzeit-Gruppe oder ohne Tage am Wert. Typ number (heute ganze
+     * Tage, später auch halbe möglich).
+     */
+    public function productionDays(): int|float|null
+    {
+        $valueId = $this->configuration->deliveryValueId;
+        $value = $valueId !== null ? $this->catalog->value($valueId) : null;
+        if ($value === null || ($this->catalog->group($value['optionGroupId'] ?? null)['type'] ?? null) !== 'delivery') {
+            return null;
+        }
+        $days = $value['deliveryDays'] ?? null;
+        if (!is_numeric($days)) {
+            return null;
+        }
+
+        return (float) $days == (int) $days ? (int) $days : (float) $days;
+    }
+
     public function getSaleTotal(): ?float
     {
         return $this->sale['total'] ?? null;
@@ -299,6 +319,8 @@ final class CalculationResult
             'panelization' => $this->configuration->panelization,
             // Bohrungen für Produktion, Proba und Ordo (Lage, Anzahl, Durchmesser, Randabstand)
             'holes' => $this->configuration->holes,
+            // Produktionszeit in AT für Ordo (Dringlichkeit), wie im Payload
+            'productionDays' => $this->productionDays(),
             // Logistikanteil nicht im allgemeinen Rechenweg (KONZEPT 3d.4 Nr. 4): Zwischensumme enthält ihn bereits
             'breakdown' => ['sale' => self::withoutLogistics($this->sale), 'purchase' => self::withoutLogistics($this->purchase)],
             'saleTotal' => $sale,

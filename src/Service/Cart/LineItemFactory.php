@@ -118,6 +118,8 @@ final class LineItemFactory
             'perMotif' => $config->perMotif,
             'options' => $options,
             'delivery' => $config->deliveryValueId !== null ? ($catalog->value($config->deliveryValueId)['technicalName'] ?? null) : null,
+            // Produktionszeit in Arbeitstagen (Vertrag 16.12.2026, Ordo A7): deliveryDays des Lieferzeit-Werts, sonst null
+            'productionDays' => $result->productionDays(),
             'reference' => $config->reference,
             'sku' => $sku,
             // Versand (INTEGRATION.md 1): Versandklasse, Paketlänge in mm, Abholung erlaubt – je null = nicht gepflegt
