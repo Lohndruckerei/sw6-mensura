@@ -10,6 +10,7 @@ import { announcementFor, renderConfigurator } from './render.js';
 import { configKey, decodeHash, encodeHash, fieldPathOf, findValue, getGroup, isFresh, nextStepKey, guidedSteps, normalizeStep, TILES_VIEWS, tilesNextKey, toConfiguration } from './state.js';
 import { focusStepTitle, isKeepable, redrawKeepingFocus } from './redraw.js';
 import { createFormatter, createTranslator, deadlineStatus } from './util.js';
+import { createFormatAdopter } from './adopt-format.js';
 import { browserStorage, rememberChoice, resolveLayout } from './layout-test.js';
 import { checkRepeatInput, chosenEntry, loadRepeatPositions, pickRepeat, setRepeatFiles, startRepeat } from './repeat.js';
 import { repeatAnnouncement } from './render-repeat.js';
@@ -158,6 +159,7 @@ export async function mountConfigurator(el, options = {}) {
     const artworkProductId = options.productId ?? data.productId;
 
     let redrawing = false;
+    let adopter = null;
     let pendingStepTitle = false;
     let pendingCart = false;
     // nach „Bezug entfernen“: Fokus auf die Auswahlliste (der Knopf verschwindet)
@@ -381,6 +383,8 @@ export async function mountConfigurator(el, options = {}) {
             case 'gross': controller.dispatch({ type: 'gross', value: value === '1' }); break;
             case 'holeSource': controller.dispatch({ type: 'holes', patch: { source: value } }); break;
             case 'dismissNotice': controller.dispatch({ type: 'dismissNotice' }); break;
+            case 'adoptYes': adopter?.answer(true); break;
+            case 'adoptNo': adopter?.answer(false); break;
             case 'retry': controller.lastRequestKey = null; controller.calculateNow(); break;
             case 'focus': document.getElementById(value)?.focus(); break;
             case 'cart': addToCart(); break;
@@ -495,6 +499,8 @@ export async function mountConfigurator(el, options = {}) {
     const stopArtwork = listenForArtwork(document, artworkProductId, (value) => controller.dispatch({ type: 'artwork', value }));
     // Bohrungen „automatisch ermitteln“: Zahl aus der Bohrkontur der Druckdatei (LdProba) übernehmen
     const stopAnalysis = listenForAnalysis(document, artworkProductId, (value) => controller.dispatch({ type: 'holeAnalysis', value }));
+    // „Endformat aus Datei übernehmen“ (LdProba, Vertrag contract/format-aus-datei): Preis zeigen, dann übernehmen
+    adopter = createFormatAdopter({ controller, client, productId: artworkProductId, target: document });
     controller.calculateNow();
     // Restzeit bis zum Annahmeschluss (F3): jede halbe Minute neu zeichnen; ist der Schluss vorbei, einmal neu rechnen
     // (neuer Annahmetag, neue Liefertermine). Nur mit orderDeadline vom Server.
@@ -511,5 +517,5 @@ export async function mountConfigurator(el, options = {}) {
     const stopClock = () => clearInterval(clock);
     // „Gleiche Einstellungen wie …“ (N3): nur angemeldet (Twig: loggedIn); 401 der Liste blendet das Feld still aus
     const repeatReady = startRepeat(controller, client, { loggedIn: options.loggedIn === true });
-    return { controller, repeatReady, ctx, el, stopArtwork, stopAnalysis, stopClock };
+    return { controller, repeatReady, ctx, el, stopArtwork, stopAnalysis, stopClock, adopter, stopAdopt: () => adopter.stop() };
 }

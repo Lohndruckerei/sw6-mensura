@@ -751,6 +751,9 @@ export function apply(state, action) {
         case 'preview':
             // Vorschau-Schalter „Bahnen anzeigen“ / „Lineal anzeigen“ (nur Anzeige)
             return { ...state, preview: { ...(state.preview || {}), [action.key]: Boolean(action.value) } };
+        case 'adoptFormat':
+            // Rückfrage „Format aus Datei übernehmen?“ (adopt-format.js); nur Anzeige, null = keine
+            return { ...state, adoptFormat: action.value || null };
         case 'artwork':
             // Vorschau der Druckdatei von LdProba (artwork.js); null = entfernt → Skizze. Nur Anzeige, rechnet nicht.
             return { ...state, artwork: action.value || null };
@@ -758,7 +761,7 @@ export function apply(state, action) {
             // komplette Auswahl übernehmen (URL-Hash, Wiederbestellen); unbekannte Werte normalisiert das Backend
             const chosen = Boolean(action.layout) || Boolean(state.layoutChosen);
             const fresh = createState(data, { initial: action.config, layout: action.layout || (chosen ? state.layout : null), layoutChosen: chosen, step: action.step || state.step });
-            return { ...fresh, gross: state.gross, swatchSearch: state.swatchSearch || {}, artwork: state.artwork || null, holeAnalysis: state.holeAnalysis || null, repeat: state.repeat || fresh.repeat };
+            return { ...fresh, gross: state.gross, swatchSearch: state.swatchSearch || {}, artwork: state.artwork || null, holeAnalysis: state.holeAnalysis || null, repeat: state.repeat || fresh.repeat, adoptFormat: state.adoptFormat || null };
         }
         case 'layout': {
             if (!LAYOUTS.includes(action.value)) return state;

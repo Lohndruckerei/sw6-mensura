@@ -973,6 +973,31 @@ const SHOWN_AT_FIELD = new Set(['hole.count_pending']);
 /** … dazu „Bezug verworfen“, wenn das Wahlfeld gerade offen dasteht (bei „einfach“ kann es zugeklappt sein) */
 const shownAtField = (state, h) => SHOWN_AT_FIELD.has(h.code) || (h.code === 'repeat.dropped' && state.layout !== 'simple' && repeatFieldShown(state));
 
+/**
+ * Rückfrage „Format aus Ihrer Datei übernehmen?“ (adopt-format.js, Vertrag contract/format-aus-datei): neues Format und
+ * neuer Preis vor der Übernahme; während der Berechnung sind die Knöpfe gesperrt.
+ */
+export function adoptFormatPanel(ctx, state) {
+    const a = state.adoptFormat;
+    if (!a) return '';
+    const fmt = (f) => `${ctx.fmt.int(f.width)} × ${ctx.fmt.int(f.height)} mm`;
+    const price = state.result?.price;
+    const gross = state.gross && a.totalGross != null && price?.totalGross != null;
+    const now = price ? ctx.fmt.money(gross ? price.totalGross : price.total) : '';
+    const next = a.pending ? '' : ctx.fmt.money(gross ? a.totalGross : a.total);
+    const id = fieldId(ctx, 'adopt');
+    const text = a.pending
+        ? ctx.t('adopt.pending', { format: fmt(a) })
+        : ctx.t(now ? 'adopt.text' : 'adopt.textNoPrice', { format: fmt(a), from: fmt(a.from), price: next, before: now });
+    const off = a.pending ? ' disabled aria-busy="true"' : '';
+    return `<div class="lm-adopt alert alert-primary py-2 px-3 small" role="group" aria-labelledby="${id}-t" data-lm-adopt="${esc(`${a.width}x${a.height}`)}">
+        <p class="mb-1" id="${id}-t"><b>${esc(ctx.t('adopt.title'))}</b></p>
+        <p class="mb-2">${esc(text)}</p>
+        <button${focusKey('adopt:yes')} type="button" class="btn btn-primary btn-sm" data-lm-action="adoptYes"${off}>${esc(ctx.t('adopt.yes'))}</button>
+        <button${focusKey('adopt:no')} type="button" class="btn btn-outline-secondary btn-sm" data-lm-action="adoptNo">${esc(ctx.t('adopt.no'))}</button>
+      </div>`;
+}
+
 export function renderPrice(ctx, state) {
     const fresh = isFresh(state);
     const result = state.result;
@@ -1022,7 +1047,7 @@ export function renderPrice(ctx, state) {
     const cart = state.layout !== 'guided' ? `<button${focusKey('cart')} type="button" class="btn btn-primary btn-buy w-100" data-lm-action="cart" ${canOrder(state) ? '' : 'disabled'}>${esc(ctx.t('cart.add'))}</button>` : '';
     // Warenkorb direkt unter dem Preis (vor Details und Lieferung), sonst – ohne Preis – am Ende
     const placed = body.includes(CART_SLOT);
-    return `<div class="lm-card card card-body lm-price"><div class="lm-price__head"><h3>${esc(ctx.t('price.title'))}</h3>${toggle}</div>${body.replace(CART_SLOT, cart)}${delivery}${placed ? '' : cart}
+    return `<div class="lm-card card card-body lm-price"><div class="lm-price__head"><h3>${esc(ctx.t('price.title'))}</h3>${toggle}</div>${adoptFormatPanel(ctx, state)}${body.replace(CART_SLOT, cart)}${delivery}${placed ? '' : cart}
       <button${focusKey('share')} type="button" class="lm-link btn btn-link p-0" data-lm-action="share">${esc(ctx.t('share.copy'))}</button>${ctx.fixtureMode ? `<p class="lm-fixture small text-body-secondary">${esc(ctx.t('fixtureMode'))}</p>` : ''}</div>`;
 }
 
