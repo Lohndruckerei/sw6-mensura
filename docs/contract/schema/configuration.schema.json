@@ -10,6 +10,7 @@
     "schema": { "const": 1, "description": "Version dieses Schemas" },
     "productId": { "$ref": "#/$defs/id" },
     "materialId": { "$ref": "#/$defs/id" },
+    "calculationId": { "$ref": "#/$defs/id", "description": "Kalkulation, nach der gerechnet wird (seit 20.12.2026, PT-1, optional). Legt immer der Server fest (Material bzw. Profil); eine mitgeschickte Angabe wird ignoriert und überschrieben. Mensura setzt sie in ldMensura:configurationChange (detail.configuration) und im Warenkorb-Payload ldMensura.configuration; Proba wählt damit das Prüfprofil (TargetResolver)." },
     "format": {
       "type": "object",
       "required": ["width", "height"],
