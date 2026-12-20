@@ -280,6 +280,29 @@ bleiben unverändert, es kommt nichts hinzu und nichts fällt weg.
   `{"key": "minimumSource", "source": "customerGroup" | "base"}`. Nur ergänzt.
 - Beispielfall: `fixtures/calculate/alu-mindestpreis-datencheck` (Demo-Mindestpreis 12,50 € + Daten-Check 4,90 € = 17,40 €).
 
+## Annahmeschluss mit Restzeit und Preisaufbau – `orderDeadline`, `delivery[].closedDays`, `priceComposition` (F3, F4, Vertrag 20.12.2026)
+
+Wunsch des Benutzers vor dem Abschlusstest (fragenkatalog VORSCHLAEGE-SHOP-ARBEITSPLATZ.md, F3 und F4). Nur ergänzt, alle
+drei Felder sind optional; ältere Clients ignorieren sie.
+
+- **`orderDeadline` (F3):** nächster Annahmeschluss `{timezone, now, cutoff, deadline, day}`, gerechnet wie der Lesedienst
+  `DataCutoff` (INTEGRATION.md Abschnitt 10) mit demselben Kalender wie die Liefertermine (Ordo `ordo.work_calendar`, sonst
+  `workingDays` + `holidays`), Zeitzone Europe/Berlin. `deadline` ist die letzte Sekunde der Minute `cutoff`. Der Shop zeigt
+  „Noch 2 Std. 15 Min. bestellen – Lieferung am Do., 24.12.“: Restzeit = `deadline − now` zum Zeitpunkt der Antwort, danach
+  zählt er mit der eigenen Uhr nur die verstrichene Zeit ab (nicht die absolute Browser-Uhr). Ist die Restzeit abgelaufen,
+  rechnet er neu. Beispiel: `{"timezone": "Europe/Berlin", "now": "2026-12-21T09:15:00+01:00", "cutoff": "11:30",
+  "deadline": "2026-12-21T11:30:59+01:00", "day": "today"}`.
+- **`delivery[].closedDays` (F3):** je Lieferzeit die Werktage Mo–Fr, an denen laut Kalender nicht produziert wird
+  (Betriebsferien, Feiertage), nach dem Annahmetag und vor dem Liefertermin, z. B. `["2026-12-24", "2026-12-25",
+  "2026-12-31", "2027-01-01"]`. Fehlt das Feld, liegt keiner dazwischen. Der Shop nennt sie als Hinweis („Betriebsferien
+  24.12.–01.01., die Lieferung verschiebt sich“). Namen der Tage liefert Mensura nicht.
+- **`priceComposition` (F4):** nur mit `price`. `goods` = Warenpreis nach Mindestpreis, `flats[]` = Pauschalen je Position
+  (`per_order`, z. B. Daten-Check) mit `group`, `value`, `label` (Name des Werts, `null` bei Pauschalen von Kalkulation,
+  Material oder Profil) und `amount`. `goods + Σ amount = price.total` auf den Cent (Rundung steckt in `goods`). Ob der
+  Mindestpreis greift, sagt weiter `price.minimumApplied`, die Mindestfläche `price.areas`. Netto, Kundengruppe und Währung
+  wie `price.total`; keine Einkaufspreise, keine internen Anteile.
+- Beispiel: `fixtures/calculate/alu-mindestpreis-datencheck` (12,50 € Mindestpreis + Daten-Check 4,90 € = 17,40 €).
+
 ## Angebote (Entscheidung des Benutzers, 03.12.2026)
 
 Angebote und Angebots-PDF gehören zu LdOrdo, nicht zu Mensura. Die frühere Route `offer` (Stand 01.12.2026) ist aus dem

@@ -51,6 +51,17 @@
     "minimumApplied": true,
     "currency": "EUR"
   },
+  "priceComposition": {
+    "goods": 12.5,
+    "flats": [
+      {
+        "group": "datencheck",
+        "value": "check",
+        "label": "Daten-Check",
+        "amount": 4.9
+      }
+    ]
+  },
   "panelization": {
     "required": false,
     "allowed": false,

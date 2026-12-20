@@ -38,6 +38,43 @@
         "currency": { "type": "string" }
       }
     },
+    "priceComposition": {
+      "type": "object",
+      "description": "optional (F4, Vertrag 20.12.2026), nur mit price: Preisaufbau für den Kunden. goods + Σ flats[].amount = price.total (auf den Cent). goods ist der Warenpreis nach Mindestpreis; ob der Mindestpreis greift, sagt price.minimumApplied, ob die Mindestfläche greift, sagen price.areas. Netto, Kundengruppe und Währung wie price.total, keine Einkaufspreise",
+      "required": ["goods", "flats"],
+      "additionalProperties": false,
+      "properties": {
+        "goods": { "type": "number", "description": "Warenpreis der Position (Material, Fläche, Optionen je m²/Stück, nach Mindestpreis)" },
+        "flats": {
+          "type": "array",
+          "description": "Pauschalen je Position (per_order), die nach dem Mindestpreis dazukommen, z. B. Daten-Check; leer = keine",
+          "items": {
+            "type": "object",
+            "required": ["label", "amount"],
+            "additionalProperties": false,
+            "properties": {
+              "group": { "type": ["string", "null"], "description": "technischer Name der Optionsgruppe, null bei Pauschalen von Kalkulation, Material oder Produktprofil" },
+              "value": { "type": ["string", "null"], "description": "technischer Name des Optionswerts" },
+              "label": { "type": ["string", "null"], "description": "Anzeigename (Name des Optionswerts); null = allgemeine Pauschale, der Shop zeigt einen eigenen Text" },
+              "amount": { "type": "number", "description": "netto" }
+            }
+          }
+        }
+      }
+    },
+    "orderDeadline": {
+      "type": "object",
+      "description": "optional (F3, Vertrag 20.12.2026): nächster Annahmeschluss aus demselben Kalender wie die Liefertermine (Ordo ordo.work_calendar, sonst workingDays + holidays) und wie der Lesedienst DataCutoff. Der Shop rechnet die Restzeit aus deadline − now (Zeitpunkte des Servers mit Zeitversatz) und zählt mit der eigenen Uhr nur weiter",
+      "required": ["timezone", "now", "cutoff", "deadline", "day"],
+      "additionalProperties": false,
+      "properties": {
+        "timezone": { "const": "Europe/Berlin" },
+        "now": { "type": "string", "format": "date-time", "description": "Zeitpunkt der Berechnung, ISO 8601 mit Zeitversatz, z. B. 2026-12-21T09:15:00+01:00" },
+        "cutoff": { "type": "string", "pattern": "^[0-2][0-9]:[0-5][0-9]$", "description": "Annahmeschluss, z. B. 11:30" },
+        "deadline": { "type": ["string", "null"], "format": "date-time", "description": "letzte Sekunde der Annahme, z. B. 2026-12-21T11:30:59+01:00; null = kein Annahmetag im nächsten Jahr" },
+        "day": { "enum": ["today", "tomorrow", "later", null], "description": "Tag des Annahmeschlusses gegenüber now" }
+      }
+    },
     "panelization": {
       "type": "object",
       "description": "optional (Modul Teilung), nur bei Materialien mit Rohformaten: ob das Format geteilt werden muss und wie. Der Plan dient der Vorschau (Maße in mm, Ursprung oben links im Endformat); gerechnet wird nur im Backend",
@@ -102,6 +139,7 @@
           "value": { "type": "string" },
           "available": { "type": "boolean" },
           "date": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "Liefertermin YYYY-MM-DD" },
+          "closedDays": { "type": "array", "items": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }, "description": "optional (F3, Vertrag 20.12.2026): Werktage Mo–Fr ohne Produktion (Betriebsferien, Feiertage laut Kalender) nach dem Annahmetag bis vor den Liefertermin, aufsteigend. Fehlt das Feld, gibt es keine. Sie verschieben den Liefertermin", "minItems": 1 },
           "reason": { "type": ["string", "null"] }
         }
       }
