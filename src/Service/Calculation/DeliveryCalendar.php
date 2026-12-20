@@ -28,14 +28,83 @@ final class DeliveryCalendar
 
     public function dateFor(int $days): \DateTimeImmutable
     {
-        $now = $this->context->now;
-        $accepted = $this->next($now->setTime(0, 0), WorkDays::ORDERS, !$this->afterCutoff($now));
-        $date = $this->next($accepted, WorkDays::PRODUCTION, true);
+        $date = $this->next($this->accepted(), WorkDays::PRODUCTION, true);
         for ($i = 0; $i < $days; ++$i) {
             $date = $this->next($date, WorkDays::PRODUCTION, false);
         }
 
         return $date;
+    }
+
+    /** Annahmetag einer Bestellung von jetzt (nach dem Annahmeschluss der nächste) */
+    private function accepted(): \DateTimeImmutable
+    {
+        $now = $this->context->now;
+
+        return $this->next($now->setTime(0, 0), WorkDays::ORDERS, !$this->afterCutoff($now));
+    }
+
+    /**
+     * Werktage Mo–Fr ohne Produktion (Betriebsferien, Feiertage) nach dem Annahmetag und vor dem Liefertermin, aufsteigend
+     * als YYYY-MM-DD (F3, Vertrag 20.12.2026). Sie verschieben den Liefertermin; Wochenenden zählen nicht als „geschlossen“.
+     *
+     * @return list<string>
+     */
+    public function closedDaysFor(int $days): array
+    {
+        $date = $this->dateFor($days);
+        $closed = [];
+        for ($day = $this->accepted()->modify('+1 day'); $day < $date; $day = $day->modify('+1 day')) {
+            if ((int) $day->format('N') <= 5 && !$this->calendar->isDay($day, WorkDays::PRODUCTION)) {
+                $closed[] = $day->format('Y-m-d');
+            }
+        }
+
+        return $closed;
+    }
+
+    /**
+     * Nächster Annahmeschluss wie der Lesedienst DataCutoff (F3, Vertrag 20.12.2026): letzte Sekunde der Minute
+     * `orderCutoff` am nächsten Annahmetag ab jetzt. null ohne gültigen Annahmeschluss.
+     *
+     * @return array{timezone: string, now: string, cutoff: string, deadline: string|null, day: string|null}|null
+     */
+    public function orderDeadline(): ?array
+    {
+        $cutoff = $this->context->orderCutoff;
+        if ($cutoff === null || !preg_match('/^([0-2]\d):([0-5]\d)$/', $cutoff, $m)) {
+            return null;
+        }
+        $now = $this->context->now->setTimezone(new \DateTimeZone('Europe/Berlin'));
+        $today = $now->setTime(0, 0);
+        $deadline = null;
+        for ($i = 0; $i <= self::SEARCH_DAYS; ++$i) {
+            $day = $today->modify('+' . $i . ' day');
+            if (!$this->calendar->isDay($day, WorkDays::ORDERS)) {
+                continue;
+            }
+            $candidate = $day->setTime((int) $m[1], (int) $m[2], 59);
+            if ($candidate >= $now) {
+                $deadline = $candidate;
+                break;
+            }
+        }
+        $day = null;
+        if ($deadline !== null) {
+            $day = match ((int) $today->diff($deadline->setTime(0, 0))->format('%a')) {
+                0 => 'today',
+                1 => 'tomorrow',
+                default => 'later',
+            };
+        }
+
+        return [
+            'timezone' => 'Europe/Berlin',
+            'now' => $now->format(\DateTimeInterface::ATOM),
+            'cutoff' => $cutoff,
+            'deadline' => $deadline?->format(\DateTimeInterface::ATOM),
+            'day' => $day,
+        ];
     }
 
     private function afterCutoff(\DateTimeImmutable $now): bool
