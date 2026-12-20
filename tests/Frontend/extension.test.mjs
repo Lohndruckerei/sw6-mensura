@@ -104,3 +104,27 @@ test('Twig: Block ld_mensura_configurator_artwork steht leer nach #lm-configurat
     assert.ok(block > hostEnd, 'nach dem schließenden </div> des Hosts (mount.js ersetzt dessen Inhalt)');
     assert.ok(block < outerEnd, 'innerhalb von ld_mensura_configurator');
 });
+
+test('PT-1: configurationChange trägt die calculationId aus der calculate-Antwort, nie eine selbst bestimmte', async () => {
+    const CID = 'c'.repeat(32);
+    const events = [];
+    const fixture = new FixtureClient({ configurators, cases, now: () => NOW });
+    let withId = true;
+    const client = {
+        calculate: async (configuration, opts) => {
+            assert.equal(configuration.calculationId, undefined, 'der Konfigurator schickt keine calculationId');
+            const res = await fixture.calculate(configuration, opts);
+            return withId ? { ...res, configuration: { ...res.configuration, calculationId: CID } } : res;
+        },
+    };
+    const watch = createConfigurationWatcher((configuration) => events.push(configuration));
+    const c = new MensuraController({ data: alu, client, debounceMs: 0, onChange: (state, action) => { if (action?.type === 'result') watch(state); } });
+    await c.calculateNow();
+    assert.equal(events.at(-1).calculationId, CID);
+    assert.deepEqual({ ...events.at(-1), calculationId: undefined }, { ...S.toConfiguration(c.state), calculationId: undefined });
+    // älteres Backend ohne Feld: Ereignis ohne calculationId
+    withId = false;
+    c.dispatch({ type: 'perMotif', value: 7 });
+    await c.idle();
+    assert.equal('calculationId' in events.at(-1), false);
+});

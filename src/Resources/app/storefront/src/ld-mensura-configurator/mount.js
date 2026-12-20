@@ -44,7 +44,9 @@ export function createConfigurationWatcher(emit) {
         const key = configKey(configuration);
         if (key === lastKey) return false;
         lastKey = key;
-        emit(configuration, state.result?.holes ?? null);
+        // PT-1: Kalkulation, nach der der Server gerechnet hat (Proba wählt damit das Prüfprofil); nie selbst bestimmt
+        const calculationId = state.result?.configuration?.calculationId;
+        emit(typeof calculationId === 'string' && /^[0-9a-f]{32}$/.test(calculationId) ? { ...configuration, calculationId } : configuration, state.result?.holes ?? null);
         return true;
     };
 }
