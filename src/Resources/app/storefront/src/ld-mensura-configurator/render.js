@@ -383,6 +383,17 @@ function quantityFields(ctx, state) {
 }
 
 /**
+ * F-1 (Testtag 20.12.2026): Liegt die Fläche der Position unter der Mindestfläche (price.areas.minArea), erfährt der Kunde
+ * es schon hier und nicht erst im Warenkorb – unabhängig von der Einstellung „Fläche anzeigen“.
+ */
+export function minAreaHint(ctx, price) {
+    const min = price?.areas?.minArea;
+    const area = price?.area;
+    if (typeof min !== 'number' || !(min > 0) || typeof area !== 'number' || area >= min - 1e-9) return '';
+    return `<p class="lm-min-area alert alert-info py-2 px-3 mb-0 small" data-lm-min-area="${min}">${esc(ctx.t('price.minimumAreaHint', { min: ctx.fmt.num(min), area: ctx.fmt.num(area) }))}</p>`;
+}
+
+/**
  * Fläche Breite × Höhe × Stück – reine Anzeige, damit der Kunde früh sieht, worauf flächenbezogene Optionen rechnen.
  * Maßgeblich (auch abgerechnete Fläche, Mindestfläche) ist das Backend: ist das Ergebnis frisch, steht dessen price.area hier.
  */
@@ -971,6 +982,7 @@ export function renderPrice(ctx, state) {
             ? `<details class="lm-price__details" data-lm-details="price"><summary${focusKey('details:price')}>${esc(ctx.t('price.details'))}</summary>${kv}</details>` : kv;
         body = `<div class="lm-total ${state.pending || !fresh ? 'is-stale' : ''}" data-lm-total="${price.total}"><span class="lm-total__value">${ctx.fmt.money(price.total * factor)}</span> <small>${esc(ctx.t(state.gross ? 'price.grossLabel' : 'price.netLabel'))}</small></div>
           ${CART_SLOT}${details}
+          ${minAreaHint(ctx, price)}
           ${minimum ? `<p class="lm-minimum alert alert-info py-2 px-3 mb-0 small" data-lm-code="price.minimum_applied">${esc(minimum.message)}</p>` : ''}
           ${other.length ? `<ul class="lm-msgs lm-msgs--hint">${other.map((h) => `<li data-lm-code="${esc(h.code)}">${esc(h.message)} ${fixButton(ctx, h, 'hint')}</li>`).join('')}</ul>` : ''}`;
     } else if (state.pending || !result || (state.editing && allErrors(state).length > errs.length)) {

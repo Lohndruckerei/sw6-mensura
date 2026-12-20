@@ -33,7 +33,7 @@
         "holeSource": "Automatisch: Wir zählen die Bohrkontur (Volltonfarbe „Bohrung“) in Ihrer Druckdatei. Selbst eingeben: Sie geben die Anzahl je Stück an, z. B. 8.",
         "holeDiameter": "Gebohrter Durchmesser. Mindestens %min% mm. Beispiel: 5 mm für Schrauben M4.",
         "holeEdge": "Abstand von der Mitte der Bohrung zum Rand. Ohne Eingabe %mm% mm – der Rand wächst mit dem Durchmesser auf mindestens %factor% × Ø, damit nichts ausbricht, z. B. 16 mm bei Ø 8 mm.",
-        "repeat": "Druck und Farben wie bei einer früheren Bestellung, z. B. damit Ihr Logo wieder genauso aussieht. Format, Material und Motiv dürfen anders sein. Angabe als Bestellnummer - Position, z. B. 10362 - 1.",
+        "repeat": "Übernimmt alle Einstellungen einer früheren Bestellung: Format, Material, Stückzahl, Optionen und auf Wunsch die Druckdaten. Druck und Farben stimmt die Produktion auf diese Position ab, z. B. damit Ihr Logo wieder genauso aussieht. Sie können danach alles ändern. Angabe als Bestellnummer - Position, z. B. 10362 - 1.",
         "swatches": "Wählen Sie eine Farbe. Name und Nummer stehen an jedem Farbfeld, z. B. Weiß 751-010. Die Farben am Bildschirm sind nur ein Anhaltspunkt.",
         "input": "Ihre Angabe zu „%value%“, z. B. eine Farbnummer. Sie ändert den Preis nicht."
       },
@@ -172,7 +172,8 @@
         "none": "Für diese Auswahl liegt noch kein Preis vor.",
         "billedArea": "abgerechnete Fläche",
         "minimumArea": "Mindestfläche %area% m²",
-        "details": "Preisdetails"
+        "details": "Preisdetails",
+        "minimumAreaHint": "Berechnet wird mindestens %min% m² je Position. Ihre Fläche: %area% m²."
       },
       "cart": {
         "add": "In den Warenkorb",
@@ -266,7 +267,7 @@
         "listError": "Die Liste Ihrer früheren Bestellungen ist gerade nicht erreichbar – Sie können die Nummer von Hand eingeben.",
         "empty": "Noch keine früheren Bestellungen aus dem Konfigurator – Sie können eine Nummer von Hand eingeben.",
         "chosen": "Gleiche Einstellungen wie %label%",
-        "chosenNote": "Druck und Farben übernehmen wir aus dieser Position. Format, Material und Optionen bleiben so, wie Sie sie hier wählen.",
+        "chosenNote": "Format, Material, Stückzahl und Optionen haben wir aus dieser Position übernommen; Sie können alles noch ändern. Druck und Farben stimmen wir auf diese Position ab. Die Lieferzeit wählen Sie neu.",
         "date": "Bestellt am",
         "product": "Produkt",
         "material": "Material",
@@ -277,7 +278,10 @@
         "reasonNotFound": "%label%: Diese Bestellung oder Position gibt es nicht.",
         "reasonForeign": "%label%: Diese Bestellung gehört nicht zu Ihrem Kundenkonto.",
         "reasonNotConfigurable": "%label%: Diese Position wurde nicht im Konfigurator bestellt.",
-        "error": "Die Nummer lässt sich gerade nicht prüfen – bitte später noch einmal versuchen."
+        "error": "Die Nummer lässt sich gerade nicht prüfen – bitte später noch einmal versuchen.",
+        "files": "Druckdaten dieser Position verwenden",
+        "filesHelp": "Wir nehmen die freigegebene Datei der früheren Bestellung, Sie müssen nichts hochladen. Passt sie nicht mehr, z. B. bei anderem Format, melden wir uns.",
+        "skipped": "Bei diesem Produkt nicht verfügbar und deshalb nicht übernommen: %list%"
       },
       "tiles": {
         "viewLabel": "Ansicht",

@@ -11,7 +11,7 @@ import { configKey, decodeHash, encodeHash, fieldPathOf, findValue, getGroup, is
 import { focusStepTitle, isKeepable, redrawKeepingFocus } from './redraw.js';
 import { createFormatter, createTranslator } from './util.js';
 import { browserStorage, rememberChoice, resolveLayout } from './layout-test.js';
-import { checkRepeatInput, chosenEntry, loadRepeatPositions, pickRepeat, startRepeat } from './repeat.js';
+import { checkRepeatInput, chosenEntry, loadRepeatPositions, pickRepeat, setRepeatFiles, startRepeat } from './repeat.js';
 import { repeatAnnouncement } from './render-repeat.js';
 
 let counter = 0;
@@ -441,6 +441,7 @@ export async function mountConfigurator(el, options = {}) {
         const target = event.target.closest('[data-lm-field]');
         if (!target) return;
         if (target.getAttribute('data-lm-field') === 'swatchSearch') return;
+        if (target.getAttribute('data-lm-field') === 'repeatFiles') { setRepeatFiles(controller, target.checked); return; }
         if (target.getAttribute('data-lm-field') === 'repeatPick') { pickRepeat(controller, target.value === '__ref' ? controller.state.config.repeatOf?.lineItemId : target.value); return; }
         if (isKeepable(target)) { commitField(target); return; }
         const action = fieldAction(target.getAttribute('data-lm-field'), target.value, target);
