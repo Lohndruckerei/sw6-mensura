@@ -1,4 +1,4 @@
-import{n as a}from"./nav-tabs-dM-VD9WW.js";import"./ld-mensura-CBQbwmbS.js";const{Criteria:o}=Shopware.Data,r={standard:"regular-sliders-v",delivery:"regular-truck",format:"regular-crop",holes:"regular-crosshair"},i={standard:"c1",delivery:"c3",format:"c2",holes:"c4"},u={mixins:[a],template:`
+import{n as a}from"./nav-tabs-DrxYaUHS.js";import"./ld-mensura-DZYKxuRH.js";const{Criteria:o}=Shopware.Data,r={standard:"regular-sliders-v",delivery:"regular-truck",format:"regular-crop",holes:"regular-crosshair"},i={standard:"c1",delivery:"c3",format:"c2",holes:"c4"},u={mixins:[a],template:`
 <ldd-entity-list
     privilege-prefix="ld_mensura"
     name-column="technicalName"

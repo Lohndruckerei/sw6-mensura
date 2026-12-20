@@ -1,4 +1,4 @@
-import{n as t}from"./nav-tabs-dM-VD9WW.js";import{b as i}from"./format-BFfpcyHW.js";import"./ld-mensura-CBQbwmbS.js";const{Criteria:l}=Shopware.Data,m={mixins:[t],template:`
+import{n as t}from"./nav-tabs-DrxYaUHS.js";import{b as i}from"./format-BFfpcyHW.js";import"./ld-mensura-DZYKxuRH.js";const{Criteria:l}=Shopware.Data,m={mixins:[t],template:`
 <ldd-entity-list
     privilege-prefix="ld_mensura"
     name-column="technicalName"

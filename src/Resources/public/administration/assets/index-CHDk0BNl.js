@@ -1,4 +1,4 @@
-import{n as r}from"./nav-tabs-dM-VD9WW.js";import{m as s,d as n,l as m,G as c}from"./margin-JVw6e8kY.js";import{b as i}from"./format-BFfpcyHW.js";import"./ld-mensura-CBQbwmbS.js";const{Criteria:t}=Shopware.Data,f={mixins:[r],template:`
+import{n as r}from"./nav-tabs-DrxYaUHS.js";import{m as s,d as n,l as m,G as c}from"./margin-JVw6e8kY.js";import{b as i}from"./format-BFfpcyHW.js";import"./ld-mensura-DZYKxuRH.js";const{Criteria:t}=Shopware.Data,f={mixins:[r],template:`
 <ldd-entity-list
     privilege-prefix="ld_mensura"
     name-column="technicalName"

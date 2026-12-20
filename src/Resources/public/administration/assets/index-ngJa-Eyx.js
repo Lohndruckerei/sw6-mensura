@@ -1,4 +1,4 @@
-import{e as l,s as d}from"./save-error-BSiC6tTg.js";import"./ld-mensura-CBQbwmbS.js";const{Mixin:n}=Shopware,{Criteria:o}=Shopware.Data,p={template:`
+import{e as l,s as d}from"./save-error-CcIu8kRy.js";import"./ld-mensura-DZYKxuRH.js";const{Mixin:n}=Shopware,{Criteria:o}=Shopware.Data,p={template:`
 <ldd-detail-page
     :title="title"
     icon="regular-list"

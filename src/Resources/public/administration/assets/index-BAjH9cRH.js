@@ -1,4 +1,4 @@
-import{c as n}from"./ld-mensura-CBQbwmbS.js";import{h as s}from"./help-CEap9YvL.js";const d={template:`
+import{c as n}from"./ld-mensura-DZYKxuRH.js";import{h as s}from"./help-CEap9YvL.js";const d={template:`
 <section class="ldd-section" :class="[lddDesignClass, 'is--' + (state || 'default'), { 'is--open': isOpen }]">
     <div class="ldd-section__head-row">
     <button

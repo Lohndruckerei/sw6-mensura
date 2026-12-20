@@ -1,0 +1,1 @@
+import{N as n}from"./ld-mensura-DZYKxuRH.js";const o={computed:{lmTabs(){return n.map(a=>({name:a.name,label:this.$tc(`ld-mensura.areas.${a.name}.title`),icon:a.icon,route:a.route}))}}};export{o as n};
