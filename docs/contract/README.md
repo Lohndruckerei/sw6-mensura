@@ -255,6 +255,30 @@ Umgesetzt (Arbeitsplatz, 08.12.2026, Branch `arbeitsplatz/freie-eingabe`): Pfleg
 `input` mit übersetzbaren Texten in der Administration; Prüfung wie `OptionInput` schon vor dem Speichern, Testrechner
 sendet `inputs` (KONZEPT 3.3).
 
+## Mindestpreis ohne Pauschalen je Position, Mindestpreis je Kundengruppe (A3, Vertrag 20.12.2026)
+
+Wie im Altshop (Benutzer 20.12.2026, `fragenkatalog/LIVE-ARTIKEL.md` A3). Nur Rechenweg; Felder und Schemas der Store-API
+bleiben unverändert, es kommt nichts hinzu und nichts fällt weg.
+
+- **Pauschalen je Position obendrauf (nur VK):** Der VK-Mindestpreis gilt für die Ware (Material, Optionen je m²/Stück/Motiv,
+  Rüstkosten). Preisanteile vom Typ `per_order` (z. B. Daten-Check 4,90 €) kommen nach dem Mindestpreis
+  dazu, mit denselben Faktoren wie bisher (Staffelrabatt, `percent`, Profil-Aufschlag, Kundengruppen-Aufschlag):
+  `Gesamt = max(Mindestpreis, Ware) + Pauschalen` (Ware = Zwischensumme ohne Pauschalen). Greift der Mindestpreis nicht,
+  ändert sich kein Preis. Beispiel Alu 3 mm 100 × 100 mit Daten-Check, Mindestpreis 17,00 €: 17,00 + 4,90 = 21,90 €
+  (bisher 17,00 €). Der EK-Mindestpreis rechnet wie bisher (Pauschalen darin).
+- `price.minimumApplied` und der Hinweis `price.minimum_applied` (Betrag = Mindestpreis ohne Pauschalen) bleiben, wie sie
+  sind; `price.total` enthält die Pauschalen.
+- **Mindestpreis je Kundengruppe:** Die Kundengruppen-Regel (`ld_mensura_customer_group_rule`, Admin-API, KONZEPT 2c)
+  bekommt das optionale Feld `minimumPriceSale` (netto, Basiswährung). Gesetzt ersetzt es für diese Gruppe den
+  Mindestpreis von Material bzw. Kalkulation und ist schon der Preis der Gruppe: Der %-Aufschlag der Regel wirkt darauf
+  nicht noch einmal (wie bei Gruppenstaffeln). Der Mindestpreis des Produktprofils gilt weiter als Untergrenze. Leer =
+  bisherige Regel. Werte A3: Kalkulation `aluverbund` 17,00 € (Gewerbe/Gast), Regel Wiederverkäufer × `aluverbund`
+  16,09 € (= 17 × 53/56, Verhältnis der Alu-Staffel unter 1 m²).
+- **Rechenweg (Schnappschuss `breakdown.sale`, INTEGRATION.md Abschnitt 2):** neue Zeile `{"key": "orderFlat", "amount"}`
+  (Pauschalen nach Faktoren, vor Kundengruppen-Aufschlag); `minimum` ist der Warenmindestpreis; neue Zeile
+  `{"key": "minimumSource", "source": "customerGroup" | "base"}`. Nur ergänzt.
+- Beispielfall: `fixtures/calculate/alu-mindestpreis-datencheck` (Demo-Mindestpreis 12,50 € + Daten-Check 4,90 € = 17,40 €).
+
 ## Angebote (Entscheidung des Benutzers, 03.12.2026)
 
 Angebote und Angebots-PDF gehören zu LdOrdo, nicht zu Mensura. Die frühere Route `offer` (Stand 01.12.2026) ist aus dem

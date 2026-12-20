@@ -258,7 +258,7 @@ Umgesetzt in v0.4.0 (`Service/Cart/OrderSnapshotSubscriber`): Beim Umwandeln des
 (`CartConvertedEvent`) rechnet die Engine jede konfigurierte Position ein letztes Mal und speichert den Schnappschuss
 zusammen mit der Bestellung. Seit 29.11.2026 (Modul Teilung) enthält er `panelization` (`required`, `mode`, `review` bei
 individueller Teilung, Plan mit Rohformat, Richtung, Teilen in mm) für Produktion, Lieferant, Proba und Ordo; die Angaben des
-Kunden stehen in `configuration.panelization`. Seit 05.12.2026 (I8) steht dort auch `holes` (null ohne Bohrungen). Seit 16.12.2026 steht dort auch `productionDays` (AT, number, null ohne Lieferzeit-Gruppe; wie im Payload, Abschnitt 1). `breakdown` enthält `sale` und `purchase` (Rechenweg Zeile für Zeile), `contributionMargin`,
+Kunden stehen in `configuration.panelization`. Seit 05.12.2026 (I8) steht dort auch `holes` (null ohne Bohrungen). Seit 16.12.2026 steht dort auch `productionDays` (AT, number, null ohne Lieferzeit-Gruppe; wie im Payload, Abschnitt 1). Seit 20.12.2026 (A3) hat `breakdown.sale` zusätzlich die Zeilen `orderFlat` (Pauschalen je Position, kommen nach dem Mindestpreis dazu) und `minimumSource` (`customerGroup` bzw. `base`), siehe docs/contract/README.md „Mindestpreis ohne Pauschalen“. `breakdown` enthält `sale` und `purchase` (Rechenweg Zeile für Zeile), `contributionMargin`,
 `orderedNetTotal` (vom Kunden bestätigter Positionspreis netto, zum Abgleich) und `calculatedAt`. Shopware selbst friert
 an der Bestellposition Preis, Menge, Bezeichnung und Payload `ldMensura` (Namen von Material und Optionen) ein. Im Shop
 geprüft: Preisänderung am Material nach der Bestellung ändert weder Bestellposition noch Schnappschuss.
