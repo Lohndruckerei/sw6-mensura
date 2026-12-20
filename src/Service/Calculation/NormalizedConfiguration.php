@@ -134,6 +134,13 @@ final class NormalizedConfiguration
             'schema' => 1,
             'productId' => $this->productId,
             'materialId' => $this->materialId,
+        ];
+        // PT-1 (Vertrag 20.12.2026): Kalkulation, nach der gerechnet wurde – legt immer der Server fest (Material bzw.
+        // Profil); eine mitgeschickte Angabe liest normalize() nie. Proba wählt damit das Prüfprofil.
+        if ($this->calculationId !== null && $this->calculationId !== '') {
+            $result['calculationId'] = $this->calculationId;
+        }
+        $result += [
             'format' => $format,
             'motifs' => $this->motifs,
             'perMotif' => $this->perMotif,

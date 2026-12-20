@@ -40,6 +40,16 @@ final class PayloadHintsTest extends TestCase
         self::assertArrayNotHasKey('errors', $payload);
     }
 
+    public function testCalculationIdFromServerInPayloadAndResponse(): void
+    {
+        $expected = $this->calculate([])->getConfiguration()->calculationId;
+        self::assertMatchesRegularExpression('/^[0-9a-f]{32}$/', (string) $expected);
+        // PT-1: mitgeschickte calculationId wird ignoriert und überschrieben
+        $result = $this->calculate([], null, 'de', ['calculationId' => 'f0000000000000000000000000000000']);
+        self::assertSame($expected, $result->toStoreApi()['configuration']['calculationId']);
+        self::assertSame($expected, LineItemFactory::payload($result, $this->catalog())['configuration']['calculationId']);
+    }
+
     public function testRepeatDroppedAndOptionReplacedInPayload(): void
     {
         $payload = LineItemFactory::payload($this->calculate(['farbigkeit' => '5-5-partiell'], ['orderNumber' => '99999', 'position' => 3, 'source' => 'configurator']), $this->catalog());
@@ -138,7 +148,7 @@ final class PayloadHintsTest extends TestCase
      * @param array<string, string>     $options
      * @param array<string, mixed>|null $repeatOf
      */
-    private function calculate(array $options, ?array $repeatOf = null, string $language = 'de'): CalculationResult
+    private function calculate(array $options, ?array $repeatOf = null, string $language = 'de', array $extra = []): CalculationResult
     {
         $request = [
             'schema' => 1,
@@ -149,7 +159,7 @@ final class PayloadHintsTest extends TestCase
             'perMotif' => 1,
             'options' => $options + ['farbigkeit' => '4-0', 'veredelung' => 'keine', 'schnitt' => 'recht', 'bohrung' => 'nein', 'datencheck' => 'check'],
             'deliveryValue' => 'at-5',
-        ] + ($repeatOf !== null ? ['repeatOf' => $repeatOf] : []);
+        ] + ($repeatOf !== null ? ['repeatOf' => $repeatOf] : []) + $extra;
 
         return (new PriceEngine())->calculate($request, $this->catalog($language), $this->context($language));
     }
