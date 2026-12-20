@@ -81,7 +81,12 @@
         "unavailable": "für diese Auswahl nicht möglich",
         "cutoff": "bei Bestellung und Druckdaten bis %time% Uhr",
         "cutoffLeft": "noch %hours% Std. %minutes% Min.",
-        "cutoffPassed": "Annahmeschluss %time% Uhr ist für heute vorbei – die Termine gelten ab dem nächsten Werktag."
+        "cutoffPassed": "Annahmeschluss %time% Uhr ist für heute vorbei – die Termine gelten ab dem nächsten Werktag.",
+        "countdown": "Noch %hours% Std. %minutes% Min. bestellen – Lieferung am %date%",
+        "countdownNoDate": "Noch %hours% Std. %minutes% Min. bis zum Annahmeschluss",
+        "nextCutoff": "Annahmeschluss %day%, %time% Uhr – Lieferung am %date%",
+        "nextCutoffNoDate": "Nächster Annahmeschluss %day%, %time% Uhr",
+        "closed": "Betriebsferien bzw. Feiertage: %list% – der Liefertermin berücksichtigt das schon."
       },
       "error": {
         "widthMin": "%material%: Breite mindestens %limit% mm",
@@ -173,7 +178,11 @@
         "billedArea": "abgerechnete Fläche",
         "minimumArea": "Mindestfläche %area% m²",
         "details": "Preisdetails",
-        "minimumAreaHint": "Berechnet wird mindestens %min% m² je Position. Ihre Fläche: %area% m²."
+        "minimumAreaHint": "Berechnet wird mindestens %min% m² je Position. Ihre Fläche: %area% m².",
+        "compositionGoods": "Ware",
+        "compositionMinimum": "Mindestpreis greift",
+        "compositionMinArea": "Mindestfläche %area% m² berechnet",
+        "compositionFlat": "Pauschale je Position"
       },
       "cart": {
         "add": "In den Warenkorb",

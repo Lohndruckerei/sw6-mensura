@@ -9,7 +9,7 @@ import { FixtureClient, loadFixturesFromUrl, StoreApiClient, StorefrontClient } 
 import { announcementFor, renderConfigurator } from './render.js';
 import { configKey, decodeHash, encodeHash, fieldPathOf, findValue, getGroup, isFresh, nextStepKey, guidedSteps, normalizeStep, TILES_VIEWS, tilesNextKey, toConfiguration } from './state.js';
 import { focusStepTitle, isKeepable, redrawKeepingFocus } from './redraw.js';
-import { createFormatter, createTranslator } from './util.js';
+import { createFormatter, createTranslator, deadlineStatus } from './util.js';
 import { browserStorage, rememberChoice, resolveLayout } from './layout-test.js';
 import { checkRepeatInput, chosenEntry, loadRepeatPositions, pickRepeat, setRepeatFiles, startRepeat } from './repeat.js';
 import { repeatAnnouncement } from './render-repeat.js';
@@ -496,7 +496,20 @@ export async function mountConfigurator(el, options = {}) {
     // Bohrungen „automatisch ermitteln“: Zahl aus der Bohrkontur der Druckdatei (LdProba) übernehmen
     const stopAnalysis = listenForAnalysis(document, artworkProductId, (value) => controller.dispatch({ type: 'holeAnalysis', value }));
     controller.calculateNow();
+    // Restzeit bis zum Annahmeschluss (F3): jede halbe Minute neu zeichnen; ist der Schluss vorbei, einmal neu rechnen
+    // (neuer Annahmetag, neue Liefertermine). Nur mit orderDeadline vom Server.
+    let refreshedFor = null;
+    const clock = setInterval(() => {
+        const s = controller.state;
+        const od = s.result?.orderDeadline;
+        if (!od || s.pending) return;
+        const st = deadlineStatus(od, s.resultAt, Date.now());
+        if (st?.passed && refreshedFor !== od.deadline) { refreshedFor = od.deadline; controller.refresh(); return; }
+        // nicht während des Tippens neu zeichnen
+        if (!redrawing && !s.editing) draw();
+    }, 30000);
+    const stopClock = () => clearInterval(clock);
     // „Gleiche Einstellungen wie …“ (N3): nur angemeldet (Twig: loggedIn); 401 der Liste blendet das Feld still aus
     const repeatReady = startRepeat(controller, client, { loggedIn: options.loggedIn === true });
-    return { controller, repeatReady, ctx, el, stopArtwork, stopAnalysis };
+    return { controller, repeatReady, ctx, el, stopArtwork, stopAnalysis, stopClock };
 }

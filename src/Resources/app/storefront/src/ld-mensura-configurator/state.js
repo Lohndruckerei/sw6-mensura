@@ -808,7 +808,8 @@ export function apply(state, action) {
                 const extra = hint.code === 'option.replaced' ? { from: hint.requested ?? null, to: hint.taken ?? null } : {};
                 if (!changes.some((c) => c.group === group || c.message === hint.message)) changes.push({ code: hint.code, group, message: hint.message, backend: true, ...extra });
             }
-            const next = { ...state, config, changes, result, pending: false, netError: false };
+            // resultAt: Zeitpunkt der Antwort nach der Uhr des Browsers – nur für die verstrichene Zeit (Restzeit, F3)
+            const next = { ...state, config, changes, result, resultAt: typeof action.at === 'number' ? action.at : null, pending: false, netError: false };
             next.resultKey = configKey(toConfiguration(next));
             return next;
         }

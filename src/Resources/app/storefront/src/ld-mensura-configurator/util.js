@@ -82,6 +82,49 @@ export function cutoffStatus(cutoff, now = new Date()) {
     return { passed: left <= 0, minutesLeft: Math.max(0, left), time: cutoff };
 }
 
+/**
+ * Restzeit bis zum Annahmeschluss aus calculate.orderDeadline (F3, Vertrag 20.12.2026): Grundlage sind die Zeitpunkte des
+ * Servers (deadline − now); die Uhr des Browsers zählt nur die seit der Antwort verstrichene Zeit ab (`resultAt`, `nowMs`).
+ * Rückgabe null ohne Angabe, sonst {minutesLeft, passed, day, cutoff, date} (date = Tag des Schlusses, YYYY-MM-DD).
+ */
+export function deadlineStatus(orderDeadline, resultAt, nowMs) {
+    const deadline = Date.parse(orderDeadline?.deadline ?? '');
+    const serverNow = Date.parse(orderDeadline?.now ?? '');
+    if (!Number.isFinite(deadline) || !Number.isFinite(serverNow)) return null;
+    const elapsed = typeof resultAt === 'number' && typeof nowMs === 'number' ? Math.max(0, nowMs - resultAt) : 0;
+    const left = deadline - serverNow - elapsed;
+    return {
+        minutesLeft: Math.max(0, Math.floor(left / 60000)),
+        passed: left <= 0,
+        day: orderDeadline.day ?? null,
+        cutoff: orderDeadline.cutoff ?? '',
+        date: orderDeadline.deadline.slice(0, 10),
+    };
+}
+
+/**
+ * Geschlossene Werktage (delivery[].closedDays) zu Zeiträumen zusammenfassen: Tage, zwischen denen nur ein Wochenende
+ * liegt, gehören zusammen (24.12., 25.12., 28.12. … 01.01. → ein Zeitraum). Rückgabe [{from, to}] als YYYY-MM-DD.
+ */
+export function closedRanges(days) {
+    const list = (Array.isArray(days) ? days : []).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+    const ms = (iso) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
+    const ranges = [];
+    for (const day of list) {
+        const last = ranges.at(-1);
+        if (last) {
+            let onlyWeekend = true;
+            for (let t = ms(last.to) + 86400000; t < ms(day); t += 86400000) {
+                const wd = new Date(t).getUTCDay();
+                if (wd !== 0 && wd !== 6) { onlyWeekend = false; break; }
+            }
+            if (onlyWeekend) { last.to = day; continue; }
+        }
+        ranges.push({ from: day, to: day });
+    }
+    return ranges;
+}
+
 export function debounce(fn, ms) {
     let timer = null;
     const wrapped = (...args) => {
