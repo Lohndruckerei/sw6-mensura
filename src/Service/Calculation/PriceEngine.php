@@ -89,6 +89,7 @@ final class PriceEngine
             }
         }
         $result->setDelivery($this->delivery($config, $catalog, $context, $messages));
+        $result->setOrderDeadline((new DeliveryCalendar($context))->orderDeadline());
         if ($matrix && $config->isValid()) {
             $result->setMatrix($this->matrix($config, $catalog, $context, $messages));
         }
@@ -1148,12 +1149,18 @@ final class PriceEngine
         foreach ($config->deliveryValueIds as $valueId) {
             $value = $catalog->value($valueId);
             $reason = $this->deliveryReason($config, $catalog, $valueId, null, $messages);
-            $rows[] = [
+            $row = [
                 'value' => (string) $value['technicalName'],
                 'available' => $reason === null,
                 'date' => $reason === null && isset($value['deliveryDays']) ? $calendar->dateFor((int) $value['deliveryDays'])->format('Y-m-d') : null,
                 'reason' => $reason,
             ];
+            // F3: geschlossene Werktage bis zum Liefertermin (nur wenn es welche gibt, Vertrag: fehlt = keine)
+            $closed = $row['date'] !== null ? $calendar->closedDaysFor((int) $value['deliveryDays']) : [];
+            if ($closed !== []) {
+                $row['closedDays'] = $closed;
+            }
+            $rows[] = $row;
         }
 
         return $rows;
@@ -1250,7 +1257,7 @@ final class PriceEngine
                     $baseArea = ['amount' => $amount, 'source' => $source];
                     continue;
                 }
-                $components[] = ['type' => (string) $component['type'], 'amount' => $amount, 'source' => $source];
+                $components[] = ['type' => (string) $component['type'], 'amount' => $amount, 'source' => $source, 'valueId' => $valueId];
             }
         }
         $sum = static fn (string $type) => array_sum(array_map(static fn (array $c) => $c['amount'], array_filter($components, static fn (array $c) => $c['type'] === $type)));
@@ -1392,7 +1399,17 @@ final class PriceEngine
         }
         // Pauschalen je Position (per_order, z. B. Daten-Check) mit denselben Faktoren wie in der Zwischensumme; beim VK
         // kommen sie nach dem Mindestpreis dazu (Vertrag 20.12.2026, A3), beim EK bleiben sie wie bisher darin
-        $orderFlat = $side === 'sale' ? $sum('per_order') * (1 - $discount / 100) * (1 + $percent / 100) * (1 + $surcharge / 100) : 0.0;
+        $flatFactor = (1 - $discount / 100) * (1 + $percent / 100) * (1 + $surcharge / 100);
+        $orderFlat = $side === 'sale' ? $sum('per_order') * $flatFactor : 0.0;
+        // F4: dieselben Pauschalen einzeln (je Optionswert bzw. Kalkulation/Material/Profil) für den Preisaufbau im Shop
+        $orderFlats = [];
+        if ($side === 'sale') {
+            foreach ($components as $component) {
+                if ($component['type'] === 'per_order') {
+                    $orderFlats[] = ['valueId' => $component['valueId'] ?? null, 'amount' => $component['amount'] * $flatFactor];
+                }
+            }
+        }
 
         // Logistikanteil (KONZEPT 3d): nur VK, nach Profil-Aufschlag, vor Mindestpreis; unsichtbar für den Kunden
         $logisticsLines = [];
@@ -1456,12 +1473,18 @@ final class PriceEngine
             $total *= 1 + $customerGroupPercent / 100;
             $minimum *= 1 + $customerGroupPercent / 100;
             $orderFlat *= 1 + $customerGroupPercent / 100;
+            foreach ($orderFlats as $i => $flat) {
+                $orderFlats[$i]['amount'] *= 1 + $customerGroupPercent / 100;
+            }
             $logisticsInTotal *= 1 + $customerGroupPercent / 100;
         }
         // Basiswährung → Währung des Verkaufskanals (beide Seiten, damit Deckungsbeitrag in einer Währung bleibt)
         $total *= $context->currencyFactor;
         $minimum *= $context->currencyFactor;
         $orderFlat *= $context->currencyFactor;
+        foreach ($orderFlats as $i => $flat) {
+            $orderFlats[$i]['amount'] *= $context->currencyFactor;
+        }
         $total = self::roundPrice($total, $rounding);
         $floor = round($minimum + $orderFlat, 2);
         if ($minimumApplied && $rounding !== null && $rounding > 0 && $total + 0.005 < $floor) {
@@ -1503,6 +1526,8 @@ final class PriceEngine
             'height' => $height,
             'minimumApplied' => $minimumApplied,
             'minimumDisplayed' => round($minimum, 2),
+            // Pauschalen je Position einzeln (nur VK, F4); Summe = orderFlat
+            'orderFlats' => $orderFlats,
             // Zwischensumme vor Mindestpreis (VK inkl. Logistik); EK-Seite = Waren-EK für Logistik `percent`
             'subtotal' => round($subtotal, 6),
             // nur intern (Admin-Rechenweg, Logistik-Schnappschuss) – CalculationResult gibt es nie nach außen
