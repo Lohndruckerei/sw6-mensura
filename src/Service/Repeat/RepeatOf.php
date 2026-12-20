@@ -22,7 +22,8 @@ final class RepeatOf
 
     /**
      * Eingabe `configuration.repeatOf` lesen. `lineItemId` ist maßgeblich, sonst `orderNumber` + `position`.
-     * Unbekannte `source` gilt als `configurator`; `filesReused` nur bei `reorder`.
+     * Unbekannte `source` gilt als `configurator`; `filesReused` nur bei ausdrücklich angegebener `source` `reorder` oder
+     * (seit 20.12.2026, F-5) `configurator`, jeweils mit Eingabe `filesReused: true`.
      * Ohne brauchbaren Bezug (keine gültige ID, keine Nummer + Position) kommt `lineItemId` und `orderNumber` null zurück
      * – das verwirft der Server als `not_found`.
      *
@@ -50,7 +51,8 @@ final class RepeatOf
             'orderNumber' => $orderNumber,
             'position' => $position,
             'source' => $source,
-            'filesReused' => $source === self::SOURCE_REORDER && ($input['filesReused'] ?? false) === true,
+            'filesReused' => \in_array($input['source'] ?? null, [self::SOURCE_REORDER, self::SOURCE_CONFIGURATOR], true)
+                && ($input['filesReused'] ?? false) === true,
         ];
     }
 
