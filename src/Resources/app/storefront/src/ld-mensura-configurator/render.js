@@ -12,7 +12,7 @@ import {
     allErrors, allowedValues, canOrder, cleanInput, currentErrors, currentHints, currentStep, defaultValue, deliveryGroup, findValue, formatGroup, getGroup,
     guidedSteps, inputSpec, isFresh, isSwatchGroup, LAYOUTS, materialById, optionGroups, SIMPLE_STEPS, simpleStep, tilesCurrent,
 } from './state.js';
-import { cutoffStatus, esc } from './util.js';
+import { closedRanges, cutoffStatus, deadlineStatus, esc } from './util.js';
 import { materialPictogram, nonePictogram, pictogramFor } from './pictograms.js';
 import { isPanelGroup, maxSizeHint, panelizationFields, panelPreviewSvg, previewToggles } from './render-panelization.js';
 import { holeMarksSvg, holesFields, sketchHoles } from './render-holes.js';
@@ -380,6 +380,28 @@ function quantityFields(ctx, state) {
           <input id="${fieldId(ctx, 'perMotif')}" type="number" inputmode="numeric" min="1" step="1" value="${config.perMotif}" data-lm-field="perMotif" class="form-control"${desc('perMotif')}></div>
         ${ctx.simpleInfos ? '' : `<span class="lm-limit lm-sum">${sum}</span>`}
       </div>${messageList(ctx, state, errs, 'lm-msgs--error', 'field', msgId)}`;
+}
+
+/**
+ * Preisaufbau unter dem Preis (F4, Vertrag 20.12.2026, calculate.priceComposition): Ware, darunter jede Pauschale je
+ * Position als eigene Zeile (z. B. Daten-Check); an der Ware steht, ob der Mindestpreis bzw. die Mindestfläche greift.
+ * Nur, wenn es etwas zu erklären gibt (Pauschale, Mindestpreis oder Mindestfläche). `factor` = Brutto-Umschalter.
+ */
+export function priceComposition(ctx, result, factor = 1) {
+    const comp = result?.priceComposition;
+    const price = result?.price;
+    if (!comp || !price || typeof comp.goods !== 'number') return '';
+    const flats = Array.isArray(comp.flats) ? comp.flats.filter((f) => typeof f?.amount === 'number') : [];
+    const min = price.areas?.minArea;
+    const areaApplied = typeof min === 'number' && min > 0 && typeof price.area === 'number' && price.area < min - 1e-9;
+    if (!flats.length && !price.minimumApplied && !areaApplied) return '';
+    const tags = [
+        price.minimumApplied ? ctx.t('price.compositionMinimum') : '',
+        areaApplied ? ctx.t('price.compositionMinArea', { area: ctx.fmt.num(min) }) : '',
+    ].filter(Boolean);
+    const rows = [[`${ctx.t('price.compositionGoods')}${tags.length ? ` (${tags.join(', ')})` : ''}`, comp.goods, 'goods'],
+        ...flats.map((f) => [f.label || ctx.t('price.compositionFlat'), f.amount, f.value || 'flat'])];
+    return `<dl class="lm-composition lm-kv small" data-lm-composition>${rows.map(([k, v, key]) => `<dt data-lm-part="${esc(key)}">${esc(k)}</dt><dd>${ctx.fmt.money(v * factor)}</dd>`).join('')}</dl>`;
 }
 
 /**
@@ -981,6 +1003,7 @@ export function renderPrice(ctx, state) {
         const details = state.layout === 'simple'
             ? `<details class="lm-price__details" data-lm-details="price"><summary${focusKey('details:price')}>${esc(ctx.t('price.details'))}</summary>${kv}</details>` : kv;
         body = `<div class="lm-total ${state.pending || !fresh ? 'is-stale' : ''}" data-lm-total="${price.total}"><span class="lm-total__value">${ctx.fmt.money(price.total * factor)}</span> <small>${esc(ctx.t(state.gross ? 'price.grossLabel' : 'price.netLabel'))}</small></div>
+          ${priceComposition(ctx, result, factor)}
           ${CART_SLOT}${details}
           ${minAreaHint(ctx, price)}
           ${minimum ? `<p class="lm-minimum alert alert-info py-2 px-3 mb-0 small" data-lm-code="price.minimum_applied">${esc(minimum.message)}</p>` : ''}
@@ -995,19 +1018,48 @@ export function renderPrice(ctx, state) {
     const dg = deliveryGroup(state.data);
     const dv = dg ? findValue(dg, state.config.deliveryValue) : null;
     const dInfo = deliveryInfo(state, state.config.deliveryValue);
-    const now = ctx.now();
-    const cut = cutoffStatus(state.data.orderCutoff, now);
-    // am Wochenende gibt es „heute“ keinen Annahmeschluss – dann nur die Regel nennen, nicht „für heute vorbei“
-    const weekend = now.getDay() === 0 || now.getDay() === 6;
-    let cutText = '';
-    if (cut && weekend) cutText = ctx.t('delivery.cutoff', { time: cut.time });
-    else if (cut) cutText = cut.passed ? ctx.t('delivery.cutoffPassed', { time: cut.time }) : `${ctx.t('delivery.cutoff', { time: cut.time })} · ${ctx.t('delivery.cutoffLeft', { hours: Math.floor(cut.minutesLeft / 60), minutes: cut.minutesLeft % 60 })}`;
-    const delivery = dv ? `<div class="lm-delivery"><span><b>${esc(ctx.t('delivery.title'))} ${esc(dv.name)}:</b> ${dInfo?.date ? `<time datetime="${esc(dInfo.date)}">${esc(ctx.fmt.date(dInfo.date))}</time>` : esc(deliveryDaysText(ctx, dv) || '')}</span>${cutText ? `<span class="lm-muted">${esc(cutText)}</span>` : ''}</div>` : '';
+    const delivery = dv ? `<div class="lm-delivery"><span><b>${esc(ctx.t('delivery.title'))} ${esc(dv.name)}:</b> ${dInfo?.date ? `<time datetime="${esc(dInfo.date)}">${esc(ctx.fmt.date(dInfo.date))}</time>` : esc(deliveryDaysText(ctx, dv) || '')}</span>${deadlineText(ctx, state, dInfo)}${closedText(ctx, dInfo)}</div>` : '';
     const cart = state.layout !== 'guided' ? `<button${focusKey('cart')} type="button" class="btn btn-primary btn-buy w-100" data-lm-action="cart" ${canOrder(state) ? '' : 'disabled'}>${esc(ctx.t('cart.add'))}</button>` : '';
     // Warenkorb direkt unter dem Preis (vor Details und Lieferung), sonst – ohne Preis – am Ende
     const placed = body.includes(CART_SLOT);
     return `<div class="lm-card card card-body lm-price"><div class="lm-price__head"><h3>${esc(ctx.t('price.title'))}</h3>${toggle}</div>${body.replace(CART_SLOT, cart)}${delivery}${placed ? '' : cart}
       <button${focusKey('share')} type="button" class="lm-link btn btn-link p-0" data-lm-action="share">${esc(ctx.t('share.copy'))}</button>${ctx.fixtureMode ? `<p class="lm-fixture small text-body-secondary">${esc(ctx.t('fixtureMode'))}</p>` : ''}</div>`;
+}
+
+/**
+ * Restzeit bis zum Annahmeschluss (F3): „Noch 2 Std. 15 Min. bestellen – Lieferung am Do., 24.12.“. Grundlage ist
+ * calculate.orderDeadline (Server-Zeit, Ordo-Kalender); ohne die Angabe wie bisher aus orderCutoff und der Browser-Uhr.
+ */
+export function deadlineText(ctx, state, dInfo) {
+    const now = ctx.now();
+    const od = state.result?.orderDeadline;
+    const st = od ? deadlineStatus(od, state.resultAt, now.getTime()) : null;
+    let text = '';
+    let attrs = '';
+    if (st) {
+        const date = dInfo?.date ? ctx.fmt.date(dInfo.date) : '';
+        attrs = ` data-lm-countdown="${st.passed ? 'passed' : st.minutesLeft}"`;
+        if (st.passed) text = ctx.t('delivery.cutoffPassed', { time: st.cutoff });
+        else if (st.day === 'today') {
+            const left = { hours: Math.floor(st.minutesLeft / 60), minutes: st.minutesLeft % 60 };
+            text = ctx.t(date ? 'delivery.countdown' : 'delivery.countdownNoDate', { ...left, date });
+        } else text = ctx.t(date ? 'delivery.nextCutoff' : 'delivery.nextCutoffNoDate', { day: ctx.fmt.date(st.date), time: st.cutoff, date });
+    } else {
+        const cut = cutoffStatus(state.data.orderCutoff, now);
+        // am Wochenende gibt es „heute“ keinen Annahmeschluss – dann nur die Regel nennen, nicht „für heute vorbei“
+        const weekend = now.getDay() === 0 || now.getDay() === 6;
+        if (cut && weekend) text = ctx.t('delivery.cutoff', { time: cut.time });
+        else if (cut) text = cut.passed ? ctx.t('delivery.cutoffPassed', { time: cut.time }) : `${ctx.t('delivery.cutoff', { time: cut.time })} · ${ctx.t('delivery.cutoffLeft', { hours: Math.floor(cut.minutesLeft / 60), minutes: cut.minutesLeft % 60 })}`;
+    }
+    return text ? `<span class="lm-muted lm-delivery__deadline"${attrs}>${esc(text)}</span>` : '';
+}
+
+/** Betriebsferien bzw. Feiertage bis zum Liefertermin (delivery[].closedDays, F3) */
+export function closedText(ctx, dInfo) {
+    const ranges = closedRanges(dInfo?.closedDays);
+    if (!ranges.length) return '';
+    const list = ranges.map((r) => (r.from === r.to ? ctx.fmt.date(r.from) : `${ctx.fmt.date(r.from)} – ${ctx.fmt.date(r.to)}`)).join(', ');
+    return `<span class="lm-delivery__closed small" data-lm-closed="${esc(dInfo.closedDays.join(','))}">${esc(ctx.t('delivery.closed', { list }))}</span>`;
 }
 
 export function renderSummary(ctx, state) {

@@ -81,7 +81,12 @@
         "unavailable": "not possible for this selection",
         "cutoff": "for orders and print files received by %time%",
         "cutoffLeft": "%hours% h %minutes% min left",
-        "cutoffPassed": "Today's cut-off time of %time% has passed – dates apply from the next working day."
+        "cutoffPassed": "Today's cut-off time of %time% has passed – dates apply from the next working day.",
+        "countdown": "Order within %hours% h %minutes% min – delivery on %date%",
+        "countdownNoDate": "%hours% h %minutes% min left until the cut-off time",
+        "nextCutoff": "Cut-off %day%, %time% – delivery on %date%",
+        "nextCutoffNoDate": "Next cut-off %day%, %time%",
+        "closed": "Company or public holidays: %list% – the delivery date already takes this into account."
       },
       "error": {
         "widthMin": "%material%: width at least %limit% mm",
@@ -173,7 +178,11 @@
         "billedArea": "billed area",
         "minimumArea": "minimum area %area% m²",
         "details": "Price details",
-        "minimumAreaHint": "At least %min% m² per item is charged. Your area: %area% m²."
+        "minimumAreaHint": "At least %min% m² per item is charged. Your area: %area% m².",
+        "compositionGoods": "Goods",
+        "compositionMinimum": "minimum price applies",
+        "compositionMinArea": "minimum area of %area% m² charged",
+        "compositionFlat": "Flat fee per item"
       },
       "cart": {
         "add": "Add to cart",

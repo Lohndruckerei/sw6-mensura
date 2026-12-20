@@ -7,8 +7,10 @@ import { apply, CONFIG_ACTIONS, createState, toConfiguration, configKey } from '
 import { debounce } from './util.js';
 
 export class MensuraController {
-    constructor({ data, client, onChange = () => {}, debounceMs = 250, typingDebounceMs = 700, initial = null, layout = null, step = null, layoutForced = false }) {
+    constructor({ data, client, onChange = () => {}, debounceMs = 250, typingDebounceMs = 700, initial = null, layout = null, step = null, layoutForced = false, clock = () => Date.now() }) {
         this.client = client;
+        // Uhr des Browsers nur für die verstrichene Zeit seit der Antwort (Restzeit bis Annahmeschluss, F3)
+        this.clock = clock;
         this.onChange = onChange;
         this.state = createState(data, { initial, layout, step, layoutForced });
         this.seq = 0;
@@ -41,6 +43,12 @@ export class MensuraController {
         return this.calculate();
     }
 
+    /** Neu rechnen, auch wenn sich die Konfiguration nicht geändert hat (z. B. Annahmeschluss abgelaufen, F3) */
+    refresh() {
+        this.lastRequestKey = null;
+        return this.calculateNow();
+    }
+
     async calculate() {
         const configuration = toConfiguration(this.state);
         const matrix = this.state.layout === 'guided';
@@ -58,7 +66,7 @@ export class MensuraController {
             try {
                 const result = await this.client.calculate(configuration, { matrix, alternatives, signal: this.abort?.signal });
                 if (seq !== this.seq) return;
-                this.state = apply(this.state, { type: 'result', result });
+                this.state = apply(this.state, { type: 'result', result, at: this.clock() });
                 this.onChange(this.state, { type: 'result' });
             } catch (e) {
                 if (seq !== this.seq || e?.name === 'AbortError') return;
