@@ -636,6 +636,11 @@ Nur ergänzend, an Abschnitt 9 ändert sich nichts.
 | `acceptsNow` | `true`, wenn `day = today` (Bestellungen von jetzt zählen noch für heute) |
 | `calendarSource` | woher die Annahmetage kommen: `mensura` (Abschnitt 9: `workingDays` + `holidays`) oder `ordo` (zentraler Arbeitstage-Kalender, §11.13) |
 
+**Im Shop (F3, Vertrag 20.12.2026):** calculate liefert dieselben Werte als `orderDeadline` `{timezone, now, cutoff,
+deadline, day}` und je Lieferzeit `delivery[].closedDays` (Werktage ohne Produktion bis zum Liefertermin), siehe
+docs/contract/README.md „Annahmeschluss mit Restzeit und Preisaufbau“. Konfigurator und Partnerportal nutzen damit
+denselben Annahmeschluss.
+
 **PHP-Dienst** für andere Plugins (lose, `on-invalid="null"`, nur diese öffentliche Methode, einfache Arrays):
 Dienst `Lohndruckerei\Mensura\Service\Calendar\DataCutoff`, `next(?\DateTimeInterface $now = null): array` mit genau den
 Feldern oben (ohne `apiVersion`).
