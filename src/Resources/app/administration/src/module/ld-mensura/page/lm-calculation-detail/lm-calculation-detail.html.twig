@@ -285,17 +285,22 @@
         {% endblock %}
 
         {% block lm_calculation_detail_customer_groups %}
-        <template v-if="active === 'customerGroups' && canEditCustomerGroups">
+        <template v-if="active === 'customerGroups' && canSeeCustomerGroups">
+            <mt-banner v-if="!canEditCustomerGroups" variant="neutral" icon="regular-lock" class="lm-card-intro">
+                {{ $tc('ld-mensura.groupTiers.readOnly') }}
+            </mt-banner>
             <mt-card position-identifier="lm-calc-groups" :title="$tc('ld-mensura.calculation.customerGroups.card')">
                 <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.calculation.customerGroups.intro') }}</p>
-                <div v-for="rule in calculation.customerGroups" :key="rule.id" class="lm-codes__row">
-                    <sw-entity-single-select v-model:value="rule.customerGroupId" entity="customer_group" label-property="name" :label="$tc('ld-mensura.calculation.customerGroups.group')" :help-text="$tc('ld-mensura.calculation.customerGroups.helpGroup')" :disabled="!canEdit || undefined" />
-                    <mt-number-field v-model="rule.surchargePercent" :digits="2" :label="$tc('ld-mensura.calculation.customerGroups.surcharge')" :help-text="$tc('ld-mensura.calculation.customerGroups.helpSurcharge')" :disabled="!canEdit || undefined" />
-                    <mt-button v-if="canEdit" size="small" variant="secondary" square :aria-label="$tc('ld-mensura.components.remove')" @click="calculation.customerGroups.remove(rule.id)">
+                <div v-for="rule in calculation.customerGroups" :key="rule.id" class="lm-codes__row lm-codes__row--groups">
+                    <sw-entity-single-select v-model:value="rule.customerGroupId" entity="customer_group" label-property="name" :label="$tc('ld-mensura.calculation.customerGroups.group')" :help-text="$tc('ld-mensura.calculation.customerGroups.helpGroup')" :disabled="!canEditCustomerGroups || undefined" />
+                    <mt-number-field v-model="rule.surchargePercent" :digits="2" :label="$tc('ld-mensura.calculation.customerGroups.surcharge')" :help-text="$tc('ld-mensura.calculation.customerGroups.helpSurcharge')" :disabled="!canEditCustomerGroups || undefined" />
+                    {# A3: leer = Mindestpreis von Material bzw. Kalkulation (mit Aufschlag); gesetzt = Preis der Gruppe, ohne Aufschlag #}
+                    <mt-number-field v-model="rule.minimumPriceSale" :digits="2" :min="0" :label="$tc('ld-mensura.calculation.customerGroups.minimum')" :help-text="$tc('ld-mensura.calculation.customerGroups.helpMinimum')" :placeholder="$tc('ld-mensura.calculation.customerGroups.placeholderMinimum')" :disabled="!canEditCustomerGroups || undefined" />
+                    <mt-button v-if="canEditCustomerGroups" size="small" variant="secondary" square :aria-label="$tc('ld-mensura.components.remove')" @click="calculation.customerGroups.remove(rule.id)">
                         <mt-icon name="regular-trash" size="14px" />
                     </mt-button>
                 </div>
-                <mt-button v-if="canEdit" size="small" variant="secondary" @click="addCustomerGroupRule">
+                <mt-button v-if="canEditCustomerGroups" size="small" variant="secondary" @click="addCustomerGroupRule">
                     <mt-icon name="regular-plus-circle" size="14px" /> {{ $tc('ld-mensura.calculation.customerGroups.add') }}
                 </mt-button>
             </mt-card>
@@ -314,7 +319,7 @@
                     :base-legacy-basis="calculation.tierBasis"
                     :show-purchase="showPurchase"
                     :rule="rule"
-                    :disabled="!canEdit"
+                    :disabled="!canEditCustomerGroups"
                 />
             </mt-card>
         </template>

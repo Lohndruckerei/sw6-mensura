@@ -626,7 +626,10 @@
                 "surcharge": "Aufschlag (%)",
                 "helpGroup": "Shopware-Kundengruppe, die den Aufschlag zahlt, z. B. „Gewerbe“. Wiederverkäufer brauchen keinen Eintrag.",
                 "helpSurcharge": "Prozent auf den VK, z. B. 12,5 – auch auf den Mindestpreis.",
-                "add": "Aufschlag hinzufügen"
+                "add": "Aufschlag hinzufügen",
+                "minimum": "Mindestpreis der Gruppe (€)",
+                "helpMinimum": "Eigener Mindestpreis je Position für diese Gruppe, netto, schon ihr Preis (der Aufschlag wirkt darauf nicht). Beispiel Wiederverkäufer: 16,09 € – greift, wenn der Preis der Ware darunter liegt; Pauschalen wie der Daten-Check kommen obendrauf. Leer = Mindestpreis von Material bzw. Kalkulation plus Aufschlag.",
+                "placeholderMinimum": "wie Kalkulation"
             },
             "tables": {
                 "infoTitle": "Preistabellen (Flyer, Broschüren)",
@@ -834,6 +837,7 @@
         },
         "groupTiers": {
             "card": "Preise je Kundengruppe",
+            "readOnly": "Nur ansehen: Zum Bearbeiten braucht deine Rolle die Rechte „Mensura · Kundengruppen-Aufschläge“ und „Bearbeiten“ (Einstellungen → Benutzer & Rechte).",
             "introMaterial": "Vorläufig: eigener VK je Einheit und eigene Staffel für einzelne Kundengruppen, z. B. Acryl 3 mm: Wiederverkäufer 49,30 €/m², Gewerbe 92,30 €/m² bei 1 m². Der %-Aufschlag der Gruppe wirkt auf diesen Anteil nicht noch einmal, auf Optionen, Rüstkosten und Logistik aber schon.",
             "introCalculation": "Vorläufig: eigene Staffel der Kalkulation für einzelne Kundengruppen; sie ersetzt für die Gruppe die Staffel im Reiter Preise. Mit „Preis je Einheit“ z. B. Gewerbe ab 1 m² 92,30 €/m² statt Wiederverkäufer 49,30 €/m²; auf diesen Satz wirkt der %-Aufschlag der Gruppe nicht noch einmal, auf Optionen, Rüstkosten und Logistik aber schon. Rabattstufen ändern nur den Prozentsatz, der Aufschlag wirkt dann.",
             "emptyTitle": "Keine eigenen Preise",

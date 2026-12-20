@@ -275,6 +275,10 @@ a.ldd-header__stat {
 }
 
 // Rohformate (Modul Teilung): Breite, Länge, Art (Rolle/Platte), Entfernen
+.lm-codes__row.lm-codes__row--groups {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+
 .lm-codes__row.lm-raw-formats__row {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 70px auto;
 }

@@ -117,8 +117,13 @@ export default {
             return this.acl.can('ld_mensura.purchase');
         },
 
+        /** Kundengruppen (KONZEPT 3b): sehen mit ld_mensura.viewer (T20-1), bearbeiten nur mit customer_groups */
+        canSeeCustomerGroups() {
+            return this.acl.can('ld_mensura.viewer');
+        },
+
         canEditCustomerGroups() {
-            return this.acl.can('ld_mensura.customer_groups');
+            return this.canEdit && this.acl.can('ld_mensura.customer_groups');
         },
 
         /** Logistikanteil (KONZEPT 3d.6): nur mit eigenem Recht, erst nach dem ersten Speichern. */
@@ -173,8 +178,8 @@ export default {
                 { name: 'prices', label: this.$tc('ld-mensura.calculation.detail.tabPrices'), icon: 'regular-euro' },
                 { name: 'materials', label: this.$tc('ld-mensura.areas.material.title'), icon: 'regular-layer-group', count: this.calculation?.materials?.length ?? 0, warn: noMaterial, warnText: this.$tc('ld-mensura.calculation.list.filterNoMaterial') },
                 { name: 'options', label: this.$tc('ld-mensura.areas.option.title'), icon: 'regular-sliders-v', count: this.offeredCount, warn: this.missingDefaults.length > 0, warnText: this.$tc('ld-mensura.calculation.warnings.noDefault', { groups: this.missingDefaults.map((group) => group.translated?.name).join(', ') }) },
-                // Kundengruppen-Aufschläge nur mit Recht ld_mensura.customer_groups (KONZEPT 3b)
-                ...(this.canEditCustomerGroups ? [{ name: 'customerGroups', label: this.$tc('ld-mensura.calculation.detail.tabCustomerGroups'), icon: 'regular-users', count: this.calculation?.customerGroups?.length ?? 0 }] : []),
+                // Kundengruppen-Aufschläge: sehen mit viewer, bearbeiten mit ld_mensura.customer_groups (KONZEPT 3b, T20-1)
+                ...(this.canSeeCustomerGroups ? [{ name: 'customerGroups', label: this.$tc('ld-mensura.calculation.detail.tabCustomerGroups'), icon: 'regular-users', count: this.calculation?.customerGroups?.length ?? 0 }] : []),
                 { name: 'priceTables', label: this.$tc('ld-mensura.calculation.detail.tabPriceTables'), icon: 'regular-list', count: this.calculation?.priceTables?.length ?? 0 },
                 ...(this.showLogistics ? [{ name: 'logistics', label: this.$tc('ld-mensura.logistics.tab'), icon: 'regular-truck' }] : []),
                 { name: 'test', label: this.$tc('ld-mensura.calculation.detail.tabTest'), icon: 'regular-play' },
@@ -444,7 +449,7 @@ export default {
 
         addCustomerGroupRule() {
             const rule = this.repositoryFactory.create('ld_mensura_customer_group_rule').create();
-            Object.assign(rule, { calculationId: this.calculation.id, customerGroupId: null, surchargePercent: 10 });
+            Object.assign(rule, { calculationId: this.calculation.id, customerGroupId: null, surchargePercent: 10, minimumPriceSale: null });
             this.calculation.customerGroups.add(rule);
         },
 
