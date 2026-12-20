@@ -4,160 +4,55 @@
   "title": "Mensura-Konfiguration einer Position",
   "description": "Was der Kunde gewählt hat. Frontend → Store-API (calculate, Warenkorb) und Payload `ldMensura` der Bestellposition. Enthält nie Preise.",
   "type": "object",
-  "required": [
-    "schema",
-    "productId",
-    "materialId",
-    "format",
-    "motifs",
-    "perMotif",
-    "options"
-  ],
+  "required": ["schema", "productId", "materialId", "format", "motifs", "perMotif", "options"],
   "additionalProperties": false,
   "properties": {
-    "schema": {
-      "const": 1,
-      "description": "Version dieses Schemas"
-    },
-    "productId": {
-      "$ref": "#/$defs/id"
-    },
-    "materialId": {
-      "$ref": "#/$defs/id"
-    },
-    "calculationId": {
-      "$ref": "#/$defs/id",
-      "description": "Kalkulation, nach der gerechnet wird (seit 20.12.2026, PT-1, optional). Legt immer der Server fest (Material bzw. Profil); eine mitgeschickte Angabe wird ignoriert und überschrieben. Mensura setzt sie in ldMensura:configurationChange (detail.configuration) und im Warenkorb-Payload ldMensura.configuration; Proba wählt damit das Prüfprofil (TargetResolver)."
-    },
+    "schema": { "const": 1, "description": "Version dieses Schemas" },
+    "productId": { "$ref": "#/$defs/id" },
+    "materialId": { "$ref": "#/$defs/id" },
+    "calculationId": { "$ref": "#/$defs/id", "description": "Kalkulation, nach der gerechnet wird (seit 20.12.2026, PT-1, optional). Legt immer der Server fest (Material bzw. Profil); eine mitgeschickte Angabe wird ignoriert und überschrieben. Mensura setzt sie in ldMensura:configurationChange (detail.configuration) und im Warenkorb-Payload ldMensura.configuration; Proba wählt damit das Prüfprofil (TargetResolver)." },
     "format": {
       "type": "object",
-      "required": [
-        "width",
-        "height"
-      ],
+      "required": ["width", "height"],
       "additionalProperties": false,
       "properties": {
-        "width": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "Endformat Breite in mm"
-        },
-        "height": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "Endformat Höhe in mm"
-        },
-        "formatValueId": {
-          "$ref": "#/$defs/id",
-          "description": "gewähltes Festformat: id des Werts der Optionsgruppe vom Typ format (configurator groups[].values[].id); fehlt = freies Format. Das Frontend setzt zusätzlich options[<Format-Gruppe>] auf den technischen Namen."
-        }
+        "width": { "type": "integer", "minimum": 1, "description": "Endformat Breite in mm" },
+        "height": { "type": "integer", "minimum": 1, "description": "Endformat Höhe in mm" },
+        "formatValueId": { "$ref": "#/$defs/id", "description": "gewähltes Festformat: id des Werts der Optionsgruppe vom Typ format (configurator groups[].values[].id); fehlt = freies Format. Das Frontend setzt zusätzlich options[<Format-Gruppe>] auf den technischen Namen." }
       }
     },
-    "motifs": {
-      "type": "integer",
-      "minimum": 1,
-      "description": "Anzahl Motive bzw. Sorten"
-    },
-    "perMotif": {
-      "type": "integer",
-      "minimum": 1,
-      "description": "Stück je Motiv (motifMode multiply) bzw. Gesamtmenge (split)"
-    },
+    "motifs": { "type": "integer", "minimum": 1, "description": "Anzahl Motive bzw. Sorten" },
+    "perMotif": { "type": "integer", "minimum": 1, "description": "Stück je Motiv (motifMode multiply) bzw. Gesamtmenge (split)" },
     "options": {
       "type": "object",
       "description": "Optionsgruppe (technischer Name) → gewählter Wert (technischer Name). Nur Gruppen aktiver Sets.",
-      "additionalProperties": {
-        "type": "string",
-        "minLength": 1
-      }
+      "additionalProperties": { "type": "string", "minLength": 1 }
     },
-    "deliveryValue": {
-      "type": "string",
-      "description": "technischer Name des Werts der Gruppe vom Typ delivery"
-    },
+    "deliveryValue": { "type": "string", "description": "technischer Name des Werts der Gruppe vom Typ delivery" },
     "panelization": {
       "type": "object",
       "additionalProperties": false,
       "description": "optional (Modul Teilung): Angaben des Kunden, wenn das Format in kein Rohformat des Materials passt. Welche Art der Teilung gilt, bestimmt der gewählte Wert der Gruppe mit visibleWhen = oversize (panelMode auto/custom/individual). Das Backend übernimmt nur Angaben, die zur Art passen, und gibt sie normalisiert zurück",
       "properties": {
-        "direction": {
-          "enum": [
-            "auto",
-            "vertical",
-            "horizontal"
-          ],
-          "description": "vertical = senkrechte Nähte (Bahnen nebeneinander), horizontal = waagerechte Nähte (übereinander), auto = geringster Verschnitt"
-        },
-        "panels": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 50,
-          "description": "Anzahl Bahnen (nur Teilung nach Kundenwunsch, panelMode custom)"
-        },
-        "overlap": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 500,
-          "description": "Überlappung benachbarter Bahnen in mm; fehlt = Vorgabe des Materials"
-        },
-        "comment": {
-          "type": "string",
-          "maxLength": 1000,
-          "description": "Beschreibung der Teilung (Pflicht bei individueller Teilung, panelMode individual; Prüfung durch Mitarbeiter)"
-        }
+        "direction": { "enum": ["auto", "vertical", "horizontal"], "description": "vertical = senkrechte Nähte (Bahnen nebeneinander), horizontal = waagerechte Nähte (übereinander), auto = geringster Verschnitt" },
+        "panels": { "type": "integer", "minimum": 1, "maximum": 50, "description": "Anzahl Bahnen (nur Teilung nach Kundenwunsch, panelMode custom)" },
+        "overlap": { "type": "integer", "minimum": 0, "maximum": 500, "description": "Überlappung benachbarter Bahnen in mm; fehlt = Vorgabe des Materials" },
+        "comment": { "type": "string", "maxLength": 1000, "description": "Beschreibung der Teilung (Pflicht bei individueller Teilung, panelMode individual; Prüfung durch Mitarbeiter)" }
       }
     },
-    "reference": {
-      "type": "string",
-      "maxLength": 255,
-      "description": "Referenz/Kostenstelle des Kunden je Position"
-    },
+    "reference": { "type": "string", "maxLength": 255, "description": "Referenz/Kostenstelle des Kunden je Position" },
     "repeatOf": {
       "type": "object",
       "description": "„Einstellungen wie Best.-Nr. …“ (N3, Vertrag 04.12.2026, erweitert 06.12.2026): genau eine Position einer früheren Bestellung desselben angemeldeten Kunden. Angabe entweder über lineItemId (Auswahl aus der Liste) oder über orderNumber + position (Eingabe von Hand, Anzeige „Best.-Nr. - Pos.“, z. B. „10362 - 1“). Optional; serverseitig geprüft, bei Fehler verworfen (Hinweis repeat.dropped), nie Bestellsperre. Preis bleibt unberührt; bei source = configurator dürfen Format, Material, Motive und Druckdaten völlig anders sein.",
-      "required": [
-        "source"
-      ],
-      "anyOf": [
-        {
-          "required": [
-            "lineItemId"
-          ]
-        },
-        {
-          "required": [
-            "orderNumber",
-            "position"
-          ]
-        }
-      ],
+      "required": ["source"],
+      "anyOf": [{ "required": ["lineItemId"] }, { "required": ["orderNumber", "position"] }],
       "additionalProperties": false,
       "properties": {
-        "lineItemId": {
-          "$ref": "#/$defs/id",
-          "description": "ID der Position (order_line_item.id) in der früheren Bestellung; maßgeblich, wenn angegeben. Fehlt sie, ermittelt der Server sie aus orderNumber + position und setzt sie"
-        },
-        "orderNumber": {
-          "type": "string",
-          "maxLength": 64,
-          "description": "Bestellnummer der früheren Bestellung; Eingabe von Hand zusammen mit position. Der Server prüft sie und setzt sie immer aus der Bestellung"
-        },
-        "position": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "Positionsnummer in der früheren Bestellung (order_line_item.position, 1 …, wie bei Proba, Ordo und Partnerportal); Eingabe von Hand zusammen mit orderNumber. Der Server setzt sie immer aus der Position"
-        },
-        "source": {
-          "enum": [
-            "configurator",
-            "reorder"
-          ],
-          "description": "configurator = Kunde hat im Konfigurator „gleiche Einstellungen wie …“ gewählt (Motiv/Material dürfen abweichen); reorder = „Nachbestellen“ im Partnerportal"
-        },
-        "filesReused": {
-          "type": "boolean",
-          "description": "true = Druckdaten der früheren Position unverändert übernommen: bei reorder mit reuseFiles, seit 20.12.2026 auch bei configurator, wenn der Kunde „Druckdaten übernehmen“ gewählt hat (F-5). Gilt nur bei ausdrücklich angegebener source configurator oder reorder; sonst false"
-        }
+        "lineItemId": { "$ref": "#/$defs/id", "description": "ID der Position (order_line_item.id) in der früheren Bestellung; maßgeblich, wenn angegeben. Fehlt sie, ermittelt der Server sie aus orderNumber + position und setzt sie" },
+        "orderNumber": { "type": "string", "maxLength": 64, "description": "Bestellnummer der früheren Bestellung; Eingabe von Hand zusammen mit position. Der Server prüft sie und setzt sie immer aus der Bestellung" },
+        "position": { "type": "integer", "minimum": 1, "description": "Positionsnummer in der früheren Bestellung (order_line_item.position, 1 …, wie bei Proba, Ordo und Partnerportal); Eingabe von Hand zusammen mit orderNumber. Der Server setzt sie immer aus der Position" },
+        "source": { "enum": ["configurator", "reorder"], "description": "configurator = Kunde hat im Konfigurator „gleiche Einstellungen wie …“ gewählt (Motiv/Material dürfen abweichen); reorder = „Nachbestellen“ im Partnerportal" },
+        "filesReused": { "type": "boolean", "description": "true = Druckdaten der früheren Position unverändert übernommen: bei reorder mit reuseFiles, seit 20.12.2026 auch bei configurator, wenn der Kunde „Druckdaten übernehmen“ gewählt hat (F-5). Gilt nur bei ausdrücklich angegebener source configurator oder reorder; sonst false" }
       }
     },
     "holes": {
@@ -165,48 +60,24 @@
       "description": "Bohrungen (I8, 05.12.2026), nur wenn ein Wert einer Gruppe vom Typ holes mit holePattern ≠ none gewählt ist; sonst ignoriert. Lage kommt aus dem gewählten Wert (holePattern).",
       "additionalProperties": false,
       "properties": {
-        "count": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "Bohrungen je Stück; nötig bei even und bei contour mit source manual; bei corners/top/bottom ignoriert (holeCount gilt)"
-        },
-        "source": {
-          "enum": [
-            "auto",
-            "manual"
-          ],
-          "description": "nur contour: auto = aus der Datei ermitteln (Proba), manual = Kunde gibt count an. Standard manual"
-        },
-        "diameterMm": {
-          "type": "number",
-          "description": "gewählter oder freier Durchmesser; fehlt = defaultDiameterMm"
-        },
-        "edgeMm": {
-          "type": "number",
-          "description": "Randabstand; fehlt = max(Vorgabe edgeMm, edgeMinFactor × Durchmesser), z. B. Ø 8 → 16 mm (seit 05.12.2026); nicht bei contour"
-        }
+        "count": { "type": "integer", "minimum": 1, "description": "Bohrungen je Stück; nötig bei even und bei contour mit source manual; bei corners/top/bottom ignoriert (holeCount gilt)" },
+        "source": { "enum": ["auto", "manual"], "description": "nur contour: auto = aus der Datei ermitteln (Proba), manual = Kunde gibt count an. Standard manual" },
+        "diameterMm": { "type": "number", "description": "gewählter oder freier Durchmesser; fehlt = defaultDiameterMm" },
+        "edgeMm": { "type": "number", "description": "Randabstand; fehlt = max(Vorgabe edgeMm, edgeMinFactor × Durchmesser), z. B. Ø 8 → 16 mm (seit 05.12.2026); nicht bei contour" }
       }
     },
     "inputs": {
       "type": "object",
       "description": "optional (Vertrag freie Eingabe): Optionsgruppe → eingegebener Text zum gewählten Wert mit values[].input. Andere Gruppen werden ignoriert und fallen weg",
-      "additionalProperties": {
-        "type": "string",
-        "maxLength": 200
-      }
+      "additionalProperties": { "type": "string", "maxLength": 200 }
     },
     "artwork": {
       "type": "array",
       "description": "reserviert für Druckdaten (Prüf-Plugin); je Motiv eine oder mehrere Dateien",
-      "items": {
-        "type": "object"
-      }
+      "items": { "type": "object" }
     }
   },
   "$defs": {
-    "id": {
-      "type": "string",
-      "pattern": "^[0-9a-f]{32}$"
-    }
+    "id": { "type": "string", "pattern": "^[0-9a-f]{32}$" }
   }
 }
