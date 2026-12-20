@@ -626,7 +626,10 @@
                 "surcharge": "Surcharge (%)",
                 "helpGroup": "Shopware customer group paying the surcharge, e.g. “Business”. Resellers need no entry.",
                 "helpSurcharge": "Percent on the sale price, e.g. 12.5 – also on the minimum price.",
-                "add": "Add surcharge"
+                "add": "Add surcharge",
+                "minimum": "Minimum price of the group (€)",
+                "helpMinimum": "Own minimum price per line item for this group, net, already its price (the surcharge does not apply to it). Example resellers: €16.09 – applies when the price of the goods is lower; flat fees such as the data check are added on top. Empty = minimum price of material or calculation plus surcharge.",
+                "placeholderMinimum": "as calculation"
             },
             "tables": {
                 "infoTitle": "Price tables (flyers, brochures)",
@@ -834,6 +837,7 @@
         },
         "groupTiers": {
             "card": "Prices per customer group",
+            "readOnly": "View only: to edit, your role needs the permissions “Mensura · Customer group surcharges” and “Edit” (Settings → Users & permissions).",
             "introMaterial": "Provisional: own sale price per unit and own tiers for single customer groups, e.g. acrylic 3 mm: resellers €49.30/m², trade €92.30/m² at 1 m². The group's % surcharge does not apply to this share again, but still applies to options, setup costs and logistics.",
             "introCalculation": "Provisional: own calculation tiers for single customer groups; for the group they replace the tiers on the Prices tab. With “price per unit”, e.g. trade from 1 m² €92.30/m² instead of resellers €49.30/m²; the group's % surcharge does not apply to this rate again, but still applies to options, setup costs and logistics. Discount steps only change the percentage, the surcharge then applies.",
             "emptyTitle": "No own prices",

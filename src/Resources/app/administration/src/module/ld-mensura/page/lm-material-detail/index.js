@@ -76,9 +76,13 @@ export default {
             return !!this.materialId && this.acl.can('ld_mensura.logistics');
         },
 
-        /** Gruppenstaffel (KONZEPT 2c): gleiche Rechte wie der Kundengruppen-Aufschlag */
+        /** Gruppenstaffel (KONZEPT 2c): sehen mit ld_mensura.viewer (T20-1), bearbeiten nur mit customer_groups */
         canSeeCustomerGroups() {
-            return this.acl.can('ld_mensura.customer_groups');
+            return this.acl.can('ld_mensura.viewer');
+        },
+
+        canEditCustomerGroups() {
+            return this.canEdit && this.acl.can('ld_mensura.customer_groups');
         },
 
         /** Konfigurator-Darstellung je Material (KONZEPT 3c): geht vor Produktprofil und Plugin-Einstellung; leer = erben. */
