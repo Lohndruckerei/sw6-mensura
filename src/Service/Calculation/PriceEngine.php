@@ -24,7 +24,10 @@ use Lohndruckerei\Mensura\Service\Repeat\RepeatOf;
  *   Zwischensumme = Stückpreis × Menge + Motive × Σ per_motif + Einrichtepauschale + Σ per_order
  *                   × (1 − Staffelrabatt) × (1 + Σ percent) × (1 + Aufschlag Produktprofil)    [Aufschlag nur VK]
  *   Logistik      = Σ Logistikanteile der wirksamen Regeln (KONZEPT 3d, nur VK, unsichtbar)
- *   Gesamt        = max(Mindestpreis, Zwischensumme + Logistik) × (1 + Kundengruppen-Aufschlag) → gerundet  [Kundengruppe nur VK]
+ *   Pauschalen    = Σ per_order × dieselben Faktoren (Staffelrabatt, percent, Profil-Aufschlag)
+ *   Gesamt        = (max(Mindestpreis, Zwischensumme + Logistik − Pauschalen) + Pauschalen) × (1 + Kundengruppen-Aufschlag)
+ *                   → gerundet  [Kundengruppe nur VK; Pauschalen nach dem Mindestpreis nur VK, EK wie bisher darin]
+ *   Mindestpreis  = VK: Regel der Kundengruppe (schon Gruppenpreis), sonst Material bzw. Kalkulation; mindestens Profil
  */
 final class PriceEngine
 {
@@ -1387,6 +1390,9 @@ final class PriceEngine
             $surcharge = (float) ($profile['surchargePercent'] ?? 0) + $config->profileMaterialSurcharge;
             $subtotal *= 1 + $surcharge / 100;
         }
+        // Pauschalen je Position (per_order, z. B. Daten-Check) mit denselben Faktoren wie in der Zwischensumme; beim VK
+        // kommen sie nach dem Mindestpreis dazu (Vertrag 20.12.2026, A3), beim EK bleiben sie wie bisher darin
+        $orderFlat = $side === 'sale' ? $sum('per_order') * (1 - $discount / 100) * (1 + $percent / 100) * (1 + $surcharge / 100) : 0.0;
 
         // Logistikanteil (KONZEPT 3d): nur VK, nach Profil-Aufschlag, vor Mindestpreis; unsichtbar für den Kunden
         $logisticsLines = [];
@@ -1423,15 +1429,24 @@ final class PriceEngine
         $goodsSubtotal = $subtotal;
         $subtotal += $logisticsAmount;
 
+        $minimumSource = 'base';
         if ($side === 'sale') {
-            $minimum = max((float) ($material['minimumPriceSale'] ?? $calculation['minimumPriceSale'] ?? 0), (float) ($profile['minimumPriceSale'] ?? 0));
+            $baseMinimum = (float) ($material['minimumPriceSale'] ?? $calculation['minimumPriceSale'] ?? 0);
+            if (($groupRule['minimumPriceSale'] ?? null) !== null) {
+                // Mindestpreis der Kundengruppe ist schon ihr Preis: vorab durch den Gruppenfaktor teilen, der Aufschlag
+                // am Ende hebt das genau auf (wie beim Gruppensatz, KONZEPT 2c)
+                $baseMinimum = $groupFactor > 0 ? (float) $groupRule['minimumPriceSale'] / $groupFactor : (float) $groupRule['minimumPriceSale'];
+                $minimumSource = 'customerGroup';
+            }
+            $minimum = max($baseMinimum, (float) ($profile['minimumPriceSale'] ?? 0));
         } else {
             $minimum = (float) ($material['minimumPricePurchase'] ?? $calculation['minimumPricePurchase'] ?? 0);
         }
-        $minimumApplied = $minimum > $subtotal + 1e-9;
-        $total = max($minimum, $subtotal);
-        // greift der Mindestpreis, steckt der Logistikanteil anteilig darin
-        $logisticsInTotal = $subtotal > 0 ? $total * $logisticsAmount / $subtotal : 0.0;
+        $goods = $subtotal - $orderFlat;
+        $minimumApplied = $minimum > $goods + 1e-9;
+        $total = max($minimum, $goods) + $orderFlat;
+        // greift der Mindestpreis, steckt der Logistikanteil anteilig darin (Pauschalen liegen außerhalb)
+        $logisticsInTotal = $goods > 0 ? max($minimum, $goods) * $logisticsAmount / $goods : 0.0;
 
         $customerGroupPercent = 0.0;
         $rounding = null;
@@ -1440,16 +1455,19 @@ final class PriceEngine
             $rounding = $groupRule['priceRounding'] ?? (isset($calculation['priceRounding']) ? (float) $calculation['priceRounding'] : null);
             $total *= 1 + $customerGroupPercent / 100;
             $minimum *= 1 + $customerGroupPercent / 100;
+            $orderFlat *= 1 + $customerGroupPercent / 100;
             $logisticsInTotal *= 1 + $customerGroupPercent / 100;
         }
         // Basiswährung → Währung des Verkaufskanals (beide Seiten, damit Deckungsbeitrag in einer Währung bleibt)
         $total *= $context->currencyFactor;
         $minimum *= $context->currencyFactor;
+        $orderFlat *= $context->currencyFactor;
         $total = self::roundPrice($total, $rounding);
-        if ($minimumApplied && $rounding !== null && $rounding > 0 && $total + 0.005 < round($minimum, 2)) {
-            // Endpreis-Rundung (z. B. auf ganze Euro) darf nicht unter den Mindestpreis führen: auf den nächsten
+        $floor = round($minimum + $orderFlat, 2);
+        if ($minimumApplied && $rounding !== null && $rounding > 0 && $total + 0.005 < $floor) {
+            // Endpreis-Rundung (z. B. auf ganze Euro) darf nicht unter Mindestpreis + Pauschalen führen: auf den nächsten
             // Rundungsschritt aufrunden (die normale Cent-Rundung des Mindestpreises selbst bleibt)
-            $total = round(ceil(round($minimum, 2) / $rounding - 1e-9) * $rounding, 2);
+            $total = round(ceil($floor / $rounding - 1e-9) * $rounding, 2);
         }
         // Gesamtpreis bleibt exakt (Entscheidung 09.11.2026): kein „Stückpreis auf Cent × Menge“, weil das große Auflagen
         // mit kleinen Stückpreisen spürbar verteuert (300 Flyer 35,00 € → 36,00 €); der Stückpreis ist nur Anzeige
@@ -1499,7 +1517,9 @@ final class PriceEngine
                 ['key' => 'percent', 'amount' => $percent],
                 ['key' => 'profileSurchargePercent', 'amount' => $surcharge],
                 ['key' => 'subtotal', 'amount' => round($subtotal, 6)],
+                ['key' => 'orderFlat', 'amount' => round($orderFlat, 6)],
                 ['key' => 'minimum', 'amount' => $minimum],
+                ['key' => 'minimumSource', 'source' => $minimumSource],
                 ['key' => 'customerGroupPercent', 'amount' => $customerGroupPercent],
             ], $side === 'sale' ? [$tierInfo] : []),
         ];

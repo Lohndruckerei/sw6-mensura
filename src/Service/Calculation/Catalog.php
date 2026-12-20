@@ -259,8 +259,9 @@ final class Catalog
 
     /**
      * Kundengruppen-Aufschlag: Regel der Kalkulation vor globaler Regel. Ohne Regel 0 % (Basis-VK = Wiederverkäufer).
+     * `minimumPriceSale`: eigener VK-Mindestpreis der Gruppe (Vertrag 20.12.2026), null = Material bzw. Kalkulation.
      *
-     * @return array{surchargePercent: float, priceRounding: float|null}
+     * @return array{surchargePercent: float, priceRounding: float|null, minimumPriceSale: float|null}
      */
     public function customerGroupRule(string $calculationId, ?string $customerGroupId): array
     {
@@ -270,7 +271,11 @@ final class Catalog
                 continue;
             }
             if (($rule['calculationId'] ?? null) === $calculationId) {
-                return ['surchargePercent' => (float) $rule['surchargePercent'], 'priceRounding' => isset($rule['priceRounding']) ? (float) $rule['priceRounding'] : null];
+                return [
+                    'surchargePercent' => (float) $rule['surchargePercent'],
+                    'priceRounding' => isset($rule['priceRounding']) ? (float) $rule['priceRounding'] : null,
+                    'minimumPriceSale' => isset($rule['minimumPriceSale']) ? (float) $rule['minimumPriceSale'] : null,
+                ];
             }
             if (($rule['calculationId'] ?? null) === null) {
                 $global = $rule;
@@ -280,6 +285,7 @@ final class Catalog
         return [
             'surchargePercent' => (float) ($global['surchargePercent'] ?? 0),
             'priceRounding' => isset($global['priceRounding']) ? (float) $global['priceRounding'] : null,
+            'minimumPriceSale' => isset($global['minimumPriceSale']) ? (float) $global['minimumPriceSale'] : null,
         ];
     }
 

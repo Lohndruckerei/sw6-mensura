@@ -276,7 +276,7 @@ class CatalogLoader
 
         $rules = [];
         foreach ($this->registry->getRepository('ld_mensura_customer_group_rule')->search(new Criteria(), $context)->getEntities() as $rule) {
-            $rules[] = $this->fields($rule, ['calculationId', 'customerGroupId', 'surchargePercent', 'priceRounding']);
+            $rules[] = $this->fields($rule, ['calculationId', 'customerGroupId', 'surchargePercent', 'priceRounding', 'minimumPriceSale']);
         }
 
         // Eigene VK-Staffeln je Kundengruppe (KONZEPT 2c) der beteiligten Materialien und Kalkulationen; im

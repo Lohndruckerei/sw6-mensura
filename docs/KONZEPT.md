@@ -145,6 +145,12 @@ damit der Preis für jeden Admin-Benutzer gleich ist, wie bei der Logistik.
   nicht noch einmal.
 - **Übrige Anteile wie bisher:** Optionen, Preisanteile, Rüstkosten, Logistikanteil und Mindestpreis bekommen den
   %-Aufschlag wie bisher.
+- **Mindestpreis je Kundengruppe (20.12.2026, A3):** Die Kundengruppen-Regel (`ld_mensura_customer_group_rule`, je
+  Kalkulation oder global) hat optional `minimumPriceSale`. Gesetzt ersetzt er den Mindestpreis von Material bzw.
+  Kalkulation für die Gruppe und ist schon ihr Preis, der %-Aufschlag wirkt darauf nicht. Gewählt statt „Rabatt der
+  Gruppe auf den Mindestpreis“, weil die Gruppen hier keinen einheitlichen Rabatt haben (Gewerbe läuft über eigene
+  Staffeln, Wiederverkäufer ist die Basis) und ein %-Satz alle Optionsaufpreise mitverändern würde. Beispiel Alu:
+  Kalkulation 17,00 € (Gewerbe/Gast), Regel Wiederverkäufer 16,09 €.
 - **Rabattstufen:** Eine Gruppenstaffel aus Rabattstufen (`discount`) ändert nur den Prozentsatz. Der Satz bleibt dann
   Basis-VK, der Aufschlag wirkt.
 - **Bestpreis:** Die Bestpreis-Schwellen nehmen die Gruppenstaffel.
@@ -494,8 +500,8 @@ Vorschläge (Probelauf ist Standard) und schreiben nur mit `--anwenden`, und dan
 - Ziel wie in der Engine: Material mit eigenem Mindest-EK/-VK, sonst Kalkulation (`MinimumPriceProposal`).
 - `bin/console ld-mensura:minimum-prices [--anwenden] [--tsv=datei]`. Testshop 09.12.2026: 50 Vorschläge (45 Kalkulationen,
   5 cd-banner-Materialien), z. B. aluverbund 12,50 → 17,86, cd-kaschiert 20,00 → 21,43, folie 8,00 → 17,00. Nicht übernommen.
-- Offen: Der Daten-Check (4,90 € je Position) zählt in der Engine heute zur Zwischensumme, also innerhalb des Mindestpreises.
-  Im Altshop kommt er obendrauf (17,00 + 4,90 = 21,90). Frage im Fragenkatalog.
+- Erledigt (Vertrag 20.12.2026, A3): Pauschalen je Position (`per_order`, z. B. Daten-Check 4,90 €) kommen beim VK nach dem
+  Mindestpreis dazu wie im Altshop (17,00 + 4,90 = 21,90); beim EK bleiben sie im Mindestpreis.
 
 **Punkt 7, Optionen je m² statt pauschal:**
 - Prüfung (`OptionAreaPriceAudit`) je Zuordnung Kalkulation × Wert (× Material):
@@ -1235,7 +1241,8 @@ Stückpreis     = Satz/m² × Fläche + Grundpreis/Stk + Σ per_piece + Umfang �
 Zwischensumme  = Stückpreis × Menge + Motive × (Grundpreis/Motiv + Σ per_motif) + Rüstkosten + Σ per_order
 Zwischensumme  = Zwischensumme × (1 − Staffelrabatt) × (1 + Σ percent) × (1 + Preisfaktor)
 Logistik       = Σ Logistikanteile (nur VK, 3d.2)                                   (geplant, 3d)
-Gesamt         = runden(max(Mindestpreis, Zwischensumme + Logistik))
+Pauschalen     = Σ per_order × dieselben Faktoren (nur VK, Vertrag 20.12.2026)
+Gesamt         = runden(max(Mindestpreis, Zwischensumme + Logistik − Pauschalen) + Pauschalen)
 ```
 
 Die Engine rechnet dieselbe Formel zweimal – mit VK-Werten (Kundenpreis) und mit EK-Werten
@@ -1255,7 +1262,7 @@ kommen aus Material, Kalkulation und den gewählten Optionswerten, jeweils nach 
 | „ab“-Preis | `fromPricePerSqm` = (Materialpreis + Preisanteile je m² aus Kalkulation, Material, Produktprofil) × (1 + Profil-Aufschlag % + Profil-Material-Aufschlag %) × (1 + Kundengruppen-Aufschlag %), ohne Optionen, Staffeln und Mindestpreis; mit Gruppenstaffel am Material ersetzt deren VK je Einheit den Materialpreis, ohne doppelten Aufschlag (2c) |
 | `base_area` | Optionswert ersetzt den Materialpreis je m² samt Material-Staffel (Sticker-Zuschnitt) |
 | Preistabelle | spezifischste passende Tabelle (alle Schlüsselwerte gewählt; mehr Schlüssel und Material vor ohne); Zeile mit größter Auflage ≤ Menge (darunter die erste); `total` wird auf den Stück-Preis der Zeile umgerechnet. Hat die Kalkulation Tabellen, aber keine passt → `price.not_available` |
-| Aufschläge VK | Produktprofil (% + je Material %) vor dem Mindestpreis; Mindestpreis = max(Material bzw. Kalkulation, Profil); **Kundengruppen-Aufschlag nach dem Mindestpreis** (auch der Mindestpreis steigt), danach Rundung (Regel der Kundengruppe vor Kalkulation, sonst Cent). Ein Satz aus einer Gruppenstaffel ist davon ausgenommen (2c) |
+| Aufschläge VK | Produktprofil (% + je Material %) vor dem Mindestpreis; Mindestpreis = max(Material bzw. Kalkulation, Profil), beim VK ohne Pauschalen je Position (die kommen danach dazu); hat die Kundengruppen-Regel einen eigenen `minimumPriceSale`, ersetzt er Material/Kalkulation und ist schon Gruppenpreis (ohne Aufschlag, Vertrag 20.12.2026); **Kundengruppen-Aufschlag nach dem Mindestpreis** (auch der Mindestpreis steigt), danach Rundung (Regel der Kundengruppe vor Kalkulation, sonst Cent). Ein Satz aus einer Gruppenstaffel ist davon ausgenommen (2c) |
 | Bestpreisregel | Schwellen aus Staffeln (Basis Menge oder Gesamtfläche) und Preistabellen; kostet eine größere Menge weniger: `hint` → Hinweis `price.best_price` mit `fix: {perMotif}`, `apply` → günstigerer Preis gilt (`price.best_price_applied`) |
 | Lieferzeit | Gruppe vom Typ `delivery`, Wert mit Werktagen und `availability` `{maxQuantity, maxArea, materialIds}`; Termin ab heute bzw. nach Annahmeschluss/an freien Tagen ab dem nächsten Arbeitstag |
 
