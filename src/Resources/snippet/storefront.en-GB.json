@@ -319,6 +319,14 @@
       "input": {
         "required": "(required)",
         "optional": "(optional)"
+      },
+      "adopt": {
+        "title": "Use the format of your file?",
+        "pending": "Calculating the price for %format% …",
+        "text": "New format: %format% (currently %from%). New price: %price% (currently %before%).",
+        "textNoPrice": "New format: %format% (currently %from%). New price: %price%.",
+        "yes": "Use format",
+        "no": "Keep format"
       }
     },
     "lineItem": {

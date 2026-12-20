@@ -319,6 +319,14 @@
       "input": {
         "required": "(Pflichtfeld)",
         "optional": "(freiwillig)"
+      },
+      "adopt": {
+        "title": "Format aus Ihrer Datei übernehmen?",
+        "pending": "Preis für %format% wird berechnet …",
+        "text": "Neues Format: %format% (bisher %from%). Neuer Preis: %price% (bisher %before%).",
+        "textNoPrice": "Neues Format: %format% (bisher %from%). Neuer Preis: %price%.",
+        "yes": "Übernehmen",
+        "no": "Format behalten"
       }
     },
     "lineItem": {
