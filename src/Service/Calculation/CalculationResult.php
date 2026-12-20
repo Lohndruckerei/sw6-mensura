@@ -22,6 +22,8 @@ final class CalculationResult
     private ?array $matrix = null;
     /** @var array<string, mixed>|null Preise je Kachel (Alternatives, nur auf Anfrage) */
     private ?array $alternatives = null;
+    /** @var array<string, mixed>|null nächster Annahmeschluss (F3) */
+    private ?array $orderDeadline = null;
 
     public function __construct(
         private readonly NormalizedConfiguration $configuration,
@@ -44,6 +46,12 @@ final class CalculationResult
     public function setDelivery(array $delivery): void
     {
         $this->delivery = $delivery;
+    }
+
+    /** @param array<string, mixed>|null $orderDeadline */
+    public function setOrderDeadline(?array $orderDeadline): void
+    {
+        $this->orderDeadline = $orderDeadline;
     }
 
     /** @param list<array<string, mixed>> $matrix */
@@ -264,6 +272,10 @@ final class CalculationResult
                 'minimumApplied' => (bool) $this->sale['minimumApplied'],
                 'currency' => $this->context->currency,
             ];
+            $response['priceComposition'] = $this->priceComposition($total);
+        }
+        if ($this->orderDeadline !== null) {
+            $response['orderDeadline'] = $this->orderDeadline;
         }
         if ($config->panelization !== null) {
             // Modul Teilung: ob geteilt wird und wie (Plan in mm für die Vorschau), ohne Preise
@@ -284,6 +296,34 @@ final class CalculationResult
         }
 
         return $response;
+    }
+
+    /**
+     * Preisaufbau für den Kunden (F4, Vertrag 20.12.2026): Pauschalen je Position einzeln, der Rest ist Ware.
+     * goods + Σ flats = total auf den Cent; eine Endpreis-Rundung steckt in goods. Kein EK, keine internen Anteile.
+     *
+     * @return array{goods: float, flats: list<array{group: string|null, value: string|null, label: string|null, amount: float}>}
+     */
+    private function priceComposition(float $total): array
+    {
+        $flats = [];
+        foreach (\is_array($this->sale['orderFlats'] ?? null) ? $this->sale['orderFlats'] : [] as $flat) {
+            $amount = round((float) $flat['amount'], 2);
+            if (abs($amount) < 0.005) {
+                continue;
+            }
+            $value = $flat['valueId'] !== null ? $this->catalog->value($flat['valueId']) : null;
+            $group = $value !== null ? $this->catalog->group($value['optionGroupId'] ?? null) : null;
+            $flats[] = [
+                'group' => $group !== null ? (string) $group['technicalName'] : null,
+                'value' => $value !== null ? (string) $value['technicalName'] : null,
+                'label' => $value !== null && \is_string($value['name'] ?? null) && $value['name'] !== '' ? $value['name'] : null,
+                'amount' => $amount,
+            ];
+        }
+        $goods = round($total - array_sum(array_column($flats, 'amount')), 2);
+
+        return ['goods' => $goods, 'flats' => $flats];
     }
 
     /**

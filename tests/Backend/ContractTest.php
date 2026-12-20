@@ -24,7 +24,7 @@ final class ContractTest extends TestCase
     private const BUILD = __DIR__ . '/../../build/contract';
 
     /** Felder, die das Backend zusätzlich liefern darf, wenn ein Beispielfall sie nicht vorgibt. */
-    private const OPTIONAL = ['delivery', 'matrix', 'alternatives'];
+    private const OPTIONAL = ['delivery', 'matrix', 'alternatives', 'priceComposition', 'orderDeadline'];
 
     /** @return iterable<string, array{string}> */
     public static function calculateFixtures(): iterable
