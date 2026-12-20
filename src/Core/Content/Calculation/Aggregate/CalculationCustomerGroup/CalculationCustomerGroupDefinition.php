@@ -18,7 +18,7 @@ use Shopware\Core\Framework\DataAbstractionLayer\FieldCollection;
 /**
  * VK-Aufschlag je Kundengruppe. Basis-VK = Wiederverkäufer (kein Eintrag nötig).
  * `calculationId` leer = Vorgabe für alle Kalkulationen; ein Eintrag je Kalkulation überschreibt sie.
- * Beispiel: Gewerbe +12,5 %. Uneingeloggte Besucher erhalten die Standard-Kundengruppe des Verkaufskanals.
+ * Beispiel: Gewerbe +12,5 %. Optional eigener VK-Mindestpreis der Gruppe (`minimumPriceSale`, Vertrag 20.12.2026). Uneingeloggte Besucher erhalten die Standard-Kundengruppe des Verkaufskanals.
  */
 class CalculationCustomerGroupDefinition extends EntityDefinition
 {
@@ -47,6 +47,8 @@ class CalculationCustomerGroupDefinition extends EntityDefinition
             (new FkField('customer_group_id', 'customerGroupId', CustomerGroupDefinition::class))->addFlags(new Required()),
             (new FloatField('surcharge_percent', 'surchargePercent'))->addFlags(new Required()),
             new FloatField('price_rounding', 'priceRounding'),
+            // eigener VK-Mindestpreis der Gruppe (netto, schon Gruppenpreis, ohne %-Aufschlag); null = Material/Kalkulation
+            new FloatField('minimum_price_sale', 'minimumPriceSale'),
 
             new ManyToOneAssociationField('calculation', 'calculation_id', CalculationDefinition::class, 'id', false),
             new ManyToOneAssociationField('customerGroup', 'customer_group_id', CustomerGroupDefinition::class, 'id', false),

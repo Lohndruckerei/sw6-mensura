@@ -16,6 +16,7 @@ class CalculationCustomerGroupEntity extends Entity
     protected string $customerGroupId;
     protected float $surchargePercent;
     protected ?float $priceRounding = null;
+    protected ?float $minimumPriceSale = null;
     protected ?CustomerGroupEntity $customerGroup = null;
     protected ?\Lohndruckerei\Mensura\Core\Content\Calculation\CalculationEntity $calculation = null;
 
@@ -57,6 +58,16 @@ class CalculationCustomerGroupEntity extends Entity
     public function setPriceRounding(?float $priceRounding): void
     {
         $this->priceRounding = $priceRounding;
+    }
+
+    public function getMinimumPriceSale(): ?float
+    {
+        return $this->minimumPriceSale;
+    }
+
+    public function setMinimumPriceSale(?float $minimumPriceSale): void
+    {
+        $this->minimumPriceSale = $minimumPriceSale;
     }
 
     public function getCustomerGroup(): ?CustomerGroupEntity
