@@ -63,6 +63,16 @@ final class RepeatOfTest extends TestCase
         self::assertFalse($repeat['filesReused'] ?? null);
     }
 
+    public function testFilesReusedWithConfiguratorSource(): void
+    {
+        $repeat = $this->calculate(['lineItemId' => self::LINE_MENSURA, 'source' => 'configurator', 'filesReused' => true], self::CUSTOMER)->getConfiguration()->repeatOf;
+        self::assertSame('configurator', $repeat['source'] ?? null);
+        self::assertTrue($repeat['filesReused'] ?? null, 'F-5: Konfigurator darf die Druckdaten übernehmen');
+
+        $repeat = $this->calculate(['lineItemId' => self::LINE_MENSURA, 'source' => 'configurator', 'filesReused' => 'ja'], self::CUSTOMER)->getConfiguration()->repeatOf;
+        self::assertFalse($repeat['filesReused'] ?? null, 'nur echtes true zählt');
+    }
+
     public function testNotFound(): void
     {
         foreach ([
