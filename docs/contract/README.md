@@ -261,9 +261,9 @@ Wie im Altshop (Benutzer 20.12.2026, `fragenkatalog/LIVE-ARTIKEL.md` A3). Nur Re
 bleiben unverändert, es kommt nichts hinzu und nichts fällt weg.
 
 - **Pauschalen je Position obendrauf (nur VK):** Der VK-Mindestpreis gilt für die Ware (Material, Optionen je m²/Stück/Motiv,
-  Rüstkosten, Logistikanteil). Preisanteile vom Typ `per_order` (z. B. Daten-Check 4,90 €) kommen nach dem Mindestpreis
+  Rüstkosten). Preisanteile vom Typ `per_order` (z. B. Daten-Check 4,90 €) kommen nach dem Mindestpreis
   dazu, mit denselben Faktoren wie bisher (Staffelrabatt, `percent`, Profil-Aufschlag, Kundengruppen-Aufschlag):
-  `Gesamt = max(Mindestpreis, Zwischensumme + Logistik − Pauschalen) + Pauschalen`. Greift der Mindestpreis nicht,
+  `Gesamt = max(Mindestpreis, Ware) + Pauschalen` (Ware = Zwischensumme ohne Pauschalen). Greift der Mindestpreis nicht,
   ändert sich kein Preis. Beispiel Alu 3 mm 100 × 100 mit Daten-Check, Mindestpreis 17,00 €: 17,00 + 4,90 = 21,90 €
   (bisher 17,00 €). Der EK-Mindestpreis rechnet wie bisher (Pauschalen darin).
 - `price.minimumApplied` und der Hinweis `price.minimum_applied` (Betrag = Mindestpreis ohne Pauschalen) bleiben, wie sie
