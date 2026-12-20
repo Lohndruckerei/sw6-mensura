@@ -51,7 +51,7 @@
         "orderNumber": { "type": "string", "maxLength": 64, "description": "Bestellnummer der früheren Bestellung; Eingabe von Hand zusammen mit position. Der Server prüft sie und setzt sie immer aus der Bestellung" },
         "position": { "type": "integer", "minimum": 1, "description": "Positionsnummer in der früheren Bestellung (order_line_item.position, 1 …, wie bei Proba, Ordo und Partnerportal); Eingabe von Hand zusammen mit orderNumber. Der Server setzt sie immer aus der Position" },
         "source": { "enum": ["configurator", "reorder"], "description": "configurator = Kunde hat im Konfigurator „gleiche Einstellungen wie …“ gewählt (Motiv/Material dürfen abweichen); reorder = „Nachbestellen“ im Partnerportal" },
-        "filesReused": { "type": "boolean", "description": "true = Druckdaten der früheren Position unverändert übernommen (nur bei reorder mit reuseFiles); sonst false" }
+        "filesReused": { "type": "boolean", "description": "true = Druckdaten der früheren Position unverändert übernommen: bei reorder mit reuseFiles, seit 20.12.2026 auch bei configurator, wenn der Kunde „Druckdaten übernehmen“ gewählt hat (F-5). Gilt nur bei ausdrücklich angegebener source configurator oder reorder; sonst false" }
       }
     },
     "holes": {
