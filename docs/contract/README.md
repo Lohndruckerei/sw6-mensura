@@ -125,8 +125,9 @@ Beispiel `fixtures/payload/repeat-of.example.json`.
 - `calculate`, `cart/add` und jede Warenkorbberechnung prüfen `configuration.repeatOf` für den **angemeldeten** Kunden:
   über `lineItemId` (maßgeblich) oder `orderNumber` + `position` (`order_line_item.position`, Live-Version, nur oberste
   Ebene). Gültig → `configuration.repeatOf` in der Antwort und `ldMensura.repeatOf` im Payload tragen
-  `{lineItemId, orderNumber, position, source, filesReused}`, alle vom Server gesetzt (`filesReused` nur bei `reorder`,
-  unbekannte `source` gilt als `configurator`). Sonst fehlt das Feld in beiden, dazu der Hinweis unten. Nie Fehler, nie
+  `{lineItemId, orderNumber, position, source, filesReused}`, alle vom Server gesetzt (`filesReused` bei `reorder` und seit
+  20.12.2026 auch bei `configurator`, jeweils nur mit Eingabe `filesReused: true`; unbekannte `source` gilt als `configurator`
+  mit `filesReused: false`). Sonst fehlt das Feld in beiden, dazu der Hinweis unten. Nie Fehler, nie
   Einfluss auf Preis oder Bestellbarkeit.
 - Liste früherer Positionen: `GET /store-api/ld-mensura/repeat/positions` (Storefront `GET /ld-mensura/repeat/positions`),
   Antwort `schema/repeat-positions.schema.json`, Beispiele in `fixtures/repeat/`. Paging mit `limit` (≤ 50) und `page`;

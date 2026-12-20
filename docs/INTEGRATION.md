@@ -143,7 +143,7 @@ Kunde ─► Mensura-Konfigurator ─► Warenkorb (Produktposition + Konfigurat
   | `lineItemId` | id (32 hex), Pflicht | `order_line_item.id` der früheren Position, maßgeblich |
   | `orderNumber` | string | Bestellnummer der früheren Bestellung; setzt der Server aus der Bestellung (Eingabe wird nur angezeigt) |
   | `source` | `"configurator"` \| `"reorder"`, Pflicht | `configurator` = Kunde wählt im Konfigurator „gleiche Einstellungen wie …“; `reorder` = „Nachbestellen“ im Partnerportal (unveränderte Nachproduktion) |
-  | `filesReused` | bool | `true` = Druckdaten der früheren Position unverändert übernommen (nur `reorder` mit `reuseFiles`), sonst `false` |
+  | `filesReused` | bool | `true` = Druckdaten der früheren Position unverändert übernommen (`reorder` mit `reuseFiles`; seit 20.12.2026 auch `configurator`, siehe „Erweiterung 20.12.2026“), sonst `false` |
 
   - **Quellen:** Beide schreiben dasselbe Feld. Der Konfigurator bietet die früheren Mensura-Positionen des **angemeldeten**
     Kunden zur Auswahl (je Position, nicht je Bestellung: Bestellnummer, Datum, Produkt, Material, Format). Das Partnerportal
@@ -201,6 +201,21 @@ Kunde ─► Mensura-Konfigurator ─► Warenkorb (Produktposition + Konfigurat
   - **Umgesetzt (Frontend, 07.12.2026, Merge frontend/repeat-of 0ba2b1f):** Auswahl der früheren Positionen und Eingabe
     von Hand im Konfigurator nur für angemeldete Kunden (`loggedIn` in den Optionen), `rp=` im Link, Hinweis bei verworfenem Bezug
     (`repeat.dropped`) im Konfigurator, Bezug in der Warenkorbzeile. Geprüft: angemeldet Liste „10362 - 1“, als Gast 401 und kein Feld.
+  - **Erweiterung 20.12.2026 (F-5, Benutzerentscheidung 20.12.): „Gleiche Einstellungen wie …“ übernimmt alles.**
+    Wählt der Kunde im Konfigurator eine frühere Position, übernimmt der Konfigurator **Format, Material, Motive, Stückzahl
+    und Optionen** (samt freier Eingabe `options[].input`) aus dem Eintrag der Positionsliste (`repeat-positions.schema.json`,
+    keine neuen Felder nötig). Der Kunde kann danach alles ändern; der Bezug bleibt. Was es beim aktuellen Produkt nicht gibt
+    (Material, Gruppe, Wert), lässt der Konfigurator weg und zeigt es an. Lieferzeit, Teilung und Bohrungen wählt der Kunde neu.
+    - **Druckdaten:** Der Konfigurator bietet „Druckdaten dieser Position verwenden“ (vorgewählt). Dann schickt er
+      `repeatOf.filesReused: true` mit `source: "configurator"`. Der Server übernimmt `filesReused` jetzt bei `configurator`
+      **und** `reorder`, jeweils nur mit ausdrücklich angegebener `source`; unbekannte `source` gilt weiter als `configurator`
+      mit `filesReused: false`. Bestehende Payloads bleiben gültig, `schema` bleibt 1.
+    - **Leser:** Proba übernimmt bei `filesReused: true` die freigegebene Druckdatei der Position `lineItemId` für die neue
+      Position, mit denselben Regeln wie beim Nachbestellen (`ReuseRules`: gleiche Maße, Seiten, Schnitt, Material,
+      Kalkulation, Motive; sonst neue Daten anfordern mit Hinweis). Bis Proba das liest, bleibt es beim Hochladen wie bisher.
+      Partnerportal und Ordo zeigen `filesReused` wie beim Nachbestellen an.
+    - Umsetzung: Kern `RepeatOf::parse` (Branch `kern/wiederholung-alles`), Frontend Übernahme und Auswahl Druckdaten
+      (`frontend/testtag-20-12`), Proba Übernahme der Datei (offen, Proba-Hauptsitzung).
 - **Hinweise im Payload – `hints` (M29-1 a, Vertrag 07.12.2026, Wunsch des Partnerportals):** Pflichtfeld im Payload
   `ldMensura` jeder Mensura-Position, neuer Schlüssel ohne Erhöhung von `schema`.
   - Inhalt: **alle** Hinweise (`hints`) der **letzten** Berechnung dieser Position durch den `MensuraCartProcessor`, in
