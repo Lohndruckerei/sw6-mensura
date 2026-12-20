@@ -102,16 +102,26 @@ test('Body von calculate und cart/add: repeatOf mit source configurator; Auswahl
     const before = S.toConfiguration(c.state);
     P.pickRepeat(c, FIRST.lineItemId);
     await c.idle();
-    assert.deepEqual(cl.calls.at(-1).configuration.repeatOf, { source: 'configurator', lineItemId: FIRST.lineItemId, orderNumber: '10362', position: 1 });
-    // Format, Material und Optionen werden NICHT übernommen
+    assert.deepEqual(cl.calls.at(-1).configuration.repeatOf, { source: 'configurator', lineItemId: FIRST.lineItemId, orderNumber: '10362', position: 1, filesReused: true });
+    // F-5: Format, Motive, Stückzahl und Schnitt werden übernommen; Folienmaterial und Druck „1 Motiv“ gibt es bei Alu nicht
     const after = S.toConfiguration(c.state);
-    for (const k of ['materialId', 'format', 'motifs', 'perMotif', 'options', 'deliveryValue']) assert.deepEqual(after[k], before[k], k);
-    // Eingabe von Hand: ohne lineItemId (der Server ermittelt sie)
+    assert.deepEqual(after.format.width, FIRST.format.width);
+    assert.deepEqual(after.format.height, FIRST.format.height);
+    assert.equal(after.motifs, FIRST.motifs);
+    assert.equal(after.perMotif, FIRST.perMotif);
+    for (const k of ['materialId', 'deliveryValue']) assert.deepEqual(after[k], before[k], k);
+    assert.deepEqual(c.state.repeat.skipped, [FIRST.material.name, 'Druck: 1 Motiv']);
+    assert.equal(c.state.config.options.schnitt, 'kontur');
+    // Druckdaten abwählen → filesReused fehlt
+    P.setRepeatFiles(c, false);
+    await c.idle();
+    assert.deepEqual(cl.calls.at(-1).configuration.repeatOf, { source: 'configurator', lineItemId: FIRST.lineItemId, orderNumber: '10362', position: 1 });
+    // Eingabe von Hand: ohne lineItemId (der Server ermittelt sie), wieder mit Druckdaten
     await P.checkRepeatInput(c, cl, ' 10362 -1 ');
     await c.idle();
-    assert.deepEqual(cl.calls.at(-1).configuration.repeatOf, { source: 'configurator', orderNumber: '10362', position: 1 });
+    assert.deepEqual(cl.calls.at(-1).configuration.repeatOf, { source: 'configurator', orderNumber: '10362', position: 1, filesReused: true });
     await c.addToCart();
-    assert.deepEqual(cl.cart.at(-1)?.repeatOf ?? S.toConfiguration(c.state).repeatOf, { source: 'configurator', orderNumber: '10362', position: 1 });
+    assert.deepEqual(cl.cart.at(-1)?.repeatOf ?? S.toConfiguration(c.state).repeatOf, { source: 'configurator', orderNumber: '10362', position: 1, filesReused: true });
     // abwählen
     P.pickRepeat(c, '');
     await c.idle();
@@ -120,6 +130,48 @@ test('Body von calculate und cart/add: repeatOf mit source configurator; Auswahl
 });
 
 /* ---------- nur angemeldet ---------- */
+
+test('F-5: Auswahl übernimmt Material, Format, Motive, Stückzahl, Optionen und freie Eingabe; Lieferzeit und Referenz bleiben', async () => {
+    const { c, cl } = await controller();
+    await P.startRepeat(c, cl, { loggedIn: true });
+    const material = alu.materials.at(-1);
+    const group = alu.groups.find((g) => g.type !== 'delivery' && !g.visibleWhen && g.values.some((v) => (!v.availableForMaterials?.length || v.availableForMaterials.includes(material.technicalName))));
+    const value = group.values.filter((v) => !v.availableForMaterials?.length || v.availableForMaterials.includes(material.technicalName)).at(-1);
+    const entry = { ...structuredClone(FIRST), lineItemId: 'b'.repeat(32), orderNumber: '10400', position: 2, label: '10400 - 2',
+        material: { id: null, key: material.technicalName, name: material.name }, format: { width: 640, height: 480, unit: 'mm' }, motifs: 2, perMotif: 7,
+        options: [{ group: group.technicalName, groupName: group.name, value: value.technicalName, valueName: value.name, input: 'RAL 9010' },
+            { group: 'gibt-es-nicht', groupName: 'Weiß', value: 'x', valueName: 'unter Farbe' }] };
+    c.dispatch({ type: 'repeat', patch: { positions: [entry, ...c.state.repeat.positions] } }, { render: false });
+    c.dispatch({ type: 'reference', value: 'Kostenstelle 4' });
+    const delivery = c.state.config.deliveryValue;
+    P.pickRepeat(c, entry.lineItemId);
+    await c.idle();
+    const conf = S.toConfiguration(c.state);
+    assert.equal(conf.materialId, material.id, 'Material über den technischen Namen');
+    assert.deepEqual([conf.format.width, conf.format.height, conf.motifs, conf.perMotif], [640, 480, 2, 7]);
+    assert.equal(c.state.config.options[group.technicalName], value.technicalName);
+    assert.equal(c.state.config.inputs[group.technicalName], 'RAL 9010');
+    assert.equal(c.state.config.deliveryValue, delivery);
+    assert.equal(conf.reference, 'Kostenstelle 4');
+    assert.deepEqual(c.state.repeat.skipped, ['Weiß: unter Farbe']);
+    const html = R.renderConfigurator(ctx, c.state);
+    assert.match(html, /data-lm-field="repeatFiles"[^>]* checked/);
+    assert.match(html, new RegExp(ctx.t('repeat.skipped', { list: 'Weiß: unter Farbe' })));
+    // dieselbe Position erneut wählen überschreibt eigene Änderungen nicht
+    c.dispatch({ type: 'perMotif', value: 9 });
+    P.pickRepeat(c, entry.lineItemId);
+    assert.equal(c.state.config.perMotif, 9);
+});
+
+test('F-5: Link rp= übernimmt keine Einstellungen (der Link bringt seine eigene Konfiguration mit)', async () => {
+    const { c, cl } = await controller({ initial: { ...START.request, repeatOf: { orderNumber: '10362', position: 1 } } });
+    const before = S.toConfiguration(c.state);
+    await P.startRepeat(c, cl, { loggedIn: true });
+    await c.idle();
+    const after = S.toConfiguration(c.state);
+    for (const k of ['materialId', 'format', 'motifs', 'perMotif', 'options']) assert.deepEqual(after[k], before[k], k);
+    assert.equal(after.repeatOf.filesReused, undefined);
+});
 
 test('Gast: kein Abruf, kein Feld; 401 der Liste blendet das Feld still aus', async () => {
     const { c, cl } = await controller();
@@ -187,7 +239,7 @@ test('Eingabe von Hand: Treffer zeigt die Einstellungen, sonst der Grund als Tex
     // Treffer
     await P.checkRepeatInput(c, cl, '10362 - 1');
     assert.deepEqual(cl.repeatCalls.at(-1), { page: 1, limit: 1, orderNumber: '10362', position: 1 });
-    assert.deepEqual(c.state.config.repeatOf, { orderNumber: '10362', position: 1 });
+    assert.deepEqual(c.state.config.repeatOf, { orderNumber: '10362', position: 1, filesReused: true });
     assert.ok(textOf(R.renderConfigurator(ctx, c.state)).includes('Gleiche Einstellungen wie 10362 - 1'));
     // Gründe
     const expect = { '20001 - 1': 'reasonForeign', '20002 - 1': 'reasonNotConfigurable', '99999 - 9': 'reasonNotFound' };
@@ -347,7 +399,7 @@ test('Hinweis repeat.dropped: am Feld (kompakt, geführt letzter Schritt), sonst
 
 test('neue Texte in de-DE und en-GB (Beispiel im Hilfetext, gleiche Platzhalter)', async () => {
     const en = await makeCtx('en-GB');
-    for (const k of ['repeat.title', 'repeat.chosen', 'repeat.reasonForeign', 'help.repeat', 'summary.repeat']) {
+    for (const k of ['repeat.title', 'repeat.chosen', 'repeat.reasonForeign', 'help.repeat', 'summary.repeat', 'repeat.files', 'repeat.filesHelp', 'repeat.skipped']) {
         assert.ok(ctx.t.has(k) && en.t.has(k), k);
     }
     assert.match(en.t('help.repeat'), /e\.g\. 10362 - 1/);

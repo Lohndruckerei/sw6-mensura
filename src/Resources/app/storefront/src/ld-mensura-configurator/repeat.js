@@ -1,11 +1,14 @@
 /**
  * „Gleiche Einstellungen wie Best.-Nr. …“ (N3, docs/INTEGRATION.md 1 „repeatOf“): Bezug auf eine Position einer
- * früheren Bestellung desselben angemeldeten Kunden. Die Produktion (Opus) übernimmt deren Druck- und Farbeinstellungen;
- * Format, Material und Optionen übernimmt der Konfigurator bewusst NICHT. Geprüft wird immer serverseitig.
+ * früheren Bestellung desselben angemeldeten Kunden. Die Produktion (Opus) übernimmt deren Druck- und Farbeinstellungen.
+ * Seit 20.12.2026 (F-5, Entscheidung des Benutzers) übernimmt der Konfigurator bei Auswahl bzw. Eingabe von Hand auch
+ * Format, Material, Motive, Stückzahl und Optionen (samt freier Eingabe) aus dem Listeneintrag und schickt
+ * `filesReused: true` (Druckdaten übernehmen), bis der Kunde das abwählt. Geprüft wird immer serverseitig.
  *
  * Ohne DOM (in Node testbar): Eingabe lesen, Liste laden (GET /ld-mensura/repeat/positions), Eingabe von Hand prüfen.
  * Die Ergebnisse gehen als Aktionen an den Controller: `repeatOf` (Konfiguration) und `repeat` (nur Anzeige).
  */
+import { findValue, getGroup, isAvailable, materialById, materialByTechnicalName } from './state.js';
 
 /** Einträge je Seite der Positionsliste (Vertrag: limit 1–50, Standard 10) */
 export const REPEAT_PAGE_SIZE = 10;
@@ -44,8 +47,10 @@ export function normalizeRepeatOf(value) {
     const orderNumber = typeof value.orderNumber === 'string' || typeof value.orderNumber === 'number' ? String(value.orderNumber).trim().slice(0, 64) : '';
     const position = Number(value.position);
     const lineItemId = typeof value.lineItemId === 'string' && /^[0-9a-f]{32}$/.test(value.lineItemId) ? value.lineItemId : null;
-    if (!orderNumber || !Number.isInteger(position) || position < 1) return lineItemId ? { lineItemId } : null;
-    return lineItemId ? { orderNumber, position, lineItemId } : { orderNumber, position };
+    // Druckdaten der früheren Position übernehmen (F-5); nur echtes true zählt
+    const files = value.filesReused === true ? { filesReused: true } : {};
+    if (!orderNumber || !Number.isInteger(position) || position < 1) return lineItemId ? { lineItemId, ...files } : null;
+    return lineItemId ? { orderNumber, position, lineItemId, ...files } : { orderNumber, position, ...files };
 }
 
 /** Bezug für den Body von calculate/cart/add (configuration.repeatOf) */
@@ -55,6 +60,7 @@ export function repeatOfConfiguration(ref) {
     const out = { source: 'configurator' };
     if (n.lineItemId) out.lineItemId = n.lineItemId;
     if (n.orderNumber) { out.orderNumber = n.orderNumber; out.position = n.position; }
+    if (n.filesReused) out.filesReused = true;
     return out;
 }
 
@@ -63,6 +69,59 @@ export function sameRepeat(a, b) {
     if (!a || !b) return false;
     if (a.lineItemId && b.lineItemId) return a.lineItemId === b.lineItemId;
     return String(a.orderNumber) === String(b.orderNumber) && Number(a.position) === Number(b.position);
+}
+
+const positiveInt = (v) => (Number.isInteger(v) && v >= 1 ? v : null);
+
+/**
+ * Einstellungen eines Listeneintrags (repeat-positions.schema.json) für die aktuelle Konfiguration (F-5).
+ * Material über id, sonst über den technischen Namen (key); Optionen nur, wenn Gruppe und Wert beim aktuellen Produkt
+ * vorhanden und für das Material erlaubt sind. Lieferzeit, Referenz, Teilung und Bohrungen bleiben wie gewählt.
+ * Rückgabe `{ config, skipped }`: `config` für die Aktion `restore`, `skipped` = Texte dessen, was es hier nicht gibt.
+ */
+export function repeatAdoption(state, entry) {
+    const { data, config } = state;
+    const skipped = [];
+    const found = materialById(data, entry?.material?.id) || (entry?.material?.key ? materialByTechnicalName(data, entry.material.key) : null);
+    if (!found && entry?.material?.name) skipped.push(entry.material.name);
+    const material = found || materialById(data, config.materialId);
+    const width = positiveInt(entry?.format?.width);
+    const height = positiveInt(entry?.format?.height);
+    const options = {};
+    const inputs = {};
+    for (const o of Array.isArray(entry?.options) ? entry.options : []) {
+        const group = o?.group ? getGroup(data, o.group) : null;
+        if (group?.type === 'delivery') continue; // Lieferzeit wählt der Kunde neu
+        const value = group && o.value ? findValue(group, o.value) : null;
+        if (!value || !isAvailable(value, material)) {
+            const text = [o?.groupName, o?.valueName].filter(Boolean).join(': ');
+            if (text) skipped.push(text);
+            continue;
+        }
+        options[group.technicalName] = value.technicalName;
+        if (typeof o.input === 'string' && o.input !== '') inputs[group.technicalName] = o.input;
+    }
+    return {
+        config: {
+            materialId: material?.id ?? config.materialId,
+            format: width && height ? { width, height } : { ...config.format },
+            motifs: positiveInt(entry?.motifs) ?? config.motifs,
+            perMotif: positiveInt(entry?.perMotif) ?? config.perMotif,
+            options,
+            inputs: { ...(config.inputs || {}), ...inputs },
+            deliveryValue: config.deliveryValue,
+            reference: config.reference,
+            repeatOf: { lineItemId: entry.lineItemId, orderNumber: entry.orderNumber, position: entry.position, filesReused: true },
+        },
+        skipped,
+    };
+}
+
+/** Listeneintrag übernehmen: alle Einstellungen (restore) und Bezug mit Druckdaten; Anzeige merkt sich Weggelassenes */
+function adoptEntry(controller, entry) {
+    const { config, skipped } = repeatAdoption(controller.state, entry);
+    controller.dispatch({ type: 'repeat', patch: { details: entry, message: null, input: '', skipped, say: 'set' } }, { render: false });
+    return controller.dispatch({ type: 'restore', config });
 }
 
 /** Anzeige-Zustand des Wahlfelds (state.repeat) */
@@ -77,6 +136,7 @@ export function initialRepeatUi() {
         input: '', // Eingabe von Hand
         message: null, // {code, reason?} zur Eingabe: repeat.invalid | repeat.reason | repeat.error
         details: null, // Eintrag der gewählten Position (Anzeige der Einstellungen)
+        skipped: [], // bei der Übernahme weggelassen (gibt es bei diesem Produkt nicht), nur Anzeige
         say: null, // Text für die Live-Region (mount.js)
     };
 }
@@ -147,8 +207,18 @@ export async function checkRepeatInput(controller, client, text, { fromLink = fa
     }
     const hit = res?.ok ? res.json?.positions?.[0] : null;
     if (hit) {
-        controller.dispatch({ type: 'repeat', patch: { checking: false, message: null, details: hit, input: '', say: 'set' } }, { render: false });
-        controller.dispatch({ type: 'repeatOf', value: { orderNumber: hit.orderNumber ?? ref.orderNumber, position: hit.position ?? ref.position } });
+        controller.dispatch({ type: 'repeat', patch: { checking: false } }, { render: false });
+        if (fromLink) {
+            // Link (rp=): Der Link bringt seine eigene Konfiguration mit – nur Bezug und Anzeige, nichts überschreiben
+            controller.dispatch({ type: 'repeat', patch: { message: null, details: hit, input: '', skipped: [], say: 'set' } }, { render: false });
+            controller.dispatch({ type: 'repeatOf', value: { orderNumber: hit.orderNumber ?? ref.orderNumber, position: hit.position ?? ref.position } });
+        } else {
+            // Eingabe von Hand: alles übernehmen (F-5); Bezug über Nummer + Position, der Server ermittelt die Position
+            const { config, skipped } = repeatAdoption(controller.state, hit);
+            config.repeatOf = { orderNumber: hit.orderNumber ?? ref.orderNumber, position: hit.position ?? ref.position, filesReused: true };
+            controller.dispatch({ type: 'repeat', patch: { message: null, details: hit, input: '', skipped, say: 'set' } }, { render: false });
+            controller.dispatch({ type: 'restore', config });
+        }
         return hit;
     }
     const reason = res?.ok ? (REPEAT_REASONS.includes(res.json?.reason) ? res.json.reason : 'not_found') : null;
@@ -161,14 +231,22 @@ export async function checkRepeatInput(controller, client, text, { fromLink = fa
 /** Auswahl aus der Liste (lineItemId) bzw. leer = abwählen */
 export function pickRepeat(controller, lineItemId) {
     if (!lineItemId) {
-        controller.dispatch({ type: 'repeat', patch: { details: null, message: null, say: 'cleared' } }, { render: false });
+        controller.dispatch({ type: 'repeat', patch: { details: null, message: null, skipped: [], say: 'cleared' } }, { render: false });
         return controller.dispatch({ type: 'repeatOf', value: null });
     }
     const entry = (controller.state.repeat.positions || []).find((p) => p.lineItemId === lineItemId)
         || (controller.state.repeat.details?.lineItemId === lineItemId ? controller.state.repeat.details : null);
     if (!entry) return controller.state;
-    controller.dispatch({ type: 'repeat', patch: { details: entry, message: null, input: '', say: 'set' } }, { render: false });
-    return controller.dispatch({ type: 'repeatOf', value: { lineItemId: entry.lineItemId, orderNumber: entry.orderNumber, position: entry.position } });
+    // dieselbe Position erneut gewählt (z. B. Eintrag „__ref“): nichts überschreiben
+    if (sameRepeat(controller.state.config.repeatOf, entry)) return controller.state;
+    return adoptEntry(controller, entry);
+}
+
+/** „Druckdaten dieser Position verwenden“ an- bzw. abwählen (filesReused) */
+export function setRepeatFiles(controller, on) {
+    const ref = controller.state.config.repeatOf;
+    if (!ref) return controller.state;
+    return controller.dispatch({ type: 'repeatOf', value: { ...ref, filesReused: Boolean(on) } });
 }
 
 /**

@@ -423,7 +423,7 @@ export function toConfiguration(state) {
     // freie Eingabe zum gewählten Wert (Sonderfarbe …); ändert nie den Preis, wird aber serverseitig geprüft
     const inputs = inputsInput(data, config, active);
     if (inputs) out.inputs = inputs;
-    // „Gleiche Einstellungen wie Best.-Nr. …“ (N3): nur der Bezug, Format/Material/Optionen bleiben die eigenen
+    // „Gleiche Einstellungen wie Best.-Nr. …“ (N3): Bezug samt filesReused; die Einstellungen selbst übernimmt repeat.js (F-5)
     const repeatOf = repeatOfConfiguration(config.repeatOf);
     if (repeatOf) out.repeatOf = repeatOf;
     return out;
@@ -734,7 +734,7 @@ export function apply(state, action) {
             return { ...state, config: { ...state.config, inputs: { ...(state.config.inputs || {}), [action.group]: String(action.value ?? '').slice(0, INPUT_HARD_MAX) } } };
         }
         case 'repeatOf':
-            // Bezug auf eine frühere Position setzen bzw. entfernen (null); Format, Material und Optionen bleiben
+            // Bezug auf eine frühere Position setzen bzw. entfernen (null); die Übernahme der Einstellungen macht repeat.js per restore
             return { ...state, config: { ...state.config, repeatOf: normalizeRepeatOf(action.value) } };
         case 'repeat':
             // Anzeige des Wahlfelds (Liste, Eingabe, Meldung); ändert die Konfiguration nicht

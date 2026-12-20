@@ -57,6 +57,7 @@ function chosenBox(ctx, state, id, dropped) {
     const ref = state.config.repeatOf;
     const entry = chosenEntry(state);
     const label = repeatLabel(entry || ref) || ctx.t('repeat.title');
+    const skipped = Array.isArray(state.repeat?.skipped) ? state.repeat.skipped : [];
     const rows = entry ? [
         [ctx.t('repeat.date'), fullDate(ctx, entry.orderDate)],
         [ctx.t('repeat.product'), entry.productName],
@@ -68,6 +69,12 @@ function chosenBox(ctx, state, id, dropped) {
         <p class="lm-repeat__head"><b>${esc(ctx.t('repeat.chosen', { label }))}</b></p>
         <p class="lm-repeat__note small">${esc(ctx.t('repeat.chosenNote'))}</p>
         ${rows.length ? `<dl class="lm-repeat__settings small">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
+        ${skipped.length ? `<p class="lm-repeat__skipped small" data-lm-repeat-skipped>${esc(ctx.t('repeat.skipped', { list: skipped.join(', ') }))}</p>` : ''}
+        <div class="form-check lm-repeat__files">
+          <input class="form-check-input" type="checkbox" id="${id}-files" data-lm-field="repeatFiles" data-lm-focus-key="repeat:files"${ref?.filesReused ? ' checked' : ''} aria-describedby="${id}-files-h">
+          <label class="form-check-label" for="${id}-files">${esc(ctx.t('repeat.files'))}</label>
+          <p class="form-text small mb-0" id="${id}-files-h">${esc(ctx.t('repeat.filesHelp'))}</p>
+        </div>
         ${dropped ? `<p class="lm-msgs lm-msgs--error invalid-feedback d-block" data-lm-code="repeat.dropped">${esc(dropped.message || ctx.t('repeat.reasonNotFound', { label }))}</p>` : ''}
         <button type="button" class="lm-link btn btn-link p-0" data-lm-action="repeatClear" data-lm-focus-key="repeat:clear" data-lm-focus-fallback="${esc(`${ctx.uid}-rp`)}">${esc(ctx.t('repeat.remove'))}</button>
       </div>`;

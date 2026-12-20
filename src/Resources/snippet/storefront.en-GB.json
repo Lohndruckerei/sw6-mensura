@@ -33,7 +33,7 @@
         "holeSource": "Automatic: we count the drill contour (spot colour “Bohrung”) in your print file. Enter myself: you state the number per piece, e.g. 8.",
         "holeDiameter": "Drilled diameter. At least %min% mm. Example: 5 mm for M4 screws.",
         "holeEdge": "Distance from the centre of the hole to the edge. Without input %mm% mm – it grows with the diameter to at least %factor% × Ø so nothing breaks out, e.g. 16 mm for Ø 8 mm.",
-        "repeat": "Printing and colours as in a previous order, e.g. so your logo looks exactly the same again. Format, material and motif may differ. Given as order number - item, e.g. 10362 - 1.",
+        "repeat": "Takes over all settings of an earlier order: format, material, quantity, options and, if you like, the print files. Production matches printing and colours to that item, e.g. so that your logo looks exactly the same again. You can change everything afterwards. Enter as order number - item, e.g. 10362 - 1.",
         "swatches": "Choose a colour. Each swatch shows its name and number, e.g. White 751-010. Colours on screen are only a guide.",
         "input": "Your details for “%value%”, e.g. a colour number. It does not change the price."
       },
@@ -172,7 +172,8 @@
         "none": "There is no price for this selection yet.",
         "billedArea": "billed area",
         "minimumArea": "minimum area %area% m²",
-        "details": "Price details"
+        "details": "Price details",
+        "minimumAreaHint": "At least %min% m² per item is charged. Your area: %area% m²."
       },
       "cart": {
         "add": "Add to cart",
@@ -266,7 +267,7 @@
         "listError": "The list of your previous orders is not available right now – you can enter the number by hand.",
         "empty": "No previous configurator orders yet – you can enter a number by hand.",
         "chosen": "Same settings as %label%",
-        "chosenNote": "We take printing and colours from this item. Format, material and options stay as you choose them here.",
+        "chosenNote": "We have taken over format, material, quantity and options from this item; you can still change everything. We match printing and colours to this item. Please choose the delivery time again.",
         "date": "Ordered on",
         "product": "Product",
         "material": "Material",
@@ -277,7 +278,10 @@
         "reasonNotFound": "%label%: this order or item does not exist.",
         "reasonForeign": "%label%: this order does not belong to your customer account.",
         "reasonNotConfigurable": "%label%: this item was not ordered with the configurator.",
-        "error": "The number cannot be checked right now – please try again later."
+        "error": "The number cannot be checked right now – please try again later.",
+        "files": "Use the print files of this item",
+        "filesHelp": "We use the approved file of the earlier order, so you do not need to upload anything. If it no longer fits, e.g. with a different format, we will get in touch.",
+        "skipped": "Not available for this product and therefore not taken over: %list%"
       },
       "tiles": {
         "viewLabel": "View",
