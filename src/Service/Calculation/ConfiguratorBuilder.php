@@ -264,7 +264,8 @@ final class ConfiguratorBuilder
             'groups' => $groups,
             'sets' => (object) $sets,
             'startSet' => $startSet,
-            'defaults' => $normalized->toArray($catalog),
+            // ohne calculationId (PT-1): die gilt je Material und kommt mit jeder Berechnung
+            'defaults' => array_diff_key($normalized->toArray($catalog), ['calculationId' => true]),
             'quantitySteps' => array_values(array_map('intval', $quantitySteps)),
             'orderCutoff' => $context->orderCutoff,
             'display' => self::display($profile, $context),

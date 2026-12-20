@@ -57,6 +57,11 @@ final class ContractTest extends TestCase
                 unset($actual[$key]);
             }
         }
+        // PT-1: calculationId setzt der Server immer; die älteren Beispielfälle nennen sie nicht
+        self::assertMatchesRegularExpression('/^[0-9a-f]{32}$/', (string) ($actual['configuration']['calculationId'] ?? ''), "calculationId $name");
+        if (!\array_key_exists('calculationId', $expected['configuration'] ?? [])) {
+            unset($actual['configuration']['calculationId']);
+        }
         self::assertEquals($expected, $actual, "Beispielfall $name");
         self::assertSame(
             json_encode($expected['price'] ?? null),
