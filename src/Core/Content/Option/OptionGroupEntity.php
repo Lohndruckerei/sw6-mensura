@@ -22,6 +22,8 @@ class OptionGroupEntity extends Entity
     protected string $displayType;
     protected ?bool $required = null;
     protected ?bool $showPriceHint = null;
+
+    protected ?bool $preselectStandard = null;
     protected ?int $position = null;
     protected ?string $name = null;
     protected ?string $description = null;
@@ -97,6 +99,16 @@ class OptionGroupEntity extends Entity
     public function setShowPriceHint(?bool $showPriceHint): void
     {
         $this->showPriceHint = $showPriceHint;
+    }
+
+    public function getPreselectStandard(): ?bool
+    {
+        return $this->preselectStandard;
+    }
+
+    public function setPreselectStandard(?bool $preselectStandard): void
+    {
+        $this->preselectStandard = $preselectStandard;
     }
 
     public function getPosition(): ?int

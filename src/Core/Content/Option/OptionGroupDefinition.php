@@ -64,6 +64,8 @@ class OptionGroupDefinition extends EntityDefinition
             new BoolField('required', 'required'),
             // Aufpreise der Werte im Shop anzeigen (false = Fokus auf den Gesamtpreis)
             new BoolField('show_price_hint', 'showPriceHint'),
+            // Vorbelegung je Material: Standardwert statt günstigstem Wert (G-2, z. B. Daten-Check)
+            new BoolField('preselect_standard', 'preselectStandard'),
             new IntField('position', 'position'),
             // Sichtbarkeit: null = immer, `oversize` = nur wenn das Format in kein Rohformat des Materials passt (Teilung)
             new StringField('visible_when', 'visibleWhen', 16),

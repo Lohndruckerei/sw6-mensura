@@ -599,6 +599,12 @@ final class PriceEngineTest extends TestCase
         self::assertSame('keine', $out['materials'][0]['defaults']['veredelung']);
         self::assertSame('4-0', $out['materials'][0]['defaults']['farbigkeit']);
         self::assertSame('lam-matt', $out['defaults']['options']['veredelung'], 'Startkonfiguration unverändert (Standardwert)');
+
+        // G-2 (21.12.2026): Gruppe mit preselectStandard (z. B. Daten-Check) – der Standardwert gewinnt trotz Aufpreis
+        $data['groups'][EngineCatalog::id('group.veredelung')]['preselectStandard'] = true;
+        $out = self::plain((new \Lohndruckerei\Mensura\Service\Calculation\ConfiguratorBuilder())->build(new Catalog($data), ContractTest::context()));
+        self::assertSame('lam-matt', $out['materials'][0]['defaults']['veredelung']);
+        self::assertSame('4-0', $out['materials'][0]['defaults']['farbigkeit'], 'andere Gruppen weiter günstigster Fall');
     }
 
     public function testEnglishTexts(): void
