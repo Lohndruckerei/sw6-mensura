@@ -179,7 +179,7 @@
                 "text": "Materialien haben Preise je m². Eine Kalkulation fasst Materialien zusammen und rechnet sie mit Optionen (z. B. Laminat, Schnitt) und Staffeln. Ein Produktprofil macht ein Shopware-Produkt konfigurierbar und wählt aus den Kalkulationen aus – z. B. Duschrückwand nur mit drei Materialien. Im Shop rechnet immer der Server.",
                 "material": "Materialien",
                 "calculation": "Kalkulationen",
-                "option": "Optionen & Sets",
+                "option": "Optionsgruppen & Sets",
                 "profile": "Produktprofile",
                 "shop": "Konfigurator im Shop"
             },
@@ -217,7 +217,7 @@
                 "description": "Platten und Folien mit Preis je m², Staffeln, Rohformaten und Eigenschaften."
             },
             "option": {
-                "title": "Optionen",
+                "title": "Optionsgruppen",
                 "description": "Optionsgruppen wie Farbigkeit, Schnitt oder Veredelung mit Werten und Aufschlägen (€/m², €/Stk, %, pauschal)."
             },
             "optionSet": {
