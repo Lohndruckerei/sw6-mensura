@@ -680,6 +680,13 @@ Geplante Rechte für Mensura (heute gibt es `ld_mensura` mit Ansehen/Bearbeiten/
 | `ld_mensura.orders` | Rechenweg-Schnappschuss in Bestellungen (mit EK nur zusammen mit `purchase`) | Buchhaltung, Auftragsbearbeitung |
 | `ld_mensura.settings` | Plugin-Einstellungen, Import/Export | Admin |
 
+**Preise ändern nur mit eigener Rolle (Benutzer 21.12.2026, G-38):** „Preise ändern, Artikel anpassen, soll eigentlich nur der
+SW Admin machen können oder ein anderer SW Benutzer mit Berechtigung.“ Im Testsystem gibt es deshalb zwei Rollen:
+**„Mensura – Chef“** hat nur Ansehen, `purchase` und Lesen von Lieferantenmaterial; sie sieht alles inklusive EK, ändert aber nichts.
+**„Mensura – Preispflege“** hat Ansehen, Bearbeiten, Anlegen und Löschen, dazu `purchase`, `customer_groups` und das Schreiben von
+LieferLotse-Lieferantenmaterial. Diese Rolle vergibt ein Admin gezielt. Die Rollen sind Daten der Rollenverwaltung, kein Code.
+Für einen Live-Shop werden sie dort genauso angelegt.
+
 **Wichtig:** EK-Felder liegen heute in denselben Datensätzen wie die VK-Felder (`pricePurchase`, `purchase` in
 den Preisanteilen). Damit eine Rolle ohne `ld_mensura.purchase` sie auch über die API nicht sieht und nicht ändert, filtert ein
 serverseitiger Schutz die EK-Werte beim Lesen heraus und weist Schreibzugriffe darauf ab. LieferLotse und spätere Plugins
