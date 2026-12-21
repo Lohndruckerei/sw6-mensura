@@ -1,0 +1,25 @@
+{% sw_extends '@Framework/documents/includes/position.html.twig' %}
+
+{# Belege (Rechnung, Lieferschein, Gutschrift, Zahlungsaufforderung, Mahnung …): Konfiguration der Mensura-Position
+   wie in Warenkorb und Bestellbestätigung. Quelle ist der Schnappschuss payload.ldMensura (ohne EK). #}
+{% block document_line_item_table_column_label %}
+    {{ parent() }}
+    {% set lm = lineItem.payload.ldMensura ?? null %}
+    {% if lm and (lm.material.name ?? false) %}
+        <div class="ld-mensura-document-config" style="font-size: 0.9em; color: #555555;">
+            {{ 'ldMensura.lineItem.material'|trans|sw_sanitize(null, true) }} {{ lm.material.name|sw_sanitize(null, true) }}
+            {% if lm.format.width ?? false %}
+                <br/>{{ 'ldMensura.lineItem.format'|trans|sw_sanitize(null, true) }} {{ lm.format.width|format_number(locale=locale ?? null) }} × {{ lm.format.height|format_number(locale=locale ?? null) }} {{ lm.format.unit ?? 'mm' }}
+            {% endif %}
+            {% if (lm.motifs ?? 1) > 1 %}
+                <br/>{{ 'ldMensura.lineItem.motifs'|trans|sw_sanitize(null, true) }} {{ lm.motifs }} × {{ lm.perMotif }}
+            {% endif %}
+            {% for option in lm.options ?? [] %}
+                <br/>{{ option.groupName|sw_sanitize(null, true) }}: {{ option.valueName|sw_sanitize(null, true) }}{% if option.input ?? false %} ({{ option.input|sw_sanitize(null, true) }}){% endif %}
+            {% endfor %}
+            {% if lm.reference ?? false %}
+                <br/>{{ 'ldMensura.lineItem.reference'|trans|sw_sanitize(null, true) }} {{ lm.reference|sw_sanitize(null, true) }}
+            {% endif %}
+        </div>
+    {% endif %}
+{% endblock %}
