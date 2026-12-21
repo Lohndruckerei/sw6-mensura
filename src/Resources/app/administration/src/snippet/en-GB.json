@@ -179,7 +179,7 @@
                 "text": "Materials have prices per m². A calculation groups materials and calculates them with options (e.g. laminate, cutting) and tiers. A product profile makes a Shopware product configurable and selects from the calculations – e.g. shower panel with three materials only. In the shop the server always calculates.",
                 "material": "Materials",
                 "calculation": "Calculations",
-                "option": "Options & sets",
+                "option": "Option groups & sets",
                 "profile": "Product profiles",
                 "shop": "Configurator in the shop"
             },
@@ -217,7 +217,7 @@
                 "description": "Boards and films with price per m², tiers, raw formats and properties."
             },
             "option": {
-                "title": "Options",
+                "title": "Option groups",
                 "description": "Option groups such as colours, cutting or finishing with values and surcharges (€/m², €/pc, %, flat)."
             },
             "optionSet": {
