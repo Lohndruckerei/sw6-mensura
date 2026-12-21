@@ -20,7 +20,7 @@
         "perMotif": "Stückzahl je Motiv. Beispiel: 10 Stück je Motiv bei 3 Motiven ergibt 30 Schilder.",
         "totalQuantity": "Gesamtstückzahl über alle Motive. Beispiel: 1.000 Etiketten, egal wie viele Sorten.",
         "reference": "Ihre Bestell- oder Kostenstellen-Referenz für diese Position. Sie steht auf Lieferschein und Rechnung, z. B. „Filiale Nord / KST 4711“.",
-        "delivery": "Wann die Ware bei Ihnen ist. Der Termin gilt bei Bestellung und Druckdaten bis zum Annahmeschluss, z. B. heute bis 11:30 Uhr bestellt und Standard gewählt = Lieferung in 5 Werktagen.",
+        "delivery": "Produktionszeit bis zum Versand: An diesem Tag verlässt die Sendung unser Haus, zugestellt wird je nach Versanddienstleister 1–3 Werktage später. Der Termin gilt bei Bestellung und Druckdaten bis zum Annahmeschluss, z. B. heute bis 11:30 Uhr bestellt und Standard gewählt = Versand in 5 Werktagen.",
         "option": "Wählen Sie eine Ausführung. Der Preis wird sofort neu berechnet, z. B. bei Laminat matt statt ohne Veredelung.",
         "area": "Die Gesamtfläche (Breite × Höhe × Stückzahl) ist die Grundlage für Material und flächenbezogene Optionen wie Laminat, z. B. 1.000 × 500 mm × 10 Stück = 5 m². Mindestflächen oder Abrechnungsschritte berücksichtigt der Preis automatisch.",
         "panelWidths": "Breiter als das Material? Dann drucken wir in Bahnen und kleben sie mit Überlappung zusammen, z. B. 3.000 mm Breite auf 1.370-mm-Rolle in 3 Bahnen. Bei Konturschnitt gilt die bedruckbare Breite als Höchstmaß je Form.",
@@ -75,18 +75,18 @@
         "minHeight": "ab %height% mm Höhe"
       },
       "delivery": {
-        "title": "Lieferung",
+        "title": "Produktion & Versand",
         "days": "%days% Werktage",
         "daysShort": "%days% WT",
         "unavailable": "für diese Auswahl nicht möglich",
         "cutoff": "bei Bestellung und Druckdaten bis %time% Uhr",
         "cutoffLeft": "noch %hours% Std. %minutes% Min.",
         "cutoffPassed": "Annahmeschluss %time% Uhr ist für heute vorbei – die Termine gelten ab dem nächsten Werktag.",
-        "countdown": "Noch %hours% Std. %minutes% Min. bestellen – Lieferung am %date%",
+        "countdown": "Noch %hours% Std. %minutes% Min. bestellen – Versand am %date% (Zustellung je nach Versanddienstleister 1–3 Werktage später)",
         "countdownNoDate": "Noch %hours% Std. %minutes% Min. bis zum Annahmeschluss",
-        "nextCutoff": "Annahmeschluss %day%, %time% Uhr – Lieferung am %date%",
+        "nextCutoff": "Annahmeschluss %day%, %time% Uhr – Versand am %date% (Zustellung je nach Versanddienstleister 1–3 Werktage später)",
         "nextCutoffNoDate": "Nächster Annahmeschluss %day%, %time% Uhr",
-        "closed": "Betriebsferien bzw. Feiertage: %list% – der Liefertermin berücksichtigt das schon."
+        "closed": "Betriebsferien bzw. Feiertage: %list% – der Versandtermin berücksichtigt das schon."
       },
       "error": {
         "widthMin": "%material%: Breite mindestens %limit% mm",
@@ -334,7 +334,8 @@
       "format": "Format:",
       "motifs": "Motive × Stück:",
       "reference": "Referenz:",
-      "deliveryDate": "Liefertermin:",
+      "deliveryDate": "Versand am:",
+      "deliveryHint": "Zustellung je nach Versanddienstleister 1–3 Werktage später",
       "edit": "Konfiguration ändern",
       "reorder": "Konfiguration übernehmen",
       "quantityHint": "Menge im Konfigurator ändern",

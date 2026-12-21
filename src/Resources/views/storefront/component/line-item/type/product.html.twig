@@ -110,6 +110,8 @@
     {% if (lineItem.payload.ldDeliveryDate ?? false) and not lmPickup %}
         <div class="line-item-delivery-date lm-line-delivery">
             {{ 'ldMensura.lineItem.deliveryDate'|trans|sw_sanitize }} {{ lineItem.payload.ldDeliveryDate|format_date('short', locale=app.request.locale) }}
+            {# G-43 (Benutzer 21.12.2026): das Datum ist der Versandtag, zugestellt wird je nach Dienstleister später #}
+            <small class="lm-line-delivery-hint d-block text-muted">{{ 'ldMensura.lineItem.deliveryHint'|trans|sw_sanitize }}</small>
         </div>
     {% else %}
         {{ parent() }}

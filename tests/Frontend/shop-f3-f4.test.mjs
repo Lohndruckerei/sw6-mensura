@@ -38,14 +38,14 @@ test('deadlineText und closedText: Texte de-DE und en-GB, nächster Tag, abgelau
     const en = await makeCtx('en-GB');
     const state = { data: { orderCutoff: '11:30' }, result: { orderDeadline: OD }, resultAt: null };
     const info = { value: 'at-5', date: '2026-12-24', closedDays: ['2026-12-24', '2026-12-25', '2026-12-28'] };
-    assert.equal(textOf(R.deadlineText(de, state, info)).trim(), 'Noch 2 Std. 15 Min. bestellen – Lieferung am Do., 24.12.');
-    assert.equal(textOf(R.deadlineText(en, state, info)).trim(), 'Order within 2 h 15 min – delivery on Thu 24/12');
+    assert.equal(textOf(R.deadlineText(de, state, info)).trim(), 'Noch 2 Std. 15 Min. bestellen – Versand am Do., 24.12. (Zustellung je nach Versanddienstleister 1–3 Werktage später)');
+    assert.equal(textOf(R.deadlineText(en, state, info)).trim(), 'Order within 2 h 15 min – dispatch on Thu 24/12 (delivery 1–3 working days later, depending on the carrier)');
     const later = { ...state, result: { orderDeadline: { ...OD, deadline: '2026-12-22T11:30:59+01:00', day: 'tomorrow' } } };
-    assert.equal(textOf(R.deadlineText(de, later, info)).trim(), 'Annahmeschluss Di., 22.12., 11:30 Uhr – Lieferung am Do., 24.12.');
+    assert.equal(textOf(R.deadlineText(de, later, info)).trim(), 'Annahmeschluss Di., 22.12., 11:30 Uhr – Versand am Do., 24.12. (Zustellung je nach Versanddienstleister 1–3 Werktage später)');
     const passed = { ...state, resultAt: 0 };
     const ctxLate = { ...de, now: () => new Date(4 * 3600000) };
     assert.match(R.deadlineText(ctxLate, passed, info), /data-lm-countdown="passed"/);
-    assert.equal(textOf(R.closedText(de, info)).trim(), 'Betriebsferien bzw. Feiertage: Do., 24.12. – Mo., 28.12. – der Liefertermin berücksichtigt das schon.');
+    assert.equal(textOf(R.closedText(de, info)).trim(), 'Betriebsferien bzw. Feiertage: Do., 24.12. – Mo., 28.12. – der Versandtermin berücksichtigt das schon.');
     assert.equal(R.closedText(de, { date: '2026-12-22' }), '');
 });
 
