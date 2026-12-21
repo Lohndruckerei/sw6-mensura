@@ -1277,8 +1277,9 @@ Warenkorb) – das Frontend zeigt nur an, damit niemand Preise manipulieren kann
 
 ## 5. Administration
 
-Eigener Hauptmenüpunkt **Mensura** mit Untermenüs (erweiterbar über `module/ld-mensura/constants.js`):
-Übersicht · Kalkulationen · Materialien · Optionen – später z. B. Formeln testen, Produktzuordnung,
+Eintrag **Mensura** unter dem gemeinsamen Hauptpunkt „Lohndruckerei“ (seit 21.12., DESIGN.md 7.44); die Bereiche sind
+Reiter der Einrichtungsseite (erweiterbar über `module/ld-mensura/constants.js`):
+Übersicht · Produktprofile · Kalkulationen · Materialien · Optionen · Optionssets – später z. B. Formeln testen, Produktzuordnung,
 Import. Designs A/B/C wie im LieferLotse, je Benutzer umschaltbar. Jede Kalkulation bekommt einen
 **Testrechner** (Format/Menge/Optionen eingeben → Rechenweg Zeile für Zeile), damit Formeln ohne
 Shop-Frontend geprüft werden können.

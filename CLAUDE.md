@@ -31,8 +31,9 @@
   nicht lokal: `src/Resources/app/administration/src/ld-admin-design/` ist generiert (`./sync.sh mensura`
   im Design-Projekt, Präfix `lm-`, Store `lmDesign`, Mixin `lm-design`); Regeln in dessen DESIGN.md.
   Mensura-eigene Seitenstile liegen in `module/ld-mensura/mensura.scss`.
-- Eigener Hauptmenüpunkt: Modul ist als `type: 'core'` registriert, weil Shopware Plugin-Module nicht auf
-  die erste Menüebene lässt. Neue Oberflächen in `module/ld-mensura/constants.js` (AREAS) + Route ergänzen.
+- Menü (seit 21.12., DESIGN.md 7.44): Mensura ist ein Eintrag unter dem gemeinsamen Hauptpunkt „Lohndruckerei“
+  (`mainMenuEntry`, öffnet `ld.mensura.overview`), Modul `type: 'plugin'`. Bereiche sind Reiter der Einrichtungsseite;
+  neue Oberflächen in `module/ld-mensura/constants.js` (AREAS) + Route ergänzen, keine eigenen Menüpunkte.
 - Admin einfach und übersichtlich halten – verbindliche Bedienregeln in docs/KONZEPT.md Abschnitt 3a
   (Hilfetext an jedem Feld mit Beispiel, Erklärkarten, Assistenten, Live-Vorschau, Warnungen beim Speichern)
 - Grundprinzip: Kalkulationen rechnen, Produktprofile wählen aus und schränken ein (nie erweitern);
