@@ -58,6 +58,10 @@ Je Optionsgruppe lässt sich im Backend einstellen, ob ein Wert vorausgewählt w
 - `materials[].defaults` („immer den günstigsten Fall vorauswählen“) – Auslegung bestätigt vom Benutzer am 08.11.2026:
   günstigster erlaubter Wert **ohne Abschläge** (z. B. „0/0 unbedruckt“ wird nie vorausgewählt), bei gleichem Aufpreis
   der Standardwert der Kalkulation, sonst die Reihenfolge.
+- **Ausnahme Standardwert (seit 21.12.2026, G-2, Entscheidung des Benutzers):** Optionsgruppen mit dem Schalter
+  „Standardwert vorwählen“ (`preselectStandard`, Backend) belegen in `materials[].defaults` den Standardwert vor
+  (Profilregel → Standard der Kalkulation → Reihenfolge), auch wenn er einen Aufpreis hat. Gesetzt für die Gruppe
+  `datencheck`: „Daten-Check“ ist vorgewählt, der Kunde wählt bei Bedarf ab. Form der Antwort unverändert, nur ergänzt.
 
 ## Teilung und Rohformate (Modul Teilung, 29.11.2026, docs/FOLIEN.md)
 
