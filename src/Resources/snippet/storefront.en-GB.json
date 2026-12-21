@@ -20,7 +20,7 @@
         "perMotif": "Quantity per design. Example: 10 pieces per design with 3 designs gives 30 signs.",
         "totalQuantity": "Total quantity across all designs. Example: 1,000 labels, however many versions.",
         "reference": "Your order or cost centre reference for this item. It appears on the delivery note and invoice, e.g. “Branch North / CC 4711”.",
-        "delivery": "When the goods reach you. The date applies to orders and print files received before the cut-off time, e.g. ordered today by 11:30 with standard = delivery in 5 working days.",
+        "delivery": "Production time until dispatch: on this day the parcel leaves our premises; delivery follows 1–3 working days later, depending on the carrier. The date applies to orders and print files received before the cut-off time, e.g. ordered today by 11:30 with standard = dispatch in 5 working days.",
         "option": "Choose a finish. The price is recalculated immediately, e.g. matt laminate instead of no finish.",
         "area": "The total area (width × height × quantity) is the basis for the material and area-based options such as laminate, e.g. 1,000 × 500 mm × 10 pieces = 5 m². Minimum areas or billing steps are included in the price automatically.",
         "panelWidths": "Wider than the material? Then we print in panels and join them with an overlap, e.g. 3,000 mm wide on a 1,370 mm roll in 3 panels. For contour cutting, the printable width is the maximum per shape.",
@@ -75,18 +75,18 @@
         "minHeight": "from %height% mm high"
       },
       "delivery": {
-        "title": "Delivery",
+        "title": "Production & dispatch",
         "days": "%days% working days",
         "daysShort": "%days% WD",
         "unavailable": "not possible for this selection",
         "cutoff": "for orders and print files received by %time%",
         "cutoffLeft": "%hours% h %minutes% min left",
         "cutoffPassed": "Today's cut-off time of %time% has passed – dates apply from the next working day.",
-        "countdown": "Order within %hours% h %minutes% min – delivery on %date%",
+        "countdown": "Order within %hours% h %minutes% min – dispatch on %date% (delivery 1–3 working days later, depending on the carrier)",
         "countdownNoDate": "%hours% h %minutes% min left until the cut-off time",
-        "nextCutoff": "Cut-off %day%, %time% – delivery on %date%",
+        "nextCutoff": "Cut-off %day%, %time% – dispatch on %date% (delivery 1–3 working days later, depending on the carrier)",
         "nextCutoffNoDate": "Next cut-off %day%, %time%",
-        "closed": "Company or public holidays: %list% – the delivery date already takes this into account."
+        "closed": "Company or public holidays: %list% – the dispatch date already takes this into account."
       },
       "error": {
         "widthMin": "%material%: width at least %limit% mm",
@@ -334,7 +334,8 @@
       "format": "Size:",
       "motifs": "Designs × pieces:",
       "reference": "Reference:",
-      "deliveryDate": "Delivery date:",
+      "deliveryDate": "Dispatch on:",
+      "deliveryHint": "Delivery 1–3 working days later, depending on the carrier",
       "edit": "Change configuration",
       "reorder": "Use this configuration",
       "quantityHint": "Change the quantity in the configurator",
