@@ -1,6 +1,7 @@
-{% sw_extends '@Framework/documents/includes/position.html.twig' %}
+{% sw_extends '@Framework/documents/base.html.twig' %}
 
-{# Belege (Rechnung, Lieferschein, Gutschrift, Zahlungsaufforderung, Mahnung …): Konfiguration der Mensura-Position
+{# Shopware bindet includes/position.html.twig per `use` ein (nicht erweiterbar), daher hier über base.html.twig.
+   Belege (Rechnung, Lieferschein, Gutschrift, Zahlungsaufforderung, Mahnung …): Konfiguration der Mensura-Position
    wie in Warenkorb und Bestellbestätigung. Quelle ist der Schnappschuss payload.ldMensura (ohne EK). #}
 {% block document_line_item_table_column_label %}
     {{ parent() }}
