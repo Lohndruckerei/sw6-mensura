@@ -1,7 +1,7 @@
 import './acl';
 import './mensura.scss';
 import './extension/sw-product-detail';
-import { NAV_ITEMS } from './constants';
+import { mainMenuEntry } from '../../ld-admin-design/mainmenu';
 
 // Bausteine (Seiten- und Listenrahmen kommen aus ld-admin-design: ldd-page, ldd-detail-page, ldd-entity-list)
 Shopware.Component.register('lm-price-pair', () => import('./component/lm-price-pair'));
@@ -34,6 +34,17 @@ Shopware.Component.register('lm-option-set-detail', () => import('./page/lm-opti
 Shopware.Component.register('lm-profile-list', () => import('./page/lm-profile-list'));
 Shopware.Component.register('lm-product-profile', () => import('./page/lm-product-profile'));
 
+/**
+ * Weiterleitung alter bzw. naheliegender Einstiege (`ld.mensura.index`, `ld.mensura.setup`) auf die Einrichtungsseite,
+ * damit Links aus Akten, Hilfetexten und Lesezeichen nicht brechen (DESIGN.md 7.44).
+ */
+Shopware.Component.register('lm-setup-redirect', {
+    template: '<div class="lm-setup-redirect"></div>',
+    created() {
+        this.$router.replace({ name: 'ld.mensura.overview', query: this.$route.query });
+    },
+});
+
 const COLOR = '#0B6E79';
 
 const viewer = { parentPath: 'ld.mensura.overview', privilege: 'ld_mensura.viewer' };
@@ -59,15 +70,13 @@ function areaRoutes(name, list, detail, propName) {
 }
 
 /**
- * Eigener Hauptmenüpunkt „Mensura“ mit Untermenüs.
- *
- * Shopware lässt Plugin-Module (type: 'plugin') nicht auf die erste Menüebene
- * (module.factory.ts: „Navigation entries from plugins are not allowed on the first level“).
- * Deshalb ist das Modul als type 'core' registriert – nur dadurch erscheint „Mensura“
- * als eigener Punkt in der linken Navigation.
+ * Einrichtung von Mensura unter dem gemeinsamen Hauptpunkt „Lohndruckerei“ (DESIGN.md 7.44, Position 60 zwischen
+ * LieferLotse und Pecunia). Shopware kennt nur zwei Menüebenen: Die früheren Unterpunkte (Übersicht, Produktprofile,
+ * Kalkulationen, Materialien, Optionen, Optionssets) sind Reiter der Einrichtungsseite (nav-tabs.js), ihre Routen
+ * bleiben unverändert erreichbar.
  */
 Shopware.Module.register('ld-mensura', {
-    type: 'core',
+    type: 'plugin',
     name: 'ld-mensura',
     title: 'ld-mensura.general.mainMenuItem',
     description: 'ld-mensura.general.description',
@@ -75,6 +84,8 @@ Shopware.Module.register('ld-mensura', {
     icon: 'regular-crop',
 
     routes: {
+        index: { component: 'lm-setup-redirect', path: 'index', meta: viewer },
+        setup: { component: 'lm-setup-redirect', path: 'setup', meta: viewer },
         overview: {
             component: 'lm-overview',
             path: 'overview',
@@ -88,24 +99,7 @@ Shopware.Module.register('ld-mensura', {
         ...areaRoutes('optionSet', 'lm-option-set-list', 'lm-option-set-detail', 'setId'),
     },
 
-    navigation: [
-        {
-            id: 'ld-mensura',
-            label: 'ld-mensura.general.mainMenuItem',
-            color: COLOR,
-            icon: 'regular-crop',
-            position: 45,
-        },
-        ...NAV_ITEMS.map((item, index) => ({
-            id: `ld-mensura-${item.name}`,
-            parent: 'ld-mensura',
-            path: item.route,
-            label: `ld-mensura.areas.${item.name}.title`,
-            color: COLOR,
-            privilege: 'ld_mensura.viewer',
-            position: (index + 1) * 10,
-        })),
-    ],
+    navigation: [mainMenuEntry({ path: 'ld.mensura.overview', privilege: 'ld_mensura.viewer', icon: 'regular-crop', color: COLOR })],
 });
 
 /**
