@@ -42,7 +42,7 @@ class CatalogLoader
         'name', 'description', 'badges', 'supplierId', 'weightPerSqm', 'supplierCodes', 'rawFormats', 'panelization', 'panelOverlap',
         'shippingClass', 'pickupAllowed', 'layout', 'holeSettings',
     ];
-    private const GROUP_FIELDS = ['id', 'technicalName', 'name', 'helpText', 'type', 'scope', 'displayType', 'required', 'showPriceHint', 'position', 'visibleWhen', 'holeSettings'];
+    private const GROUP_FIELDS = ['id', 'technicalName', 'name', 'helpText', 'type', 'scope', 'displayType', 'required', 'showPriceHint', 'preselectStandard', 'position', 'visibleWhen', 'holeSettings'];
     private const VALUE_FIELDS = [
         'id', 'optionGroupId', 'technicalName', 'name', 'description', 'badges', 'position', 'widthAdd', 'heightAdd',
         'widthFactor', 'heightFactor', 'deliveryDays', 'width', 'height', 'optionSetId', 'exclusions', 'availability',

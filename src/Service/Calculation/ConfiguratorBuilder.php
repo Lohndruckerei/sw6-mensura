@@ -345,6 +345,8 @@ final class ConfiguratorBuilder
      * Fall vorauswählen“): je erreichbarer Gruppe mit Vorauswahl der günstigste erlaubte Wert. Abschläge (z. B. 0/0
      * unbedruckt) werden nie vorausgewählt; bei gleichem Aufpreis gewinnt der Standardwert der Kalkulation, dann die
      * Reihenfolge. Feste/ausgeblendete Gruppen: ihr Wert. Gruppen ohne Vorauswahl fehlen.
+     * Gruppen mit `preselectStandard` (G-2, Benutzer 21.12.2026, z. B. Daten-Check): der Standardwert (Profilregel →
+     * Standard der Kalkulation → Reihenfolge) statt des günstigsten.
      * Aufpreis zum Vergleich: VK-Preisanteile des Werts für ein Stück mit 1 m² (Umfang 4 m) bei diesem Material.
      *
      * @param array<string, true> $groupIds
@@ -384,6 +386,8 @@ final class ConfiguratorBuilder
             }
             if (\in_array($rule['mode'] ?? 'inherit', ['fixed', 'hidden'], true)) {
                 $best = $allowed[0];
+            } elseif (($group['preselectStandard'] ?? false) === true) {
+                $best = $this->standardValue($catalog, $calculationId, $materialId, $allowed, $rule);
             }
             if ($best !== null) {
                 $defaults[(string) $group['technicalName']] = (string) ($catalog->value($best)['technicalName'] ?? $best);
@@ -391,6 +395,27 @@ final class ConfiguratorBuilder
         }
 
         return $defaults;
+    }
+
+    /**
+     * Standardwert einer Gruppe wie bei der Startkonfiguration: Profilregel → isDefault der Zuordnung → Reihenfolge.
+     *
+     * @param list<string>              $allowed
+     * @param array<string, mixed>|null $rule
+     */
+    private function standardValue(Catalog $catalog, string $calculationId, string $materialId, array $allowed, ?array $rule): string
+    {
+        $ruleDefault = $rule['defaultValueId'] ?? null;
+        if ($ruleDefault !== null && \in_array($ruleDefault, $allowed, true)) {
+            return $ruleDefault;
+        }
+        foreach ($allowed as $valueId) {
+            if ((($catalog->assignment($calculationId, $valueId, $materialId) ?? [])['isDefault'] ?? false) === true) {
+                return $valueId;
+            }
+        }
+
+        return $allowed[0];
     }
 
     /** Aufpreis der VK-Preisanteile für ein Stück mit 1 m² Fläche und 4 m Umfang. */
