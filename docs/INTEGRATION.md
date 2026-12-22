@@ -745,3 +745,5 @@ nur mit Recht; Ordo-Vertrag 1.46 Abschnitt 5.29.2; DESIGN.md 7.46). Nur ergänze
   Recht zeigt die Seite nur die Hinweiszeile `ldd-view-note`, nie die Fehlerseite. Mit dem Recht: echte Daten, Knöpfe
   ausgegraut. Ändern weiter nur mit `editor`/`creator`/`deleter`/`customer_groups`/`profiles`.
 - **Vergabe:** Ordo vergibt den Schlüssel an jede Rolle mit Arbeitsplatz; ohne Ordo setzt ihn der Einrichter von Hand.
+  Es reicht, den Schlüssel zu setzen: Mensura ergänzt beim Speichern der Rolle (`acl_role.written`) die Leserechte dazu
+  (`SetupViewPrivileges`, Migration `Migration1794201700SetupViewReadPrivileges` für bestehende Rollen).
