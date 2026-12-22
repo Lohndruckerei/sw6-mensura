@@ -60,25 +60,33 @@ const READ_ONLY = CUSTOMER_GROUPS;
 
 const privileges = (entities, ...actions) => entities.flatMap((entity) => actions.map((action) => `${entity}:${action}`));
 
+/**
+ * „Einrichtung ansehen“ (F3, Benutzer 22.12.2026, Ordo-Vertrag 1.46 Abschnitt 5.29.2, DESIGN.md 7.46): nur lesen, ohne
+ * Einkaufspreise (die schützt weiter `purchase` serverseitig). Ordo vergibt den Schlüssel an jede Rolle mit Arbeitsplatz;
+ * ohne Ordo setzt ihn der Einrichter von Hand. `viewer` (Ansehen im Katalog) hängt davon ab.
+ */
+const SETUP_VIEW_READ = () => [
+    ...privileges([...CATALOG, ...PROFILES, ...READ_ONLY], 'read'),
+    'customer_group:read',
+    'product:read',
+    'sales_channel:read',
+    'sales_channel_domain:read',
+    'media:read',
+    'system_config:read',
+    'user_config:read',
+    'user_config:create',
+    'user_config:update',
+];
+const SETUP_VIEW = SETUP_VIEW_READ();
+
 Shopware.Service('privileges').addPrivilegeMappingEntry({
     category: 'permissions',
     parent: null,
     key: 'ld_mensura',
     roles: {
         viewer: {
-            privileges: [
-                ...privileges([...CATALOG, ...PROFILES, ...READ_ONLY], 'read'),
-                'customer_group:read',
-                'product:read',
-                'sales_channel:read',
-                'sales_channel_domain:read',
-                'media:read',
-                'system_config:read',
-                'user_config:read',
-                'user_config:create',
-                'user_config:update',
-            ],
-            dependencies: [],
+            privileges: SETUP_VIEW,
+            dependencies: ['ld_mensura.setup_view'],
         },
         editor: {
             privileges: [...privileges(CATALOG, 'update', 'create'), ...privileges(CHILDREN, 'delete')],
@@ -100,6 +108,10 @@ Shopware.Service('privileges').addPrivilegeMappingEntry({
     parent: null,
     key: 'ld_mensura',
     roles: {
+        setup_view: {
+            privileges: SETUP_VIEW,
+            dependencies: [],
+        },
         profiles: {
             privileges: [...privileges(PROFILES, 'create', 'update', 'delete'), 'product:update'],
             dependencies: ['ld_mensura.viewer'],

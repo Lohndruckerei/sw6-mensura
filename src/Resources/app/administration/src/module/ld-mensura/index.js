@@ -49,12 +49,14 @@ const COLOR = '#0B6E79';
 
 /**
  * Einrichtung ohne Recht (DESIGN.md 7.46, Benutzer 22.12.2026, F3): Die Routen verlangen kein `meta.privilege`, sonst zeigt
- * Shopware die Fehlerseite „Zugriff verweigert“. Stattdessen prüft `lm-setup-guard` das Recht „Kalkulation · Ansehen“
- * (`ld_mensura.viewer`, in der Rollenverwaltung „Einrichtung ansehen“) bzw. für Neuanlagen `ld_mensura.creator` und zeigt
+ * Shopware die Fehlerseite „Zugriff verweigert“. Stattdessen prüft `lm-setup-guard` das Recht „Einrichtung ansehen“
+ * (`ld_mensura.setup_view`, Ordo-Vertrag 5.29.2; ältere Rollen mit `ld_mensura.viewer` zählen mit) bzw. für Neuanlagen
+ * `ld_mensura.creator` und zeigt
  * ohne Recht nur eine Hinweiszeile. Schreibrechte prüft weiter der Server. Der Menüeintrag behält sein Recht.
  */
 const GUARDED = {};
-function guarded(page, privilege = 'ld_mensura.viewer') {
+const SETUP_VIEW = "(acl.can('ld_mensura.setup_view') || acl.can('ld_mensura.viewer'))";
+function guarded(page, privilege = null) {
     const name = `${page}--guard`;
     if (!GUARDED[name]) {
         GUARDED[name] = true;
@@ -62,7 +64,7 @@ function guarded(page, privilege = 'ld_mensura.viewer') {
             inheritAttrs: false,
             inject: ['acl'],
             template: `
-<lm-setup-guard v-if="!acl.can('${privilege}')" />
+<lm-setup-guard v-if="!${privilege ? `acl.can('${privilege}')` : SETUP_VIEW}" />
 <component :is="'${page}'" v-else v-bind="$attrs" />`,
         });
     }
@@ -129,7 +131,7 @@ Shopware.Module.register('ld-mensura', {
         ...areaRoutes('optionSet', 'lm-option-set-list', 'lm-option-set-detail', 'setId'),
     },
 
-    navigation: [mainMenuEntry({ path: 'ld.mensura.overview', privilege: 'ld_mensura.viewer', icon: 'regular-crop', color: COLOR })],
+    navigation: [mainMenuEntry({ path: 'ld.mensura.overview', privilege: 'ld_mensura.setup_view', icon: 'regular-crop', color: COLOR })],
 });
 
 /**

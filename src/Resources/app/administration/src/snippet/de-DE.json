@@ -1203,12 +1203,13 @@
     "sw-privileges": {
         "permissions": {
             "ld_mensura": {
-                "label": "Kalkulation – Einrichtung ansehen und pflegen (Kalkulationen, Materialien, Optionsgruppen, nur VK)"
+                "label": "Kalkulation – Katalog (Kalkulationen, Materialien, Optionsgruppen, nur VK)"
             }
         },
         "additional_permissions": {
             "ld_mensura": {
                 "label": "Kalkulation",
+                "setup_view": "Einrichtung ansehen (ohne Einkaufspreise)",
                 "profiles": "Produktprofile pflegen",
                 "purchase": "Einkaufspreise, Margen und Deckungsbeitrag",
                 "customer_groups": "Kundengruppen-Aufschläge",

@@ -1203,12 +1203,13 @@
     "sw-privileges": {
         "permissions": {
             "ld_mensura": {
-                "label": "Calculation – view and maintain setup (calculations, materials, option groups, sale prices only)"
+                "label": "Calculation – catalogue (calculations, materials, option groups, sale prices only)"
             }
         },
         "additional_permissions": {
             "ld_mensura": {
                 "label": "Calculation",
+                "setup_view": "View setup (without purchase prices)",
                 "profiles": "Maintain product profiles",
                 "purchase": "Purchase prices, margins and contribution margin",
                 "customer_groups": "Customer group surcharges",
