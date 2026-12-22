@@ -225,6 +225,8 @@
         </service>
         <!-- Einkaufspreise serverseitig schützen (Recht ld_mensura.purchase, KONZEPT 3b) -->
         <service id="Lohndruckerei\Mensura\Service\Security\PurchaseProtectionSubscriber"/>
+        <!-- Einrichtung ansehen: Leserechte zu ld_mensura.setup_view ergänzen (INTEGRATION.md 13) -->
+        <service id="Lohndruckerei\Mensura\Service\Security\SetupViewPrivilegeSubscriber"/>
         <service id="Lohndruckerei\Mensura\Controller\Admin\MensuraAdminApiController" public="true">
             <tag name="controller.service_arguments"/>
         </service>
