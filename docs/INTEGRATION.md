@@ -731,3 +731,17 @@ Antwort HTTP 200, Schema `docs/contract/schema/read-materials.schema.json`:
 
 **Material einer Bestellposition:** Dafür braucht es keinen Dienst. Die ID steht im Payload der Position
 (`order_line_item.payload.ldMensura.material.id`, Abschnitt 1). Leser nehmen sie dort, nicht aus `ld_mensura_order_line_item`.
+
+## 13. Recht „Einrichtung ansehen“ `ld_mensura.setup_view` (22.12.2026, Branch `contract/einrichtung-ansehen`, F3)
+
+Gemeinsames Muster aller Plugins (Benutzer 22.12.2026: Wer einen Arbeitsplatz hat, darf jede Einrichtung ansehen, ändern
+nur mit Recht; Ordo-Vertrag 1.46 Abschnitt 5.29.2; DESIGN.md 7.46). Nur ergänzend.
+
+- **Schlüssel:** `ld_mensura.setup_view` (Rollenverwaltung: „Kalkulation · Einrichtung ansehen (ohne Einkaufspreise)“).
+  Enthält nur Leserechte auf Katalog, Produktprofile und Kundengruppen-Regeln, **keine** Einkaufspreise (die schützt weiter
+  `ld_mensura.purchase` serverseitig) und keinen Logistikanteil. `ld_mensura.viewer` hängt davon ab; Rollen mit `viewer`
+  bekommen den Schlüssel per Migration `Migration1794201600SetupViewPrivilege`.
+- **Menüeintrag** „Kalkulation“ verlangt `ld_mensura.setup_view`. Die Routen der Einrichtung haben kein `meta.privilege`; ohne
+  Recht zeigt die Seite nur die Hinweiszeile `ldd-view-note`, nie die Fehlerseite. Mit dem Recht: echte Daten, Knöpfe
+  ausgegraut. Ändern weiter nur mit `editor`/`creator`/`deleter`/`customer_groups`/`profiles`.
+- **Vergabe:** Ordo vergibt den Schlüssel an jede Rolle mit Arbeitsplatz; ohne Ordo setzt ihn der Einrichter von Hand.
