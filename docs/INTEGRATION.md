@@ -695,3 +695,39 @@ wenn das Material noch keinen hat; Rückgabe je Zeile `status` (`created`, `upda
 `invalid`, `code_differs` und `other_default` erscheinen als Warnung im Bericht. Wirft der Dienst eine Ausnahme, meldet
 Mensura eine Warnung; der Mensura-Import ist dann bereits geschrieben und bleibt gültig, der Befehl endet trotzdem erfolgreich,
 die Zuordnung kann mit einem zweiten Lauf nachgeholt werden.
+
+## 12. Lesedienst Materialien (Vorschlag 22.12.2026, Branch `contract/lesedienst-material`, E-4c)
+
+Andere Plugins lesen Mensura-Materialien **nur** über diesen Dienst, nie aus `ld_mensura_material` oder über die Entität
+(Benutzer 22.12.2026, E-4 „Lesedienste statt fremder Tabellen“). Erster Leser: LieferLotse (Materialkarte am Lieferanten).
+Nur ergänzend; Felder kommen hinzu, nie weg. Bei Bruch steigt `schema`.
+
+**Admin-API:** `POST /api/_action/ld-mensura/read/materials`, Recht `ld_mensura_material:read` (Route-`_acl`, sonst 403).
+Ohne Mensura gibt es die Route nicht (404); daran erkennt der Leser „Mensura fehlt“. Enthält keine Preise.
+
+Anfrage (alle Felder optional):
+
+```json
+{ "ids": ["fcf091d655871bbd49018c8e51f351f1"], "term": "alu", "limit": 50 }
+```
+
+- `ids`: nur diese Materialien (Liste von UUIDs, sonst 400 `LD_MENSURA__INVALID_IDS`); unbekannte IDs fehlen in der Antwort.
+- `term`: Teil von Name oder technischem Namen.
+- `limit`: 1–500, Vorgabe 500. Ohne `ids` und `term` kommen alle Materialien (höchstens `limit`), sortiert nach Name.
+
+Antwort HTTP 200, Schema `docs/contract/schema/read-materials.schema.json`:
+
+```json
+{
+  "schema": 1,
+  "materials": [
+    { "id": "fcf091d655871bbd49018c8e51f351f1", "key": "alu-3mm", "name": "Aluverbund 3 mm", "active": true }
+  ]
+}
+```
+
+`name` ist übersetzt (Sprache des Kontexts, Header `sw-language-id`). Stabil ist `key` bzw. `id`; Namen können sich ändern
+(z. B. F8 am 22.12.2026).
+
+**Material einer Bestellposition:** Dafür braucht es keinen Dienst. Die ID steht im Payload der Position
+(`order_line_item.payload.ldMensura.material.id`, Abschnitt 1). Leser nehmen sie dort, nicht aus `ld_mensura_order_line_item`.
