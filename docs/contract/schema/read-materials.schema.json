@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "read-materials.schema.json",
+  "title": "Lesedienst Materialien (INTEGRATION.md Abschnitt 12)",
+  "type": "object",
+  "required": ["schema", "materials"],
+  "properties": {
+    "schema": { "const": 1 },
+    "materials": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "key", "name", "active"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+          "key": { "type": "string", "description": "technischer Name, stabil (z. B. alu-3mm)" },
+          "name": { "type": ["string", "null"], "description": "übersetzter Name in der Sprache des Kontexts" },
+          "active": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}
