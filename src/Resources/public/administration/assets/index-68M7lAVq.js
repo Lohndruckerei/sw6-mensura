@@ -1,4 +1,4 @@
-import{m as $}from"./margin-JVw6e8kY.js";import{e as y,b as w,l as x}from"./format-BFfpcyHW.js";import{g as k,d as _}from"./ld-mensura-HdtgXH_o.js";const v=_("/_action/ld-mensura"),S={template:`
+import{m as $}from"./margin-JVw6e8kY.js";import{e as y,b as w,l as x}from"./format-BFfpcyHW.js";import{k,g as _}from"./ld-mensura-DOw507hs.js";const v=_("/_action/ld-mensura"),S={template:`
 <div class="lm-testcalc">
     <mt-card position-identifier="lm-testcalc-input" :title="$tc('ld-mensura.calculation.test.cardInput')">
         <p class="ldd-muted lm-card-intro">{{ $tc('ld-mensura.calculation.test.intro') }}</p>
