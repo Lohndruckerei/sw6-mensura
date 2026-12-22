@@ -65,7 +65,10 @@ function guarded(page, privilege = null) {
             inject: ['acl'],
             template: `
 <lm-setup-guard v-if="!${privilege ? `acl.can('${privilege}')` : SETUP_VIEW}" />
-<component :is="'${page}'" v-else v-bind="$attrs" />`,
+<template v-else>
+    <ldd-view-note v-if="!acl.can('ld_mensura.editor')" class="lm-setup-view-note" :who="$tc('ld-mensura.general.noAccess.admin')" />
+    <component :is="'${page}'" v-bind="$attrs" />
+</template>`,
         });
     }
 
@@ -75,7 +78,7 @@ function guarded(page, privilege = null) {
 Shopware.Component.register('lm-setup-guard', {
     template: `
 <ldd-page :title="$tc('ld-mensura.general.mainMenuItem')">
-    <ldd-view-note :who="$tc('ld-mensura.general.noAccess.who')" :action="$tc('ld-mensura.general.noAccess.action')" />
+    <ldd-view-note :subject="$tc('ld-mensura.general.noAccess.subject')" :who="$tc('ld-mensura.general.noAccess.right')" />
 </ldd-page>`,
 });
 

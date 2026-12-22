@@ -141,7 +141,7 @@
         },
         "general": {
             "mainMenuItem": "Kalkulation",
-            "noAccess": { "who": "die Administration", "action": "die Einrichtung der Kalkulation ansehen und ändern" },
+            "noAccess": { "subject": "Einrichtung", "right": "Einrichtung ansehen", "admin": "die Administration" },
             "description": "Produkt-Konfigurator und Flächen-/Preiskalkulation",
             "showExplanation": "Erklärung anzeigen",
             "duplicateError": "Kopieren ist fehlgeschlagen.",

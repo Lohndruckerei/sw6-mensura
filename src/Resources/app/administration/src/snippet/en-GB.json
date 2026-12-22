@@ -141,7 +141,7 @@
         },
         "general": {
             "mainMenuItem": "Calculation",
-            "noAccess": { "who": "the administration", "action": "view and change the calculation setup" },
+            "noAccess": { "subject": "Setup", "right": "View setup", "admin": "the administration" },
             "description": "Product configurator and area/price calculation",
             "showExplanation": "Show explanation",
             "duplicateError": "Copying failed.",
