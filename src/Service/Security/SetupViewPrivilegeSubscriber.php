@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lohndruckerei\Mensura\Service\Security;
 
 use Doctrine\DBAL\Connection;
+use Psr\Log\LoggerInterface;
 use Shopware\Core\Framework\DataAbstractionLayer\Event\EntityWrittenEvent;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
@@ -14,7 +15,10 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
  */
 class SetupViewPrivilegeSubscriber implements EventSubscriberInterface
 {
-    public function __construct(private readonly Connection $connection)
+    public function __construct(
+        private readonly Connection $connection,
+        private readonly LoggerInterface $logger,
+    )
     {
     }
 
@@ -26,6 +30,6 @@ class SetupViewPrivilegeSubscriber implements EventSubscriberInterface
     public function onRoleWritten(EntityWrittenEvent $event): void
     {
         $ids = array_values(array_filter($event->getIds(), 'is_string'));
-        SetupViewPrivileges::complete($this->connection, $ids);
+        SetupViewPrivileges::complete($this->connection, $ids, $this->logger);
     }
 }

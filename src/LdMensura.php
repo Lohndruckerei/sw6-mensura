@@ -5,8 +5,13 @@ declare(strict_types=1);
 namespace Lohndruckerei\Mensura;
 
 use Doctrine\DBAL\Connection;
+use Lohndruckerei\Mensura\Service\Security\SetupViewPrivileges;
+use Psr\Log\LoggerInterface;
 use Shopware\Core\Framework\Plugin;
+use Shopware\Core\Framework\Plugin\Context\ActivateContext;
+use Shopware\Core\Framework\Plugin\Context\InstallContext;
 use Shopware\Core\Framework\Plugin\Context\UninstallContext;
+use Shopware\Core\Framework\Plugin\Context\UpdateContext;
 
 /**
  * Mensura – Produkt-Konfigurator und Flächen-/Preiskalkulation der Lohndruckerei.
@@ -48,6 +53,41 @@ class LdMensura extends Plugin
         'ld_mensura_calculation',
         'ld_mensura_option_set',
     ];
+
+    public function postInstall(InstallContext $installContext): void
+    {
+        parent::postInstall($installContext);
+        $this->completeSetupViewPrivileges();
+    }
+
+    public function postUpdate(UpdateContext $updateContext): void
+    {
+        parent::postUpdate($updateContext);
+        $this->completeSetupViewPrivileges();
+    }
+
+    public function activate(ActivateContext $activateContext): void
+    {
+        parent::activate($activateContext);
+        $this->completeSetupViewPrivileges();
+    }
+
+    /**
+     * Leserechte hinter `ld_mensura.setup_view` für alle Rollen ergänzen (Ordo-Vertrag 5.29.2 Punkt 7, INTEGRATION.md 13):
+     * nicht nur über `acl_role.written`, dessen Subscriber-Kette ein fremdes Plugin unterbrechen kann. Wirft nie; Fehler
+     * je Rolle werden geloggt, der Plugin-Vorgang läuft weiter.
+     */
+    private function completeSetupViewPrivileges(): void
+    {
+        try {
+            /** @var Connection $connection */
+            $connection = $this->container->get(Connection::class);
+            $logger = $this->container->has('logger') ? $this->container->get('logger') : null;
+            SetupViewPrivileges::complete($connection, null, $logger instanceof LoggerInterface ? $logger : null);
+        } catch (\Throwable) {
+            // Der Plugin-Vorgang bricht nie ab; beim nächsten Speichern einer Rolle ergänzt der Subscriber.
+        }
+    }
 
     /**
      * Ohne „Daten behalten“ werden alle Mensura-Tabellen entfernt – auch die Rechenweg-Schnappschüsse

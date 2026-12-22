@@ -747,3 +747,7 @@ nur mit Recht; Ordo-Vertrag 1.46 Abschnitt 5.29.2; DESIGN.md 7.46). Nur ergänze
 - **Vergabe:** Ordo vergibt den Schlüssel an jede Rolle mit Arbeitsplatz; ohne Ordo setzt ihn der Einrichter von Hand.
   Es reicht, den Schlüssel zu setzen: Mensura ergänzt beim Speichern der Rolle (`acl_role.written`) die Leserechte dazu
   (`SetupViewPrivileges`, Migration `Migration1794201700SetupViewReadPrivileges` für bestehende Rollen).
+- **Auch im eigenen Lebenszyklus (Ordo-Vertrag 1.50.3, 5.29.2 Punkt 7):** Bei Install, Update und Activate von LdMensura
+  ergänzt `LdMensura::postInstall`/`postUpdate`/`activate` die Leserechte für alle Rollen mit dem Schlüssel, unabhängig von der
+  `acl_role.written`-Kette. `SetupViewPrivileges::complete()` wirft nie: Fehler werden je Rolle abgefangen und geloggt, eine Rolle
+  hält die anderen nicht auf, und weder der Plugin-Vorgang noch fremde Subscriber werden aufgehalten.
