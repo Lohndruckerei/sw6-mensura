@@ -6,6 +6,7 @@ namespace Lohndruckerei\Mensura\Service\Security;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Psr\Log\LoggerInterface;
 
 /**
  * Leserechte hinter dem Schlüssel „Einrichtung ansehen“ `ld_mensura.setup_view` (INTEGRATION.md 13). Die Administration
@@ -45,36 +46,62 @@ final class SetupViewPrivileges
      * Ergänzt in allen (bzw. den genannten) Rollen mit dem Schlüssel fehlende Leserechte. Gibt die Zahl geänderter Rollen
      * zurück. Schreibt direkt per SQL, damit kein neues `acl_role.written` ausgelöst wird.
      *
+     * Wirft nie (Ordo-Vertrag 5.29.2 Punkt 7): Fehler werden je Rolle abgefangen und geloggt, eine Rolle hält die anderen
+     * nicht auf; scheitert schon das Lesen der Rollen, wird das geloggt und 0 zurückgegeben. So hält Mensura weder die
+     * Kette der `acl_role.written`-Subscriber noch den eigenen Plugin-Vorgang auf.
+     *
      * @param list<string>|null $roleIds Hex-IDs; null = alle Rollen
      */
-    public static function complete(Connection $connection, ?array $roleIds = null): int
+    public static function complete(Connection $connection, ?array $roleIds = null, ?LoggerInterface $logger = null): int
+    {
+        try {
+            $roles = self::rolesWithKey($connection, $roleIds);
+        } catch (\Throwable $e) {
+            $logger?->error('LdMensura: Rollen mit ld_mensura.setup_view nicht lesbar', ['exception' => $e]);
+
+            return 0;
+        }
+
+        $changed = 0;
+        foreach ($roles as $id => $json) {
+            try {
+                $current = json_decode((string) $json, true, 512, \JSON_THROW_ON_ERROR);
+                $missing = array_values(array_diff(self::privileges(), \is_array($current) ? $current : []));
+                if ($missing === []) {
+                    continue;
+                }
+                $connection->executeStatement(
+                    'UPDATE `acl_role` SET `privileges` = :privileges, `updated_at` = NOW(3) WHERE `id` = :id',
+                    ['privileges' => json_encode([...$current, ...$missing], \JSON_THROW_ON_ERROR), 'id' => hex2bin((string) $id)],
+                );
+                ++$changed;
+            } catch (\Throwable $e) {
+                $logger?->error('LdMensura: Leserechte zu ld_mensura.setup_view nicht ergänzt', ['roleId' => (string) $id, 'exception' => $e]);
+            }
+        }
+
+        return $changed;
+    }
+
+    /**
+     * @param list<string>|null $roleIds
+     *
+     * @return array<string, string>
+     */
+    private static function rolesWithKey(Connection $connection, ?array $roleIds): array
     {
         $sql = 'SELECT LOWER(HEX(`id`)), `privileges` FROM `acl_role` WHERE JSON_CONTAINS(`privileges`, :key)';
         $params = ['key' => json_encode(self::KEY, \JSON_THROW_ON_ERROR)];
         $types = [];
         if ($roleIds !== null) {
             if ($roleIds === []) {
-                return 0;
+                return [];
             }
             $sql .= ' AND `id` IN (:ids)';
             $params['ids'] = array_map(static fn (string $id) => hex2bin($id), $roleIds);
             $types['ids'] = ArrayParameterType::BINARY;
         }
 
-        $changed = 0;
-        foreach ($connection->fetchAllKeyValue($sql, $params, $types) as $id => $json) {
-            $current = json_decode((string) $json, true, 512, \JSON_THROW_ON_ERROR);
-            $missing = array_values(array_diff(self::privileges(), $current));
-            if ($missing === []) {
-                continue;
-            }
-            $connection->executeStatement(
-                'UPDATE `acl_role` SET `privileges` = :privileges, `updated_at` = NOW(3) WHERE `id` = :id',
-                ['privileges' => json_encode([...$current, ...$missing], \JSON_THROW_ON_ERROR), 'id' => hex2bin((string) $id)],
-            );
-            ++$changed;
-        }
-
-        return $changed;
+        return $connection->fetchAllKeyValue($sql, $params, $types);
     }
 }
