@@ -78,7 +78,7 @@ export default {
 
         /** Gruppenstaffel (KONZEPT 2c): sehen mit ld_mensura.viewer (T20-1), bearbeiten nur mit customer_groups */
         canSeeCustomerGroups() {
-            return this.acl.can('ld_mensura.viewer');
+            return this.acl.can('ld_mensura.viewer') || this.acl.can('ld_mensura.setup_view');
         },
 
         canEditCustomerGroups() {

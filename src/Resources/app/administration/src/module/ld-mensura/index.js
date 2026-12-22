@@ -47,24 +47,56 @@ Shopware.Component.register('lm-setup-redirect', {
 
 const COLOR = '#0B6E79';
 
-const viewer = { parentPath: 'ld.mensura.overview', privilege: 'ld_mensura.viewer' };
+/**
+ * Einrichtung ohne Recht (DESIGN.md 7.46, Benutzer 22.12.2026, F3): Die Routen verlangen kein `meta.privilege`, sonst zeigt
+ * Shopware die Fehlerseite „Zugriff verweigert“. Stattdessen prüft `lm-setup-guard` das Recht „Einrichtung ansehen“
+ * (`ld_mensura.setup_view`, Ordo-Vertrag 5.29.2; ältere Rollen mit `ld_mensura.viewer` zählen mit) bzw. für Neuanlagen
+ * `ld_mensura.creator` und zeigt
+ * ohne Recht nur eine Hinweiszeile. Schreibrechte prüft weiter der Server. Der Menüeintrag behält sein Recht.
+ */
+const GUARDED = {};
+const SETUP_VIEW = "(acl.can('ld_mensura.setup_view') || acl.can('ld_mensura.viewer'))";
+function guarded(page, privilege = null) {
+    const name = `${page}--guard`;
+    if (!GUARDED[name]) {
+        GUARDED[name] = true;
+        Shopware.Component.register(name, {
+            inheritAttrs: false,
+            inject: ['acl'],
+            template: `
+<lm-setup-guard v-if="!${privilege ? `acl.can('${privilege}')` : SETUP_VIEW}" />
+<component :is="'${page}'" v-else v-bind="$attrs" />`,
+        });
+    }
+
+    return name;
+}
+
+Shopware.Component.register('lm-setup-guard', {
+    template: `
+<ldd-page :title="$tc('ld-mensura.general.mainMenuItem')">
+    <ldd-view-note :who="$tc('ld-mensura.general.noAccess.who')" :action="$tc('ld-mensura.general.noAccess.action')" />
+</ldd-page>`,
+});
+
+const viewer = { parentPath: 'ld.mensura.overview' };
 
 /**
  * Detailrouten eines Bereichs: Liste, Neuanlage, Detail (ID als Prop).
  */
 function areaRoutes(name, list, detail, propName) {
     return {
-        [name]: { component: list, path: name, meta: viewer },
+        [name]: { component: guarded(list), path: name, meta: viewer },
         [`${name}Create`]: {
-            component: detail,
+            component: guarded(detail, 'ld_mensura.creator'),
             path: `${name}/create`,
-            meta: { parentPath: `ld.mensura.${name}`, privilege: 'ld_mensura.creator' },
+            meta: { parentPath: `ld.mensura.${name}` },
         },
         [`${name}Detail`]: {
-            component: detail,
+            component: guarded(detail),
             path: `${name}/detail/:id`,
             props: { default: (route) => ({ [propName]: route.params.id }) },
-            meta: { parentPath: `ld.mensura.${name}`, privilege: 'ld_mensura.viewer' },
+            meta: { parentPath: `ld.mensura.${name}` },
         },
     };
 }
@@ -87,23 +119,23 @@ Shopware.Module.register('ld-mensura', {
         index: { component: 'lm-setup-redirect', path: 'index', meta: viewer },
         setup: { component: 'lm-setup-redirect', path: 'setup', meta: viewer },
         overview: {
-            component: 'lm-overview',
+            component: guarded('lm-overview'),
             path: 'overview',
-            meta: { privilege: 'ld_mensura.viewer' },
+            meta: {},
         },
         // Profile werden im Produkt bearbeitet (Reiter „Mensura“), hier nur die Übersicht
-        profile: { component: 'lm-profile-list', path: 'profile', meta: viewer },
+        profile: { component: guarded('lm-profile-list'), path: 'profile', meta: viewer },
         ...areaRoutes('calculation', 'lm-calculation-list', 'lm-calculation-detail', 'calculationId'),
         ...areaRoutes('material', 'lm-material-list', 'lm-material-detail', 'materialId'),
         ...areaRoutes('option', 'lm-option-list', 'lm-option-detail', 'groupId'),
         ...areaRoutes('optionSet', 'lm-option-set-list', 'lm-option-set-detail', 'setId'),
     },
 
-    navigation: [mainMenuEntry({ path: 'ld.mensura.overview', privilege: 'ld_mensura.viewer', icon: 'regular-crop', color: COLOR })],
+    navigation: [mainMenuEntry({ path: 'ld.mensura.overview', privilege: 'ld_mensura.setup_view', icon: 'regular-crop', color: COLOR })],
 });
 
 /**
- * Reiter „Mensura“ in der Produktdetailseite: Route als Kind von sw.product.detail
+ * Reiter „Kalkulation“ in der Produktdetailseite: Route als Kind von sw.product.detail
  * (Reiter selbst in extension/sw-product-detail).
  */
 Shopware.Module.register('ld-mensura-product', {

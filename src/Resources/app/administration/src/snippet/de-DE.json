@@ -25,8 +25,8 @@
             "tierFrom": "Ab diesem Wert (einschließlich) gilt die Zeile. Beispiel: ab 10 Stück bzw. ab 5 m²",
             "tierMode": "Rabatt in Prozent auf den Gesamtpreis oder fester Preis je Einheit ab dieser Stufe.",
             "tierValue": "Beispiel: 10 (= 10 % Rabatt) oder 24,50 (€ je m² ab dieser Stufe)",
-            "supplier": "Lieferant, für den der Code gilt (aus LieferLotse).",
-            "supplierId": "ID des Lieferanten, ohne LieferLotse als Text. Beispiel: 0194e1a0…",
+            "supplier": "Lieferant, für den der Code gilt (aus „Lieferanten“).",
+            "supplierId": "ID des Lieferanten als Text, wenn „Lieferanten“ nicht installiert ist. Beispiel: 0194e1a0…",
             "supplierCode": "Teil der Lieferanten-Artikelnummer, wird mit „-“ verbunden. Beispiel: 29.1 für Alu 3 mm",
             "tableQuantity": "Auflage, ab der die Zeile gilt; Zwischenmengen nutzen die Zeile darunter. Beispiel: 250",
             "testField": "Testwert für den Rechner, wird nicht gespeichert. Beispiel: 1000 × 500 mm, 10 Stück",
@@ -53,14 +53,14 @@
             "newVersionHint": "Dieser Wert gilt bereits. Damit der Verlauf erhalten bleibt, entsteht ein neuer Eintrag ab dem gewählten Datum; bis dahin gilt der bisherige Wert.",
             "emptyTitle": "Noch kein Logistikanteil",
             "emptySubline": "Lege fest, welche Versandkosten hier entstehen, z. B. Sperrgut ab 1.200 mm.",
-            "noVectura": "Mit Vectura bekommst du Vorschläge aus den echten Versandkosten.",
-            "fromVectura": "aus Vectura",
+            "noVectura": "Mit „Versand“ bekommst du Vorschläge aus den echten Versandkosten.",
+            "fromVectura": "aus „Versand“",
             "immediately": "sofort",
             "columnRule": "Rampe / Schwelle / Minimum",
             "columnStatus": "Status",
             "states": { "current": "gilt", "planned": "geplant", "replaced": "abgelöst" },
             "labelCostType": "Kostenart",
-            "helpCostType": "Welche Versandkosten deckt dieser Anteil? Muss zur Auswertung in Vectura passen, z. B. „Sperrgut“ bei langen Hartschaumplatten.",
+            "helpCostType": "Welche Versandkosten deckt dieser Anteil? Muss zur Auswertung in „Versand“ passen, z. B. „Sperrgut“ bei langen Hartschaumplatten.",
             "labelForm": "Form",
             "helpForm": "Wie der Anteil wächst: € je m², € je Stück, fest je Position oder % vom Waren-EK. Z. B. Sperrgut je m², damit kleine Schilder nicht mitbezahlen.",
             "labelValue": "Wert",
@@ -119,28 +119,29 @@
             "errorSave": "Logistikanteil konnte nicht gespeichert werden. Prüfe die Felder und deine Rechte.",
             "errorLoad": "Logistikanteile konnten nicht geladen werden.",
             "vectura": {
-                "title": "Vorschläge aus Vectura",
-                "demo": "Beispieldaten – Vectura ist nicht installiert. Nur zum Ausprobieren (Browser-Einstellung „ld-mensura.vectura-demo“).",
-                "forbidden": "Keine Berechtigung für Vectura-Vorschläge. Alles andere hier bleibt bedienbar.",
-                "error": "Vectura-Vorschläge konnten nicht geladen werden. Die Pflege von Hand geht weiter.",
+                "title": "Vorschläge aus „Versand“",
+                "demo": "Beispieldaten – „Versand“ ist nicht installiert. Nur zum Ausprobieren (Browser-Einstellung „ld-mensura.vectura-demo“).",
+                "forbidden": "Keine Berechtigung für Vorschläge aus „Versand“. Alles andere hier bleibt bedienbar.",
+                "error": "Vorschläge aus „Versand“ konnten nicht geladen werden. Die Pflege von Hand geht weiter.",
                 "none": "Für dieses Ziel gibt es gerade keinen Vorschlag.",
                 "coverage": "Deckung {before} → {target} · {cases} Aufträge · {from} – {to}",
                 "current": "gilt heute: {value}",
                 "adopt": "Übernehmen ab {date} …",
-                "adoptHint": "Vorschlag aus Vectura. Prüfe die Vorschau und das Datum – gespeichert wird erst mit „Logistikanteil speichern“. Der bisherige Wert bleibt bis dahin gültig.",
+                "adoptHint": "Vorschlag aus „Versand“. Prüfe die Vorschau und das Datum – gespeichert wird erst mit „Logistikanteil speichern“. Der bisherige Wert bleibt bis dahin gültig.",
                 "notStable": "Noch nicht stabil (Korridor erst in einem Zeitraum verlassen) – nur zur Information.",
                 "warnings": {
                     "few_cases": "Wenig Daten (unter 10 Aufträge) – Wert beobachten.",
                     "step_limit_exceeded": "Änderung größer als ±1 €/m² bzw. ±2 Prozentpunkte – besser in Schritten anpassen.",
                     "outliers_capped": "Ausreißer gekappt – Sonderfälle besser per Angebot.",
-                    "unmapped_key": "Schlüssel in Mensura unbekannt – technischen Namen prüfen."
+                    "unmapped_key": "Schlüssel in der Kalkulation unbekannt – technischen Namen prüfen."
                 }
             },
             "deleteTitle": "Logistikanteil löschen?",
             "deleteText": "Der Eintrag wird gelöscht. Gilt er gerade, gilt danach der vorherige Wert dieser Kostenart (falls vorhanden). Bereits bestellte Positionen ändern sich nicht."
         },
         "general": {
-            "mainMenuItem": "Mensura",
+            "mainMenuItem": "Kalkulation",
+            "noAccess": { "who": "die Administration", "action": "die Einrichtung der Kalkulation ansehen und ändern" },
             "description": "Produkt-Konfigurator und Flächen-/Preiskalkulation",
             "showExplanation": "Erklärung anzeigen",
             "duplicateError": "Kopieren ist fehlgeschlagen.",
@@ -154,7 +155,7 @@
             "helpImage": "Optional, wird im Konfigurator beim Wert angezeigt. Beispiel: Foto der Oberfläche „matt“, quadratisch ab 200 × 200 px.",
             "labelSupplier": "Lieferant",
             "labelSupplierId": "Lieferanten-ID",
-            "helpSupplierId": "ID des Lieferanten aus dem LieferLotse (32 Zeichen), z. B. für Comdatek. Ohne LieferLotse leer lassen.",
+            "helpSupplierId": "ID des Lieferanten aus „Lieferanten“ (32 Zeichen), z. B. für Comdatek. Ohne „Lieferanten“ leer lassen.",
             "yes": "Ja",
             "no": "Nein",
             "copySuffix": "Kopie",
@@ -185,7 +186,7 @@
             },
             "kpi": {
                 "profiles": "aktive Produktprofile (von {total})",
-                "positions": "Mensura-Positionen, letzte 30 Tage",
+                "positions": "Positionen mit Kalkulation, letzte 30 Tage",
                 "sale": "Umsatz netto (VK), letzte 30 Tage",
                 "contribution": "Deckungsbeitrag, letzte 30 Tage · Marge {margin} %"
             },
@@ -206,7 +207,7 @@
             },
             "overview": {
                 "title": "Übersicht",
-                "description": "Alle Bereiche von Mensura auf einen Blick."
+                "description": "Alle Bereiche der Kalkulation auf einen Blick."
             },
             "calculation": {
                 "title": "Kalkulationen",
@@ -343,7 +344,7 @@
                 "headingPrint": "Druckangaben",
                 "printUnset": "Keine Angabe",
                 "labelPrintSides": "Bedruckte Seiten",
-                "helpPrintSides": "Wie viele Seiten dieser Wert bedruckt; Proba und Opus lesen das statt des technischen Namens. Beispiel: „4/0“ → 1 Seite, „4/4“ → 2 Seiten. Leer = keine Angabe (z. B. unbedruckt); dann zählt der nächste gewählte Wert mit Angabe.",
+                "helpPrintSides": "Wie viele Seiten dieser Wert bedruckt; „Druckdaten“ und „Produktion“ lesen das statt des technischen Namens. Beispiel: „4/0“ → 1 Seite, „4/4“ → 2 Seiten. Leer = keine Angabe (z. B. unbedruckt); dann zählt der nächste gewählte Wert mit Angabe.",
                 "printSidesValues": { "1": "1 Seite", "2": "2 Seiten" },
                 "labelPrintWhite": "Weißdruck",
                 "helpPrintWhite": "Ob und wie Weiß gedruckt wird. Partiell = Weiß nur, wo die Datei es vorgibt (Sonderfarbe in der Druckdatei nötig); vollflächig = Weiß ergänzen wir. Beispiel: „4/0 + Weiß partiell“ → Partiell, „4/4“ → Kein Weiß. Weiß gewinnt: „Kein Weiß“ eines späteren Werts überschreibt kein Partiell/Vollflächig. Leer = keine Angabe.",
@@ -370,7 +371,7 @@
             "headingInput": "Freie Eingabe",
             "labelEnabled": "Kunde gibt einen Text ein",
             "helpEnabled": "Ist der Wert gewählt, erscheint im Konfigurator ein Textfeld, z. B. bei „Sonderfarbe“ für die gewünschte Farbnummer.",
-            "notePrice": "Die Eingabe ändert den Preis nie. Sie steht nur in der Bestellung und im Auftrag, z. B. „751-031“ bei Sonderfarbe.",
+            "notePrice": "Die Eingabe ändert den Preis nie. Sie steht nur in der Bestellung und im Arbeitsauftrag, z. B. „751-031“ bei Sonderfarbe.",
             "labelLabel": "Bezeichnung des Felds",
             "helpLabel": "Überschrift des Textfelds im Konfigurator, z. B. „Farbnummer“. Übersetzbar über die Sprachauswahl oben.",
             "placeholderLabel": "z. B. Farbnummer",
@@ -818,7 +819,7 @@
         },
         "shippingClass": {
             "card": "Versand",
-            "intro": "Wie die Position verpackt und verschickt wird. Der Versand (z. B. Vectura) wählt danach Karton, Rolle oder Platte. Vorrang: Optionswert vor Material vor Kalkulation.",
+            "intro": "Wie die Position verpackt und verschickt wird. „Versand“ wählt danach Karton, Rolle oder Platte. Vorrang: Optionswert vor Material vor Kalkulation.",
             "label": "Versandklasse",
             "help": {
                 "calculation": "Grundwert für alle Materialien dieser Kalkulation, z. B. „Platte“ für Alu-Verbund. Ein Wert am Material oder am gewählten Optionswert geht vor. „Nicht gesetzt“: Der Versand nutzt eigene Regeln.",
@@ -837,7 +838,7 @@
         },
         "groupTiers": {
             "card": "Preise je Kundengruppe",
-            "readOnly": "Nur ansehen: Zum Bearbeiten braucht deine Rolle die Rechte „Mensura · Kundengruppen-Aufschläge“ und „Bearbeiten“ (Einstellungen → Benutzer & Rechte).",
+            "readOnly": "Nur ansehen: Zum Bearbeiten braucht deine Rolle die Rechte „Kalkulation · Kundengruppen-Aufschläge“ und „Bearbeiten“ (Einstellungen → Benutzer & Rechte).",
             "introMaterial": "Vorläufig: eigener VK je Einheit und eigene Staffel für einzelne Kundengruppen, z. B. Acryl 3 mm: Wiederverkäufer 49,30 €/m², Gewerbe 92,30 €/m² bei 1 m². Der %-Aufschlag der Gruppe wirkt auf diesen Anteil nicht noch einmal, auf Optionen, Rüstkosten und Logistik aber schon.",
             "introCalculation": "Vorläufig: eigene Staffel der Kalkulation für einzelne Kundengruppen; sie ersetzt für die Gruppe die Staffel im Reiter Preise. Mit „Preis je Einheit“ z. B. Gewerbe ab 1 m² 92,30 €/m² statt Wiederverkäufer 49,30 €/m²; auf diesen Satz wirkt der %-Aufschlag der Gruppe nicht noch einmal, auf Optionen, Rüstkosten und Logistik aber schon. Rabattstufen ändern nur den Prozentsatz, der Aufschlag wirkt dann.",
             "emptyTitle": "Keine eigenen Preise",
@@ -943,7 +944,7 @@
         },
         "supplierCodes": {
             "title": "Lieferantencodes",
-            "help": "Daraus setzt Mensura die Artikelnummer beim Lieferanten zusammen, z. B. Comdatek „29.1“ für Aluverbund 3 mm.",
+            "help": "Daraus setzt die Kalkulation die Artikelnummer beim Lieferanten zusammen, z. B. Comdatek „29.1“ für Aluverbund 3 mm.",
             "code": "Code",
             "placeholder": "z. B. 29.1",
             "add": "Code hinzufügen"
@@ -1015,18 +1016,18 @@
                 "labelSheetHeight": "Rohformat Höhe (mm)",
                 "helpSheet": "Größe der Rohplatte bzw. Rolle, z. B. 1.500 × 3.050 mm – für spätere Nutzen-/Verschnittberechnung.",
                 "labelWeight": "Gewicht je m² (kg)",
-                "rawFormats": {"card": "Rohformate & Teilung", "intro": "Rollen- oder Plattenformate, aus denen gedruckt wird. Passt ein Auftrag in keines davon (nach Abzug des Randes der Schnittart), wird geteilt – wenn unten erlaubt. Ohne Rohformate gilt nur das Max.-Format oben.", "width": "Breite (mm)", "helpWidth": "Breite der Rolle bzw. Platte, z. B. 1.370 mm Folienrolle oder 1.500 mm Aluverbundplatte.", "length": "Länge (mm)", "helpLength": "Nur bei Platten, z. B. 3.050 mm. Leer lassen bei Rollenware – die Länge ist dann frei.", "placeholderRoll": "leer = Rolle", "kindRoll": "Rolle", "kindSheet": "Platte", "empty": "Noch keine Rohformate – Aufträge werden nur gegen das Max.-Format geprüft.", "add": "Rohformat hinzufügen", "labelPanelization": "Teilung erlaubt", "helpPanelization": "An: Größere Formate werden in Bahnen bzw. Platten geteilt (z. B. Wandfolie 3 × 2 m). Aus: nur bis zum größten Rohformat bestellbar, z. B. Lochfolie für Heckscheiben.", "labelOverlap": "Standard-Überlappung (mm)", "helpOverlap": "Wie weit benachbarte Bahnen übereinanderliegen, z. B. 15 mm bei Folie, 0 mm bei Platten auf Stoß. Der Kunde kann sie im Shop ändern."},
-                "helpWeight": "Für Versand und Verpackung, z. B. 3,8 kg für Aluverbund 3 mm. Mensura rechnet daraus das Gewicht jeder Position.",
+                "rawFormats": {"card": "Rohformate & Teilung", "intro": "Rollen- oder Plattenformate, aus denen gedruckt wird. Passt eine Position in keines davon (nach Abzug des Randes der Schnittart), wird geteilt – wenn unten erlaubt. Ohne Rohformate gilt nur das Max.-Format oben.", "width": "Breite (mm)", "helpWidth": "Breite der Rolle bzw. Platte, z. B. 1.370 mm Folienrolle oder 1.500 mm Aluverbundplatte.", "length": "Länge (mm)", "helpLength": "Nur bei Platten, z. B. 3.050 mm. Leer lassen bei Rollenware – die Länge ist dann frei.", "placeholderRoll": "leer = Rolle", "kindRoll": "Rolle", "kindSheet": "Platte", "empty": "Noch keine Rohformate – Aufträge werden nur gegen das Max.-Format geprüft.", "add": "Rohformat hinzufügen", "labelPanelization": "Teilung erlaubt", "helpPanelization": "An: Größere Formate werden in Bahnen bzw. Platten geteilt (z. B. Wandfolie 3 × 2 m). Aus: nur bis zum größten Rohformat bestellbar, z. B. Lochfolie für Heckscheiben.", "labelOverlap": "Standard-Überlappung (mm)", "helpOverlap": "Wie weit benachbarte Bahnen übereinanderliegen, z. B. 15 mm bei Folie, 0 mm bei Platten auf Stoß. Der Kunde kann sie im Shop ändern."},
+                "helpWeight": "Für Versand und Verpackung, z. B. 3,8 kg für Aluverbund 3 mm. Die Kalkulation rechnet daraus das Gewicht jeder Position.",
                 "cardSupplier": "Lieferant",
                 "introSupplier": "Optionaler Vorschlag, wer das Material fertigt. Der Vorschlag am Material geht vor dem der Kalkulation.",
                 "labelLayout": "Konfigurator-Darstellung",
                 "helpLayout": "Wie der Konfigurator aussieht, wenn dieses Material gewählt ist; geht vor Produktprofil und Plugin-Einstellung. Z. B. Platten in „Einfach“, Folien in „Kompakt“, wenige gut bebilderte Varianten in „Kacheln“ (Bildkacheln mit Preis je Kachel; Aufpreise nur, wenn am Profil bzw. an der Gruppe eingeschaltet). Leer = wie Produkt bzw. Standard.",
                 "layoutInherit": "Wie Produkt bzw. Standard",
                 "labelPickupAllowed": "Abholung möglich",
-                "helpPickupAllowed": "Kunden dürfen dieses Material selbst abholen, z. B. große Platten. Die Abholung gilt nur, wenn die Position intern produziert wird; das entscheiden LieferLotse bzw. Ordo, nicht Mensura.",
-                "lieferLotseTitle": "Lieferant kommt aus dem LieferLotse",
-                "lieferLotseText": "Der LieferLotse ist aktiv und entscheidet, wer dieses Material fertigt, z. B. Comdatek für Alu-Verbund. Lieferant und Lieferantencodes werden dort gepflegt. Frühere Angaben hier bleiben gespeichert und erscheinen wieder, wenn der LieferLotse deaktiviert wird.",
-                "helpSupplier": "Lieferant aus dem LieferLotse, z. B. Comdatek. Entscheiden tut später die Auftragsverteilung.",
+                "helpPickupAllowed": "Kunden dürfen dieses Material selbst abholen, z. B. große Platten. Die Abholung gilt nur, wenn die Position intern produziert wird; das entscheiden „Lieferanten“ bzw. „Stationen und Rollen“, nicht die Kalkulation.",
+                "lieferLotseTitle": "Lieferant kommt aus „Lieferanten“",
+                "lieferLotseText": "„Lieferanten“ ist aktiv und entscheidet, wer dieses Material fertigt, z. B. Comdatek für Alu-Verbund. Lieferant und Lieferantencodes werden dort gepflegt. Frühere Angaben hier bleiben gespeichert und erscheinen wieder, wenn „Lieferanten“ deaktiviert wird.",
+                "helpSupplier": "Lieferant aus „Lieferanten“, z. B. Comdatek. Wer eine Position liefert, wird später automatisch entschieden.",
                 "ruleDefault": "Vorgabe: Zielmarge 25 %"
             },
             "warnings": {
@@ -1035,15 +1036,15 @@
             }
         },
         "profile": {
-            "tab": "Mensura",
+            "tab": "Kalkulation",
             "info": {
                 "title": "Produktprofil: Kalkulationen rechnen, Produkte wählen aus",
                 "text": "Das Profil macht ein Shopware-Produkt konfigurierbar. Es wählt Materialien aus einer oder mehreren Kalkulationen und schränkt Optionen ein, z. B. Duschrückwand: nur Hartschaum 5 mm, Aluverbund 3 mm und Acryl 5 mm, Laminat fest „Glaslaminat“, Lochbohrung ausgeblendet. Preise kommen immer aus der Kalkulation des gewählten Materials – das Profil kann nur einschränken und aufschlagen, nie erweitern. Gespeichert wird mit „Speichern“ oben rechts."
             },
-            "emptyTitle": "Noch kein Mensura-Profil",
+            "emptyTitle": "Noch kein Kalkulationsprofil",
             "emptySubline": "Mit einem Profil wird dieses Produkt im Shop konfigurierbar (Material, Format, Optionen, Preis live).",
             "buttonCreate": "Profil anlegen",
-            "readOnly": "Nur ansehen: Zum Bearbeiten braucht deine Rolle die Rechte „Mensura · Produktprofile pflegen“ und „Produkte bearbeiten“ (Einstellungen → Benutzer & Rechte).",
+            "readOnly": "Nur ansehen: Zum Bearbeiten braucht deine Rolle die Rechte „Kalkulation · Produktprofile pflegen“ und „Produkte bearbeiten“ (Einstellungen → Benutzer & Rechte).",
             "newHint": "Neues Profil – Materialien wählen und das Produkt speichern. Das Profil ist zunächst inaktiv, damit im Shop nichts Halbfertiges erscheint.",
             "testAfterSave": "Der Testrechner erscheint nach dem ersten Speichern des Produkts.",
             "preview": "Im Shop ansehen",
@@ -1150,19 +1151,19 @@
                 "title": "Profil übernehmen",
                 "intro": "Übernimmt Materialien, Optionsregeln, Grenzen, Aufschläge und Anzeige aus dem Profil eines anderen Produkts. Das aktuelle Profil wird ersetzt; gespeichert wird erst mit „Speichern“.",
                 "labelSource": "Vorlage-Produkt",
-                "helpSource": "Produkt mit Mensura-Profil, z. B. „Duschrückwand Standard“.",
+                "helpSource": "Produkt mit Kalkulationsprofil, z. B. „Duschrückwand Standard“.",
                 "apply": "Übernehmen",
                 "applied": "Profil übernommen – prüfen und speichern.",
                 "notFound": "Das gewählte Produkt hat kein Profil."
             },
             "remove": {
                 "button": "Profil entfernen",
-                "confirm": "Das Mensura-Profil dieses Produkts wird sofort gelöscht (Materialien und Optionsregeln). Das Produkt selbst bleibt erhalten.",
+                "confirm": "Das Kalkulationsprofil dieses Produkts wird sofort gelöscht (Materialien und Optionsregeln). Das Produkt selbst bleibt erhalten.",
                 "done": "Profil entfernt.",
                 "error": "Das Profil konnte nicht gelöscht werden."
             },
             "warnings": {
-                "noMaterial": "Kein Material gewählt – das Produkt ist im Shop nicht konfigurierbar (Reiter Mensura, Materialien).",
+                "noMaterial": "Kein Material gewählt – das Produkt ist im Shop nicht konfigurierbar (Reiter „Kalkulation“, Materialien).",
                 "materialWithoutCalculation": "Eine Materialzeile hat keine Kalkulation.",
                 "fixedWithoutValue": "Eine Optionsregel „Fest“ oder „Ausgeblendet“ hat keinen Standardwert – es wird der Standard der Kalkulation gerechnet.",
                 "restrictWithoutValues": "Eine Optionsregel „Einschränken“ hat keine erlaubten Werte.",
@@ -1170,7 +1171,7 @@
             },
             "list": {
                 "placeholderSearch": "Produktprofile durchsuchen …",
-                "infoText": "Hier siehst du alle Produkte mit Mensura-Profil. Bearbeitet wird ein Profil im Produkt (Reiter „Mensura“). Neue Spezialprodukte entstehen schnell durch „Auf anderes Produkt kopieren“.",
+                "infoText": "Hier siehst du alle Produkte mit Kalkulationsprofil. Bearbeitet wird ein Profil im Produkt (Reiter „Kalkulation“). Neue Spezialprodukte entstehen schnell durch „Auf anderes Produkt kopieren“.",
                 "buttonAdd": "Profil für ein Produkt anlegen",
                 "columnProduct": "Produkt",
                 "allOf": "Alle aus {name}",
@@ -1181,8 +1182,8 @@
                 "copied": "Profil kopiert – im Produkt prüfen und aktivieren.",
                 "labelTarget": "Ziel-Produkt",
                 "labelProduct": "Produkt",
-                "helpProduct": "Nur Produkte ohne Mensura-Profil (Hauptprodukte), z. B. „Duschrückwand Premium“.",
-                "createIntro": "Wähle das Shopware-Produkt. Das Profil legst du dann im Reiter „Mensura“ des Produkts an.",
+                "helpProduct": "Nur Produkte ohne Kalkulationsprofil (Hauptprodukte), z. B. „Duschrückwand Premium“.",
+                "createIntro": "Wähle das Shopware-Produkt. Das Profil legst du dann im Reiter „Kalkulation“ des Produkts an.",
                 "openForCreate": "Produkt öffnen",
                 "emptyTitle": "Noch kein Produktprofil",
                 "emptySubline": "Ein Profil macht ein Shopware-Produkt konfigurierbar, z. B. „Aluverbundplatten“ mit allen Aluverbund-Materialien.",
@@ -1202,19 +1203,20 @@
     "sw-privileges": {
         "permissions": {
             "ld_mensura": {
-                "label": "Mensura – Katalog (Kalkulationen, Materialien, Optionen, nur VK)"
+                "label": "Kalkulation – Katalog (Kalkulationen, Materialien, Optionsgruppen, nur VK)"
             }
         },
         "additional_permissions": {
             "ld_mensura": {
-                "label": "Mensura",
+                "label": "Kalkulation",
+                "setup_view": "Einrichtung ansehen (ohne Einkaufspreise)",
                 "profiles": "Produktprofile pflegen",
                 "purchase": "Einkaufspreise, Margen und Deckungsbeitrag",
                 "customer_groups": "Kundengruppen-Aufschläge",
                 "orders": "Rechenweg in Bestellungen",
                 "settings": "Plugin-Einstellungen",
                 "logistics": "Logistikanteil ansehen (unsichtbarer Versandanteil im Preis)",
-                "logistics_edit": "Logistikanteil pflegen und Vectura-Vorschläge übernehmen"
+                "logistics_edit": "Logistikanteil pflegen und Vorschläge aus „Versand“ übernehmen"
             }
         }
     }

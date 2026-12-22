@@ -25,8 +25,8 @@
             "tierFrom": "The row applies from this value (inclusive). Example: from 10 pieces or from 5 m²",
             "tierMode": "Discount in percent on the total price or a fixed price per unit from this tier.",
             "tierValue": "Example: 10 (= 10 % discount) or 24.50 (€ per m² from this tier)",
-            "supplier": "Supplier the code applies to (from LieferLotse).",
-            "supplierId": "Supplier ID as text when LieferLotse is not installed. Example: 0194e1a0…",
+            "supplier": "Supplier the code applies to (from “Suppliers”).",
+            "supplierId": "Supplier ID as text when “Suppliers” is not installed. Example: 0194e1a0…",
             "supplierCode": "Part of the supplier article number, joined with “-”. Example: 29.1 for aluminium 3 mm",
             "tableQuantity": "Run from which the row applies; intermediate quantities use the row below. Example: 250",
             "testField": "Test value for the calculator, not saved. Example: 1000 × 500 mm, 10 pieces",
@@ -53,14 +53,14 @@
             "newVersionHint": "This value is already in effect. To keep the history, a new entry is created from the chosen date; until then the previous value applies.",
             "emptyTitle": "No logistics share yet",
             "emptySubline": "Define which shipping costs arise here, e.g. bulky goods from 1,200 mm.",
-            "noVectura": "With Vectura you get suggestions based on the actual shipping costs.",
-            "fromVectura": "from Vectura",
+            "noVectura": "With “Shipping” you get suggestions based on the actual shipping costs.",
+            "fromVectura": "from “Shipping”",
             "immediately": "immediately",
             "columnRule": "Ramp / threshold / minimum",
             "columnStatus": "Status",
             "states": { "current": "in effect", "planned": "planned", "replaced": "replaced" },
             "labelCostType": "Cost type",
-            "helpCostType": "Which shipping costs does this share cover? Must match the analysis in Vectura, e.g. “bulky goods” for long foam boards.",
+            "helpCostType": "Which shipping costs does this share cover? Must match the analysis in “Shipping”, e.g. “bulky goods” for long foam boards.",
             "labelForm": "Form",
             "helpForm": "How the share grows: € per m², € per piece, fixed per item or % of the goods purchase price. E.g. bulky goods per m², so small signs do not pay for it.",
             "labelValue": "Value",
@@ -119,28 +119,29 @@
             "errorSave": "The logistics share could not be saved. Check the fields and your permissions.",
             "errorLoad": "Logistics shares could not be loaded.",
             "vectura": {
-                "title": "Suggestions from Vectura",
-                "demo": "Sample data – Vectura is not installed. For trying out only (browser setting “ld-mensura.vectura-demo”).",
-                "forbidden": "No permission for Vectura suggestions. Everything else here stays usable.",
-                "error": "Vectura suggestions could not be loaded. Manual maintenance continues.",
+                "title": "Suggestions from “Shipping”",
+                "demo": "Sample data – “Shipping” is not installed. For trying out only (browser setting “ld-mensura.vectura-demo”).",
+                "forbidden": "No permission for suggestions from “Shipping”. Everything else here stays usable.",
+                "error": "Suggestions from “Shipping” could not be loaded. Manual maintenance continues.",
                 "none": "There is currently no suggestion for this target.",
                 "coverage": "Coverage {before} → {target} · {cases} orders · {from} – {to}",
                 "current": "in effect today: {value}",
                 "adopt": "Adopt from {date} …",
-                "adoptHint": "Suggestion from Vectura. Check the preview and the date – it is only saved with “Save logistics share”. The previous value stays in effect until then.",
+                "adoptHint": "Suggestion from “Shipping”. Check the preview and the date – it is only saved with “Save logistics share”. The previous value stays in effect until then.",
                 "notStable": "Not stable yet (corridor left in one period only) – for information only.",
                 "warnings": {
                     "few_cases": "Little data (fewer than 10 orders) – keep an eye on the value.",
                     "step_limit_exceeded": "Change larger than ±1 €/m² or ±2 percentage points – better adjust in steps.",
                     "outliers_capped": "Outliers capped – special cases better by quote.",
-                    "unmapped_key": "Key unknown in Mensura – check the technical name."
+                    "unmapped_key": "Key unknown in the calculation – check the technical name."
                 }
             },
             "deleteTitle": "Delete logistics share?",
             "deleteText": "The entry will be deleted. If it is currently in effect, the previous value of this cost type applies afterwards (if any). Items already ordered do not change."
         },
         "general": {
-            "mainMenuItem": "Mensura",
+            "mainMenuItem": "Calculation",
+            "noAccess": { "who": "the administration", "action": "view and change the calculation setup" },
             "description": "Product configurator and area/price calculation",
             "showExplanation": "Show explanation",
             "duplicateError": "Copying failed.",
@@ -154,7 +155,7 @@
             "helpImage": "Optional, shown with the value in the configurator. Example: photo of the “matt” finish, square from 200 × 200 px.",
             "labelSupplier": "Supplier",
             "labelSupplierId": "Supplier ID",
-            "helpSupplierId": "ID of the supplier in LieferLotse (32 characters), e.g. for Comdatek. Leave empty without LieferLotse.",
+            "helpSupplierId": "ID of the supplier in “Suppliers” (32 characters), e.g. for Comdatek. Leave empty without “Suppliers”.",
             "yes": "Yes",
             "no": "No",
             "copySuffix": "copy",
@@ -185,7 +186,7 @@
             },
             "kpi": {
                 "profiles": "active product profiles (of {total})",
-                "positions": "Mensura line items, last 30 days",
+                "positions": "Line items with calculation, last 30 days",
                 "sale": "Net revenue (sale), last 30 days",
                 "contribution": "Contribution margin, last 30 days · margin {margin} %"
             },
@@ -206,7 +207,7 @@
             },
             "overview": {
                 "title": "Overview",
-                "description": "All areas of Mensura at a glance."
+                "description": "All areas of the calculation at a glance."
             },
             "calculation": {
                 "title": "Calculations",
@@ -343,7 +344,7 @@
                 "headingPrint": "Print details",
                 "printUnset": "Not specified",
                 "labelPrintSides": "Printed sides",
-                "helpPrintSides": "How many sides this value prints; Proba and Opus read this instead of the technical name. Example: “4/0” → 1 side, “4/4” → 2 sides. Empty = not specified (e.g. unprinted); the next selected value with a setting then applies.",
+                "helpPrintSides": "How many sides this value prints; “Print data” and “Production” read this instead of the technical name. Example: “4/0” → 1 side, “4/4” → 2 sides. Empty = not specified (e.g. unprinted); the next selected value with a setting then applies.",
                 "printSidesValues": { "1": "1 side", "2": "2 sides" },
                 "labelPrintWhite": "White print",
                 "helpPrintWhite": "Whether and how white is printed. Partial = white only where the file defines it (spot colour required in the print file); full = we add the white. Example: “4/0 + partial white” → Partial, “4/4” → No white. White wins: “No white” from a later value does not override Partial/Full. Empty = not specified.",
@@ -370,7 +371,7 @@
             "headingInput": "Free text input",
             "labelEnabled": "Customer enters a text",
             "helpEnabled": "When this value is chosen, the configurator shows a text field, e.g. for “Special colour” to enter the colour number.",
-            "notePrice": "The text never changes the price. It is only stored with the order and the job, e.g. “751-031” for a special colour.",
+            "notePrice": "The text never changes the price. It is only stored with the order and the work order, e.g. “751-031” for a special colour.",
             "labelLabel": "Field label",
             "helpLabel": "Heading of the text field in the configurator, e.g. “Colour number”. Translatable via the language switch above.",
             "placeholderLabel": "e.g. Colour number",
@@ -818,7 +819,7 @@
         },
         "shippingClass": {
             "card": "Shipping",
-            "intro": "How the line item is packed and shipped. Shipping (e.g. Vectura) picks box, roll or panel from it. Precedence: option value before material before calculation.",
+            "intro": "How the line item is packed and shipped. “Shipping” picks box, roll or panel from it. Precedence: option value before material before calculation.",
             "label": "Shipping class",
             "help": {
                 "calculation": "Default for all materials of this calculation, e.g. “Panel” for aluminium composite. A value on the material or on the selected option value wins. “Not set”: shipping uses its own rules.",
@@ -837,7 +838,7 @@
         },
         "groupTiers": {
             "card": "Prices per customer group",
-            "readOnly": "View only: to edit, your role needs the permissions “Mensura · Customer group surcharges” and “Edit” (Settings → Users & permissions).",
+            "readOnly": "View only: to edit, your role needs the permissions “Calculation · Customer group surcharges” and “Edit” (Settings → Users & permissions).",
             "introMaterial": "Provisional: own sale price per unit and own tiers for single customer groups, e.g. acrylic 3 mm: resellers €49.30/m², trade €92.30/m² at 1 m². The group's % surcharge does not apply to this share again, but still applies to options, setup costs and logistics.",
             "introCalculation": "Provisional: own calculation tiers for single customer groups; for the group they replace the tiers on the Prices tab. With “price per unit”, e.g. trade from 1 m² €92.30/m² instead of resellers €49.30/m²; the group's % surcharge does not apply to this rate again, but still applies to options, setup costs and logistics. Discount steps only change the percentage, the surcharge then applies.",
             "emptyTitle": "No own prices",
@@ -943,7 +944,7 @@
         },
         "supplierCodes": {
             "title": "Supplier codes",
-            "help": "Mensura builds the supplier's article number from these, e.g. Comdatek “29.1” for aluminium composite 3 mm.",
+            "help": "The calculation builds the supplier's article number from these, e.g. Comdatek “29.1” for aluminium composite 3 mm.",
             "code": "Code",
             "placeholder": "e.g. 29.1",
             "add": "Add code"
@@ -1015,18 +1016,18 @@
                 "labelSheetHeight": "Raw format height (mm)",
                 "helpSheet": "Size of the raw board or roll, e.g. 1,500 × 3,050 mm – for later nesting/waste calculation.",
                 "labelWeight": "Weight per m² (kg)",
-                "rawFormats": {"card": "Raw formats & splitting", "intro": "Roll or sheet formats used for printing. If an order fits none of them (after the margin of the cutting option), it is split – if allowed below. Without raw formats only the maximum size above applies.", "width": "Width (mm)", "helpWidth": "Width of the roll or sheet, e.g. 1,370 mm film roll or 1,500 mm aluminium composite sheet.", "length": "Length (mm)", "helpLength": "Sheets only, e.g. 3,050 mm. Leave empty for roll material – the length is free.", "placeholderRoll": "empty = roll", "kindRoll": "Roll", "kindSheet": "Sheet", "empty": "No raw formats yet – orders are only checked against the maximum size.", "add": "Add raw format", "labelPanelization": "Splitting allowed", "helpPanelization": "On: larger sizes are split into panels or sheets (e.g. wall film 3 × 2 m). Off: orderable only up to the largest raw format, e.g. perforated film for rear windows.", "labelOverlap": "Default overlap (mm)", "helpOverlap": "How far neighbouring panels overlap, e.g. 15 mm for film, 0 mm for sheets butted together. Customers can change it in the shop."},
-                "helpWeight": "For shipping and packaging, e.g. 3.8 kg for aluminium composite 3 mm. Mensura calculates the weight of every item from it.",
+                "rawFormats": {"card": "Raw formats & splitting", "intro": "Roll or sheet formats used for printing. If a line item fits none of them (after the margin of the cutting option), it is split – if allowed below. Without raw formats only the maximum size above applies.", "width": "Width (mm)", "helpWidth": "Width of the roll or sheet, e.g. 1,370 mm film roll or 1,500 mm aluminium composite sheet.", "length": "Length (mm)", "helpLength": "Sheets only, e.g. 3,050 mm. Leave empty for roll material – the length is free.", "placeholderRoll": "empty = roll", "kindRoll": "Roll", "kindSheet": "Sheet", "empty": "No raw formats yet – orders are only checked against the maximum size.", "add": "Add raw format", "labelPanelization": "Splitting allowed", "helpPanelization": "On: larger sizes are split into panels or sheets (e.g. wall film 3 × 2 m). Off: orderable only up to the largest raw format, e.g. perforated film for rear windows.", "labelOverlap": "Default overlap (mm)", "helpOverlap": "How far neighbouring panels overlap, e.g. 15 mm for film, 0 mm for sheets butted together. Customers can change it in the shop."},
+                "helpWeight": "For shipping and packaging, e.g. 3.8 kg for aluminium composite 3 mm. The calculation determines the weight of every item from it.",
                 "cardSupplier": "Supplier",
                 "introSupplier": "Optional suggestion who produces the material. The suggestion on the material wins over the calculation.",
                 "labelLayout": "Configurator layout",
                 "helpLayout": "How the configurator looks when this material is selected; wins over product profile and plugin setting. E.g. panels in “Simple”, films in “Compact”, few well-illustrated variants in “Tiles” (picture tiles with a price on each tile; surcharges only if switched on at the profile or group). Empty = as product or default.",
                 "layoutInherit": "As product or default",
                 "labelPickupAllowed": "Pickup allowed",
-                "helpPickupAllowed": "Customers may collect this material themselves, e.g. large panels. Pickup only applies if the line item is produced in-house; LieferLotse or Ordo decide that, not Mensura.",
-                "lieferLotseTitle": "Supplier comes from LieferLotse",
-                "lieferLotseText": "LieferLotse is active and decides who produces this material, e.g. Comdatek for aluminium composite. Supplier and supplier codes are maintained there. Earlier entries here stay saved and reappear if LieferLotse is deactivated.",
-                "helpSupplier": "Supplier from LieferLotse, e.g. Comdatek. Order distribution decides later.",
+                "helpPickupAllowed": "Customers may collect this material themselves, e.g. large panels. Pickup only applies if the line item is produced in-house; “Suppliers” or “Stations and roles” decide that, not the calculation.",
+                "lieferLotseTitle": "Supplier comes from “Suppliers”",
+                "lieferLotseText": "“Suppliers” is active and decides who produces this material, e.g. Comdatek for aluminium composite. Supplier and supplier codes are maintained there. Earlier entries here stay saved and reappear if “Suppliers” is deactivated.",
+                "helpSupplier": "Supplier from “Suppliers”, e.g. Comdatek. Who supplies a line item is decided automatically later.",
                 "ruleDefault": "Default: target margin 25 %"
             },
             "warnings": {
@@ -1035,15 +1036,15 @@
             }
         },
         "profile": {
-            "tab": "Mensura",
+            "tab": "Calculation",
             "info": {
                 "title": "Product profile: calculations calculate, products select",
                 "text": "The profile makes a Shopware product configurable. It selects materials from one or more calculations and restricts options, e.g. shower panel: only foam board 5 mm, aluminium composite 3 mm and acrylic 5 mm, laminate fixed to “glass laminate”, drill holes hidden. Prices always come from the calculation of the selected material – the profile can only restrict and add surcharges, never extend. Saved with “Save” at the top right."
             },
-            "emptyTitle": "No Mensura profile yet",
+            "emptyTitle": "No calculation profile yet",
             "emptySubline": "With a profile this product becomes configurable in the shop (material, format, options, live price).",
             "buttonCreate": "Create profile",
-            "readOnly": "View only: to edit, your role needs the rights “Mensura · Maintain product profiles” and “Edit products” (Settings → Users & permissions).",
+            "readOnly": "View only: to edit, your role needs the rights “Calculation · Maintain product profiles” and “Edit products” (Settings → Users & permissions).",
             "newHint": "New profile – choose materials and save the product. The profile starts inactive so nothing half-finished appears in the shop.",
             "testAfterSave": "The test calculator appears after the product has been saved for the first time.",
             "preview": "View in shop",
@@ -1150,19 +1151,19 @@
                 "title": "Take over profile",
                 "intro": "Takes over materials, option rules, limits, surcharges and display from the profile of another product. The current profile is replaced; it is stored only with “Save”.",
                 "labelSource": "Template product",
-                "helpSource": "Product with a Mensura profile, e.g. “Shower panel standard”.",
+                "helpSource": "Product with a calculation profile, e.g. “Shower panel standard”.",
                 "apply": "Take over",
                 "applied": "Profile taken over – check and save.",
                 "notFound": "The selected product has no profile."
             },
             "remove": {
                 "button": "Remove profile",
-                "confirm": "The Mensura profile of this product is deleted immediately (materials and option rules). The product itself is kept.",
+                "confirm": "The calculation profile of this product is deleted immediately (materials and option rules). The product itself is kept.",
                 "done": "Profile removed.",
                 "error": "The profile could not be deleted."
             },
             "warnings": {
-                "noMaterial": "No material selected – the product is not configurable in the shop (tab Mensura, materials).",
+                "noMaterial": "No material selected – the product is not configurable in the shop (tab “Calculation”, materials).",
                 "materialWithoutCalculation": "A material row has no calculation.",
                 "fixedWithoutValue": "An option rule “Fixed” or “Hidden” has no default value – the default of the calculation is calculated.",
                 "restrictWithoutValues": "An option rule “Restrict” has no allowed values.",
@@ -1170,7 +1171,7 @@
             },
             "list": {
                 "placeholderSearch": "Search product profiles …",
-                "infoText": "All products with a Mensura profile. A profile is edited in the product (tab “Mensura”). New special products are created quickly with “Copy to another product”.",
+                "infoText": "All products with a calculation profile. A profile is edited in the product (tab “Calculation”). New special products are created quickly with “Copy to another product”.",
                 "buttonAdd": "Create profile for a product",
                 "columnProduct": "Product",
                 "allOf": "All of {name}",
@@ -1181,8 +1182,8 @@
                 "copied": "Profile copied – check and activate it in the product.",
                 "labelTarget": "Target product",
                 "labelProduct": "Product",
-                "helpProduct": "Only products without a Mensura profile (main products), e.g. “Shower panel premium”.",
-                "createIntro": "Choose the Shopware product. You then create the profile in the product's “Mensura” tab.",
+                "helpProduct": "Only products without a calculation profile (main products), e.g. “Shower panel premium”.",
+                "createIntro": "Choose the Shopware product. You then create the profile in the product's “Calculation” tab.",
                 "openForCreate": "Open product",
                 "emptyTitle": "No product profile yet",
                 "emptySubline": "A profile makes a Shopware product configurable, e.g. “Aluminium composite boards” with all aluminium composite materials.",
@@ -1202,19 +1203,20 @@
     "sw-privileges": {
         "permissions": {
             "ld_mensura": {
-                "label": "Mensura – catalogue (calculations, materials, options, sale prices only)"
+                "label": "Calculation – catalogue (calculations, materials, option groups, sale prices only)"
             }
         },
         "additional_permissions": {
             "ld_mensura": {
-                "label": "Mensura",
+                "label": "Calculation",
+                "setup_view": "View setup (without purchase prices)",
                 "profiles": "Maintain product profiles",
                 "purchase": "Purchase prices, margins and contribution margin",
                 "customer_groups": "Customer group surcharges",
                 "orders": "Calculation path in orders",
                 "settings": "Plugin settings",
                 "logistics": "View logistics share (hidden shipping share in the price)",
-                "logistics_edit": "Maintain logistics share and apply Vectura suggestions"
+                "logistics_edit": "Maintain logistics share and apply suggestions from “Shipping”"
             }
         }
     }
