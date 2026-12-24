@@ -1,4 +1,4 @@
-import{a as n,w as d,d as o,e as m}from"./widget-DuANyP9q.js";import{w as r}from"./ld-mensura-DOw507hs.js";import"./format-BFfpcyHW.js";const g={template:`
+import{a as n,w as d,d as o,e as m}from"./widget-DuANyP9q.js";import{w as r}from"./ld-mensura-D9wICzhT.js";import"./format-BFfpcyHW.js";const g={template:`
 <sw-modal
     class="ldd-widget-settings"
     :class="lddDesignClass"

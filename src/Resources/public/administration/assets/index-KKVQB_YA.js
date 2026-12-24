@@ -1,4 +1,4 @@
-import{h as t,B as n,j as s}from"./ld-mensura-DOw507hs.js";const a={template:`
+import{h as t,B as n,j as s}from"./ld-mensura-D9wICzhT.js";const a={template:`
 <button
     v-if="allowed && orderId"
     type="button"
