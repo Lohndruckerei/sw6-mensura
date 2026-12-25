@@ -67,3 +67,8 @@ test('cartAdded: detail.waitUntil, Mensura wartet höchstens die vorgegebene Zei
     assert.match(src, /waitUntil: \(promise\) =>/);
     assert.match(src, /options\.waitUntilMs \?\? 3000/);
 });
+
+test('Geführt: im Änderungsmodus die Knöpfe auf jedem Schritt, sonst nur am Ende', () => {
+    const src = readFileSync(new URL('../../src/Resources/app/storefront/src/ld-mensura-configurator/render.js', import.meta.url), 'utf8');
+    assert.match(src, /const editBar = ctx\.edit && !last \? `<div class="lm-g-edit">\$\{cartButtons\(ctx, state, 'guided:edit'/);
+});

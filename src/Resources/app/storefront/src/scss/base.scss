@@ -366,3 +366,4 @@ details.lm-summary > dl { margin-top: .625rem; }
 .lm-edit-more { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem 1rem; flex-basis: 100%; }
 .lm-edit-more .btn { width: auto; }
 .lm-g-nav, .lm-t__nav { flex-wrap: wrap; }
+.lm-g-edit { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--bs-border-color, #dee2e6); }
