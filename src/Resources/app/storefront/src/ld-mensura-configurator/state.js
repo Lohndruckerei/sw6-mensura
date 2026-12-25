@@ -996,5 +996,7 @@ export function decodeHash(data, hash) {
         repeatOf: parseRepeatInput(p.get('rp')) || undefined,
         inputs,
     };
-    return { config, layout: p.get('v') || null, step: p.get('s') || null };
+    // li=<Positions-ID>: „Konfiguration ändern“ aus dem Warenkorb (Änderungsmodus); nur 32 hex, sonst kein Bezug
+    const li = /^[0-9a-f]{32}$/.test(p.get('li') || '') ? p.get('li') : null;
+    return { config, layout: p.get('v') || null, step: p.get('s') || null, editLineItemId: li };
 }

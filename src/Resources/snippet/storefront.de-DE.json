@@ -188,7 +188,13 @@
         "add": "In den Warenkorb",
         "added": "Die Position liegt im Warenkorb.",
         "invalid": "Die Konfiguration ist nicht bestellbar – bitte die Hinweise prüfen.",
-        "error": "Die Position konnte nicht in den Warenkorb gelegt werden. Bitte versuchen Sie es erneut."
+        "error": "Die Position konnte nicht in den Warenkorb gelegt werden. Bitte versuchen Sie es erneut.",
+        "editNote": "Sie ändern eine Position aus Ihrem Warenkorb.",
+        "apply": "Änderung übernehmen",
+        "addNew": "Als neue Position hinzufügen",
+        "cancel": "Abbrechen",
+        "updated": "Die Position im Warenkorb ist geändert.",
+        "missing": "Die Position lag nicht mehr im Warenkorb – die Konfiguration wurde neu hinzugefügt."
       },
       "share": {
         "copy": "Link zu dieser Konfiguration kopieren",

@@ -112,6 +112,11 @@ export async function mountConfigurator(el, options = {}) {
     el.append(app, toast, live);
 
     const fromHash = decodeHash(data, window.location.hash);
+    // „Konfiguration ändern“ aus dem Warenkorb (li=<Positions-ID>): Änderungsmodus, „Änderung übernehmen“ ersetzt die Position
+    const editFor = (id) => (id ? { lineItemId: id, cartUrl: options.cartUrl || null } : null);
+    ctx.edit = editFor(fromHash?.editLineItemId);
+    const editExtra = () => (ctx.edit ? { editLineItemId: ctx.edit.lineItemId } : {});
+    const currentHash = () => encodeHash(controller.state) + (ctx.edit ? `&li=${ctx.edit.lineItemId}` : '');
     // Link → eigene Wahl → Testzuteilung (layoutTest.share) → Standard; Gruppe als data-Attribut für eine spätere Messung
     const storage = options.storage || browserStorage();
     const chosen = resolveLayout(data, { linkLayout: fromHash?.layout || null, storage, random: options.random || Math.random });
@@ -123,7 +128,7 @@ export async function mountConfigurator(el, options = {}) {
     let frame = null;
     // Erweiterungspunkt (docs/INTEGRATION.md): z. B. LdProba hört auf ldMensura:configurationChange
     const watchConfiguration = createConfigurationWatcher((configuration, holes) => {
-        el.dispatchEvent(new CustomEvent('ldMensura:configurationChange', { bubbles: true, detail: { productId: options.productId ?? configuration.productId, configuration, holes } }));
+        el.dispatchEvent(new CustomEvent('ldMensura:configurationChange', { bubbles: true, detail: { productId: options.productId ?? configuration.productId, configuration, holes, ...editExtra() } }));
     });
 
     const controller = new MensuraController({
@@ -281,7 +286,7 @@ export async function mountConfigurator(el, options = {}) {
         applyDetailsState();
         announce();
         keepActiveStepVisible();
-        const hash = encodeHash(controller.state);
+        const hash = currentHash();
         if (window.location.hash !== hash && options.updateHash !== false) {
             try { window.history.replaceState(null, '', hash); } catch (e) { /* z. B. file:// */ }
         }
@@ -309,11 +314,20 @@ export async function mountConfigurator(el, options = {}) {
         controller.dispatch({ type: 'step', key: tilesNextKey(data, controller.state) });
     }
 
-    async function addToCart() {
+    /** `asNew`: im Änderungsmodus trotzdem als neue Position (alte bleibt) */
+    async function addToCart({ asNew = false } = {}) {
+        const replaceLineItemId = !asNew && ctx.edit ? ctx.edit.lineItemId : null;
         try {
-            const res = await controller.addToCart();
+            const res = await controller.addToCart(replaceLineItemId ? { replaceLineItemId } : {});
             if (!res.ok) { showToast(t('cart.invalid')); return; }
-            showToast(t('cart.added'));
+            if (res.mode === 'update') showToast(t('cart.updated'));
+            else if (replaceLineItemId) {
+                // Position war nicht mehr im Warenkorb: normal hinzugefügt, Änderungsmodus endet
+                showToast(t('cart.missing'));
+                ctx.edit = null;
+                draw();
+            } else showToast(t('cart.added'));
+            // detail: { ok, cart, lineItemId, mode: 'add' | 'update', replacedLineItemId? } (INTEGRATION.md 8)
             el.dispatchEvent(new CustomEvent('ldMensura:cartAdded', { bubbles: true, detail: res }));
             if (typeof options.onCartAdded === 'function') options.onCartAdded(res);
         } catch (e) {
@@ -390,6 +404,7 @@ export async function mountConfigurator(el, options = {}) {
             case 'retry': controller.lastRequestKey = null; controller.calculateNow(); break;
             case 'focus': document.getElementById(value)?.focus(); break;
             case 'cart': addToCart(); break;
+            case 'cart-new': addToCart({ asNew: true }); break;
             case 'repeatMore': loadRepeatPositions(controller, client, { page: (s.repeat?.page || 0) + 1 }); break;
             case 'repeatCheck': checkRepeatInput(controller, client, app.querySelector(`#${ctx.uid}-rp-in`)?.value ?? s.repeat?.input); break;
             case 'repeatClear':
@@ -489,7 +504,8 @@ export async function mountConfigurator(el, options = {}) {
 
     window.addEventListener('hashchange', () => {
         const parsed = decodeHash(data, window.location.hash);
-        if (parsed && window.location.hash !== encodeHash(controller.state)) {
+        if (parsed && window.location.hash !== currentHash()) {
+            ctx.edit = editFor(parsed.editLineItemId);
             controller.dispatch({ type: 'restore', config: parsed.config, layout: parsed.layout, step: parsed.step });
             // neuer Bezug aus dem Link (rp=): Einstellungen der Position holen bzw. Grund zeigen
             const ref = controller.state.config.repeatOf;
@@ -498,9 +514,9 @@ export async function mountConfigurator(el, options = {}) {
     });
 
     draw();
-    const stopArtwork = listenForArtwork(document, artworkProductId, (value) => controller.dispatch({ type: 'artwork', value }));
+    const stopArtwork = listenForArtwork(document, artworkProductId, (value) => controller.dispatch({ type: 'artwork', value }), editExtra());
     // Bohrungen „automatisch ermitteln“: Zahl aus der Bohrkontur der Druckdatei (LdProba) übernehmen
-    const stopAnalysis = listenForAnalysis(document, artworkProductId, (value) => controller.dispatch({ type: 'holeAnalysis', value }));
+    const stopAnalysis = listenForAnalysis(document, artworkProductId, (value) => controller.dispatch({ type: 'holeAnalysis', value }), editExtra());
     // „Endformat aus Datei übernehmen“ (LdProba, Vertrag contract/format-aus-datei): Preis zeigen, dann übernehmen
     adopter = createFormatAdopter({ controller, client, productId: artworkProductId, target: document });
     controller.calculateNow();

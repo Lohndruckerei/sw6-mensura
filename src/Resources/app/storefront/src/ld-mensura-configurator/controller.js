@@ -92,9 +92,10 @@ export class MensuraController {
         return this.state;
     }
 
-    async addToCart() {
+    /** `replaceLineItemId`: diese Warenkorbposition ersetzen („Position ändern“), sonst neu hinzufügen */
+    async addToCart({ replaceLineItemId } = {}) {
         const configuration = toConfiguration(this.state);
-        const res = await this.client.addToCart(configuration);
+        const res = await this.client.addToCart(configuration, replaceLineItemId ? { replaceLineItemId } : {});
         if (!res.ok && res.result) {
             this.state = apply(this.state, { type: 'result', result: res.result });
             this.onChange(this.state, { type: 'result' });

@@ -40,7 +40,7 @@ export class StoreApiClient {
         if (token) this.contextToken = token;
         let json = null;
         try { json = await res.json(); } catch (e) { json = null; }
-        return { status: res.status, ok: res.ok, json };
+        return { status: res.status, ok: res.ok, json, headers: res.headers };
     }
 
     async configurator(productId) {
@@ -60,11 +60,11 @@ export class StoreApiClient {
         return this.request('GET', `/ld-mensura/repeat/positions${repeatQuery(params)}`);
     }
 
-    async addToCart(configuration) {
-        const r = await this.request('POST', '/ld-mensura/cart/add', { configuration });
+    async addToCart(configuration, { replaceLineItemId } = {}) {
+        const r = await this.request('POST', '/ld-mensura/cart/add', cartBody(configuration, replaceLineItemId));
         if (r.status === 400 && r.json) return { ok: false, result: r.json };
         if (!r.ok) throw new Error(`cart ${r.status}`);
-        return { ok: true, cart: r.json };
+        return cartResult(r);
     }
 }
 
@@ -115,7 +115,7 @@ export class StorefrontClient {
         });
         let json = null;
         try { json = await res.json(); } catch (e) { json = null; }
-        return { status: res.status, ok: res.ok, json };
+        return { status: res.status, ok: res.ok, json, headers: res.headers };
     }
 
     async configurator(productId) {
@@ -143,12 +143,29 @@ export class StorefrontClient {
         return this.request('GET', `/ld-mensura/repeat/positions${repeatQuery(params)}`);
     }
 
-    async addToCart(configuration) {
-        const r = await this.request('POST', '/ld-mensura/cart/add', { configuration });
+    async addToCart(configuration, { replaceLineItemId } = {}) {
+        const r = await this.request('POST', '/ld-mensura/cart/add', cartBody(configuration, replaceLineItemId));
         if (r.status === 400 && r.json?.apiVersion) return { ok: false, result: r.json };
         if (!r.ok) throw new Error(`cart ${r.status}`);
-        return { ok: true, cart: r.json };
+        return cartResult(r);
     }
+}
+
+/** Body von cart/add; replaceLineItemId (32 hex) = diese Position des eigenen Warenkorbs ersetzen („Position ändern“) */
+export function cartBody(configuration, replaceLineItemId) {
+    return /^[0-9a-f]{32}$/.test(replaceLineItemId || '') ? { configuration, replaceLineItemId } : { configuration };
+}
+
+/**
+ * Antwort von cart/add: Warenkorb plus Kopfzeilen des Servers – lineItemId (Position der Konfiguration), mode
+ * ('add' | 'update'), bei update replacedLineItemId. Ältere Server ohne Kopfzeilen: mode 'add', lineItemId null.
+ */
+export function cartResult(r) {
+    const h = (name) => r.headers?.get?.(name) || null;
+    const mode = h('ld-mensura-cart-mode') === 'update' ? 'update' : 'add';
+    const out = { ok: true, cart: r.json, lineItemId: h('ld-mensura-line-item-id'), mode };
+    if (mode === 'update') out.replacedLineItemId = h('ld-mensura-replaced-line-item-id');
+    return out;
 }
 
 /** Query der Positionsliste (store-api.yaml mensuraRepeatPositions): limit, page, orderNumber + position nur zusammen */
@@ -331,12 +348,18 @@ export class FixtureClient {
         return { status: 200, ok: true, json: { apiVersion: 1, total: all.length, page, limit, positions: all.slice(start, start + limit) } };
     }
 
-    async addToCart(configuration) {
+    async addToCart(configuration, { replaceLineItemId } = {}) {
         await this.wait();
         const result = this.respond(configuration);
         if (!result.valid) return { ok: false, result };
-        this.cart.push(structuredClone(configuration));
-        return { ok: true, cart: { lineItems: this.cart.length } };
+        const at = this.cart.findIndex((item) => item.id === replaceLineItemId);
+        if (at >= 0) {
+            this.cart[at] = { id: replaceLineItemId, configuration: structuredClone(configuration) };
+            return { ok: true, cart: { lineItems: this.cart.length }, lineItemId: replaceLineItemId, mode: 'update', replacedLineItemId: replaceLineItemId };
+        }
+        const id = (this.cart.length + 1).toString(16).padStart(32, '0');
+        this.cart.push({ id, configuration: structuredClone(configuration) });
+        return { ok: true, cart: { lineItems: this.cart.length }, lineItemId: id, mode: 'add' };
     }
 }
 

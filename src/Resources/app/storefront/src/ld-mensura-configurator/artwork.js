@@ -70,14 +70,15 @@ export function artworkFromEvent(detail, productId) {
  * Auf Proba hören und einmal nachfragen. `onArtwork(value)` bekommt die Vorschau oder `null` (entfernt).
  * Rückgabe: Abmelden. `target` ist `document` (im Test ein EventTarget).
  */
-export function listenForArtwork(target, productId, onArtwork) {
+export function listenForArtwork(target, productId, onArtwork, extra = {}) {
     const handler = (event) => {
         const value = artworkFromEvent(event?.detail, productId);
         if (value !== undefined) onArtwork(value);
     };
     target.addEventListener(PREVIEW_EVENT, handler);
     // erst zuhören, dann fragen: Proba antwortet synchron
-    target.dispatchEvent(new CustomEvent(REQUEST_EVENT, { detail: { productId } }));
+    // extra.editLineItemId im Änderungsmodus: Proba zeigt die Datei dieser Warenkorbposition
+    target.dispatchEvent(new CustomEvent(REQUEST_EVENT, { detail: { productId, ...extra } }));
     return () => target.removeEventListener(PREVIEW_EVENT, handler);
 }
 
@@ -127,12 +128,12 @@ export function analysisFromEvent(detail, productId) {
 }
 
 /** Auf Proba hören und einmal nachfragen; `onAnalysis(value)` bekommt `{ count, uploadId }` oder `null`. */
-export function listenForAnalysis(target, productId, onAnalysis) {
+export function listenForAnalysis(target, productId, onAnalysis, extra = {}) {
     const handler = (event) => {
         const value = analysisFromEvent(event?.detail, productId);
         if (value !== undefined) onAnalysis(value);
     };
     target.addEventListener(ANALYSIS_EVENT, handler);
-    target.dispatchEvent(new CustomEvent(ANALYSIS_REQUEST_EVENT, { detail: { productId } }));
+    target.dispatchEvent(new CustomEvent(ANALYSIS_REQUEST_EVENT, { detail: { productId, ...extra } }));
     return () => target.removeEventListener(ANALYSIS_EVENT, handler);
 }

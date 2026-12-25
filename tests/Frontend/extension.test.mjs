@@ -91,7 +91,7 @@ test('configurationChange: holes aus dem Ergebnis mitgeben (festes Bohrbild), oh
 
 test('mount.js: Ereignis ldMensura:configurationChange trägt detail.holes', () => {
     const src = readSource('src/Resources/app/storefront/src/ld-mensura-configurator/mount.js');
-    assert.match(src, /detail: \{ productId: [^}]*configuration, holes \}/);
+    assert.match(src, /detail: \{ productId: [^}]*configuration, holes(, \.\.\.editExtra\(\))? \}/);
 });
 
 test('Twig: Block ld_mensura_configurator_artwork steht leer nach #lm-configurator, innerhalb des Konfigurator-Blocks', () => {

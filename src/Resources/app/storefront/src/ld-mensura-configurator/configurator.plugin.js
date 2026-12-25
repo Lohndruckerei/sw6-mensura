@@ -26,7 +26,8 @@ export default class LdMensuraConfiguratorPlugin extends window.PluginBaseClass 
     init() {
         this.ready = mountConfigurator(this.el, {
             ...this.options,
-            onCartAdded: () => this.openCart(),
+            // Änderung übernommen: zurück zur Warenkorbseite (dort kam der Kunde her), sonst Offcanvas wie bisher
+            onCartAdded: (res) => (res?.mode === 'update' && this.options.cartUrl ? window.location.assign(this.options.cartUrl) : this.openCart()),
         }).then((instance) => {
             this.instance = instance;
             this.$emitter?.publish('ldMensura/ready', { instance });
