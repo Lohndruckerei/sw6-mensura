@@ -525,6 +525,8 @@ export async function mountConfigurator(el, options = {}) {
     });
 
     draw();
+    // Änderungsmodus: Kunde kommt aus dem Warenkorb – gleich zum Hinweis und Kalkulator, nicht zur Produktbeschreibung
+    if (ctx.edit) app.querySelector('.lm-edit-note')?.scrollIntoView?.({ block: 'start' });
     const stopArtwork = listenForArtwork(document, artworkProductId, (value) => controller.dispatch({ type: 'artwork', value }), editExtra());
     // Bohrungen „automatisch ermitteln“: Zahl aus der Bohrkontur der Druckdatei (LdProba) übernehmen
     const stopAnalysis = listenForAnalysis(document, artworkProductId, (value) => controller.dispatch({ type: 'holeAnalysis', value }), editExtra());
