@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lohndruckerei\Mensura\Controller\StoreApi;
 
+use Lohndruckerei\Mensura\Event\LineItemReplacedEvent;
 use Lohndruckerei\Mensura\Service\Calculation\Alternatives;
 use Lohndruckerei\Mensura\Service\Calculation\Catalog;
 use Lohndruckerei\Mensura\Service\Calculation\CatalogLoader;
@@ -18,6 +19,7 @@ use Shopware\Core\Checkout\Cart\Cart;
 use Shopware\Core\Checkout\Cart\SalesChannel\CartResponse;
 use Shopware\Core\Checkout\Cart\SalesChannel\CartService;
 use Shopware\Core\System\SalesChannel\SalesChannelContext;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -40,6 +42,7 @@ class MensuraStoreApiController
         private readonly ConfiguratorData $configuratorData,
         private readonly RepeatOfLookup $repeatOfLookup,
         private readonly Alternatives $alternatives,
+        private readonly EventDispatcherInterface $dispatcher,
     ) {
     }
 
@@ -101,6 +104,7 @@ class MensuraStoreApiController
             $existing->removePayloadValue('ldDeliveryDate');
             LineItemFactory::applyResult($existing, $result, $catalog);
             $cart = $this->cartService->recalculate($cart, $context);
+            $this->replaced($cart, $existing->getId(), $existing->getId(), $context);
 
             return $this->cartResult($cart, $existing->getId(), 'update', $existing->getId());
         }
@@ -113,8 +117,17 @@ class MensuraStoreApiController
 
         // anderes Produkt: alte Position erst entfernen, wenn die neue sicher im Warenkorb liegt
         $cart = $this->cartService->remove($cart, $existing->getId(), $context);
+        $this->replaced($cart, $lineItem->getId(), $existing->getId(), $context);
 
         return $this->cartResult($cart, $lineItem->getId(), 'update', $existing->getId());
+    }
+
+    /** Nach dem Speichern: `ld_mensura.line_item.replaced` (Proba prüft die Datei gegen das neue Format), nur wenn die Position noch da ist */
+    private function replaced(Cart $cart, string $lineItemId, string $replacedId, SalesChannelContext $context): void
+    {
+        if ($cart->getLineItems()->has($lineItemId)) {
+            $this->dispatcher->dispatch(new LineItemReplacedEvent($lineItemId, $replacedId, $context), LineItemReplacedEvent::NAME);
+        }
     }
 
     /** Optionale ID der zu ersetzenden Position (32 hex); ungültig oder fehlend = normal hinzufügen. */
