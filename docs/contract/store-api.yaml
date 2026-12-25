@@ -80,8 +80,21 @@ paths:
               required: [configuration]
               properties:
                 configuration: { $ref: 'schema/configuration.schema.json' }
+                replaceLineItemId:
+                  type: string
+                  pattern: '^[0-9a-f]{32}$'
+                  description: |
+                    Optional („Position ändern“, seit 25.12.2026, nur ergänzt): ersetzt diese Mensura-Position des
+                    eigenen Warenkorbs. Gleiches Produkt → dieselbe Positions-ID, Konfiguration, Menge, Preis und
+                    Lieferdatum neu, Payload anderer Plugins bleibt. Anderes Produkt → neue Position, die alte wird erst
+                    danach entfernt. Fehlt die Position (oder ist sie keine Mensura-Position) → normal hinzufügen.
+                    Ungültiger Wert → wie ohne Feld.
       responses:
-        '200': { description: Warenkorb (Shopware-Standardantwort) }
+        '200':
+          description: |
+            Warenkorb (Shopware-Standardantwort). Kopfzeilen (seit 25.12.2026): `ld-mensura-line-item-id` (Position
+            der Konfiguration), `ld-mensura-cart-mode` (`add` | `update`), bei `update` `ld-mensura-replaced-line-item-id`
+            (ersetzte Position; gleich der line-item-id, solange die ID erhalten bleibt).
         '400':
           description: Konfiguration ungültig (Antwort wie calculate mit valid=false) bzw. Anfrage unvollständig (Errors)
           content:
