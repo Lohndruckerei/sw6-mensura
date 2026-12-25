@@ -801,7 +801,9 @@ export function renderGuided(ctx, state) {
         ? cartButtons(ctx, state, 'guided:cart', 'btn btn-primary btn-buy')
         : `<button${focusKey('guided:next')} type="button" class="btn btn-primary" data-lm-action="next" ${formatBlocked ? 'disabled' : ''}>${esc(ctx.t('guided.next'))}</button>`}
       </div>`;
-    return `<div class="lm-guided">${nav}<div class="lm-g-body" data-lm-step="${esc(step.key)}">${body}</div>${navBtns}</div>`;
+    // Änderungsmodus: die Konfiguration ist schon vollständig – übernehmen, als neu hinzufügen oder abbrechen auf jedem Schritt
+    const editBar = ctx.edit && !last ? `<div class="lm-g-edit">${cartButtons(ctx, state, 'guided:edit', 'btn btn-outline-primary')}</div>` : '';
+    return `<div class="lm-guided">${nav}<div class="lm-g-body" data-lm-step="${esc(step.key)}">${body}</div>${navBtns}${editBar}</div>`;
 }
 
 /* ---------- Variante „Kacheln“ (Vertrag „Kacheln“ – tiles, Konzept KONFIGURATOR-PROBO-ART 3) ---------- */
