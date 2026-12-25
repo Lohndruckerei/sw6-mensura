@@ -82,6 +82,12 @@ export function backStep(data, state) {
     return { key: steps[i].key, first: i === 0 };
 }
 
+/** Wartet auf `promise`, höchstens `ms` Millisekunden */
+export function waitAtMost(promise, ms) {
+    let timer;
+    return Promise.race([promise, new Promise((resolve) => { timer = setTimeout(resolve, ms); })]).finally(() => clearTimeout(timer));
+}
+
 export async function mountConfigurator(el, options = {}) {
     const t = createTranslator(options.texts || {});
     const fmt = createFormatter(options.locale || document.documentElement.lang || 'de-DE', options.currency || 'EUR');
@@ -328,7 +334,12 @@ export async function mountConfigurator(el, options = {}) {
                 draw();
             } else showToast(t('cart.added'));
             // detail: { ok, cart, lineItemId, mode: 'add' | 'update', replacedLineItemId? } (INTEGRATION.md 8)
-            el.dispatchEvent(new CustomEvent('ldMensura:cartAdded', { bubbles: true, detail: res }));
+            // waitUntil(promise): ein Plugin (Proba: neue Datei im Änderungsmodus anhängen) darf vor dem Wechsel zum
+            // Warenkorb noch etwas erledigen; Mensura wartet höchstens 3 s, Fehler darin halten nichts auf
+            const pending = [];
+            const detail = { ...res, waitUntil: (promise) => { if (promise && typeof promise.then === 'function') pending.push(promise); } };
+            el.dispatchEvent(new CustomEvent('ldMensura:cartAdded', { bubbles: true, detail }));
+            if (pending.length) await waitAtMost(Promise.allSettled(pending), options.waitUntilMs ?? 3000);
             if (typeof options.onCartAdded === 'function') options.onCartAdded(res);
         } catch (e) {
             showToast(t('cart.error'));

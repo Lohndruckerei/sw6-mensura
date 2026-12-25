@@ -56,3 +56,14 @@ test('Texte der Knöpfe stehen in der Twig-Liste und in de/en', () => {
         }
     }
 });
+
+test('cartAdded: detail.waitUntil, Mensura wartet höchstens die vorgegebene Zeit', async () => {
+    const { waitAtMost } = await import('../../src/Resources/app/storefront/src/ld-mensura-configurator/mount.js');
+    const t0 = Date.now();
+    await waitAtMost(new Promise(() => {}), 50);
+    assert.ok(Date.now() - t0 < 1000);
+    assert.equal(await waitAtMost(Promise.resolve('fertig'), 1000), 'fertig');
+    const src = readFileSync(new URL('../../src/Resources/app/storefront/src/ld-mensura-configurator/mount.js', import.meta.url), 'utf8');
+    assert.match(src, /waitUntil: \(promise\) =>/);
+    assert.match(src, /options\.waitUntilMs \?\? 3000/);
+});
