@@ -14,6 +14,7 @@ use Lohndruckerei\Mensura\Service\Repeat\RepeatOf;
 use Lohndruckerei\Mensura\Service\Repeat\RepeatOfLookup;
 use Lohndruckerei\Mensura\Service\Repeat\RepeatOfResolver;
 use Lohndruckerei\Mensura\Service\Storefront\ConfiguratorData;
+use Shopware\Core\Checkout\Cart\Cart;
 use Shopware\Core\Checkout\Cart\SalesChannel\CartResponse;
 use Shopware\Core\Checkout\Cart\SalesChannel\CartService;
 use Shopware\Core\System\SalesChannel\SalesChannelContext;
@@ -88,8 +89,60 @@ class MensuraStoreApiController
         }
 
         $cart = $this->cartService->getCart($context->getToken(), $context);
+        $replaceId = $this->replaceLineItemId($request);
+        $existing = $replaceId !== null ? $cart->getLineItems()->get($replaceId) : null;
+        if ($existing !== null && !\is_array($existing->getPayloadValue(LineItemFactory::PAYLOAD_KEY))) {
+            $existing = null; // nur eigene Mensura-Positionen ersetzen
+        }
 
-        return new CartResponse($this->cartService->add($cart, LineItemFactory::create($result, $catalog), $context));
+        // Ersetzen unter derselben ID (Vertrag „Position ändern“): Payload anderer Plugins (z. B. ldProba) bleibt
+        if ($existing !== null && $existing->getReferencedId() === $catalog->productId()) {
+            $existing->removePayloadValue(LineItemFactory::PAYLOAD_KEY);
+            $existing->removePayloadValue('ldDeliveryDate');
+            LineItemFactory::applyResult($existing, $result, $catalog);
+            $cart = $this->cartService->recalculate($cart, $context);
+
+            return $this->cartResult($cart, $existing->getId(), 'update', $existing->getId());
+        }
+
+        $lineItem = LineItemFactory::create($result, $catalog);
+        $cart = $this->cartService->add($cart, $lineItem, $context);
+        if ($existing === null || !$cart->getLineItems()->has($lineItem->getId())) {
+            return $this->cartResult($cart, $lineItem->getId(), 'add', null);
+        }
+
+        // anderes Produkt: alte Position erst entfernen, wenn die neue sicher im Warenkorb liegt
+        $cart = $this->cartService->remove($cart, $existing->getId(), $context);
+
+        return $this->cartResult($cart, $lineItem->getId(), 'update', $existing->getId());
+    }
+
+    /** Optionale ID der zu ersetzenden Position (32 hex); ungültig oder fehlend = normal hinzufügen. */
+    private function replaceLineItemId(Request $request): ?string
+    {
+        try {
+            $id = $request->toArray()['replaceLineItemId'] ?? null;
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return \is_string($id) && preg_match(self::ID_PATTERN, $id) === 1 ? $id : null;
+    }
+
+    /**
+     * Warenkorb wie bisher (Shopware-Standardantwort), dazu Kopfzeilen: `ld-mensura-line-item-id` (Position der
+     * Konfiguration), `ld-mensura-cart-mode` (add|update), bei update `ld-mensura-replaced-line-item-id`.
+     */
+    private function cartResult(Cart $cart, string $lineItemId, string $mode, ?string $replacedId): CartResponse
+    {
+        $response = new CartResponse($cart);
+        $response->headers->set('ld-mensura-line-item-id', $cart->getLineItems()->has($lineItemId) ? $lineItemId : '');
+        $response->headers->set('ld-mensura-cart-mode', $mode);
+        if ($replacedId !== null) {
+            $response->headers->set('ld-mensura-replaced-line-item-id', $replacedId);
+        }
+
+        return $response;
     }
 
     /** Vorlage (z. B. vom Produktberater) prüfen: gleiche Regeln wie calculate. */
