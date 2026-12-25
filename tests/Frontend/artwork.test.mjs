@@ -92,6 +92,6 @@ test('Darstellung: Bild deckt mediaMm, Endformat um bleedMm eingerückt, Overlay
 
 test('mount.js: hört auf document und fragt nach dem ersten Zeichnen nach', () => {
     const mount = readSource('src/Resources/app/storefront/src/ld-mensura-configurator/mount.js');
-    assert.match(mount, /listenForArtwork\(document, artworkProductId, \(value\) => controller\.dispatch\(\{ type: 'artwork', value \}\)\)/);
+    assert.match(mount, /listenForArtwork\(document, artworkProductId, \(value\) => controller\.dispatch\(\{ type: 'artwork', value \}\), editExtra\(\)\)/);
     assert.ok(mount.indexOf('listenForArtwork(document') > mount.lastIndexOf('    draw();'), 'nach dem ersten Zeichnen');
 });

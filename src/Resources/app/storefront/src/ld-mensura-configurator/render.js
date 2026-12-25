@@ -798,7 +798,7 @@ export function renderGuided(ctx, state) {
     const navBtns = `<div class="lm-g-nav">
         <button${focusKey('guided:back')} type="button" class="btn btn-outline-secondary" data-lm-action="back" ${idx === 0 ? 'disabled' : ''}>${esc(ctx.t('guided.back'))}</button>
         ${last
-        ? `<button${focusKey('guided:cart')} type="button" class="btn btn-primary btn-buy" data-lm-action="cart" ${canOrder(state) ? '' : 'disabled'}>${esc(ctx.t('cart.add'))}</button>`
+        ? cartButtons(ctx, state, 'guided:cart', 'btn btn-primary btn-buy')
         : `<button${focusKey('guided:next')} type="button" class="btn btn-primary" data-lm-action="next" ${formatBlocked ? 'disabled' : ''}>${esc(ctx.t('guided.next'))}</button>`}
       </div>`;
     return `<div class="lm-guided">${nav}<div class="lm-g-body" data-lm-step="${esc(step.key)}">${body}</div>${navBtns}</div>`;
@@ -958,7 +958,7 @@ export function renderTiles(ctx, state) {
         finish = `<section class="lm-t lm-t--finish is-open is-current" data-lm-section="done" aria-current="step"><div class="lm-t__body">
             ${stepTitle({ key: 'done' }, esc(ctx.t('guided.finishTitle')), 0)}${total}
             ${referenceField(ctx, state)}${repeatField(ctx, state, { help })}
-            <div class="lm-t__nav"><button${focusKey('tiles:cart')} type="button" class="btn btn-primary btn-buy" data-lm-action="cart" ${canOrder(state) ? '' : 'disabled'}>${esc(ctx.t('cart.add'))}</button></div></div></section>`;
+            <div class="lm-t__nav">${cartButtons(ctx, state, 'tiles:cart', 'btn btn-primary btn-buy')}</div></div></section>`;
     }
     const switcher = `<div class="lm-tv-switch btn-group btn-group-sm" role="group" aria-label="${esc(ctx.t('tiles.viewLabel'))}">${['list', 'cards'].map((v) => `<button${focusKey(`tiles:view:${v}`)} type="button" class="btn btn-outline-secondary${view === v ? ' active' : ''}" data-lm-action="tilesView" data-lm-value="${v}" aria-pressed="${view === v}">${esc(ctx.t(`tiles.view${v === 'list' ? 'List' : 'Cards'}`))}</button>`).join('')}</div>`;
     return `<div class="lm-tiles-view lm-tv--${view}${material ? '' : ' is-empty'}"><div class="lm-tv-head">${switcher}</div>${rows}${finish}</div>`;
@@ -1044,7 +1044,7 @@ export function renderPrice(ctx, state) {
     const dv = dg ? findValue(dg, state.config.deliveryValue) : null;
     const dInfo = deliveryInfo(state, state.config.deliveryValue);
     const delivery = dv ? `<div class="lm-delivery"><span><b>${esc(ctx.t('delivery.title'))} ${esc(dv.name)}:</b> ${dInfo?.date ? `<time datetime="${esc(dInfo.date)}">${esc(ctx.fmt.date(dInfo.date))}</time>` : esc(deliveryDaysText(ctx, dv) || '')}</span>${deadlineText(ctx, state, dInfo)}${closedText(ctx, dInfo)}</div>` : '';
-    const cart = state.layout !== 'guided' ? `<button${focusKey('cart')} type="button" class="btn btn-primary btn-buy w-100" data-lm-action="cart" ${canOrder(state) ? '' : 'disabled'}>${esc(ctx.t('cart.add'))}</button>` : '';
+    const cart = state.layout !== 'guided' ? cartButtons(ctx, state, 'cart', 'btn btn-primary btn-buy w-100') : '';
     // Warenkorb direkt unter dem Preis (vor Details und Lieferung), sonst – ohne Preis – am Ende
     const placed = body.includes(CART_SLOT);
     return `<div class="lm-card card card-body lm-price"><div class="lm-price__head"><h3>${esc(ctx.t('price.title'))}</h3>${toggle}</div>${adoptFormatPanel(ctx, state)}${body.replace(CART_SLOT, cart)}${delivery}${placed ? '' : cart}
@@ -1198,6 +1198,24 @@ export function renderPreview(ctx, state) {
 
 /* ---------- Gesamtansicht ---------- */
 
+/**
+ * Warenkorb-Knopf. Im Änderungsmodus („Konfiguration ändern“ aus dem Warenkorb, ctx.edit = { lineItemId, cartUrl })
+ * heißt er „Änderung übernehmen“ und ersetzt die Position; daneben unauffällig „Als neue Position hinzufügen“ und
+ * „Abbrechen“ (zurück zum Warenkorb).
+ */
+export function cartButtons(ctx, state, key, cls) {
+    const disabled = canOrder(state) ? '' : 'disabled';
+    if (!ctx.edit) return `<button${focusKey(key)} type="button" class="${cls}" data-lm-action="cart" ${disabled}>${esc(ctx.t('cart.add'))}</button>`;
+    const cancel = ctx.edit.cartUrl ? `<a class="btn btn-link btn-sm" href="${esc(ctx.edit.cartUrl)}" data-lm-action="cart-cancel">${esc(ctx.t('cart.cancel'))}</a>` : '';
+    return `<button${focusKey(key)} type="button" class="${cls}" data-lm-action="cart" ${disabled}>${esc(ctx.t('cart.apply'))}</button>
+      <span class="lm-edit-more"><button${focusKey(`${key}:new`)} type="button" class="btn btn-link btn-sm" data-lm-action="cart-new" ${disabled}>${esc(ctx.t('cart.addNew'))}</button>${cancel}</span>`;
+}
+
+/** Hinweis oben im Änderungsmodus */
+export function renderEditNote(ctx) {
+    return ctx.edit ? `<div class="lm-edit-note alert alert-info" role="note" data-lm-edit-line-item="${esc(ctx.edit.lineItemId)}">${esc(ctx.t('cart.editNote'))}</div>` : '';
+}
+
 export function renderConfigurator(ctx, state) {
     const { data } = state;
     const switcher = data.allowLayoutSwitch ? `<div class="lm-switch btn-group" role="group" aria-label="${esc(ctx.t('layout.label'))}">
@@ -1208,7 +1226,7 @@ export function renderConfigurator(ctx, state) {
     return `<div class="lm-cfg lm-cfg--${state.layout}" data-lm-layout="${state.layout}">
       <div class="lm-cfg__head"><h2 class="lm-cfg__title">${esc(ctx.t('title'))}</h2>${switcher}</div>
       <div class="lm-cfg__grid">
-        <div class="lm-cfg__main">${renderNotice(ctx, state)}<div class="lm-card card lm-view">${view}</div></div>
+        <div class="lm-cfg__main">${renderEditNote(ctx)}${renderNotice(ctx, state)}<div class="lm-card card lm-view">${view}</div></div>
         <aside class="lm-cfg__aside">${renderPrice(ctx, state)}${state.layout === 'simple' || state.layout === 'tiles' ? '' : renderSummary(ctx, state)}${renderPreview(ctx, state)}</aside>
       </div>
     </div>`;

@@ -91,6 +91,11 @@
                 {% if (lm.repeatOf.orderNumber ?? null) and (lm.repeatOf.position ?? null) %}
                     {% set lmHash = lmHash ~ '&rp=' ~ (lm.repeatOf.orderNumber ~ '-' ~ lm.repeatOf.position)|url_encode %}
                 {% endif %}
+                {# Im Warenkorb (nicht in Bestellungen): li=<Positions-ID> → Kalkulator im Änderungsmodus, „Änderung übernehmen“
+                   ersetzt genau diese Position (INTEGRATION.md 8 „Position ändern“) #}
+                {% if (displayMode ?? 'default') != 'order' and (page.cart.lineItems ?? null) and lineItem.id %}
+                    {% set lmHash = lmHash ~ '&li=' ~ lineItem.id %}
+                {% endif %}
                 {# In Bestellungen (Konto, Abschluss: displayMode „order“) = Wiederbestellen: Konfiguration übernehmen (KONZEPT 3c) #}
                 <a class="lm-line-edit" href="{{ seoUrl('frontend.detail.page', { productId: lineItem.referencedId }) }}{{ lmHash }}">{{ ((displayMode ?? 'default') == 'order' ? 'ldMensura.lineItem.reorder' : 'ldMensura.lineItem.edit')|trans|sw_sanitize }}</a>
             {% endif %}

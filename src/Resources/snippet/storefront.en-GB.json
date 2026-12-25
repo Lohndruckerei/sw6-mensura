@@ -188,7 +188,13 @@
         "add": "Add to cart",
         "added": "The item is in your cart.",
         "invalid": "This configuration cannot be ordered – please check the notes.",
-        "error": "The item could not be added to the cart. Please try again."
+        "error": "The item could not be added to the cart. Please try again.",
+        "editNote": "You are changing an item from your cart.",
+        "apply": "Apply changes",
+        "addNew": "Add as new item",
+        "cancel": "Cancel",
+        "updated": "The item in your cart has been changed.",
+        "missing": "The item was no longer in your cart – the configuration has been added as a new item."
       },
       "share": {
         "copy": "Copy link to this configuration",
