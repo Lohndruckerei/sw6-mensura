@@ -108,16 +108,27 @@
     an parent() ab, damit Vectura „Abholbereit ab …“ zeigt – unabhängig von der Installationsreihenfolge der Plugins.
     Warenkorb: page.cart.extensions.lvShipping.status == 'pickup'; Bestellung: customFields.ld_vectura_pickup.
     Ohne Vectura ist beides leer, dann bleibt der Mensura-Termin.
+    Bestellung schon ganz versandt (alle Lieferungen versandt/retourniert/storniert) oder storniert (N22, 29.12.2026):
+    kein geplanter Termin mehr. Teilversand zeigt ihn weiter, denn er gilt für den noch offenen Rest.
 #}
 {% block component_line_item_type_product_delivery_date %}
+    {% set lmOrder = page.order ?? order ?? null %}
     {% set lmPickup = (page.cart.extensions.lvShipping.status ?? null) == 'pickup'
-        or ((page.order ?? order ?? null).customFields.ld_vectura_pickup ?? null) is not empty %}
+        or (lmOrder.customFields.ld_vectura_pickup ?? null) is not empty %}
+    {% set lmDone = false %}
+    {% if (displayMode ?? 'default') == 'order' and lmOrder %}
+        {% set lmDeliveries = lmOrder.deliveries ?? [] %}
+        {% set lmDone = (lmOrder.stateMachineState.technicalName ?? null) == 'cancelled'
+            or (lmDeliveries|length > 0 and lmDeliveries|filter(d => (d.stateMachineState.technicalName ?? 'open') not in ['shipped', 'returned', 'returned_partially', 'cancelled'])|length == 0) %}
+    {% endif %}
     {% if (lineItem.payload.ldDeliveryDate ?? false) and not lmPickup %}
+        {% if not lmDone %}
         <div class="line-item-delivery-date lm-line-delivery">
             {{ 'ldMensura.lineItem.deliveryDate'|trans|sw_sanitize }} {{ lineItem.payload.ldDeliveryDate|format_date('short', locale=app.request.locale) }}
             {# G-43 (Benutzer 21.12.2026): das Datum ist der Versandtag, zugestellt wird je nach Dienstleister später #}
             <small class="lm-line-delivery-hint d-block text-muted">{{ 'ldMensura.lineItem.deliveryHint'|trans|sw_sanitize }}</small>
         </div>
+        {% endif %}
     {% else %}
         {{ parent() }}
     {% endif %}
