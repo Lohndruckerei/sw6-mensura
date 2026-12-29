@@ -1,4 +1,4 @@
-import{g as s,u as l}from"./urgency-DDM2UunC.js";import"./ld-mensura-DLaa7dHV.js";const n={template:`
+import{g as s,u as l}from"./urgency-JJ9BzBCw.js";import"./ld-mensura-BtfPwDz2.js";const n={template:`
 <span
     v-if="show"
     class="ldd-urgency-chip"

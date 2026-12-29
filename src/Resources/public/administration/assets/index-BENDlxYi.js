@@ -7,7 +7,7 @@ import{w as a,f as l,a as d,b as r,W as n}from"./widget-DuANyP9q.js";import"./fo
     <header class="ldd-widget__head">
         <mt-icon v-if="widget.icon" :name="widget.icon" size="14px" class="ldd-widget__icon" />
         <h3 class="ldd-widget__title" :title="heading">{{ heading }}</h3>
-        <mt-icon v-if="isRequired" name="regular-lock" size="12px" class="ldd-widget__lock" v-tooltip="$tc('ldd-design.widget.' + (widget.movable || item?.movable ? 'requiredMovable' : 'required'))" />
+        <mt-icon v-if="isRequired && !(widget.movable || item?.movable)" name="regular-lock" size="12px" class="ldd-widget__lock" v-tooltip="$tc('ldd-design.widget.required')" />
         <span class="ldd-widget__tools">
             <button
                 v-if="hasSettings"

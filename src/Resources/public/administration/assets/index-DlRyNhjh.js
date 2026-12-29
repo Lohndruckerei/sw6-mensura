@@ -1,4 +1,4 @@
-import{h as _}from"./help-CEap9YvL.js";import{o as x,b as S,w as g,i as b,c as O}from"./ld-mensura-DLaa7dHV.js";const y=["light","dark","system"],N={template:`
+import{h as _}from"./help-CEap9YvL.js";import{o as x,b as S,w as g,i as b,c as O}from"./ld-mensura-BtfPwDz2.js";const y=["light","dark","system"],N={template:`
 <div class="ldd-workspace-frame" :class="[lddDesignClass, { 'is--collapsed': railCollapsed, 'ldd-help-mode': lddHelpMode, 'is--embedded': embedded, 'is--slim': slim || fileWindow }]">
     <nav
         v-if="!(slim || fileWindow)"
@@ -320,8 +320,9 @@ import{h as _}from"./help-CEap9YvL.js";import{o as x,b as S,w as g,i as b,c as O
                     <mt-icon name="regular-chevron-left-xs" size="12px" />
                     {{ backLabel || $tc('ldd-design.workspace.back') }}
                 </mt-button>
-                <div class="ldd-workspace-frame__head">
-                    <h1 class="ldd-workspace-frame__heading">{{ fileTitle }}</h1>
+                <div class="ldd-workspace-frame__head is--file">
+                    <!-- Nummer steht im Pfad und in der Kopfkarte; die Überschrift bleibt nur für Vorlesegeräte -->
+                    <h1 class="ldd-workspace-frame__heading is--hidden">{{ fileTitle }}</h1>
                     <slot name="heading-actions" />
                 </div>
                 <slot name="station-actions" />
